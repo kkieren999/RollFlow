@@ -139,7 +139,7 @@ def main():
                     if not value:
                         continue
                     dest = Path(value).expanduser().resolve()
-                    if dest.exists() or dest.is_relative_to(state) or dest.is_relative_to(ROOT.parent):
+                    if dest.exists() or dest.is_relative_to(ROOT.parent) or any(dest.is_relative_to(p.resolve()) for p in locations(base)):
                         raise ValueError("Choose a new backup directory outside application and database folders.")
                     if confirmed("Confirm the server is stopped and storage is private."):
                         native(state, "snapshot", dest)
