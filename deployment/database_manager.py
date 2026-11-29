@@ -26,7 +26,7 @@ def new_state(base, name):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,39}", name) or name.upper() in {"CON","PRN","AUX","NUL","COM1","COM2","COM3","COM4","COM5","COM6","COM7","COM8","COM9","LPT1","LPT2","LPT3","LPT4","LPT5","LPT6","LPT7","LPT8","LPT9"}:
         raise ValueError("Use 1–40 letters, digits, hyphens or underscores; no reserved Windows device name.")
     root = base / "RollFlow-LocalDatabases"
-    if root.exists() and (root.is_symlink() or root.resolve() != root):
+    if root.is_symlink() or (root.exists() and root.resolve() != root):
         raise ValueError("Database folder must not be redirected.")
     path = root / name
     if path.exists() or path.is_symlink():
@@ -39,7 +39,7 @@ def read_instance(path):
         return None
     try:
         cfg = json.loads((path / "instance.json").read_text(encoding="utf-8"))
-        if cfg.get("state") != str(path) or cfg.get("mode") != "staging" or cfg.get("host") != "localhost":
+        if not isinstance(cfg, dict) or cfg.get("state") != str(path) or cfg.get("mode") != "staging" or cfg.get("host") != "localhost":
             return None
         if not all(type(cfg.get(key)) is int and 1024 <= cfg[key] <= 65535 for key in ("db_port","web_port")) or cfg["db_port"] == cfg["web_port"]:
             return None
@@ -139,7 +139,7 @@ def main():
                     if not value:
                         continue
                     dest = Path(value).expanduser().resolve()
-                    if dest.exists() or dest.is_relative_to(ROOT.parent) or any(dest.is_relative_to(p.resolve()) for p in locations(base)):
+                    if dest.exists() or dest.is_relative_to(ROOT.parent) or dest.is_relative_to(base / "RollFlow-LocalDatabases") or any(dest.is_relative_to(p.resolve()) for p in locations(base)):
                         raise ValueError("Choose a new backup directory outside application and database folders.")
                     if confirmed("Confirm the server is stopped and storage is private."):
                         native(state, "snapshot", dest)
