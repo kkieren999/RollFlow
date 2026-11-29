@@ -12,7 +12,9 @@ from .security_service import lock_administrator
 from .models import OneSchoolArchiveBatch, SecurityEvent, ImportedTimetable, SchoolSetupProfile
 from .dated_school import published_version, build_dated_candidate
 from .connected_school import current
-from .data_reconciliation import source_issues, diagnostics
+from .data_reconciliation import source_issues, diagnostics, compare_publications
+
+WIZARD_REVISION = 'P1.1-R2'
 
 
 class SchoolProfileForm(forms.Form):
@@ -59,7 +61,7 @@ def setup_state():
     fresh = bool(pub and digest and pub.digest == digest and not source_issues(pub) and not pending_draft and sources_ok)
     ready = bool(profile and periods_ok and validation_reviewed and mapped and fresh)
     rehearsal_subject = hashlib.sha256((digest + profile.updated_at.isoformat()).encode()).hexdigest() if digest and profile else ""
-    return dict(profile=profile, rehearsal_subject=rehearsal_subject, version=version, pending_draft=pending_draft, pub=pub, stats=stats, warnings=warnings, digest=digest, error=error,
+    return dict(candidate=candidate, profile=profile, rehearsal_subject=rehearsal_subject, version=version, pending_draft=pending_draft, pub=pub, stats=stats, warnings=warnings, digest=digest, error=error,
                 periods_ok=periods_ok, validated=validated, validation_reviewed=validation_reviewed,
                 mapped=mapped, fresh=fresh, ready=ready)
 
@@ -106,6 +108,21 @@ def wizard(request):
                 return HttpResponseBadRequest("Source changed. Reload and review.")
             SecurityEvent.objects.create(actor=request.user, event=event, subject=subject)
         return redirect("school-setup-wizard")
+    return render_setup(request, state, profile_form, action=action)
+
+
+def inline_upload_error(request, step, **overrides):
+    return render_setup(request, setup_state(), selected_step=step, **overrides)
+
+
+def render_setup(request, state, profile_form=None, action="", selected_step=None, document_form=None, timetable_form=None):
+    from .oneschool_document_views import SourceForm, review_context
+    from .oneschool_views import ImportForm
+    profile, version, digest = state["profile"], state["version"], state["digest"]
+    if profile_form is None:
+        initial = dict(school_name=profile.school_name, academic_year=profile.academic_year,
+                       period_label=profile.period_label) if profile else {"academic_year": timezone.localdate().year}
+        profile_form = SchoolProfileForm(initial=initial)
     students = source_step("students")
     staff = source_step("staff_pdf")
     memberships = source_step("class_members")
@@ -120,8 +137,8 @@ def wizard(request):
         step("School information", "Set the local fictional school name, academic year and term or semester. These labels do not replace authoritative imported dates. School mode and real records remain blocked.", bool(profile), "School information saved" if profile else "Enter school information", reverse("admin-pilot-readiness"), "View staging requirements"),
         step("Import student directory", "Upload SM110 Excel, review validation and explicitly apply the student directory.", *students, label="Import or review SM110"),
         step("Import staff evidence", "Whole-staff timetable PDF is optional for dated CSV setup; it is evidence, not automatic account activation.", *staff, label="Import or review staff PDF", optional=True),
-        step("Import class memberships", "Upload ExportStudentClass CSV after the student directory. Review unmatched IDs and apply class links.", *memberships, label="Import or review class links"),
         step("Import school timetable", "Upload the complete dated OneSchool timetable CSV, validate the date coverage and publish the source version.", bool(version and not draft), "Draft requires publication" if draft else "Published source available" if version else "Upload required", csv_url if draft or not version else reverse("oneschool-review", args=[version.pk]), "Review timetable"),
+        step("Import class memberships", "Upload ExportStudentClass CSV after the student directory and published timetable. Review unmatched IDs and apply class links.", *memberships, label="Import or review class links"),
         step("Review school periods and dates", "Check dated bell times and periods in the imported source. Confirm that the intended date range is covered; no extra lessons are inferred.", state["periods_ok"], "Reviewed for this source" if state["periods_ok"] else "Review required", reverse("oneschool-review", args=[version.pk]) if version else csv_url, "Review dates and times", "periods" if version and not state["periods_ok"] else "", version.digest if version else "", confirm="I checked the dates, period labels and bell times for this source."),
         step("Validate and connect data", "Review source coverage, unmatched class links, overlaps, empty rosters and duplicate lesson keys. Resolve skipped links and duplicates before confirming.", state["validation_reviewed"], "Reviewed exact candidate" if state["validation_reviewed"] else "Review warnings" if state["validated"] else "Missing sources or blocking validation issues", reverse("school-data-overview"), "Inspect validation", "validation" if state["validated"] and not state["validation_reviewed"] else "", digest, confirm="I reviewed all validation counts, overlaps and empty rosters for this candidate."),
         step("Configure staff accounts", "Prepare disabled accounts if needed, then verify each staff ID, set individual passwords and explicitly grant teaching access. Do not match by name alone.", state["mapped"], f"{stats.get('verified_mappings', 0)} of {stats.get('staff', 0)} timetable staff verified", reverse("connected-dated"), "Prepare missing accounts"),
@@ -137,7 +154,25 @@ def wizard(request):
         selected = int(request.GET.get("step", next_step["number"]))
     except (ValueError, TypeError):
         selected = next_step["number"]
-    selected = 1 if action == "profile" else min(max(selected, 1), len(steps))
-    return render(request, "school_setup_wizard.html", {**state, "steps":steps, "selected":steps[selected-1],
+    selected = selected_step or (1 if action == "profile" else min(max(selected, 1), len(steps)))
+    extra = {}
+    kind = {2:"students", 3:"staff_pdf", 5:"class_members"}.get(selected)
+    if kind:
+        batch = OneSchoolArchiveBatch.objects.filter(kind=kind).order_by("-created_at", "-pk").first()
+        extra.update(review_context(batch.pk) if batch else {})
+        extra.update(document_form=document_form if document_form is not None else SourceForm(initial={"kind":kind}),
+                     document_kind=kind, setup_inline=True)
+    if selected in (4, 6):
+        review_version = (state["pending_draft"] or version) if selected == 4 else version
+        first = review_version.days.first() if review_version else None
+        extra.update(timetable_form=timetable_form if timetable_form is not None else ImportForm(),
+                     review_version=review_version, example_rows=first.allocations[:15] if first else [])
+    if selected in (8, 9) and state["candidate"]:
+        snapshot = state["candidate"]
+        extra["publication_preview"] = dict(stats=stats, digest=digest,
+            starts=snapshot["calendar"]["dates"][0], ends=snapshot["calendar"]["dates"][-1],
+            changes=compare_publications(state["pub"], snapshot))
+    return render(request, "school_setup_wizard.html", {**state, **extra, "revision":WIZARD_REVISION,
+        "percent":round(100*completed/len(required)), "next_incomplete":next_step["number"], "steps":steps, "selected":steps[selected-1],
         "previous":selected-1 if selected>1 else None, "following":selected+1 if selected<len(steps) else None,
         "profile_form":profile_form, "completed":completed, "required_count":len(required), "all_done":completed==len(required)})
