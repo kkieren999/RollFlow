@@ -17,9 +17,9 @@ class QualificationTests(unittest.TestCase):
             for kind,bundle,docs in (("LocalLab",local,local/"app"/"docs"),("Workstation",client,client/"pilot-docs")):
                 docs.mkdir(parents=True)
                 for name in ("v5.0-rc4-release-qualification.md","v5.0-rc4-ict-handover.md",
-                             "v5.0-rc3-pilot-readiness.md","v5.0-rc3-acceptance-record.md","v5.0-rc5-phase1-school-setup.md"):
+                             "v5.0-rc3-pilot-readiness.md","v5.0-rc3-acceptance-record.md","v5.0-rc5-phase1-school-setup.md","v5.0-rc6-phase1-1-wizard.md"):
                     (docs/name).write_text("synthetic")
-                (bundle/"BUILD-INFO.json").write_text(json.dumps({"version":VERSION,"channel":CHANNEL,"source_commit":"a"*40}))
+                (bundle/"BUILD-INFO.json").write_text(json.dumps({"version":VERSION,"channel":CHANNEL,"source_commit":"a"*40,"wizard_revision":"P1.1-R2"}))
                 if kind=="LocalLab":
                     (bundle/"app"/"manage.py").write_text("synthetic")
                     (bundle/"postgres"/"bin").mkdir(parents=True)

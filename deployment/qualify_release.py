@@ -30,6 +30,7 @@ def qualify(installer_dir, local_lab, workstation, expected_commit):
             require((root/"app"/"manage.py").is_file() and (root/"postgres"/"bin"/"postgres.exe").is_file(),
                     "Local Lab server payload missing.")
             require((root/"Pilot Readiness.cmd").is_file(),"Pilot inspection launcher missing.")
+            require(info.get("wizard_revision")=="P1.1-R2","Wizard revision mismatch.")
             require((root/"Database Manager.cmd").is_file(),"Database Manager launcher missing.")
             docs=root/"app"/"docs"
         else:
@@ -38,7 +39,7 @@ def qualify(installer_dir, local_lab, workstation, expected_commit):
             require((root/"workstation.py").is_file(),"Workstation launcher missing.")
             docs=root/"pilot-docs"
         for name in ("v5.0-rc4-release-qualification.md","v5.0-rc4-ict-handover.md",
-                     "v5.0-rc3-pilot-readiness.md","v5.0-rc3-acceptance-record.md","v5.0-rc5-phase1-school-setup.md"):
+                     "v5.0-rc3-pilot-readiness.md","v5.0-rc3-acceptance-record.md","v5.0-rc5-phase1-school-setup.md","v5.0-rc6-phase1-1-wizard.md"):
             require((docs/name).is_file(),"Missing handover document.")
         name=f"RollFlow-V{VERSION}-{kind}-x64-STAGING-Setup.exe"
         installer=Path(installer_dir)/name

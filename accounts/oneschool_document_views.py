@@ -8,6 +8,7 @@ from django.db.models import Count
 from django.core.paginator import Paginator
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import content_disposition_header
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
@@ -46,6 +47,19 @@ class SourceForm(forms.Form):
             self.fields["acknowledge"].label = (
                 "I have school ICT authorisation to handle these exports in this protected instance."
             )
+
+
+SETUP_STEPS = {"students": 2, "staff_pdf": 3, "class_members": 5}
+
+
+def review_redirect(request, pk, advance=False):
+    if request.GET.get("setup") == "1":
+        batch = get_object_or_404(OneSchoolArchiveBatch, pk=pk)
+        step = SETUP_STEPS.get(batch.kind)
+        if step:
+            url = reverse("school-setup-wizard")
+            return redirect(url if advance else url + "?step=" + str(step))
+    return redirect("oneschool-documents-review", pk=pk)
 
 
 def event(request, kind, batch):
@@ -137,19 +151,20 @@ def centre(request):
                                else "Import archive unavailable. No files were imported.")
             else:
                 messages.success(request, "Files encrypted and staged locally. Review before applying.")
-                return redirect("oneschool-documents-review", pk=batch.pk)
+                return review_redirect(request, batch.pk)
+    if request.GET.get("setup") == "1" and request.POST.get("kind") in SETUP_STEPS:
+        from .setup_wizard import inline_upload_error
+        return inline_upload_error(request, SETUP_STEPS[request.POST["kind"]], document_form=form)
     return archive_page(request, form=form)
 
 
-@administrator
-@require_GET
-def review(request, pk):
+def review_context(pk):
     batch = get_object_or_404(
         OneSchoolArchiveBatch.objects.select_related("created_by").prefetch_related("files"), pk=pk
     )
     if batch.kind == OneSchoolArchiveBatch.Kind.CLASS_MEMBERS and batch.status == "staged":
         if batch.source_purged_at:
-            return archive_page(request, batch=batch, preview_error="The original file has been purged.")
+            return dict( batch=batch, preview_error="The original file has been purged.")
         try:
             source = batch.files.get()
             raw = read_encrypted(source.storage_token)
@@ -159,22 +174,28 @@ def review(request, pk):
             preview = preview_links(pairs)
         except (ValueError, OSError, OneSchoolArchivedFile.DoesNotExist,
                 OneSchoolArchivedFile.MultipleObjectsReturned) as exc:
-            return archive_page(request, batch=batch,
+            return dict( batch=batch,
                                 preview_error="Unable to validate archived source: " + str(exc))
-        return archive_page(request, batch=batch, class_preview=preview)
+        return dict( batch=batch, class_preview=preview)
     if batch.status == "staged" and batch.kind == OneSchoolArchiveBatch.Kind.TT_ALIGNMENT:
         try:
             _, preview = alignment_preview(batch)
-            return archive_page(request, batch=batch, alignment_review=preview)
+            return dict( batch=batch, alignment_review=preview)
         except (ValueError, OSError) as exc:
-            return archive_page(request, batch=batch, preview_error=str(exc))
+            return dict( batch=batch, preview_error=str(exc))
     if batch.status == "staged" and batch.kind == OneSchoolArchiveBatch.Kind.STAFF_PDF:
         try:
             _, preview = staff_pdf_preview(batch)
-            return archive_page(request, batch=batch, staff_review=preview)
+            return dict( batch=batch, staff_review=preview)
         except (ValueError, OSError) as exc:
-            return archive_page(request, batch=batch, preview_error=str(exc))
-    return archive_page(request, batch=batch)
+            return dict( batch=batch, preview_error=str(exc))
+    return dict( batch=batch)
+
+
+@administrator
+@require_GET
+def review(request, pk):
+    return archive_page(request, **review_context(pk))
 
 
 @administrator
@@ -229,15 +250,15 @@ def apply_students(request, pk):
             event(request, "oneschool_students_applied", batch)
     except (ValueError, OSError) as exc:
         messages.error(request, str(exc))
-        return redirect("oneschool-documents-review", pk=pk)
+        return review_redirect(request, pk)
     except IntegrityError:
         messages.error(request, "Conflicting student records detected. No changes were applied.")
-        return redirect("oneschool-documents-review", pk=pk)
+        return review_redirect(request, pk)
     messages.success(
         request, f"Student directory updated: {created} new, {updated} changed, {unchanged} unchanged. "
                  "Subject class enrolments were not modified."
     )
-    return redirect("oneschool-documents-review", pk=pk)
+    return review_redirect(request, pk, advance=True)
 
 
 @administrator
@@ -262,13 +283,13 @@ def apply_class_memberships(request, pk):
             preview = preview_links(pairs)
             if request.POST.get("preview_signature") != preview["preview_signature"]:
                 messages.error(request, "The student or class records changed. Review the matches again.")
-                return redirect("oneschool-documents-review", pk=pk)
+                return review_redirect(request, pk)
             if preview["skipped_count"] and request.POST.get("skip_unmatched") != "yes":
                 messages.error(request, "Review and acknowledge unmatched rows before applying.")
-                return redirect("oneschool-documents-review", pk=pk)
+                return review_redirect(request, pk)
             if not preview["matched_count"]:
                 messages.error(request, "There are no matching student-class pairs to apply.")
-                return redirect("oneschool-documents-review", pk=pk)
+                return review_redirect(request, pk)
             applied = apply_links(preview["matched"], batch)
             batch.summary = {**batch.summary, **parsed,
                 "subject_student_enrolment": True,
@@ -286,17 +307,17 @@ def apply_class_memberships(request, pk):
             event(request, "oneschool_classes_applied", batch)
     except (ValueError, OSError) as exc:
         messages.error(request, str(exc))
-        return redirect("oneschool-documents-review", pk=pk)
+        return review_redirect(request, pk)
     except IntegrityError:
         messages.error(request, "Student/class membership conflict. No changes were applied.")
-        return redirect("oneschool-documents-review", pk=pk)
+        return review_redirect(request, pk)
     messages.success(request,
         f"Student-class links applied: {applied['created']} new, "
         f"{applied['already_present']} already present, "
         f"{preview['skipped_count']} unmatched rows not applied. "
         "No student accounts or teacher assignments were changed."
     )
-    return redirect("oneschool-documents-review", pk=pk)
+    return review_redirect(request, pk, advance=True)
 
 
 @administrator
@@ -368,10 +389,10 @@ def apply_staff_pdf(request, pk):
             rows, preview = staff_pdf_preview(batch)
             if request.POST.get("source_signature") != preview["source_signature"]:
                 messages.error(request, "Staff PDF source changed. Review it again.")
-                return redirect("oneschool-documents-review", pk=pk)
+                return review_redirect(request, pk)
             if preview["pages_without_legend"] and request.POST.get("acknowledge_empty_pages") != "yes":
                 messages.error(request, "Acknowledge the pages without readable class legends.")
-                return redirect("oneschool-documents-review", pk=pk)
+                return review_redirect(request, pk)
             OneSchoolStaffClassReference.objects.bulk_create(
                 [OneSchoolStaffClassReference(batch=batch, **record) for record in rows],
                 batch_size=300,
@@ -395,15 +416,15 @@ def apply_staff_pdf(request, pk):
             event(request, "oneschool_staff_pdf_applied", batch)
     except (ValueError, OSError) as exc:
         messages.error(request, str(exc))
-        return redirect("oneschool-documents-review", pk=pk)
+        return review_redirect(request, pk)
     except IntegrityError:
         messages.error(request, "Duplicate or conflicting staff class references; no PDF evidence was applied.")
-        return redirect("oneschool-documents-review", pk=pk)
+        return review_redirect(request, pk)
     messages.success(request,
         f"Staff PDF evidence saved: {preview['staff_class_references']} class references. "
         "No teacher account identity or permissions were changed."
     )
-    return redirect("oneschool-documents-review", pk=pk)
+    return review_redirect(request, pk, advance=True)
 
 
 @administrator

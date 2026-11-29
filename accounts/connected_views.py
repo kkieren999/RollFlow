@@ -253,6 +253,7 @@ def roster(request, code, admin_only=False):
 def dated_centre(request):
     """Explicit review/publish of the dated timetable and approved roster source set."""
     import re
+    from django.urls import reverse
     from datetime import date
     from django.contrib.auth.models import User
     from .dated_school import published_version, build_dated_candidate
@@ -303,7 +304,7 @@ def dated_centre(request):
                     active = current()
                     if active and active.digest == digest:
                         messages.info(request, "This exact reviewed publication is already active. Existing attendance was preserved.")
-                        return redirect("connected-dated")
+                        return redirect("school-setup-wizard") if request.GET.get("setup")=="1" else redirect("connected-dated")
                     if active and AttendanceRoll.objects.filter(publication=active).exists() and request.POST.get("acknowledge_rolls") != "yes":
                         raise ValueError("Existing attendance refers to this publication. Review the impact and explicitly acknowledge before replacement.")
                     ConnectedSchoolPublication.objects.filter(active=True).update(active=False)
@@ -318,5 +319,8 @@ def dated_centre(request):
         error = str(exc)
     except IntegrityError:
         error = "A concurrent school update occurred. Review and retry."
+    if request.method == "POST" and request.GET.get("setup") == "1":
+        messages.error(request, error or "Review the current publication again.")
+        return redirect(reverse("school-setup-wizard") + ("?step=8" if request.POST.get("action") == "prepare" else "?step=9"))
     return render(request, "connected_dated.html", {
         "version": version, "preview": preview, "error": error, "publication": current()})

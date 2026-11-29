@@ -67,6 +67,30 @@ class OneSchoolDocumentTests(TestCase):
         data.update(extras)
         return self.client.post("/manage/oneschool/documents/", data)
 
+    def test_inline_wizard_upload_validate_apply_and_resume(self):
+        wizard = "/manage/school-setup/"
+        url = "/manage/oneschool/documents/?setup=1"
+        self.assertContains(self.client.get(wizard + "?step=2"), "P1.1-R2")
+        invalid = self.client.post(url, {"kind":"students", "label":"Fictional", "acknowledge":"on"})
+        self.assertContains(invalid, "Select 1 to")
+        self.assertContains(invalid, "School Setup Wizard")
+        self.assertEqual(OneSchoolArchiveBatch.objects.count(), 0)
+        response = self.client.post(url, {"kind":"students", "label":"Fictional",
+            "acknowledge":"on", "files":[SimpleUploadedFile("SM110.xlsx", self.xlsx())]})
+        self.assertRedirects(response, wizard + "?step=2")
+        batch = OneSchoolArchiveBatch.objects.get()
+        self.assertEqual(batch.status, "staged")
+        self.assertEqual(Student.objects.count(), 0)
+        apply_url = f"/manage/oneschool/documents/{batch.pk}/apply/?setup=1"
+        self.assertContains(self.client.get(wizard+"?step=2"), apply_url)
+        self.assertEqual(self.client.post(apply_url).status_code, 400)
+        self.assertRedirects(self.client.post(apply_url, {"confirm_apply":"yes"}), wizard)
+        self.assertEqual(Student.objects.count(), 2)
+        self.assertContains(self.client.get(wizard+"?step=2"), "Applied source reviewed")
+        self.client.force_login(self.teacher)
+        self.assertEqual(self.client.get(wizard).status_code, 403)
+        self.assertEqual(self.client.post(url, {"kind":"students"}).status_code, 403)
+
     def test_selection_guide_and_login_protection(self):
         self.assertContains(self.client.get("/manage/oneschool/documents/"), "TTLineAlignmentExport")
         self.assertContains(self.client.get("/manage/oneschool/documents/"), "multiple files at once")

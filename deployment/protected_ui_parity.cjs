@@ -46,7 +46,7 @@ async function run(){
     if(id!=='admin'){
      assert(!protectedLabels.includes('Account Management'),id+' admin link leaked');
      assert.equal((await ctx.request.get(url+'/manage/access/')).status(),403,id+' direct admin boundary');
-     for(const route of ['/manage/system/','/manage/system/accounts/','/manage/system/audit/','/manage/system/settings/','/manage/system/pilot/'])assert.equal((await ctx.request.get(url+route)).status(),403,id+' administration review boundary');
+     for(const route of ['/manage/system/','/manage/system/accounts/','/manage/system/audit/','/manage/system/settings/','/manage/system/pilot/','/manage/school-setup/'])assert.equal((await ctx.request.get(url+route)).status(),403,id+' administration review boundary');
     }
     assert.equal(await p.locator('main#main-content').count(),1,id+' single main landmark');
     const desktopMetrics=await p.evaluate(()=>({viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,domNodes:document.querySelectorAll('*').length,loadMs:Math.round(performance.getEntriesByType('navigation')[0]?.duration||0)}));
@@ -79,6 +79,23 @@ async function run(){
       assert.match(await p.locator('main').innerText(),/Rehearsal scenarios \(12\)/);
       assert.match(await p.locator('main').innerText(),/Open production gates \(10\)/);
       await p.screenshot({path:path.join(target,'admin-pilot-readiness-1440.png'),animations:'disabled'});
+      // Real installed browser evidence: catch the protected stylesheet overriding the wizard banner.
+      assert.equal((await p.goto(url+'/manage/school-setup/?step=1')).status(),200);
+      assert.equal(await p.locator('#rf-setup').getAttribute('data-wizard-revision'),'P1.1-R2');
+      assert.equal(await p.locator('#rf-setup .setup-hero').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(25, 58, 128)');
+      assert.equal(await p.locator('#rf-setup .setup-hero h1').evaluate(el=>getComputedStyle(el).color),'rgb(255, 255, 255)');
+      assert.equal(await p.locator('#rf-setup .setup-step').count(),10);
+      assert.equal(await p.locator('#rf-setup .setup-step').first().evaluate(el=>getComputedStyle(el).textDecorationLine),'none');
+      assert.equal(await p.locator('#rf-setup progress').evaluate(el=>Math.round(el.getBoundingClientRect().height)),13);
+      assert(await p.locator('#id_school_name').evaluate(el=>el.getBoundingClientRect().width>300));
+      await p.screenshot({path:path.join(target,'admin-school-setup-P1.1-R2-1440.png'),animations:'disabled',fullPage:true});
+      assert.equal((await p.goto(url+'/manage/school-setup/?step=4')).status(),200);
+      assert.equal(await p.locator('form[action="/manage/oneschool/?setup=1"] input[type=file]').count(),1);
+      await p.screenshot({path:path.join(target,'admin-school-setup-timetable-P1.1-R2.png'),animations:'disabled',fullPage:true});
+      await p.setViewportSize({width:390,height:844});
+      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await p.screenshot({path:path.join(target,'admin-school-setup-P1.1-R2-390.png'),animations:'disabled',fullPage:true});
+      await p.setViewportSize({width:1440,height:900});
       await p.goto(url+'/manage/system/settings/');
       await p.setViewportSize({width:390,height:844});await p.screenshot({path:path.join(target,'admin-settings-390.png'),animations:'disabled'});
       await p.setViewportSize({width:1440,height:900});await p.goto(url+'/manage/access/');

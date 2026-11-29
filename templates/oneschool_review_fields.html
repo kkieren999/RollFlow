@@ -1,0 +1,130 @@
+  <div class="meta">
+    <div class="metric"><small>Documents received</small><strong class="number">{{ batch.summary.file_count }}</strong></div>
+    <div class="metric"><small>Total file size</small><strong class="number">{{ batch.summary.bytes|filesizeformat }}</strong></div>
+    <div class="metric"><small>Status</small><strong>{{ batch.get_status_display }}</strong></div>
+    {% if batch.kind == 'students' %}
+    <div class="metric"><small>SM110 students</small><strong class="number">{{ batch.summary.student_count }}</strong></div>
+    <div class="metric"><small>Home groups</small><strong class="number">{{ batch.summary.home_group_count }}</strong></div>
+    {% elif batch.kind == 'class_members' %}
+    <div class="metric"><small>Student/class pairs</small><strong class="number">{{ batch.summary.unique_pairs }}</strong></div>
+    <div class="metric"><small>Distinct class codes</small><strong class="number">{{ batch.summary.class_count }}</strong></div>
+    {% endif %}
+  </div>
+  {% if batch.kind == 'tt_alignment' %}
+  <section class="panel">
+    <h2>Verify seven TTLine alignment files</h2>
+    <p>RollFlow checks each LineNr, TimetableVersionId, all Class/Teacher/Room columns and period/day blocks. Staff codes are planning evidence only and do not grant teacher account permissions.</p>
+    {% if batch.status == 'applied' %}
+      <p class="notice">Approved: version {{ batch.summary.applied.timetable_version_id }}, {{ batch.summary.applied.allocations }} weekly class slots and {{ batch.summary.applied.classes }} classes.</p>
+      <p><a class="btn" href="{% url 'oneschool-timetable-evidence' %}?source=lines">Review saved timetable slots</a></p>
+    {% elif preview_error %}<p class="notice error">{{ preview_error }}</p>
+    {% elif alignment_review %}
+      <div class="meta">
+        <div class="metric"><small>Files / lines</small><strong class="number">{{ alignment_review.lines|length }}/7</strong></div>
+        <div class="metric"><small>Timetable slots</small><strong class="number">{{ alignment_review.allocation_count }}</strong></div>
+        <div class="metric"><small>Cross-line slots</small><strong class="number">{{ alignment_review.cross_line_allocations }}</strong></div>
+        <div class="metric"><small>Offline-section slots</small><strong class="number">{{ alignment_review.offline_allocations }}</strong></div>
+        <div class="metric"><small>Classes</small><strong class="number">{{ alignment_review.distinct_classes }}</strong></div>
+        <div class="metric"><small>Unallocated teacher cells</small><strong class="number">{{ alignment_review.unallocated_staff }}</strong></div>
+      </div>
+      <p class="help">Timetable version {{ alignment_review.timetable_version_id }}. Missing staff and room cells stay unallocated; no teacher accounts are created.</p>
+      {% if alignment_review.missing_lines %}
+        <p class="note warn">Missing TTLine numbers: {{ alignment_review.missing_lines|join:", " }}. Re-upload all seven in one batch to activate.</p>
+      {% else %}
+        <form method="post" action="{% url 'oneschool-documents-apply-alignment' pk=batch.pk %}{% if setup_inline %}?setup=1{% endif %}">{% csrf_token %}
+          <input type="hidden" name="source_signature" value="{{ alignment_review.source_signature }}">
+          <label><input type="checkbox" name="confirm_apply" value="yes" required> I reviewed all seven source files and approve saving these weekly class slots. I understand teacher accounts are unchanged.</label>
+          <button class="primary" type="submit">Apply seven timetable lines</button>
+        </form>
+      {% endif %}
+    {% endif %}
+  </section>
+  {% elif batch.kind == 'staff_pdf' %}
+  <section class="panel">
+    <h2>Verify staff PDF class legends</h2>
+    <p>Only class-code, class-name, printed staff-code and line-number evidence is extracted. Names are not copied into the database. This cannot authorise teacher login or reveal student lists.</p>
+    {% if batch.status == 'applied' %}
+      <p class="notice">Approved: {{ batch.summary.applied.pages }} pages, {{ batch.summary.applied.staff_codes }} staff codes, {{ batch.summary.applied.class_references }} class references, version {{ batch.summary.applied.timetable_version_id }}.</p>
+      <p><a class="btn" href="{% url 'oneschool-timetable-evidence' %}?source=staff_pdf">Review saved staff/class evidence</a></p>
+    {% elif preview_error %}<p class="notice error">{{ preview_error }}</p>
+      <p class="note warn">Stored for review, not applied. This staff PDF layout could not be verified, so it cannot be activated. The original remains encrypted.</p>
+    {% elif staff_review %}
+      <div class="meta">
+        <div class="metric"><small>PDF pages</small><strong class="number">{{ staff_review.pages }}</strong></div>
+        <div class="metric"><small>Staff codes</small><strong class="number">{{ staff_review.staff_codes }}</strong></div>
+        <div class="metric"><small>Class references</small><strong class="number">{{ staff_review.staff_class_references }}</strong></div>
+        <div class="metric"><small>Pages with empty or absent legends</small><strong class="number">{{ staff_review.pages_without_legend }}</strong></div>
+      </div>
+      <p class="help">Timetable version {{ staff_review.timetable_version_id }}. These are class catalogue references, not verified OneSchool staff IDs.</p>
+      <form method="post" action="{% url 'oneschool-documents-apply-staff-evidence' pk=batch.pk %}{% if setup_inline %}?setup=1{% endif %}">{% csrf_token %}
+        <input type="hidden" name="source_signature" value="{{ staff_review.source_signature }}">
+        {% if staff_review.pages_without_legend %}<label><input type="checkbox" name="acknowledge_empty_pages" value="yes" required> I reviewed the {{ staff_review.pages_without_legend }} page{{ staff_review.pages_without_legend|pluralize }} with empty or absent class legends. No class links will be created for these pages.</label>{% endif %}
+        <label><input type="checkbox" name="confirm_apply" value="yes" required> I approve saving class evidence only. No staff account or identity is authorised by this action.</label>
+        <button type="submit" class="primary">Apply staff PDF evidence</button>
+      </form>
+    {% endif %}
+  </section>
+  {% elif batch.kind == 'class_members' %}
+    <section class="panel">
+      <h2>Review student-to-class matches</h2>
+      <p>EQID is matched to an active student; Class_Name matches approved seven-line TTLine and same-version staff PDF class codes, the published dated timetable, or an active administrator-created class. For dated setup, publish the timetable CSV first. Optional weekly line and staff PDF evidence can help recognise additional class codes. Unmatched records are not fabricated.</p>
+      {% if batch.status == 'applied' %}
+        <p class="notice"><strong>Class links applied.</strong> {{ batch.summary.applied.created }} added, {{ batch.summary.applied.already_present }} already present and {{ batch.summary.applied.skipped }} unmatched source rows skipped.</p>
+        <p><a class="btn" href="{% url 'oneschool-class-rosters' %}">View imported class memberships</a></p>
+      {% elif preview_error %}
+        <p class="notice error" role="alert">{{ preview_error }}</p>
+      {% elif class_preview %}
+        <div class="meta">
+          <div class="metric"><small>Eligible student/class pairs</small><strong class="number">{{ class_preview.matched_count }}</strong></div>
+          <div class="metric"><small>Skipped source rows</small><strong class="number">{{ class_preview.skipped_count }}</strong></div>
+          <div class="metric"><small>Unknown EQIDs</small><strong class="number">{{ class_preview.unmatched_student_count }}</strong></div>
+          <div class="metric"><small>Inactive students</small><strong class="number">{{ class_preview.inactive_student_count }}</strong></div>
+          <div class="metric"><small>Unknown class codes</small><strong class="number">{{ class_preview.unmatched_class_count }}</strong></div>
+          <div class="metric"><small>Duplicate CSV rows ignored</small><strong class="number">{{ batch.summary.duplicate_rows }}</strong></div>
+        </div>
+        {% if class_preview.matched_examples %}
+          <h3>Example matched EQID and class-code pairs (first 15)</h3>
+          <p class="help">Administrator-only preview; review these alongside the counts. Full source remains in the encrypted archive.</p>
+          <div class="table-wrap"><table><thead><tr><th>EQID</th><th>Class code</th></tr></thead><tbody>
+          {% for example in class_preview.matched_examples %}
+          <tr><td>{{ example.eqid }}</td><td>{{ example.class_code }}</td></tr>
+          {% endfor %}</tbody></table></div>
+        {% endif %}
+        {% if class_preview.unmatched_class_examples %}
+          <p class="note warn"><strong>Unmatched classes to check:</strong> {{ class_preview.unmatched_class_examples|join:", " }}. Import/publish the matching timetable first or create an authorised school class.</p>
+        {% endif %}
+        {% if class_preview.skipped_count %}
+          <p class="note warn">Some EQIDs have not been imported from SM110 or have inactive status, and/or class codes are missing. You may fix and re-review them, or explicitly approve applying the matched subset only. No missing accounts or classes will be created automatically.</p>
+        {% endif %}
+        {% if class_preview.matched_count and not batch.source_purged_at %}
+        <form method="post" action="{% url 'oneschool-documents-apply-classes' pk=batch.pk %}{% if setup_inline %}?setup=1{% endif %}">
+          {% csrf_token %}
+          <input type="hidden" name="preview_signature" value="{{ class_preview.preview_signature }}">
+          {% if class_preview.skipped_count %}
+          <label><input type="checkbox" name="skip_unmatched" value="yes" required> I accept that {{ class_preview.skipped_count }} unmatched row{{ class_preview.skipped_count|pluralize }} will be skipped.</label>
+          {% endif %}
+          <label><input type="checkbox" name="confirm_apply" value="yes" required> I have reviewed the student and class match counts and approve adding only these links. Existing links will not be removed.</label>
+          <div class="actions"><button class="primary" type="submit">Apply {{ class_preview.matched_count }} matched links</button></div>
+        </form>
+        {% else %}
+          <p class="note warn">No eligible pairs are available yet. Import SM110 students and publish the timetable first.</p>
+        {% endif %}
+      {% endif %}
+    </section>
+  {% elif batch.kind != 'students' %}
+    <p class="note warn"><strong>Stored for review, not applied.</strong> These files have been securely archived but have not been used to create teachers, class allocations or a timetable. The original export layout and staff-ID mappings need validation before any automatic assignment can be enabled.</p>
+  {% elif batch.status == 'staged' %}
+    <section class="panel">
+    <h2>Approve the student directory changes</h2>
+    <p>RollFlow will create missing student records and update the name, year and home group of matching EQ IDs. It will <strong>not</strong> delete absent students, reset attendance, change student status, assign subject classes or change enrolment dates.</p>
+    <p class="help">The import uses the exact SM110 header: Student Name, EQ ID, Roll Class, Year. Confirm the file came from the intended reporting period and uses the correct home groups.</p>
+    {% if batch.source_purged_at %}<p class="notice error">The original source has been purged and can no longer be applied.</p>{% else %}
+    <form method="post" action="{% url 'oneschool-documents-apply' pk=batch.pk %}{% if setup_inline %}?setup=1{% endif %}">
+      {% csrf_token %}
+      <label><input type="checkbox" name="confirm_apply" value="yes" required> I have reviewed this fictional or authorised student import and approve its directory changes.</label>
+      <div class="actions"><button class="primary" type="submit">Apply student directory update</button></div>
+    </form>{% endif %}
+    </section>
+  {% else %}
+    <p class="notice"><strong>Applied to student directory.</strong> New: {{ batch.summary.applied.created }} · Updated: {{ batch.summary.applied.updated }} · Unchanged: {{ batch.summary.applied.unchanged }}. Subject-class enrolments were not changed.</p>
+  {% endif %}
