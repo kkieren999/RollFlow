@@ -58,7 +58,7 @@ def archive_page(request, **kwargs):
         "alignment_review": kwargs.get("alignment_review"),
         "staff_review": kwargs.get("staff_review"),
         "preview_error": kwargs.get("preview_error"),
-        "form": kwargs.get("form") or SourceForm(),
+        "form": kwargs.get("form") or SourceForm(initial={"kind": request.GET.get("kind") if request.GET.get("kind") in OneSchoolArchiveBatch.Kind.values else "students"}),
         "batch": kwargs.get("batch"),
         "batches": OneSchoolArchiveBatch.objects.select_related("created_by").all()[:50],
         "file_details": kwargs.get("file_details", []),

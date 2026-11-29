@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>RollFlow · Publish dated school timetable</title>{% include "ui_system.html" %}</head>
 <body><a class="rf-skip" href="#main-content">Skip to main content</a>{% include "ui_header.html" with portal="admin" active="publish" %}<main id="main-content" class="rf-page">
-<h1>Publish the full dated school timetable</h1>
+<h1>Publish the full dated school timetable</h1><p><a class="btn" href="{% url 'school-setup-wizard' %}">Return to School Setup Wizard</a></p>
 <p class="rf-page-intro">Use the full OneSchool timetable CSV to determine staff allocations, classes, subjects, rooms, dates and bell times. Use separately reviewed student and class-membership exports for rosters. No lessons or accounts are inferred.</p>
 {% for message in messages %}<p role="status">{{ message }}</p>{% endfor %}
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}

@@ -540,3 +540,15 @@ class SupportReferral(models.Model):
 
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(state__in=["pending","assigned","reviewed"],closed_at__isnull=True) | models.Q(state__in=["closed","withdrawn"],closed_at__isnull=False),name="support_referral_state")]
+
+
+class SchoolSetupProfile(models.Model):
+    """Local fictional setup metadata, separate from authoritative dated sources."""
+    id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False, serialize=False)
+    school_name = models.CharField(max_length=120)
+    academic_year = models.PositiveSmallIntegerField()
+    period_label = models.CharField(max_length=80, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=models.Q(id=1), name="single_school_setup_profile")]

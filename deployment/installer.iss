@@ -4,22 +4,22 @@
 #endif
 #ifdef Workstation
   #define AppName "RollFlow Staff Workstation (Staging)"
-  #define AppCode "RollFlow.Workstation.5.0.0-rc.4.Staging"
+  #define AppCode "RollFlow.Workstation.5.0.0-rc.5.Staging"
   #define AppFolder "RollFlow-Workstation"
-  #define SetupName "RollFlow-V5.0.0-rc.4-Workstation-x64-STAGING-Setup"
+  #define SetupName "RollFlow-V5.0.0-rc.5-Workstation-x64-STAGING-Setup"
 #else
   #define AppName "RollFlow Local School Lab (Staging)"
-  #define AppCode "RollFlow.LocalLab.5.0.0-rc.4.Staging"
+  #define AppCode "RollFlow.LocalLab.5.0.0-rc.5.Staging"
   #define AppFolder "RollFlow-LocalLab"
-  #define SetupName "RollFlow-V5.0.0-rc.4-LocalLab-x64-STAGING-Setup"
+  #define SetupName "RollFlow-V5.0.0-rc.5-LocalLab-x64-STAGING-Setup"
 #endif
 [Setup]
 AppId={#AppCode}
 AppName={#AppName}
-AppVersion=5.0.0-rc.4
+AppVersion=5.0.0-rc.5
 AppPublisher=RollFlow
-DefaultDirName={localappdata}\Programs\{#AppFolder}\5.0.0-rc.4
-DefaultGroupName={#AppName} 5.0 RC4
+DefaultDirName={localappdata}\Programs\{#AppFolder}\5.0.0-rc.5
+DefaultGroupName={#AppName} 5.0 RC5
 DisableProgramGroupPage=yes
 DisableDirPage=yes
 UsePreviousAppDir=no
@@ -32,7 +32,7 @@ SolidCompression=yes
 OutputBaseFilename={#SetupName}
 CloseApplications=no
 RestartApplications=no
-UninstallDisplayName={#AppName} 5.0 RC4
+UninstallDisplayName={#AppName} 5.0 RC5
 #ifdef Workstation
 Uninstallable=yes
 #else
@@ -52,6 +52,7 @@ Name: "{group}\Connection diagnostics"; Filename: "{app}\School Connection Diagn
 Name: "{userdesktop}\RollFlow School Server (Staging)"; Filename: "{app}\Open School Server.cmd"; WorkingDir: "{app}"; Tasks: desktopicon
 #else
 Name: "{group}\Protected local staging"; Filename: "{app}\Start RollFlow.cmd"; WorkingDir: "{app}"
+Name: "{group}\Database Manager"; Filename: "{app}\Database Manager.cmd"; WorkingDir: "{app}"
 Name: "{group}\Fictional training"; Filename: "{app}\Open Training Demo.cmd"; WorkingDir: "{app}"
 Name: "{group}\Production readiness"; Filename: "{app}\Production Readiness.cmd"; WorkingDir: "{app}"
 Name: "{group}\Pilot readiness"; Filename: "{app}\Pilot Readiness.cmd"; WorkingDir: "{app}"
