@@ -17,7 +17,7 @@ class QualificationTests(unittest.TestCase):
             for kind,bundle,docs in (("LocalLab",local,local/"app"/"docs"),("Workstation",client,client/"pilot-docs")):
                 docs.mkdir(parents=True)
                 for name in ("v5.0-rc4-release-qualification.md","v5.0-rc4-ict-handover.md",
-                             "v5.0-rc3-pilot-readiness.md","v5.0-rc3-acceptance-record.md"):
+                             "v5.0-rc3-pilot-readiness.md","v5.0-rc3-acceptance-record.md","v5.0-rc5-phase1-school-setup.md"):
                     (docs/name).write_text("synthetic")
                 (bundle/"BUILD-INFO.json").write_text(json.dumps({"version":VERSION,"channel":CHANNEL,"source_commit":"a"*40}))
                 if kind=="LocalLab":
@@ -25,6 +25,7 @@ class QualificationTests(unittest.TestCase):
                     (bundle/"postgres"/"bin").mkdir(parents=True)
                     (bundle/"postgres"/"bin"/"postgres.exe").write_bytes(b"synthetic")
                     (bundle/"Pilot Readiness.cmd").write_text("synthetic")
+                    (bundle/"Database Manager.cmd").write_text("synthetic")
                 else:(bundle/"workstation.py").write_text("synthetic")
                 manifest(bundle)
                 name=f"RollFlow-V{VERSION}-{kind}-x64-STAGING-Setup.exe"
