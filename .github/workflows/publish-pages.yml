@@ -1,0 +1,48 @@
+name: Publish fictional RollFlow Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'design-system.html'
+      - 'setup-preview.html'
+      - 'styles/**'
+      - '.github/workflows/publish-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: rollflow-public-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check public preview and prepare allowlisted static files
+        run: |
+          test -s index.html
+          test -s design-system.html
+          test -s setup-preview.html
+          grep -q 'data-wizard-revision="P1.1-R2"' setup-preview.html
+          mkdir -p _site
+          cp index.html design-system.html setup-preview.html _site/
+          cp -R styles _site/
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - name: Deploy public fictional site
+        id: deployment
+        uses: actions/deploy-pages@v4
