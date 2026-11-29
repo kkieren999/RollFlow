@@ -52,6 +52,7 @@ Name: "{group}\Connection diagnostics"; Filename: "{app}\School Connection Diagn
 Name: "{userdesktop}\RollFlow School Server (Staging)"; Filename: "{app}\Open School Server.cmd"; WorkingDir: "{app}"; Tasks: desktopicon
 #else
 Name: "{group}\Protected local staging"; Filename: "{app}\Start RollFlow.cmd"; WorkingDir: "{app}"
+Name: "{group}\Database Manager"; Filename: "{app}\Database Manager.cmd"; WorkingDir: "{app}"
 Name: "{group}\Fictional training"; Filename: "{app}\Open Training Demo.cmd"; WorkingDir: "{app}"
 Name: "{group}\Production readiness"; Filename: "{app}\Production Readiness.cmd"; WorkingDir: "{app}"
 Name: "{group}\Pilot readiness"; Filename: "{app}\Pilot Readiness.cmd"; WorkingDir: "{app}"
