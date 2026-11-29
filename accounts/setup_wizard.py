@@ -1,15 +1,24 @@
 """Guided, resumable school setup. Existing guarded import/publish endpoints remain authoritative."""
+import hashlib
+from django import forms
 from django.db import transaction
+from django.utils import timezone
 from django.http import HttpResponseBadRequest, HttpResponseForbidden
 from django.shortcuts import render, redirect
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 from .staff_views import administrator
 from .security_service import lock_administrator
-from .models import OneSchoolArchiveBatch, SecurityEvent, ImportedTimetable
+from .models import OneSchoolArchiveBatch, SecurityEvent, ImportedTimetable, SchoolSetupProfile
 from .dated_school import published_version, build_dated_candidate
 from .connected_school import current
 from .data_reconciliation import source_issues, diagnostics
+
+
+class SchoolProfileForm(forms.Form):
+    school_name = forms.CharField(max_length=120, label="Fictional school name")
+    academic_year = forms.IntegerField(min_value=1900, max_value=2099)
+    period_label = forms.CharField(max_length=80, required=False, label="Term or semester (optional)")
 
 
 def source_step(kind):
@@ -28,6 +37,7 @@ def reviewed(event, subject):
 
 
 def setup_state():
+    profile = SchoolSetupProfile.objects.filter(pk=1).first()
     version = published_version()
     pub = current()
     draft = ImportedTimetable.objects.filter(status="draft").order_by("-created_at", "-pk").first()
@@ -43,12 +53,13 @@ def setup_state():
     warnings = diagnostics(candidate) if candidate else {}
     sources_ok = all(source_step(k)[0] for k in ("students", "class_members"))
     periods_ok = reviewed("setup_period_review", version.digest if version else "")
-    validated = bool(candidate and sources_ok and stats.get("rosters_ready") and not stats.get("skipped_pairs") and not warnings.get("duplicate_lesson_keys"))
+    validated = bool(candidate and sources_ok and stats.get("rosters_ready") and stats.get("memberships", 0) > 0 and not stats.get("skipped_pairs") and not warnings.get("duplicate_lesson_keys"))
     validation_reviewed = validated and reviewed("setup_validation_review", digest)
     mapped = bool(stats.get("staff") and stats.get("verified_mappings") == stats.get("staff") and not stats.get("unassigned_slots"))
-    fresh = bool(pub and digest and pub.digest == digest and not source_issues(pub) and not pending_draft)
-    ready = periods_ok and validation_reviewed and mapped and fresh
-    return dict(version=version, pending_draft=pending_draft, pub=pub, stats=stats, warnings=warnings, digest=digest, error=error,
+    fresh = bool(pub and digest and pub.digest == digest and not source_issues(pub) and not pending_draft and sources_ok)
+    ready = bool(profile and periods_ok and validation_reviewed and mapped and fresh)
+    rehearsal_subject = hashlib.sha256((digest + profile.updated_at.isoformat()).encode()).hexdigest() if digest and profile else ""
+    return dict(profile=profile, rehearsal_subject=rehearsal_subject, version=version, pending_draft=pending_draft, pub=pub, stats=stats, warnings=warnings, digest=digest, error=error,
                 periods_ok=periods_ok, validated=validated, validation_reviewed=validation_reviewed,
                 mapped=mapped, fresh=fresh, ready=ready)
 
@@ -59,12 +70,25 @@ def wizard(request):
     state = setup_state()
     version = state["version"]
     digest = state["digest"]
-    if request.method == "POST":
-        action = request.POST.get("action")
+    profile = state["profile"]
+    initial = dict(school_name=profile.school_name, academic_year=profile.academic_year,
+                   period_label=profile.period_label) if profile else {"academic_year": timezone.localdate().year}
+    action = request.POST.get("action") if request.method == "POST" else ""
+    profile_form = SchoolProfileForm(request.POST if action == "profile" else None, initial=initial)
+    if action == "profile" and profile_form.is_valid():
+        if request.POST.get("confirm") != "yes":
+            return HttpResponseBadRequest("Confirm fictional setup metadata.")
+        with transaction.atomic():
+            if not lock_administrator(request.user):
+                return HttpResponseForbidden("Administrator access revoked.")
+            SchoolSetupProfile.objects.update_or_create(pk=1, defaults=profile_form.cleaned_data)
+            SecurityEvent.objects.create(actor=request.user, event="setup_profile_saved", subject="school-setup-profile")
+        return redirect("school-setup-wizard")
+    if request.method == "POST" and action != "profile":
         choices = {
             "periods": ("setup_period_review", version.digest if version else "", bool(version)),
             "validation": ("setup_validation_review", digest, state["validated"]),
-            "rehearsal": ("setup_rehearsal_review", digest, state["ready"]),
+            "rehearsal": ("setup_rehearsal_review", state["rehearsal_subject"], state["ready"]),
         }
         if action not in choices:
             return HttpResponseBadRequest("Unknown review action.")
@@ -76,7 +100,7 @@ def wizard(request):
                 return HttpResponseForbidden("Administrator access revoked.")
             latest = setup_state()
             latest_version = latest["version"]
-            expected = latest_version.digest if action == "periods" and latest_version else latest["digest"]
+            expected = latest_version.digest if action == "periods" and latest_version else latest["rehearsal_subject"] if action == "rehearsal" else latest["digest"]
             permitted = bool(latest_version) if action == "periods" else latest["validated"] if action == "validation" else latest["ready"]
             if subject != expected or not permitted:
                 return HttpResponseBadRequest("Source changed. Reload and review.")
@@ -88,12 +112,12 @@ def wizard(request):
     draft = state["pending_draft"]
     csv_url = reverse("oneschool-review", args=[draft.pk]) if draft else reverse("oneschool-centre")
     stats = state["stats"]
-    rehearsal = state["ready"] and reviewed("setup_rehearsal_review", digest)
+    rehearsal = state["ready"] and reviewed("setup_rehearsal_review", state["rehearsal_subject"])
     def step(title, detail, done, status, url="", label="Open step", action="", subject="", optional=False, confirm=""):
         return dict(title=title, detail=detail, done=done, status=status, url=url, label=label,
                     action=action, subject=subject, optional=optional, confirm=confirm)
     steps = [
-        step("Prepare your school setup", "Use an isolated LocalLab database and fictional exports only. School mode and real records remain blocked. Keep a private backup location ready.", True, "Protected administrator workspace available", reverse("admin-pilot-readiness"), "View staging requirements"),
+        step("School information", "Set the local fictional school name, academic year and term or semester. These labels do not replace authoritative imported dates. School mode and real records remain blocked.", bool(profile), "School information saved" if profile else "Enter school information", reverse("admin-pilot-readiness"), "View staging requirements"),
         step("Import student directory", "Upload SM110 Excel, review validation and explicitly apply the student directory.", *students, label="Import or review SM110"),
         step("Import staff evidence", "Whole-staff timetable PDF is optional for dated CSV setup; it is evidence, not automatic account activation.", *staff, label="Import or review staff PDF", optional=True),
         step("Import class memberships", "Upload ExportStudentClass CSV after the student directory. Review unmatched IDs and apply class links.", *memberships, label="Import or review class links"),
@@ -102,7 +126,7 @@ def wizard(request):
         step("Validate and connect data", "Review source coverage, unmatched class links, overlaps, empty rosters and duplicate lesson keys. Resolve skipped links and duplicates before confirming.", state["validation_reviewed"], "Reviewed exact candidate" if state["validation_reviewed"] else "Review warnings" if state["validated"] else "Missing sources or blocking validation issues", reverse("school-data-overview"), "Inspect validation", "validation" if state["validated"] and not state["validation_reviewed"] else "", digest, confirm="I reviewed all validation counts, overlaps and empty rosters for this candidate."),
         step("Configure staff accounts", "Prepare disabled accounts if needed, then verify each staff ID, set individual passwords and explicitly grant teaching access. Do not match by name alone.", state["mapped"], f"{stats.get('verified_mappings', 0)} of {stats.get('staff', 0)} timetable staff verified", reverse("connected-dated"), "Prepare missing accounts"),
         step("Review and publish connected school data", "Review and approve the current candidate. Existing attendance and source history are preserved; any source or binding change requires review again.", state["fresh"], "Current exact publication" if state["fresh"] else "Publication or republish required", reverse("connected-dated"), "Review and publish"),
-        step("System readiness and backup", "Rehearse teacher and administrator access, class lists, daily schedule and attendance using fictional data. Stop the database and create a verified private snapshot with the Windows Database Manager.", rehearsal, "Rehearsal attested — not production approval" if rehearsal else "Rehearsal and backup confirmation required", reverse("admin-pilot-readiness"), "Open pilot readiness", "rehearsal" if state["ready"] and not rehearsal else "", digest, confirm="I completed the fictional workflow rehearsal, verified restricted access and created a private snapshot."),
+        step("System readiness and backup", "Rehearse teacher and administrator access, class lists, daily schedule and attendance using fictional data. Stop the database and create a verified private snapshot with the Windows Database Manager.", rehearsal, "Rehearsal attested — not production approval" if rehearsal else "Rehearsal and backup confirmation required", reverse("admin-pilot-readiness"), "Open pilot readiness", "rehearsal" if state["ready"] and not rehearsal else "", state["rehearsal_subject"], confirm="I completed the fictional workflow rehearsal, verified restricted access and created a private snapshot."),
     ]
     for n, item in enumerate(steps, 1):
         item["number"] = n
@@ -113,7 +137,7 @@ def wizard(request):
         selected = int(request.GET.get("step", next_step["number"]))
     except (ValueError, TypeError):
         selected = next_step["number"]
-    selected = min(max(selected, 1), len(steps))
+    selected = 1 if action == "profile" else min(max(selected, 1), len(steps))
     return render(request, "school_setup_wizard.html", {**state, "steps":steps, "selected":steps[selected-1],
         "previous":selected-1 if selected>1 else None, "following":selected+1 if selected<len(steps) else None,
-        "completed":completed, "required_count":len(required), "all_done":completed==len(required)})
+        "profile_form":profile_form, "completed":completed, "required_count":len(required), "all_done":completed==len(required)})
