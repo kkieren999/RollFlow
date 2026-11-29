@@ -54,7 +54,7 @@ code{overflow-wrap:anywhere}
 <body>
 <a class="rf-skip" href="#main-content">Skip to main content</a>
 {% include "ui_header.html" with portal="admin" active="imports" %}
-<main id="main-content" class="rf-page">
+<main id="main-content" class="rf-page"><section class="panel"><a class="btn primary" href="{% url 'school-setup-wizard' %}">Return to School Setup Wizard</a><p>After validating and applying the selected report, return to the wizard to continue.</p></section>
 {% for message in messages %}<div class="notice {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}
 {% if batch %}
   <p><a href="{% url 'oneschool-documents' %}">← All OneSchool uploads</a></p>
