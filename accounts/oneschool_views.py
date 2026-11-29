@@ -26,6 +26,7 @@ from django.contrib import messages
 from django.db import transaction, IntegrityError
 from django.http import HttpResponse, HttpResponseForbidden, HttpResponseBadRequest
 from django.shortcuts import redirect, render, get_object_or_404
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST
@@ -75,11 +76,14 @@ def centre(request):
                     version.save(update_fields=["status","published_at"])
                     SecurityEvent.objects.create(actor=request.user,event="timetable_import_publish",subject=str(version.pk))
             messages.success(request,"Timetable imported and published." if publish_now else ("Draft created." if created else "Identical import already exists. No duplicate version created."))
-            return redirect("oneschool-review",pk=version.pk)
+            return redirect(reverse("school-setup-wizard")+"?step=4") if request.GET.get("setup")=="1" else redirect("oneschool-review",pk=version.pk)
         except ValueError as exc:
             form.add_error("csv",str(exc))
         except IntegrityError:
             form.add_error("csv","A concurrent import conflicted. Please retry.")
+    if request.GET.get("setup")=="1" and request.method=="POST":
+        from .setup_wizard import inline_upload_error
+        return inline_upload_error(request, 4, timetable_form=form)
     return page(request,"oneschool",import_form=form,live_timetable=settings.ROLLFLOW_LIVE_TIMETABLE,versions=ImportedTimetable.objects.all()[:50])
 
 @administrator
@@ -94,7 +98,7 @@ def review(request,pk):
 def publish(request,pk):
     if request.POST.get("ack")!="yes":
         messages.error(request,"Review the date range and acknowledge warnings before publishing.")
-        return redirect("oneschool-review",pk=pk)
+        return redirect(reverse("school-setup-wizard")+"?step=4") if request.GET.get("setup")=="1" else redirect("oneschool-review",pk=pk)
     try:
         with transaction.atomic():
             # Serialize publication against existing versions. The conditional unique constraint is the final guard.
@@ -103,7 +107,7 @@ def publish(request,pk):
             if version is None:
                 return HttpResponseBadRequest("Unknown version.")
             if version.status=="published":
-                return redirect("oneschool-review",pk=pk)
+                return redirect(reverse("school-setup-wizard")+"?step=4") if request.GET.get("setup")=="1" else redirect("oneschool-review",pk=pk)
             ImportedTimetable.objects.filter(status="published").update(status="archived")
             version.status="published";version.published_at=timezone.now()
             version.save(update_fields=["status","published_at"])
@@ -112,7 +116,7 @@ def publish(request,pk):
         messages.error(request,"Another publication occurred. Review the current version and retry.")
     else:
         messages.success(request,"Timetable published. Earlier versions are retained.")
-    return redirect("oneschool-review",pk=pk)
+    return redirect("school-setup-wizard") if request.GET.get("setup")=="1" else redirect("oneschool-review",pk=pk)
 
 @administrator
 @require_http_methods(["GET"])
