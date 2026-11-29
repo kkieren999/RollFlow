@@ -13,7 +13,9 @@ from .data_reconciliation import source_issues, diagnostics
 
 
 def source_step(kind):
-    batch = OneSchoolArchiveBatch.objects.filter(kind=kind, source_purged_at__isnull=True).order_by("-created_at", "-pk").first()
+    batch = OneSchoolArchiveBatch.objects.filter(kind=kind).order_by("-created_at", "-pk").first()
+    if batch and batch.source_purged_at:
+        return False, "Original purged — upload a replacement", reverse("oneschool-documents") + "?kind=" + kind
     if batch and batch.status == "applied":
         return True, "Applied source reviewed", reverse("oneschool-documents-review", args=[batch.pk])
     if batch:
@@ -28,6 +30,8 @@ def reviewed(event, subject):
 def setup_state():
     version = published_version()
     pub = current()
+    draft = ImportedTimetable.objects.filter(status="draft").order_by("-created_at", "-pk").first()
+    pending_draft = draft if draft and (not version or not version.published_at or draft.created_at > version.published_at) else None
     candidate = None
     digest = ""
     error = ""
@@ -42,9 +46,9 @@ def setup_state():
     validated = bool(candidate and sources_ok and stats.get("rosters_ready") and not stats.get("skipped_pairs") and not warnings.get("duplicate_lesson_keys"))
     validation_reviewed = validated and reviewed("setup_validation_review", digest)
     mapped = bool(stats.get("staff") and stats.get("verified_mappings") == stats.get("staff") and not stats.get("unassigned_slots"))
-    fresh = bool(pub and digest and pub.digest == digest and not source_issues(pub))
+    fresh = bool(pub and digest and pub.digest == digest and not source_issues(pub) and not pending_draft)
     ready = periods_ok and validation_reviewed and mapped and fresh
-    return dict(version=version, pub=pub, stats=stats, warnings=warnings, digest=digest, error=error,
+    return dict(version=version, pending_draft=pending_draft, pub=pub, stats=stats, warnings=warnings, digest=digest, error=error,
                 periods_ok=periods_ok, validated=validated, validation_reviewed=validation_reviewed,
                 mapped=mapped, fresh=fresh, ready=ready)
 
@@ -81,7 +85,7 @@ def wizard(request):
     students = source_step("students")
     staff = source_step("staff_pdf")
     memberships = source_step("class_members")
-    draft = ImportedTimetable.objects.filter(status="draft").order_by("-created_at", "-pk").first()
+    draft = state["pending_draft"]
     csv_url = reverse("oneschool-review", args=[draft.pk]) if draft else reverse("oneschool-centre")
     stats = state["stats"]
     rehearsal = state["ready"] and reviewed("setup_rehearsal_review", digest)
@@ -93,7 +97,7 @@ def wizard(request):
         step("Import student directory", "Upload SM110 Excel, review validation and explicitly apply the student directory.", *students, label="Import or review SM110"),
         step("Import staff evidence", "Whole-staff timetable PDF is optional for dated CSV setup; it is evidence, not automatic account activation.", *staff, label="Import or review staff PDF", optional=True),
         step("Import class memberships", "Upload ExportStudentClass CSV after the student directory. Review unmatched IDs and apply class links.", *memberships, label="Import or review class links"),
-        step("Import school timetable", "Upload the complete dated OneSchool timetable CSV, validate the date coverage and publish the source version.", bool(version), "Published source available" if version else "Draft requires publication" if draft else "Upload required", csv_url if not version else reverse("oneschool-review", args=[version.pk]), "Review timetable"),
+        step("Import school timetable", "Upload the complete dated OneSchool timetable CSV, validate the date coverage and publish the source version.", bool(version and not draft), "Draft requires publication" if draft else "Published source available" if version else "Upload required", csv_url if draft or not version else reverse("oneschool-review", args=[version.pk]), "Review timetable"),
         step("Review school periods and dates", "Check dated bell times and periods in the imported source. Confirm that the intended date range is covered; no extra lessons are inferred.", state["periods_ok"], "Reviewed for this source" if state["periods_ok"] else "Review required", reverse("oneschool-review", args=[version.pk]) if version else csv_url, "Review dates and times", "periods" if version and not state["periods_ok"] else "", version.digest if version else "", confirm="I checked the dates, period labels and bell times for this source."),
         step("Validate and connect data", "Review source coverage, unmatched class links, overlaps, empty rosters and duplicate lesson keys. Resolve skipped links and duplicates before confirming.", state["validation_reviewed"], "Reviewed exact candidate" if state["validation_reviewed"] else "Review warnings" if state["validated"] else "Missing sources or blocking validation issues", reverse("school-data-overview"), "Inspect validation", "validation" if state["validated"] and not state["validation_reviewed"] else "", digest, confirm="I reviewed all validation counts, overlaps and empty rosters for this candidate."),
         step("Configure staff accounts", "Prepare disabled accounts if needed, then verify each staff ID, set individual passwords and explicitly grant teaching access. Do not match by name alone.", state["mapped"], f"{stats.get('verified_mappings', 0)} of {stats.get('staff', 0)} timetable staff verified", reverse("connected-dated"), "Prepare missing accounts"),
