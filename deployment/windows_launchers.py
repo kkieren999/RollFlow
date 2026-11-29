@@ -42,6 +42,8 @@ def write_launchers(out: Path):
     commands["First Setup.cmd"] = commands["First Setup Fresh.cmd"]
     for name, (state, command, options) in commands.items():
         (out / name).write_text(launcher_text(state, command, options), encoding="ascii")
+    (out / "Database Manager.cmd").write_text(
+        '@echo off\nsetlocal\n"%~dp0python\\python.exe" -B -m deployment.database_manager\nif errorlevel 1 pause\n', encoding="ascii")
     (out / "Protected Workspace.cmd").write_text(
         '@echo off\nsetlocal\n:menu\n'
         'cls\n'
@@ -53,15 +55,17 @@ def write_launchers(out: Path):
         'echo 4. Start the existing database - http://localhost:18085/\n'
         'echo 5. Back up and upgrade the fresh test database\n'
         'echo 6. Open the full fictional website workspace instead\n'
+        'echo 7. Database Manager - create, open, backup, restore or upgrade\n'
         'echo Q. Quit\n'
-        'choice /C 123456Q /N /M "Choose: "\n'
-        'if errorlevel 7 exit /b 0\n'
+        'choice /C 1234567Q /N /M "Choose: "\n'
+        'if errorlevel 8 exit /b 0\n'
+        'if errorlevel 7 (call "%~dp0Database Manager.cmd" & goto menu)\n'
         'if errorlevel 6 (call "%~dp0Open Training Demo.cmd" & goto menu)\n'
         'if errorlevel 5 (call "%~dp0Upgrade Fresh Protected.cmd" & goto menu)\n'
         'if errorlevel 4 (call "%~dp0Start Existing Protected.cmd" & goto menu)\n'
         'if errorlevel 3 (call "%~dp0Upgrade Existing.cmd" & goto menu)\n'
         'if errorlevel 2 (call "%~dp0Start Fresh Protected.cmd" & goto menu)\n'
-        'if errorlevel 1 (call "%~dp0First Setup Fresh.cmd" & goto menu)\n'
+        'if errorlevel 1 (call "%~dp0Database Manager.cmd" & goto menu)\n'
         'exit /b 1\n', encoding="ascii")
 
     (out / "Start RollFlow.cmd").write_text('@echo off\ncall "%~dp0Protected Workspace.cmd"\n', encoding="ascii")
