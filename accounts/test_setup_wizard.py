@@ -53,6 +53,26 @@ class SetupWizardTests(TestCase):
         response = self.client.get(reverse("oneschool-documents"), {"kind":"class_members"})
         self.assertEqual(response.context["form"].initial["kind"], "class_members")
 
+    def test_inline_timetable_precedes_class_memberships(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        self.client.force_login(self.admin)
+        source = self.client.get(reverse("oneschool-sample")).content
+        step = self.client.get(self.url, {"step":4})
+        self.assertEqual(step.context["selected"]["title"], "Import school timetable")
+        self.assertContains(step, 'action="/manage/oneschool/?setup=1"')
+        self.assertContains(self.client.get(self.url, {"step":5}), "Publish the dated timetable")
+        upload = self.client.post(reverse("oneschool-centre")+"?setup=1",
+            {"name":"Fictional schedule","fictional":"on","csv":SimpleUploadedFile("timetable.csv",source)})
+        self.assertRedirects(upload, self.url+"?step=4")
+        version = ImportedTimetable.objects.get()
+        self.assertEqual(version.status,"draft")
+        publish_url = reverse("oneschool-publish",args=[version.pk])+"?setup=1"
+        self.assertContains(self.client.get(self.url,{"step":4}), publish_url)
+        self.assertRedirects(self.client.post(publish_url,{"ack":"yes"}),self.url)
+        version.refresh_from_db()
+        self.assertEqual(version.status,"published")
+        self.assertTrue(self.client.get(self.url,{"step":4}).context["selected"]["done"])
+
     def test_stale_or_missing_review_token_cannot_complete_step(self):
         self.client.force_login(self.admin)
         self.assertEqual(self.client.post(self.url, {"action":"validation","digest":"a"*64,"confirm":"yes"}).status_code,400)
