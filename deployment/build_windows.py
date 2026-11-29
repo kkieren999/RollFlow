@@ -75,7 +75,7 @@ def main():
         "Open Training Demo.cmd opens the separate fictional offline website without database setup.\n"
         "Training accounts and records are fictional browser-local data, not secure school accounts.\n"
         "For protected database-backed testing, open Protected Workspace.cmd and follow its menu.\n"
-        "NEW TEST DATABASE: First Setup Fresh.cmd, then Start Fresh Protected.cmd.\n"
+        "NEW TEST DATABASE: choose Database Manager from Start RollFlow; create and open a named database.\n"
         "EXISTING DATABASE: stop the old server, keep the previous extracted folder, run Upgrade Existing.cmd,\n"
         "then Start Existing Protected.cmd. Never initialise or delete an existing instance.\n"
         "Existing school staging data and the fresh database are not shared.\n"
