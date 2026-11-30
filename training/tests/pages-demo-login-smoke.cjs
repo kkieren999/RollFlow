@@ -184,9 +184,16 @@ async function test() {
     await openRoute(page,'data-nav','follow-ups');
     await page.locator('#rf-followup-form [name="title"]').fill('Fictional follow-up');
     await page.locator('#rf-followup-form button[type="submit"],#rf-followup-form button').first().click();
-    assert.match(await page.locator('.rf-module-task').innerText(),/Fictional follow-up/);
-    await page.locator('[data-rf-followup-toggle]').first().click();
-    assert.match(await page.locator('[data-rf-followup-toggle]').first().innerText(),/Reopen/);
+    const createdFollowup = page.locator('.rf-module-task').filter({
+      has: page.getByText('Fictional follow-up', { exact: true })
+    });
+    await createdFollowup.waitFor({state:'visible'});
+    assert.equal(await createdFollowup.count(),1,'Expected exactly one newly created follow-up');
+    assert(await createdFollowup.getByRole('button',{name:'Complete',exact:true}).isVisible());
+    await createdFollowup.getByRole('button',{name:'Complete',exact:true}).click();
+    assert(await createdFollowup.getByRole('button',{name:'Reopen',exact:true}).isVisible(),
+      'The newly created follow-up should be completed');
+    assert.equal(await createdFollowup.evaluate(task=>task.classList.contains('complete')),true);
     await openRoute(page,'data-nav','finder');
     assert.equal(await page.locator('.rf-compact-tabs').count(),0,'Class Finder remains a standalone page');
     assert.equal(await page.locator('[data-nav="seating-plans"],[data-nav="class-lists"]').count(),0,'Retired navigation stays absent');
