@@ -140,8 +140,12 @@ async function test() {
     await page.locator('[data-rf-classroom-picker]').click();
     await page.locator('#review-dialog [data-rf-student-action="late"]').click();
     assert(await page.locator('#rf-student-incident-form [name="time"]').isVisible());
-    await page.locator('#rf-student-incident-form [name="type"]').selectOption('Late arrival');
-    await page.locator('#rf-student-incident-form [name="response"]').selectOption('Refer to admin support');
+    assert.equal(await page.locator('#rf-student-incident-form [name="type"],#rf-student-incident-form [name="response"]').count(),0,'Quick late arrival uses scheduled class and arrival time');
+    await page.locator('#review-dialog [data-review-close]').first().click();
+    await page.locator('[data-rf-classroom-picker]').click();
+    await page.locator('#review-dialog [data-rf-student-action="support"]').click();
+    await page.locator('#rf-student-incident-form [name="type"]').selectOption('Behaviour support');
+    await page.locator('#rf-student-incident-form [name="response"]').selectOption('Request admin follow-up');
     await page.locator('#rf-student-incident-form button[type="submit"]').click();
     assert.equal(await page.locator('#review-dialog').count(),0);
     await page.locator('#overlay [data-action="closeDrawer"]').click();
