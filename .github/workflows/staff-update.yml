@@ -1,0 +1,88 @@
+name: RC6.1 Staff Update S1
+on:
+  push:
+    branches: [feature/v5.0-rc6.1-full-windows]
+    paths:
+      - 'accounts/staff_views.py'
+      - 'accounts/tests.py'
+      - 'templates/staff_portal.html'
+      - 'rollflow/management_urls.py'
+      - 'deployment/*staff_update*'
+      - '.github/workflows/staff-update.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: rollflow-staff-update
+  cancel-in-progress: true
+jobs:
+  application-tests:
+    runs-on: ubuntu-24.04
+    env:
+      ROLLFLOW_DEBUG: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+      - run: python manage.py check
+      - run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py test accounts
+  patch:
+    needs: application-tests
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: RollFlow-V5.0.0-rc.6.1-Windows-Installers-x64-STAGING
+          run-id: 46348896197
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/BaseInstaller
+      - name: Install verified build 413 in disposable runner
+        shell: pwsh
+        run: |
+          $exe = "$env:RUNNER_TEMP/BaseInstaller/RollFlow-V5.0.0-rc.6.1-LocalLab-x64-STAGING-Setup.exe"
+          $expected = ((Get-Content "$exe.sha256" -Raw).Trim() -split '\s+')[0]
+          if ((Get-FileHash $exe -Algorithm SHA256).Hash -ne $expected) { throw "Base installer checksum mismatch" }
+          $dest = "$env:RUNNER_TEMP/StaffBase"
+          $p = Start-Process -FilePath $exe -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',"/DIR=$dest") -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Base install failed" }
+          python deployment/bundle_integrity.py $dest
+          if ($LASTEXITCODE -ne 0) { throw "Base manifest failed" }
+      - name: Build exact application-only patch and verify rollback
+        shell: pwsh
+        run: |
+          $dest = "$env:RUNNER_TEMP/StaffBase"
+          $patch = "$env:RUNNER_TEMP/StaffPatch"
+          python deployment/build_staff_update.py $patch $dest $dest
+          if ($LASTEXITCODE -ne 0) { throw "Patch build failed" }
+          python deployment/test_staff_update_windows.py $dest $patch
+          if ($LASTEXITCODE -ne 0) { throw "Patch test failed" }
+      - name: Compile single update EXE
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup --yes --no-progress; if ($LASTEXITCODE -ne 0) { throw "Inno setup unavailable" } }
+          $out = "$env:RUNNER_TEMP/StaffUpdate"
+          New-Item -ItemType Directory -Path $out | Out-Null
+          & $iscc "/DPatchDir=$env:RUNNER_TEMP/StaffPatch" "/O$out" deployment/staff_update.iss
+          if ($LASTEXITCODE -ne 0) { throw "Update EXE compile failed" }
+          $exe = "$out/RollFlow-Staff-Update-S1-x64-STAGING.exe"
+          if (!(Test-Path $exe)) { throw "Update EXE missing" }
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  $(Split-Path $exe -Leaf)" | Set-Content "$exe.sha256" -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RollFlow-Staff-Update-S1-STAGING
+          path: ${{ runner.temp }}/StaffUpdate/
+          if-no-files-found: error
+          retention-days: 14
