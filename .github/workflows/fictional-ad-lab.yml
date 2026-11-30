@@ -1,0 +1,35 @@
+name: Fictional Windows domain lab
+on:
+  push:
+    branches: [feature/v5-fictional-ad-lab]
+    paths: ['deployment/ad_lab/**', '.github/workflows/fictional-ad-lab.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  fixture-policy:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check script syntax without changing runner domain or IIS
+        shell: powershell
+        run: |
+          Get-ChildItem deployment/ad_lab/*.ps1 | ForEach-Object {
+            $tokens = $null; $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($_.FullName,[ref]$tokens,[ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) { throw "Script parse error: $($_.Name)" }
+          }
+          [xml]$config = Get-Content deployment/ad_lab/site/web.config
+          if ($config.configuration.'system.web'.authentication.mode -ne 'Windows') { throw 'Windows authentication configuration missing' }
+      - name: Run fictional SID policy tests
+        shell: powershell
+        run: powershell -NoProfile -File deployment/ad_lab/Test-FixtureIdentity.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RollFlow-Fictional-AD-Lab
+          path: deployment/ad_lab/
+          if-no-files-found: error
+          retention-days: 14
