@@ -8,14 +8,19 @@ on:
       - 'deployment/production_preflight.py'
       - 'deployment/test_production_preflight.py'
       - 'rollflow/release_policy.py'
+      - 'rollflow/identity_policy.py'
+      - 'rollflow/test_identity_policy.py'
       - '.github/workflows/production-preflight.yml'
   push:
     branches:
       - feature/v5-production-preflight
+      - feature/v5-identity-policy
     paths:
       - 'deployment/production_preflight.py'
       - 'deployment/test_production_preflight.py'
       - 'rollflow/release_policy.py'
+      - 'rollflow/identity_policy.py'
+      - 'rollflow/test_identity_policy.py'
       - '.github/workflows/production-preflight.yml'
   workflow_dispatch:
 
@@ -40,5 +45,7 @@ jobs:
           python-version: '3.12'
       - name: Run preflight regression tests
         run: python -m unittest deployment.test_production_preflight -v
+      - name: Run identity policy regression tests
+        run: python -m unittest rollflow.test_identity_policy -v
       - name: Assert production remains blocked
         run: python -c "from rollflow.release_policy import OPEN_GATES; from deployment.production_preflight import inspect; r=inspect({}); assert OPEN_GATES and r['open_gates'] and r['production_approved'] is False and r['school_startup']=='blocked'"
