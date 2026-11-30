@@ -68,4 +68,5 @@ def diagnostics(snapshot):
             "overlap_warnings":overlaps,
             "empty_rosters":sum(not c.get("students") for c in snapshot.get("classes",[])),
             "missing_staff":len(snapshot.get("stats",{}).get("unmapped_codes",[])),
-            "skipped_pairs":snapshot.get("stats",{}).get("skipped_pairs",0)}
+            "skipped_pairs":snapshot.get("stats",{}).get("skipped_pairs",0),
+            "confirmed_excluded_pairs":snapshot.get("stats",{}).get("confirmed_excluded_pairs",0)}
