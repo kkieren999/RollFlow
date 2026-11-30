@@ -12,7 +12,7 @@ class TrainingServerTests(unittest.TestCase):
             thread = threading.Thread(target=server.serve_forever, daemon=True)
             thread.start()
             try:
-                for path, status in [("/", 200), ("/styles/rollflow-design.css", 200),
+                for path, status in [("/", 200), ("/design-system.html", 200), ("/setup-preview.html", 200), ("/styles/rollflow-design.css", 200),
                                      ("/../index.html",404), ("/accounts/models.py",404), ("/manage/",404)]:
                     conn = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=3)
                     conn.request("GET", path)
