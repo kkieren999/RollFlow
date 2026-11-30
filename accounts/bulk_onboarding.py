@@ -31,7 +31,7 @@ def demo_account(user, profile):
 
 
 def eligible(user, profile, pending):
-    return bool(profile and profile.staff_id and profile.timetable_link_verified
+    return bool(profile and profile.staff_id and (profile.timetable_link_verified or user.username == 'oneschool-' + profile.staff_id.lower())
                 and user.first_name.strip() and user.last_name.strip()
                 and not user.is_active and not user.is_staff and not user.is_superuser
                 and not user.has_usable_password() and user.pk not in pending
@@ -43,7 +43,7 @@ def snapshot(user, profile):
     # password hashes or any actual passwords in the review token.
     from django.utils.crypto import salted_hmac
     stamp = salted_hmac(SALT, user.password, algorithm="sha256").hexdigest()
-    return [user.pk, user.username, user.first_name, user.last_name, profile.staff_id, stamp]
+    return [user.pk, user.username, user.first_name, user.last_name, profile.staff_id, profile.timetable_link_verified, stamp]
 
 
 @administrator
@@ -100,6 +100,8 @@ def onboard(request):
                 if mode == "demo" and (u.groups.exclude(name="Teacher").exists()
                         or u.school_access_grants.exists()):
                     raise ValueError("Shared demo passwords cannot be assigned to privileged accounts.")
+            if any(not profiles[u.pk].timetable_link_verified for u in users) and request.POST.get("verify_ids") != "yes":
+                raise ValueError("Explicit batch staff-ID verification is required for unverified identities.")
             shared = "Demo-" + secrets.token_urlsafe(15) if mode == "demo" else None
             credentials = []
             for u in users:
@@ -110,7 +112,11 @@ def onboard(request):
                 u.is_active = True
                 u.save(update_fields=["password", "is_active"])
                 p.must_change_password = True
-                p.save(update_fields=["must_change_password"])
+                if not p.timetable_link_verified:
+                    p.timetable_link_verified = True
+                    audit(request.user, "bulk_staff_id_verified", u, before={"identity_verified": False}, after={"identity_verified": True})
+                    log(request, "staff_link_verified", u)
+                p.save(update_fields=["must_change_password", "timetable_link_verified"])
                 revoke_sessions(u)
                 audit(request.user, "bulk_temporary_activation", u, before=before,
                       after={**account_state(u), "must_change_password": True})

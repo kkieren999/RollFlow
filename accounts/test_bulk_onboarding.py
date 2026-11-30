@@ -59,7 +59,8 @@ class BulkOnboardingTests(TestCase):
         self.assertEqual(self.activate("demo").status_code, 302)
         self.a.refresh_from_db()
         self.assertFalse(self.a.is_active)
-        StaffProfile.objects.filter(user=ordinary).update(timetable_link_verified=False)
+        ordinary.first_name = ""
+        ordinary.save(update_fields=["first_name"])
         r = self.activate("demo")
         self.assertEqual(r.status_code, 200)
         codes = dict(r.context["credentials"])
@@ -73,7 +74,11 @@ class BulkOnboardingTests(TestCase):
         self.b.refresh_from_db()
         self.assertFalse(self.b.is_active)
         r = self.activate()
-        self.assertEqual(len(r.context["credentials"]), 1)
+        self.assertEqual(r.status_code, 302)
+        review = self.client.get(self.url).context["review"]
+        r = self.client.post(self.url, {"review": review, "action": "all", "mode": "unique", "confirm": "yes", "verify_ids": "yes"})
+        self.assertEqual(len(r.context["credentials"]), 2)
+        self.assertTrue(StaffProfile.objects.get(user=self.a).timetable_link_verified)
 
     def test_access_and_csrf(self):
         self.assertEqual(Client().get(self.url).status_code, 302)
