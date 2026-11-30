@@ -313,3 +313,12 @@ jobs:
           path: ${{ runner.temp }}/rf-installers/
           if-no-files-found: error
           retention-days: 14
+
+      # One normal installer, separate from portable files and ICT evidence.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RollFlow-LocalLab-Single-Installer-STAGING
+          path: ${{ runner.temp }}/rf-installers/RollFlow-V5.0.0-rc.6.1-LocalLab-x64-STAGING-Setup.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14

@@ -24,6 +24,7 @@ class WindowsLauncherTests(unittest.TestCase):
                 self.assertIn(EXISTING, (root / name).read_text(), name)
                 self.assertNotIn(" init", (root / name).read_text(), name)
             self.assertIn("--db-port 55438 --web-port 18087", (root / "First Setup Fresh.cmd").read_text())
-            self.assertIn("Open Training Demo.cmd", (root / "Protected Workspace.cmd").read_text())
+            self.assertNotIn("Open Training Demo.cmd", (root / "Protected Workspace.cmd").read_text())
+            self.assertNotIn("Upgrade Existing.cmd", (root / "Protected Workspace.cmd").read_text())
             self.assertIn("Database Manager.cmd", (root / "Protected Workspace.cmd").read_text())
             self.assertIn("-m deployment.database_manager", (root / "Database Manager.cmd").read_text())

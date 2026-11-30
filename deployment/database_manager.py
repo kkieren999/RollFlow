@@ -101,7 +101,7 @@ def main():
     base = local_base()
     while True:
         print("\nRollFlow Database Manager — fictional local staging only")
-        print("1. Create a fresh named database\n2. Open an existing database\n3. Create private snapshot (server stopped)\n4. Restore snapshot into a NEW database\n5. Back up and upgrade (server stopped)\n6. Diagnostics\nQ. Return")
+        print("GET STARTED\n1. Create a fresh named database\n2. Open an existing database\n\nICT MAINTENANCE\n3. Create private snapshot (server stopped)\n4. Restore snapshot into a NEW database\n5. Back up and upgrade (server stopped)\n6. Diagnostics\nQ. Exit")
         choice = input("Choose: ").strip().lower()
         if choice in ("q", ""):
             return

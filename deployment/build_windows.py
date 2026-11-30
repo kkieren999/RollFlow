@@ -70,18 +70,17 @@ def main():
         "channel": "unsigned synthetic staging release candidate"
     }, indent=2) + "\n", encoding="utf-8")
     (out / "READ FIRST.txt").write_text(
-        "ROLLFLOW 5.0 RC6.1 - SCHOOL MANAGEMENT SYSTEM (STAGING)\n"
-        "Extract the entire package to a new local folder before running it.\n"
-        "Start RollFlow.cmd opens the protected database workspace menu.\n"
-        "Open Training Demo.cmd opens the separate fictional offline website without database setup.\n"
-        "Training accounts and records are fictional browser-local data, not secure school accounts.\n"
-        "For protected database-backed testing, open Protected Workspace.cmd and follow its menu.\n"
-        "NEW TEST DATABASE: choose Database Manager from Start RollFlow; create and open a named database.\n"
-        "EXISTING DATABASE: stop the old server, keep the previous extracted folder, run Upgrade Existing.cmd,\n"
-        "then Start Existing Protected.cmd. Never initialise or delete an existing instance.\n"
-        "Existing school staging data and the fresh database are not shared.\n"
-        "Protected leadership, workforce, teacher and student workflows extended; full workflow parity and production approval remain open.\n"
-        "Start with app/docs/v5.0-rc6-three-file-setup.md and the Pilot Readiness launcher. No real school data in staging.\n",
+        "ROLLFLOW 5.0 RC6.1 - QUICK START (STAGING)\n"
+        "1. Install the LocalLab Setup.exe, or extract the entire portable package to a new folder.\n"
+        "2. Open RollFlow from the desktop or Start menu (portable: Start RollFlow.cmd).\n"
+        "3. Choose Create a fresh named database or Open an existing database.\n"
+        "4. For a new database, follow the prompts to create your administrator account.\n"
+        "5. Open the local address shown, sign in, and choose School Setup Wizard.\n"
+        "Only synthetic records are permitted. Production school mode is blocked.\n"
+        "Existing database: stop the old server and take a verified private snapshot before any upgrade.\n"
+        "Never delete the old runtime or initialise an existing database.\n"
+        "ICT tools and the separate fictional training workspace are optional Start menu entries.\n"
+        "See app/docs/v5.0-rc6-three-file-setup.md for details.\n",
         encoding="utf-8")
     (out / "Verify Package.cmd").write_text('@echo off\n"%~dp0python\\python.exe" -B -m deployment.bundle_integrity "%~dp0."\npause\n',encoding="ascii")
     if __package__:

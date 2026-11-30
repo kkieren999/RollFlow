@@ -41,7 +41,7 @@ Uninstallable=yes
 Uninstallable=no
 #endif
 [Tasks]
-Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked
+Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
 [Files]
 Source: "{#BundleDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]
@@ -51,13 +51,16 @@ Name: "{group}\Configure approved server"; Filename: "{app}\Configure School Ser
 Name: "{group}\Connection diagnostics"; Filename: "{app}\School Connection Diagnostics.cmd"; WorkingDir: "{app}"
 Name: "{userdesktop}\RollFlow School Server (Staging)"; Filename: "{app}\Open School Server.cmd"; WorkingDir: "{app}"; Tasks: desktopicon
 #else
-Name: "{group}\Protected local staging"; Filename: "{app}\Start RollFlow.cmd"; WorkingDir: "{app}"
-Name: "{group}\Database Manager"; Filename: "{app}\Database Manager.cmd"; WorkingDir: "{app}"
-Name: "{group}\Fictional training"; Filename: "{app}\Open Training Demo.cmd"; WorkingDir: "{app}"
-Name: "{group}\Production readiness"; Filename: "{app}\Production Readiness.cmd"; WorkingDir: "{app}"
-Name: "{group}\Pilot readiness"; Filename: "{app}\Pilot Readiness.cmd"; WorkingDir: "{app}"
-Name: "{group}\Verify package"; Filename: "{app}\Verify Package.cmd"; WorkingDir: "{app}"
+Name: "{group}\Open RollFlow (Staging)"; Filename: "{app}\Start RollFlow.cmd"; WorkingDir: "{app}"
+Name: "{group}\ICT tools\Production readiness"; Filename: "{app}\Production Readiness.cmd"; WorkingDir: "{app}"
+Name: "{group}\ICT tools\Pilot readiness"; Filename: "{app}\Pilot Readiness.cmd"; WorkingDir: "{app}"
+Name: "{group}\ICT tools\Verify package"; Filename: "{app}\Verify Package.cmd"; WorkingDir: "{app}"
+Name: "{group}\Training\Fictional training"; Filename: "{app}\Open Training Demo.cmd"; WorkingDir: "{app}"
 Name: "{userdesktop}\RollFlow Local Lab (Staging)"; Filename: "{app}\Start RollFlow.cmd"; WorkingDir: "{app}"; Tasks: desktopicon
+#endif
+[Run]
+#ifndef Workstation
+Filename: "{app}\Start RollFlow.cmd"; WorkingDir: "{app}"; Description: "Open RollFlow"; Flags: postinstall nowait skipifsilent shellexec
 #endif
 [Code]
 function PrepareToInstall(var NeedsRestart: Boolean): String;
