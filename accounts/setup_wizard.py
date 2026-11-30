@@ -14,7 +14,7 @@ from .dated_school import published_version, build_dated_candidate
 from .connected_school import current
 from .data_reconciliation import source_issues, diagnostics, compare_publications
 
-WIZARD_REVISION = 'P1.1-R2'
+WIZARD_REVISION = 'P1.2-R1'
 
 
 class SchoolProfileForm(forms.Form):
@@ -47,8 +47,9 @@ def setup_state():
     candidate = None
     digest = ""
     error = ""
+    exclusion_review = {}
     try:
-        _, candidate, digest = build_dated_candidate(version)
+        _, candidate, digest = build_dated_candidate(version, exclusion_review)
     except (ValueError, OSError) as exc:
         error = str(exc)
     stats = candidate["stats"] if candidate else {}
@@ -61,7 +62,7 @@ def setup_state():
     fresh = bool(pub and digest and pub.digest == digest and not source_issues(pub) and not pending_draft and sources_ok)
     ready = bool(profile and periods_ok and validation_reviewed and mapped and fresh)
     rehearsal_subject = hashlib.sha256((digest + profile.updated_at.isoformat()).encode()).hexdigest() if digest and profile else ""
-    return dict(candidate=candidate, profile=profile, rehearsal_subject=rehearsal_subject, version=version, pending_draft=pending_draft, pub=pub, stats=stats, warnings=warnings, digest=digest, error=error,
+    return dict(exclusion_review=exclusion_review, candidate=candidate, profile=profile, rehearsal_subject=rehearsal_subject, version=version, pending_draft=pending_draft, pub=pub, stats=stats, warnings=warnings, digest=digest, error=error,
                 periods_ok=periods_ok, validated=validated, validation_reviewed=validation_reviewed,
                 mapped=mapped, fresh=fresh, ready=ready)
 
@@ -86,6 +87,20 @@ def wizard(request):
             SchoolSetupProfile.objects.update_or_create(pk=1, defaults=profile_form.cleaned_data)
             SecurityEvent.objects.create(actor=request.user, event="setup_profile_saved", subject="school-setup-profile")
         return redirect("school-setup-wizard")
+    if request.method == "POST" and action == "absent_students":
+        witness = state["exclusion_review"]
+        if not witness.get("digest") or request.POST.get("digest") != witness["digest"] or request.POST.get("confirm") != "yes":
+            return HttpResponseBadRequest("Review and confirm the exact absent-student pairs.")
+        with transaction.atomic():
+            if not lock_administrator(request.user):
+                return HttpResponseForbidden("Administrator access revoked.")
+            list(OneSchoolArchiveBatch.objects.select_for_update().order_by("pk"))
+            list(ImportedTimetable.objects.select_for_update().order_by("pk"))
+            latest = setup_state()["exclusion_review"]
+            if latest.get("digest") != witness["digest"]:
+                return HttpResponseBadRequest("Sources changed; review again.")
+            SecurityEvent.objects.create(actor=request.user, event="setup_absent_student_review", subject=witness["digest"])
+        return redirect(reverse("school-setup-wizard")+"?step=7")
     if request.method == "POST" and action != "profile":
         choices = {
             "periods": ("setup_period_review", version.digest if version else "", bool(version)),
@@ -136,11 +151,11 @@ def render_setup(request, state, profile_form=None, action="", selected_step=Non
     steps = [
         step("School information", "Set the local fictional school name, academic year and term or semester. These labels do not replace authoritative imported dates. School mode and real records remain blocked.", bool(profile), "School information saved" if profile else "Enter school information", reverse("admin-pilot-readiness"), "View staging requirements"),
         step("Import student directory", "Upload SM110 Excel, review validation and explicitly apply the student directory.", *students, label="Import or review SM110"),
-        step("Import staff evidence", "Whole-staff timetable PDF is optional for dated CSV setup; it is evidence, not automatic account activation.", *staff, label="Import or review staff PDF", optional=True),
+        step("Advanced optional imports", "Optional whole-staff timetable PDF or advanced weekly reports are not required for the three-file dated setup.", *staff, label="Import or review staff PDF", optional=True),
         step("Import school timetable", "Upload the complete dated OneSchool timetable CSV, validate the date coverage and publish the source version.", bool(version and not draft), "Draft requires publication" if draft else "Published source available" if version else "Upload required", csv_url if draft or not version else reverse("oneschool-review", args=[version.pk]), "Review timetable"),
         step("Import class memberships", "Upload ExportStudentClass CSV after the student directory and published timetable. Review unmatched IDs and apply class links.", *memberships, label="Import or review class links"),
         step("Review school periods and dates", "Check dated bell times and periods in the imported source. Confirm that the intended date range is covered; no extra lessons are inferred.", state["periods_ok"], "Reviewed for this source" if state["periods_ok"] else "Review required", reverse("oneschool-review", args=[version.pk]) if version else csv_url, "Review dates and times", "periods" if version and not state["periods_ok"] else "", version.digest if version else "", confirm="I checked the dates, period labels and bell times for this source."),
-        step("Validate and connect data", "Review source coverage, unmatched class links, overlaps, empty rosters and duplicate lesson keys. Resolve skipped links and duplicates before confirming.", state["validation_reviewed"], "Reviewed exact candidate" if state["validation_reviewed"] else "Review warnings" if state["validated"] else "Missing sources or blocking validation issues", reverse("school-data-overview"), "Inspect validation", "validation" if state["validated"] and not state["validation_reviewed"] else "", digest, confirm="I reviewed all validation counts, overlaps and empty rosters for this candidate."),
+        step("Validate and connect data", "Review source coverage, unmatched class links, overlaps, empty rosters and duplicate lesson keys. Review absent-directory exclusions separately; resolve other skipped links and duplicate lesson keys before confirming.", state["validation_reviewed"], "Reviewed exact candidate" if state["validation_reviewed"] else "Review warnings" if state["validated"] else "Missing sources or blocking validation issues", reverse("school-data-overview"), "Inspect validation", "validation" if state["validated"] and not state["validation_reviewed"] else "", digest, confirm="I reviewed all validation counts, overlaps and empty rosters for this candidate."),
         step("Configure staff accounts", "Prepare disabled accounts if needed, then verify each staff ID, set individual passwords and explicitly grant teaching access. Do not match by name alone.", state["mapped"], f"{stats.get('verified_mappings', 0)} of {stats.get('staff', 0)} timetable staff verified", reverse("connected-dated"), "Prepare missing accounts"),
         step("Review and publish connected school data", "Review and approve the current candidate. Existing attendance and source history are preserved; any source or binding change requires review again.", state["fresh"], "Current exact publication" if state["fresh"] else "Publication or republish required", reverse("connected-dated"), "Review and publish"),
         step("System readiness and backup", "Rehearse teacher and administrator access, class lists, daily schedule and attendance using fictional data. Stop the database and create a verified private snapshot with the Windows Database Manager.", rehearsal, "Rehearsal attested — not production approval" if rehearsal else "Rehearsal and backup confirmation required", reverse("admin-pilot-readiness"), "Open pilot readiness", "rehearsal" if state["ready"] and not rehearsal else "", state["rehearsal_subject"], confirm="I completed the fictional workflow rehearsal, verified restricted access and created a private snapshot."),
