@@ -56,7 +56,11 @@ def verify_download(root, entries, repair_source=None, repair_entries=None):
     supplied from the original verified installer can be restored."""
     missing=[]
     repair_entries=repair_entries or {}
-    for name,digest in entries.items():
+    total = len(entries)
+    print(f"Checking {total:,} installed files. This may take several minutes.", flush=True)
+    for index, (name,digest) in enumerate(entries.items(), 1):
+        if index == 1 or index % 250 == 0:
+            print(f"  Files checked: {index-1:,}/{total:,}", flush=True)
         p=safe(root,name)
         if p.exists():
             if not p.is_file() or sha(p)!=digest:
@@ -67,6 +71,7 @@ def verify_download(root, entries, repair_source=None, repair_entries=None):
             missing.append(name)
         else:
             raise ValueError("Missing required original bundle file: "+name)
+    print(f"  Files checked: {total:,}/{total:,}", flush=True)
     return missing
 
 def repair_download(root,spec):
@@ -90,7 +95,8 @@ def repair_download(root,spec):
 def verify_bundle(root):
     # Use the original bundle verifier, not a freshly generated manifest that
     # could accidentally bless modified or missing runtime files.
-    result = subprocess.run([str(root/"python/python.exe"), "-B", "-m", "deployment.bundle_integrity", str(root)], cwd=root/"app")
+    print("Checking complete bundle integrity (additional verification)...", flush=True)
+    result = subprocess.run([str(root/"python/python.exe"), "-u", "-B", "-m", "deployment.bundle_integrity", str(root)], cwd=root/"app")
     if result.returncode:
         raise ValueError("Bundle checksum verification failed.")
 
@@ -108,7 +114,11 @@ def write_atomic(path, data):
 def no_running(root):
     # Enumerate Windows processes rather than forcibly terminating anything.
     code = "$ErrorActionPreference='Stop'; Get-CimInstance Win32_Process | Where-Object {$_.ExecutablePath} | Select-Object ProcessId,ExecutablePath | ConvertTo-Json -Compress"
-    result = subprocess.run(["powershell.exe","-NoProfile","-NonInteractive","-Command",code],capture_output=True,text=True,check=True)
+    print("Checking that all RollFlow processes are stopped...", flush=True)
+    try:
+        result = subprocess.run(["powershell.exe","-NoProfile","-NonInteractive","-Command",code],capture_output=True,text=True,check=True,timeout=60)
+    except subprocess.TimeoutExpired as exc:
+        raise ValueError("Windows process check timed out. Close RollFlow, check Windows Management Instrumentation, and retry. No process check was bypassed.") from exc
     rows=json.loads(result.stdout or "[]")
     if isinstance(rows,dict): rows=[rows]
     for row in rows:
@@ -147,7 +157,9 @@ def states_and_snapshot(root):
     if dest.exists() or not dest.parent.is_dir() or dest.is_relative_to(root) or any(dest.is_relative_to(x.resolve()) for x in locations(base)) or dest.is_relative_to(base/"RollFlow-LocalDatabases"):
         raise ValueError("Choose a new folder outside all application and database directories.")
     with exclusive_operation(p):
+        print("Creating and verifying database snapshot; keep this window open.", flush=True)
         snapshot(cfg,dest)
+        print("Database snapshot complete.", flush=True)
 
 def check_payload(root, spec):
     if spec.get("base")!=BASE or set(spec.get("files",{}))!=set(FILES):
@@ -189,16 +201,21 @@ def clear_caches(root):
                 if cache.is_file() and not cache.is_symlink(): cache.unlink()
 
 def apply(root, spec, backup):
+    print("[1/5] Checking installed version and patch checksums...", flush=True)
     info=check_payload(root,spec)
     no_running(root)
+    print("[2/5] Verifying original installation...", flush=True)
     repair_download(root,spec)
     verify_bundle(root)
+    print("[3/5] Select database and create a verified snapshot...", flush=True)
     states_and_snapshot(root)
+    print("[4/5] Rechecking installation and preparing rollback...", flush=True)
     no_running(root)
     check_payload(root,spec)
     verify_bundle(root)
     backup_files(root,backup)
     print("Application rollback folder:",backup,flush=True)
+    print("[5/5] Applying staff update and verifying result...", flush=True)
     # A manifest is updated only for the exact changed files and metadata;
     # all other original checksums remain intact.
     try:
@@ -252,5 +269,8 @@ def main():
 if __name__=="__main__":
     try: main()
     except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as exc:
-        print("UPDATE NOT COMPLETED:",exc)
+        print("UPDATE NOT COMPLETED:",exc,flush=True)
+        if sys.stdin.isatty():
+            try: input("Press Enter to close this window.")
+            except (EOFError, KeyboardInterrupt): pass
         sys.exit(1)

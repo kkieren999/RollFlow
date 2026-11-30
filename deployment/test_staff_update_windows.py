@@ -37,4 +37,10 @@ with tempfile.TemporaryDirectory(dir=root.parent) as folder:
         else: raise AssertionError("Changed base accepted")
     finally: target.write_bytes(old)
     module.verify_bundle(root)
+    # A hung Windows process check must terminate without bypassing the guard.
+    import subprocess
+    with patch.object(module.subprocess,"run",side_effect=subprocess.TimeoutExpired("powershell",60)):
+        try: module.no_running(root)
+        except ValueError as exc: assert "timed out" in str(exc)
+        else: raise AssertionError("Process check timeout ignored")
 print("Exact RC6.1 patch and rollback verified.")

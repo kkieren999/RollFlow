@@ -37,7 +37,7 @@ var
   Args: String;
 begin
   if CurStep = ssPostInstall then begin
-    Args := '-B "' + ExpandConstant('{tmp}\RollFlowStaffUpdate\apply_staff_update.py') + '" "' + ExpandConstant('{app}') + '"';
+    Args := '-u -B "' + ExpandConstant('{tmp}\RollFlowStaffUpdate\apply_staff_update.py') + '" "' + ExpandConstant('{app}') + '"';
     for I := 1 to ParamCount do
       if CompareText(ParamStr(I), '/ROLLBACK') = 0 then Args := Args + ' --rollback';
     if not Exec(ExpandConstant('{app}\python\python.exe'), Args, ExpandConstant('{app}'), SW_SHOW, ewWaitUntilTerminated, Code) then
