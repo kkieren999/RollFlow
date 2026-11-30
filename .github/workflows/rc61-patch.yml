@@ -44,7 +44,7 @@ jobs:
       - name: Build small patch and test exact Windows application rollback
         shell: pwsh
         run: |
-          python deployment/build_rc61_patch.py "$env:RUNNER_TEMP/RC61-Patch"
+          python deployment/build_rc61_patch.py "$env:RUNNER_TEMP/RC61-Patch" "$env:RUNNER_TEMP/RollFlow-RC6"
           if ($LASTEXITCODE -ne 0) { throw 'Patch build failed' }
           python deployment/test_rc61_patch_windows.py "$env:RUNNER_TEMP/RollFlow-RC6" "$env:RUNNER_TEMP/RC61-Patch"
           if ($LASTEXITCODE -ne 0) { throw 'Patch verification failed' }
