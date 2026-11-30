@@ -59,7 +59,7 @@ async function openRoute(page,attr,route){
  }
  if(teacher&&route==='alerts'){await page.locator('.rf-compact-header-action').click();return;}
  if(teacher&&route==='home')route='timetable';
- const parents=teacher?{'classroom-management':'finder','seating-plans':'finder','class-lists':'finder','follow-ups':'student-support'}:{'student-actions':'students','master':'timetable','classes':'timetable','roles':'accounts','audit':'security','data':'oneschool'};
+ const parents=teacher?{'follow-ups':'student-support'}:{'student-actions':'students','master':'timetable','classes':'timetable','roles':'accounts','audit':'security','data':'oneschool'};
  const primary=await page.locator('.nav-primary ['+attr+'="'+route+'"]').count()?route:parents[route]||route;
  const nav=page.locator('.nav-primary ['+attr+'="'+primary+'"]');
  if(!await nav.isVisible())await page.locator('[data-rf-portal-menu]').click();
@@ -177,7 +177,7 @@ async function test() {
     console.log('PASS: student profiles, semester attendance action, incidents, admin referrals and configurable choices.');
 
     // Newly approved classroom modules and local teacher tools.
-    for(const route of ['attendance-overview','classroom-management','student-support','follow-ups','seating-plans','class-lists']){
+    for(const route of ['attendance-overview','classroom-management','student-support','follow-ups']){
       await openRoute(page,'data-nav',''+route+'');
       assert(await page.locator('.rf-module-root').isVisible(),'Module failed to render: '+route);
     }
@@ -187,18 +187,13 @@ async function test() {
     assert.match(await page.locator('.rf-module-task').innerText(),/Fictional follow-up/);
     await page.locator('[data-rf-followup-toggle]').first().click();
     assert.match(await page.locator('[data-rf-followup-toggle]').first().innerText(),/Reopen/);
-    await openRoute(page,'data-nav','seating-plans');
-    const seats=page.locator('[data-rf-seat-id]');
-    if(await seats.count()>1){
-      const first=await seats.nth(0).getAttribute('data-rf-seat-id'),second=await seats.nth(1).getAttribute('data-rf-seat-id');
-      await seats.nth(0).click();await seats.nth(1).click();
-      assert.equal(await seats.nth(0).getAttribute('data-rf-seat-id'),second);
-      assert.equal(await seats.nth(1).getAttribute('data-rf-seat-id'),first);
-    }
+    await openRoute(page,'data-nav','finder');
+    assert.equal(await page.locator('.rf-compact-tabs').count(),0,'Class Finder remains a standalone page');
+    assert.equal(await page.locator('[data-nav="seating-plans"],[data-nav="class-lists"]').count(),0,'Retired navigation stays absent');
     await signOut(page);
     await logIn(page,'admin','admin','.v31-admin');
     await openRoute(page,'data-admin-page','teacher-modules');
-    await page.locator('[data-rf-module-toggle="class-lists"]').click();
+    await page.locator('[data-rf-module-toggle="attendance-overview"]').click();
     await openRoute(page,'data-admin-page','timetable');
     await page.locator('.rf-scheduling-manage summary').first().click();
     await page.locator('#rf-exception-form [name="title"]').fill('Fictional assembly');
@@ -209,14 +204,14 @@ async function test() {
     assert.match(await page.locator('.rf-scheduling-manage').innerText(),/Fictional assembly/);
     await signOut(page);
     await logIn(page,'swilliams','swilliams');
-    assert.equal(await page.locator('[data-nav="class-lists"]').count(),0);
+    assert.equal(await page.locator('[data-nav="attendance-overview"]').count(),0,'Administrator-hidden module stays absent');
     await openRoute(page,'data-nav','timetable');
     assert.match(await page.locator('.rf-scheduling-notices').innerText(),/Fictional assembly/);
-    console.log('PASS: teacher modules, follow-up completion, seating swaps, admin visibility and contextual scheduling exceptions.');
+    console.log('PASS: teacher modules, follow-up completion, standalone Class Finder, admin visibility and contextual scheduling exceptions.');
     await signOut(page);
     await logIn(page,'admin','admin','.v31-admin');
     await openRoute(page,'data-admin-page','teacher-modules');
-    await page.locator('[data-rf-module-toggle="class-lists"]').click();
+    await page.locator('[data-rf-module-toggle="attendance-overview"]').click();
     await signOut(page);
     await logIn(page,'swilliams','swilliams');
 
@@ -759,7 +754,7 @@ async function test() {
     const deviceSizes = [{width:1920,height:1200},{width:1024,height:768},{width:768,height:1024},{width:820,height:1180}];
     for (const size of deviceSizes) {
       await page.setViewportSize(size);
-      for (const route of ['home','timetable','master','finder','search','movements','alerts','profile','preferences','help','attendance-overview','classroom-management','student-support','follow-ups','seating-plans','class-lists']) {
+      for (const route of ['home','timetable','master','finder','search','movements','alerts','profile','preferences','help','attendance-overview','classroom-management','student-support','follow-ups']) {
         await openRoute(page,'data-nav',route);
         await assertWorkspaceFits('Teacher '+route+' '+JSON.stringify(size), '.content-shell>.main');
       }
