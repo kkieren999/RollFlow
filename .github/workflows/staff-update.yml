@@ -76,13 +76,13 @@ jobs:
           New-Item -ItemType Directory -Path $out | Out-Null
           & $iscc "/DPatchDir=$env:RUNNER_TEMP/StaffPatch" "/O$out" deployment/staff_update.iss
           if ($LASTEXITCODE -ne 0) { throw "Update EXE compile failed" }
-          $exe = "$out/RollFlow-Staff-Update-S1-x64-STAGING.exe"
+          $exe = "$out/RollFlow-Staff-Update-S1-CacheRepair-x64-STAGING.exe"
           if (!(Test-Path $exe)) { throw "Update EXE missing" }
           $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
           "$hash  $(Split-Path $exe -Leaf)" | Set-Content "$exe.sha256" -Encoding ascii
       - uses: actions/upload-artifact@v4
         with:
-          name: RollFlow-Staff-Update-S1-STAGING
+          name: RollFlow-Staff-Update-S1-CacheRepair-STAGING
           path: ${{ runner.temp }}/StaffUpdate/
           if-no-files-found: error
           retention-days: 14

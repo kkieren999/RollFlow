@@ -9,3 +9,6 @@ For the exact successful LocalLab build 413 (cac217a). This is an application-on
 5. If rollback is needed, run the same EXE with /ROLLBACK after stopping the server. Only application files are restored, not database changes. Earlier or modified versions are refused; preserve existing installations.
 
 The EXE is unsigned. Staff password provisioning and bulk role assignment are not included. Production remains blocked.
+
+## Cache repair revision
+The replacement CacheRepair executable restores only exact, manifested CPython 3.14 dependency cache files backed by a verified original Python source file. It refuses altered source, binary or repair payloads, and verifies the complete manifest before and after the update. No database files are repaired or replaced by this mechanism. Use the new CacheRepair artifact, not the earlier S1 executable.

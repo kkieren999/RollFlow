@@ -51,9 +51,20 @@ def manifest_entries(root):
 def hidden_path(name):
     return any(part.startswith(".") for part in PurePosixPath(name).parts)
 
+def cache_source(name, entries):
+    """Only manifested CPython 3.14 source-backed dependency caches are repairable."""
+    p = PurePosixPath(name)
+    if p.parts[:3] != ("python", "Lib", "site-packages") or p.parent.name != "__pycache__":
+        return None
+    match = re.fullmatch(r"(.+)\.cpython-314(?:\.opt-[12])?\.pyc", p.name)
+    if not match:
+        return None
+    source = (p.parent.parent / (match[1] + ".py")).as_posix()
+    return source if source in entries else None
+
+
 def verify_download(root, entries, repair_source=None, repair_entries=None):
-    """Verify every present manifested byte; only exact missing hidden files
-    supplied from the original verified installer can be restored."""
+    """Verify every original byte; allow only exact supplied cache repairs and missing hidden files."""
     missing=[]
     repair_entries=repair_entries or {}
     total = len(entries)
@@ -62,13 +73,19 @@ def verify_download(root, entries, repair_source=None, repair_entries=None):
         if index == 1 or index % 250 == 0:
             print(f"  Files checked: {index-1:,}/{total:,}", flush=True)
         p=safe(root,name)
-        if p.exists():
-            if not p.is_file() or sha(p)!=digest:
-                raise ValueError("Original bundle checksum mismatch: "+name)
-        elif (hidden_path(name) and repair_source is not None and
-              repair_entries.get(name)==digest and
-              safe(repair_source,name).is_file() and sha(safe(repair_source,name))==digest):
+        exists = p.exists()
+        if exists and not p.is_file():
+            raise ValueError("Original bundle path is not a regular file: "+name)
+        if exists and sha(p) == digest:
+            continue
+        repairable = cache_source(name, entries) or (not exists and hidden_path(name))
+        if repairable and repair_source is not None and repair_entries.get(name) == digest:
+            original = safe(repair_source,name)
+            if not original.is_file() or sha(original) != digest:
+                raise ValueError("Original repair payload missing or damaged: "+name)
             missing.append(name)
+        elif exists:
+            raise ValueError("Original bundle checksum mismatch: "+name)
         else:
             raise ValueError("Missing required original bundle file: "+name)
     print(f"  Files checked: {total:,}/{total:,}", flush=True)
@@ -77,19 +94,29 @@ def verify_download(root, entries, repair_source=None, repair_entries=None):
 def repair_download(root,spec):
     entries=manifest_entries(root)
     repairs=spec.get("repair",{})
-    if not isinstance(repairs,dict) or any(not hidden_path(n) or entries.get(n)!=d for n,d in repairs.items()):
-        raise ValueError("Invalid hidden-file repair list.")
+    if not isinstance(repairs,dict) or any(
+            (not hidden_path(n) and not cache_source(n, entries)) or entries.get(n)!=d
+            for n,d in repairs.items()):
+        raise ValueError("Invalid exact-file repair list.")
     repair_source=PACKAGE/"repair"
     missing=verify_download(root,entries,repair_source,repairs)
     for name in missing:
         dest=safe(root,name)
         dest.parent.mkdir(parents=True,exist_ok=True)
-        # Exclusive creation: never overwrite a file that appeared after checks.
-        with dest.open("xb") as stream:
-            stream.write(safe(repair_source,name).read_bytes())
+        original = safe(repair_source,name).read_bytes()
+        if hashlib.sha256(original).hexdigest() != entries[name]:
+            raise ValueError("Repair payload changed during verification: "+name)
+        if cache_source(name, entries):
+            # The full manifest (including each corresponding .py source) was
+            # verified before any writes. Restore only exact original cache bytes.
+            write_atomic(dest, original)
+        else:
+            # Hidden non-cache repair remains missing-only and exclusive.
+            with dest.open("xb") as stream:
+                stream.write(original)
         if sha(dest)!=entries[name]:
             raise ValueError("Restored original file checksum mismatch: "+name)
-    print(f"Restored {len(missing)} original hidden files omitted by artifact upload.")
+    print(f"Restored {len(missing)} original cache or missing hidden files.", flush=True)
     return missing
 
 def verify_bundle(root):
@@ -212,6 +239,7 @@ def apply(root, spec, backup):
     print("[4/5] Rechecking installation and preparing rollback...", flush=True)
     no_running(root)
     check_payload(root,spec)
+    repair_download(root,spec)
     verify_bundle(root)
     backup_files(root,backup)
     print("Application rollback folder:",backup,flush=True)
@@ -242,7 +270,7 @@ def apply(root, spec, backup):
         restore_files(root,backup)
         clear_caches(root)
         raise
-    print("SUCCESS: RC6.1 Staff Update S1. No database schema or runtime replaced.")
+    print("SUCCESS: RC6.1 Staff Update S1. No database schema or runtime replaced.", flush=True)
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
@@ -254,9 +282,17 @@ def main():
     if PACKAGE.is_relative_to(root) or not (root/"app/manage.py").is_file() or not (root/"python/python.exe").is_file():
         raise ValueError("Extract the update OUTSIDE the RollFlow folder and choose the RC6 LocalLab root.")
     backup=root.parent/(root.name+"-Staff-S1-rollback")
+    # The bundled interpreter is started with -B; never generate new caches
+    # while verifying, snapshotting or applying the offline update.
+    sys.dont_write_bytecode=True
+    os.environ["PYTHONDONTWRITEBYTECODE"]="1"
     no_running(root)
     if args.rollback:
         if input("Restore pre-update application files only, not database history? Type ROLLBACK: ")!="ROLLBACK": raise ValueError("Cancelled; no rollback applied.")
+        spec=read_json(PACKAGE/"PATCH.json")
+        # A used patched installation may have regenerated dependency caches.
+        repair_download(root,spec)
+        verify_bundle(root)
         restore_files(root,backup)
         clear_caches(root)
         print("Original RC6.1 application restored. Database history was not rolled back.")

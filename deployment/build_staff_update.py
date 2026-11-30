@@ -5,7 +5,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-from apply_staff_update import BASE, FILES, manifest_entries, verify_download, hidden_path, sha, safe
+from apply_staff_update import BASE, FILES, manifest_entries, verify_download, hidden_path, cache_source, sha, safe
 from bundle_integrity import verify
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -31,15 +31,23 @@ def build(dest, base_bundle, installed_bundle):
     dest=Path(dest).resolve()
     dest.mkdir(parents=True,exist_ok=False)
     commit=git("rev-parse","HEAD").decode().strip()
+    # Include exact original source-backed dependency cache bytes from the
+    # verified installed base, not bytecode generated on the target computer.
+    cache_names = {name for name in entries if cache_source(name, entries)}
+    reported = "python/Lib/site-packages/_argon2_cffi_bindings/__pycache__/__init__.cpython-314.pyc"
+    if reported not in cache_names:
+        raise ValueError("Known reported cache is absent from the verified repair inventory.")
+    repair_names = sorted(set(missing) | cache_names)
     spec={"base":BASE,"commit":commit,"files":{},
           "base_manifest_sha256":sha(base_bundle/"SHA256SUMS.txt"),
-          "repair":{name:entries[name] for name in missing}}
-    for name in missing:
+          "repair":{name:entries[name] for name in repair_names}}
+    for name in repair_names:
         target=dest/"repair"/name
         target.parent.mkdir(parents=True,exist_ok=True)
         shutil.copyfile(safe(installed_bundle,name),target)
-        print("Recover original omitted file:",name,flush=True)
-    print(f"Verified {len(entries)} original manifest entries; {len(missing)} hidden files supplied for exact restoration.",flush=True)
+        if sha(target) != entries[name]:
+            raise ValueError("Repair payload does not match original manifest: "+name)
+    print(f"Verified {len(entries)} original entries; supplied {len(cache_names)} exact source-backed cache files and {len(missing)} missing hidden files.",flush=True)
     for name in FILES:
         source=name.removeprefix("app/")
         original=git("show",BASE+":"+source)
