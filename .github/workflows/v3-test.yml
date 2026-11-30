@@ -2,7 +2,7 @@ name: RollFlow RC6.1 complete Windows build
 on:
   workflow_dispatch:
   push:
-    branches: [feature/v5.0-rc6.1-full-windows, feature/v5-production-qualification]
+    branches: [feature/v5.0-rc6.1-full-windows, feature/v5-production-qualification, feature/v5-intranet-server]
 permissions:
   contents: read
 concurrency:

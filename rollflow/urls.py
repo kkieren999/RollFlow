@@ -10,7 +10,11 @@ from accounts import live_views, security_views, movement_views, workforce_views
 
 from accounts import ui_views, teacher_experience_views, leadership_views
 
+from accounts import password_enrollment
+
 urlpatterns = [
+    path('account/first-password/', password_enrollment.redeem, name='initial-password'),
+    path('manage/staff/<int:pk>/first-password/', password_enrollment.issue, name='initial-password-issue'),
     path('account/theme/', ui_views.theme, name='ui-theme'),
     path('live/leadership/', leadership_views.overview, name='leadership-overview'),
     path('live/reports/', report_views.reports, name='leadership-reports'),
