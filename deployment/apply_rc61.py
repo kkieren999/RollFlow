@@ -21,7 +21,8 @@ META = ("BUILD-INFO.json", "SHA256SUMS.txt")
 PACKAGE = Path(__file__).resolve().parent
 
 def sha(p):
-    return hashlib.file_digest(p.open("rb"), "sha256").hexdigest()
+    with p.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 def read_json(p):
     return json.loads(p.read_text(encoding="utf-8"))
