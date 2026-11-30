@@ -94,8 +94,8 @@ def wizard(request):
         with transaction.atomic():
             if not lock_administrator(request.user):
                 return HttpResponseForbidden("Administrator access revoked.")
-            list(OneSchoolArchiveBatch.objects.select_for_update().order_by("pk"))
             list(ImportedTimetable.objects.select_for_update().order_by("pk"))
+            list(OneSchoolArchiveBatch.objects.select_for_update().order_by("pk"))
             latest = setup_state()["exclusion_review"]
             if latest.get("digest") != witness["digest"]:
                 return HttpResponseBadRequest("Sources changed; review again.")
