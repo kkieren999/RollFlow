@@ -342,3 +342,117 @@ def staff_import(request):
         except IntegrityError:
             form.add_error("csv", "Duplicate details detected. No staff were imported.")
     return page(request, "data", import_form=form)
+
+
+def _name_candidates(raw):
+    """Read names from the exact published timetable; never store raw CSV or MISID."""
+    from .oneschool_csv import parse
+    from collections import defaultdict
+    import re
+    _, _, digest = parse(raw)
+    candidates = defaultdict(set)
+    for row in csv.DictReader(io.StringIO(raw.decode("utf-8-sig"), newline=""), strict=True):
+        key = row["Staff_Id"].strip().upper()
+        first, last = row["Staff_First_Name"].strip(), row["Staff_Last_Name"].strip()
+        if re.fullmatch(r"[A-Z0-9_.-]{1,40}", key) and first and last:
+            if max(len(first), len(last)) > 100 or any(ord(ch) < 32 for ch in first+last):
+                raise ValueError("Invalid staff name field; correct the source and retry.")
+            candidates[key].add((first, last))
+    return digest, candidates
+
+
+def _bulk_ready(user, profile, pending):
+    return bool(profile and profile.staff_id and profile.timetable_link_verified
+                and not user.is_active and not user.is_staff and not user.is_superuser
+                and user.first_name.strip() and user.last_name.strip()
+                and user.has_usable_password() and user.pk not in pending)
+
+
+@administrator
+@require_http_methods(["GET", "POST"])
+def staff_bulk(request):
+    from django.core import signing
+    from .models import ImportedTimetable, PendingTeacherSetup
+    from .oneschool_csv import MAX_BYTES
+    salt = "rollflow.staff.bulk.v1"
+    if request.method == "POST":
+        action = request.POST.get("action")
+        if request.POST.get("confirm") != "yes":
+            messages.error(request, "Explicit confirmation is required.")
+            return redirect("management-staff-bulk")
+        try:
+            if action == "names":
+                source = request.FILES.get("csv")
+                if not source or source.size > MAX_BYTES:
+                    raise ValueError("Choose the original published timetable CSV (up to 20 MB).")
+                digest, candidates = _name_candidates(source.read(MAX_BYTES+1))
+                updated = conflicts = preserved = unmatched = 0
+                with transaction.atomic():
+                    versions = list(ImportedTimetable.objects.select_for_update().order_by("pk"))
+                    if not any(v.digest == digest and v.status == "published" for v in versions):
+                        raise ValueError("Use the exact CSV of the currently published timetable.")
+                    if not lock_administrator(request.user):
+                        return HttpResponseForbidden("Administrator access revoked.")
+                    users = {u.pk:u for u in User.objects.select_for_update(no_key=True).order_by("pk")}
+                    profiles = list(StaffProfile.objects.select_for_update().exclude(staff_id__isnull=True).order_by("pk"))
+                    by_id = {}
+                    for p in profiles:
+                        by_id.setdefault(p.staff_id.upper(), []).append(p)
+                    pending = set(PendingTeacherSetup.objects.filter(activated_at__isnull=True).values_list("user_id", flat=True))
+                    for key, names in candidates.items():
+                        matches = by_id.get(key, [])
+                        if len(names) != 1 or len(matches) > 1:
+                            conflicts += 1
+                            continue
+                        if not matches:
+                            unmatched += 1
+                            continue
+                        p = matches[0]
+                        u = users[p.user_id]
+                        if (u.first_name or u.last_name or u.is_active or u.is_staff or u.is_superuser
+                                or p.timetable_link_verified or u.pk in pending
+                                or u.username != "oneschool-" + key.lower()):
+                            preserved += 1
+                            continue
+                        u.first_name, u.last_name = next(iter(names))
+                        u.save(update_fields=["first_name", "last_name"])
+                        log(request, "staff_names_reconciled", u)
+                        updated += 1
+                messages.success(request, f"Names filled: {updated}. Conflicting IDs or names: {conflicts}; existing or ineligible accounts preserved: {preserved}; unmatched IDs: {unmatched}. No access changed.")
+            elif action in ("activate_selected", "activate_all"):
+                reviewed = signing.loads(request.POST.get("review", ""), salt=salt, max_age=900)
+                if reviewed.get("actor") != request.user.pk:
+                    raise ValueError("Review expired; reload the page.")
+                allowed = set(reviewed["ids"])
+                selected = allowed if action == "activate_all" else {int(v) for v in request.POST.getlist("staff")}
+                if not selected or not selected <= allowed:
+                    raise ValueError("Select accounts from the current review.")
+                with transaction.atomic():
+                    if not lock_administrator(request.user):
+                        return HttpResponseForbidden("Administrator access revoked.")
+                    users = list(User.objects.select_for_update(no_key=True).filter(pk__in=selected).order_by("pk"))
+                    profiles = {p.user_id:p for p in StaffProfile.objects.select_for_update().filter(user_id__in=selected).order_by("pk")}
+                    pending = set(PendingTeacherSetup.objects.filter(user_id__in=selected, activated_at__isnull=True).values_list("user_id", flat=True))
+                    if len(users) != len(selected) or any(not _bulk_ready(u, profiles.get(u.pk), pending) for u in users):
+                        raise ValueError("At least one account is no longer eligible. No accounts activated; review again.")
+                    for u in users:
+                        p = profiles[u.pk]
+                        if StaffProfile.objects.filter(staff_id__iexact=p.staff_id).count() != 1:
+                            raise ValueError("Ambiguous staff ID. No accounts activated.")
+                        before = account_state(u)
+                        u.is_active = True
+                        u.save(update_fields=["is_active"])
+                        revoke_sessions(u)
+                        audit(request.user, "account_status_changed", u, before=before, after=account_state(u))
+                        log(request, "account_activated", u)
+                messages.success(request, f"Activated {len(users)} reviewed accounts. Existing roles and teaching permissions were unchanged.")
+            else:
+                return HttpResponseBadRequest("Unknown bulk action.")
+        except (ValueError, signing.BadSignature, IntegrityError) as exc:
+            messages.error(request, str(exc) if isinstance(exc, ValueError) else "Review expired or a concurrent change occurred. No changes applied.")
+        return redirect("management-staff-bulk")
+    pending = set(PendingTeacherSetup.objects.filter(activated_at__isnull=True).values_list("user_id", flat=True))
+    inactive = list(User.objects.filter(is_active=False, is_staff=False, is_superuser=False).select_related("staff_profile").order_by("last_name", "first_name", "pk"))
+    ready = [u for u in inactive if _bulk_ready(u, getattr(u, "staff_profile", None), pending)]
+    review = signing.dumps({"actor":request.user.pk, "ids":[u.pk for u in ready]}, salt=salt)
+    return page(request, "staff", bulk=True, ready=ready, blocked_count=len(inactive)-len(ready), review=review)

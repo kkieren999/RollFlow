@@ -26,6 +26,7 @@ urlpatterns = [
     path("connected/roster/<str:code>/", connected_views.roster, {"admin_only": True}, name="connected-admin-roster"),
     path("staff/add/", staff_views.staff_edit, name="management-staff-add"),
     path("staff/import/", staff_views.staff_import, name="management-staff-import"),
+    path("staff/bulk/", staff_views.staff_bulk, name="management-staff-bulk"),
     path("staff/<int:pk>/edit/", staff_views.staff_edit, name="management-staff-edit"),
     path("staff/<int:pk>/reset/", staff_views.staff_reset, name="management-staff-reset"),
     path("staff/<int:pk>/status/", staff_views.staff_status, name="management-staff-status"),

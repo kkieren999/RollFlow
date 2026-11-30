@@ -720,3 +720,40 @@ class ConnectedTeacherPortalTests(TestCase):
         self.assertContains(response, "not been verified")
         self.assertNotContains(response, "MY-CLASS")
         self.assertEqual(save("TEACH01", verified=True).status_code, 403)
+
+
+@override_settings(SECURE_SSL_REDIRECT=False, SESSION_COOKIE_SECURE=False, CSRF_COOKIE_SECURE=False)
+class BulkStaffSetupTests(TestCase):
+    def test_names_and_activation_guards(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from .models import StaffProfile, ImportedTimetable
+        from .oneschool_csv import HEADER, parse
+        admin = User.objects.create_superuser("bulkadmin", password="Fictional-admin-password-42")
+        self.client.force_login(admin)
+        raw = (",".join(HEADER)+"\nTEST7,Maths,07,Mon,23/11/2026,P1,08:50,10:00,TEST01,,T01,Example,Ada,M01,Room\n").encode()
+        digest = parse(raw)[2]
+        ImportedTimetable.objects.create(name="Synthetic", digest=digest, status="published")
+        user = User.objects.create_user("oneschool-test01", is_active=False)
+        p = StaffProfile.objects.create(user=user, staff_id="TEST01", teaching_enabled=False)
+        url = reverse("management-staff-bulk")
+        self.assertContains(self.client.get(url), "Bulk staff setup")
+        self.assertRedirects(self.client.post(url, {"action":"names","confirm":"yes","csv":SimpleUploadedFile("test.csv",raw)}), url)
+        user.refresh_from_db()
+        self.assertEqual((user.first_name,user.last_name),("Ada","Example"))
+        self.assertFalse(user.is_active)
+        self.assertFalse(user.has_usable_password())
+        self.assertEqual(self.client.get(url).context["ready"], [])
+        p.timetable_link_verified=True
+        p.save()
+        user.set_password("Synthetic-strong-passphrase-42!")
+        user.save()
+        review = self.client.get(url).context["review"]
+        self.assertRedirects(self.client.post(url, {"action":"activate_all","confirm":"yes","review":review}),url)
+        user.refresh_from_db()
+        p.refresh_from_db()
+        self.assertTrue(user.is_active)
+        self.assertFalse(p.teaching_enabled)
+        self.assertFalse(user.is_staff)
+        self.client.force_login(user)
+        self.assertEqual(self.client.get(url).status_code,403)
+        self.assertEqual(self.client.post(url,{"action":"activate_all","confirm":"yes","review":review}).status_code,403)
