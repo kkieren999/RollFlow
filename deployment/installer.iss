@@ -55,6 +55,7 @@ Name: "{group}\Open RollFlow (Staging)"; Filename: "{app}\Start RollFlow.cmd"; W
 Name: "{group}\ICT tools\Production readiness"; Filename: "{app}\Production Readiness.cmd"; WorkingDir: "{app}"
 Name: "{group}\ICT tools\Pilot readiness"; Filename: "{app}\Pilot Readiness.cmd"; WorkingDir: "{app}"
 Name: "{group}\ICT tools\Verify package"; Filename: "{app}\Verify Package.cmd"; WorkingDir: "{app}"
+Name: "{group}\Training\Fictional Windows login lab"; Filename: "{app}\Open Fictional Windows Login Lab.cmd"; WorkingDir: "{app}"
 Name: "{group}\Training\Fictional training"; Filename: "{app}\Open Training Demo.cmd"; WorkingDir: "{app}"
 Name: "{userdesktop}\RollFlow Local Lab (Staging)"; Filename: "{app}\Start RollFlow.cmd"; WorkingDir: "{app}"; Tasks: desktopicon
 #endif

@@ -23,6 +23,9 @@ def write_launchers(out: Path):
     )
     for name in ("Open Training Demo.cmd",):
         (out / name).write_text(website, encoding="ascii")
+    (out / "Open Fictional Windows Login Lab.cmd").write_text(
+        '@echo off\nsetlocal\n"%~dp0python\\python.exe" -B -m deployment.pc_lab\nif errorlevel 1 pause\n',
+        encoding="ascii")
     commands = {
         "First Setup Fresh.cmd": (FRESH, "init", " --db-port 55438 --web-port 18087"),
         "Start Fresh Protected.cmd": (FRESH, "start", ""),
