@@ -81,20 +81,20 @@ async function run(){
       await p.screenshot({path:path.join(target,'admin-pilot-readiness-1440.png'),animations:'disabled'});
       // Real installed browser evidence: catch the protected stylesheet overriding the wizard banner.
       assert.equal((await p.goto(url+'/manage/school-setup/?step=1')).status(),200);
-      assert.equal(await p.locator('#rf-setup').getAttribute('data-wizard-revision'),'P1.1-R2');
+      assert.equal(await p.locator('#rf-setup').getAttribute('data-wizard-revision'),'P1.2-R1');
       assert.equal(await p.locator('#rf-setup .setup-hero').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(25, 58, 128)');
       assert.equal(await p.locator('#rf-setup .setup-hero h1').evaluate(el=>getComputedStyle(el).color),'rgb(255, 255, 255)');
       assert.equal(await p.locator('#rf-setup .setup-step').count(),10);
       assert.equal(await p.locator('#rf-setup .setup-step').first().evaluate(el=>getComputedStyle(el).textDecorationLine),'none');
       assert.equal(await p.locator('#rf-setup progress').evaluate(el=>Math.round(el.getBoundingClientRect().height)),13);
       assert(await p.locator('#id_school_name').evaluate(el=>el.getBoundingClientRect().width>300));
-      await p.screenshot({path:path.join(target,'admin-school-setup-P1.1-R2-1440.png'),animations:'disabled',fullPage:true});
+      await p.screenshot({path:path.join(target,'admin-school-setup-P1.2-R1-1440.png'),animations:'disabled',fullPage:true});
       assert.equal((await p.goto(url+'/manage/school-setup/?step=4')).status(),200);
       assert.equal(await p.locator('form[action="/manage/oneschool/?setup=1"] input[type=file]').count(),1);
-      await p.screenshot({path:path.join(target,'admin-school-setup-timetable-P1.1-R2.png'),animations:'disabled',fullPage:true});
+      await p.screenshot({path:path.join(target,'admin-school-setup-timetable-P1.2-R1.png'),animations:'disabled',fullPage:true});
       await p.setViewportSize({width:390,height:844});
       assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-      await p.screenshot({path:path.join(target,'admin-school-setup-P1.1-R2-390.png'),animations:'disabled',fullPage:true});
+      await p.screenshot({path:path.join(target,'admin-school-setup-P1.2-R1-390.png'),animations:'disabled',fullPage:true});
       await p.setViewportSize({width:1440,height:900});
       await p.goto(url+'/manage/system/settings/');
       await p.setViewportSize({width:390,height:844});await p.screenshot({path:path.join(target,'admin-settings-390.png'),animations:'disabled'});
