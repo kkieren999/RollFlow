@@ -17,7 +17,7 @@ class QualificationTests(unittest.TestCase):
             for kind,bundle,docs in (("LocalLab",local,local/"app"/"docs"),("Workstation",client,client/"pilot-docs")):
                 docs.mkdir(parents=True)
                 for name in ("v5.0-rc4-release-qualification.md","v5.0-rc4-ict-handover.md",
-                             "v5.0-rc3-pilot-readiness.md","v5.0-rc3-acceptance-record.md","v5.0-rc5-phase1-school-setup.md","v5.0-rc6-phase1-1-wizard.md","v5.0-rc6-three-file-setup.md"):
+                             "v5.0-rc3-pilot-readiness.md","v5.0-rc3-acceptance-record.md","v5.0-rc5-phase1-school-setup.md","v5.0-rc6-phase1-1-wizard.md","v5.0-rc6-three-file-setup.md","v5-production-qualification.md"):
                     (docs/name).write_text("synthetic")
                 (bundle/"BUILD-INFO.json").write_text(json.dumps({"version":VERSION,"channel":CHANNEL,"source_commit":"a"*40,"wizard_revision":"P1.2-R1"}))
                 if kind=="LocalLab":
@@ -27,6 +27,9 @@ class QualificationTests(unittest.TestCase):
                     (bundle/"Pilot Readiness.cmd").write_text("synthetic")
                     (bundle/"Database Manager.cmd").write_text("synthetic")
                 else:(bundle/"workstation.py").write_text("synthetic")
+                verifier = bundle/"app"/"deployment"/"Verify-SignedInstaller.ps1" if kind=="LocalLab" else bundle/"Verify-SignedInstaller.ps1"
+                verifier.parent.mkdir(parents=True, exist_ok=True)
+                verifier.write_text("synthetic")
                 manifest(bundle)
                 name=f"RollFlow-V{VERSION}-{kind}-x64-STAGING-Setup.exe"
                 exe=installers/name

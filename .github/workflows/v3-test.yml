@@ -2,11 +2,11 @@ name: RollFlow RC6.1 complete Windows build
 on:
   workflow_dispatch:
   push:
-    branches: [feature/v5.0-rc6.1-full-windows]
+    branches: [feature/v5.0-rc6.1-full-windows, feature/v5-production-qualification]
 permissions:
   contents: read
 concurrency:
-  group: rollflow-rc61-full-windows
+  group: rollflow-rc61-full-windows-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   tests:
@@ -23,6 +23,10 @@ jobs:
       - run: |
           python -m pip download --only-binary=:all: -r requirements.txt -d wheelhouse
           python -m pip install --no-index --find-links=wheelhouse -r requirements.txt
+      - name: Verify synthetic identity and preflight before packaging
+        run: |
+          python -m pip install 'PyJWT>=2.10.1,<3'
+          python -m unittest deployment.test_production_preflight rollflow.test_identity_policy rollflow.test_fixture_oidc -v
       - name: Validate embedded offline teacher JavaScript syntax
         run: |
           node -e "const fs=require('fs'),vm=require('vm');const h=fs.readFileSync('index.html','utf8');const m=h.match(/<script>([\s\S]*?)<\/script>/);if(!m)throw Error('Missing inline script');new vm.Script(m[1]);if(!m[1].includes('function rfMovementEntriesForDate()'))throw Error('Movement dashboard missing');"
@@ -138,6 +142,9 @@ jobs:
             foreach ($doc in @("pilot-readiness","ict-deployment","staff-onboarding","admin-recovery","acceptance-record")) {
               if (!(Test-Path "$docs/v5.0-rc3-$doc.md")) { throw "Pilot documentation missing: $kind $doc" }
             }
+            if (!(Test-Path "$docs/v5-production-qualification.md")) { throw "Consolidated qualification handover missing: $kind" }
+            $verifier = if ($kind -eq "LocalLab") { Join-Path $dest "app/deployment/Verify-SignedInstaller.ps1" } else { Join-Path $dest "Verify-SignedInstaller.ps1" }
+            if (!(Test-Path $verifier)) { throw "Installer verification helper missing: $kind" }
             if ($kind -eq "LocalLab") {
               if (!(Test-Path "$dest/Pilot Readiness.cmd")) { throw "Pilot launcher missing" }
               if (!(Test-Path "$dest/Database Manager.cmd")) { throw "Database Manager launcher missing" }
@@ -194,6 +201,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Windows mixed staff PDF legend smoke test failed' }
           & "$bundle/python/python.exe" -m deployment.native --state $state backup "$env:RUNNER_TEMP/rf-test-backup.dump"
           if ($LASTEXITCODE -ne 0) { throw 'Database backup failed' }
+          & "$bundle/python/python.exe" -m deployment.native --state $state manage shell -c "from accounts.models import ExternalStaffBinding; from django.db import connection; assert ExternalStaffBinding._meta.db_table in connection.introspection.table_names()"
+          if ($LASTEXITCODE -ne 0) { throw 'Installed identity mapping schema missing' }
           # Isolated CI only: recreate pre-upgrade schema, seed an archive and student,
           # then exercise the actual supported upgrade command. Never downgrade a real instance.
           & "$bundle/python/python.exe" -m deployment.native --state $state manage migrate accounts 0011 --noinput
@@ -204,6 +213,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Could not seed existing V3.6.5 publication' }
           & "$bundle/python/python.exe" -m deployment.native --state $state upgrade
           if ($LASTEXITCODE -ne 0) { throw 'V3.6.6 existing-instance upgrade failed' }
+          & "$bundle/python/python.exe" -m deployment.native --state $state manage shell -c "from accounts.models import ExternalStaffBinding; from django.db import connection; assert ExternalStaffBinding._meta.db_table in connection.introspection.table_names()"
+          if ($LASTEXITCODE -ne 0) { throw 'Existing-instance identity migration failed' }
           & "$bundle/python/python.exe" -m deployment.native --state $state manage shell -c "from accounts.models import Student, OneSchoolArchivedFile, ConnectedSchoolPublication; from accounts.oneschool_storage import read_encrypted; from django.urls import reverse; from django.db import connection; from django.conf import settings; import pathlib; assert Student.objects.filter(student_id='UPGRADEFAKE').exists(); f=OneSchoolArchivedFile.objects.get(original_name='fictional.xlsx'); assert read_encrypted(f.storage_token)==b'fictional-existing-archive'; assert ConnectedSchoolPublication._meta.db_table in connection.introspection.table_names(); assert reverse('connected-school')=='/manage/connected/'; backups=list((pathlib.Path(settings.ROLLFLOW_ARCHIVE_STATE_DIR)/'upgrade-backups').iterdir()); assert len(backups)==1 and (backups[0]/'rollflow.dump').is_file() and (backups[0]/'oneschool-import.key').is_file() and (backups[0]/'oneschool-imports'/(f.storage_token+'.rfenc')).is_file()"
           if ($LASTEXITCODE -ne 0) { throw 'Existing database or archive preservation smoke failed' }
           & "$bundle/python/python.exe" -m deployment.native --state $state manage shell -c "from accounts.models import PendingTeacherSetup, ConnectedSchoolPublication; from django.db import connection; from django.urls import reverse; assert ConnectedSchoolPublication.objects.get(active=True).snapshot=={'preservation_marker':'FICTIONAL-KEEP'}; assert PendingTeacherSetup._meta.db_table in connection.introspection.table_names(); assert reverse('automated-school-setup') == '/manage/connected/setup/'"
@@ -228,6 +239,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Full snapshot failed' }
           & "$bundle/python/python.exe" -m deployment.native --state $restore restore-staging $snapshot --db-port 55439 --web-port 18089
           if ($LASTEXITCODE -ne 0) { throw 'Isolated restore failed' }
+          & "$bundle/python/python.exe" -m deployment.native --state $restore manage shell -c "from accounts.models import ExternalStaffBinding; from django.db import connection; assert ExternalStaffBinding._meta.db_table in connection.introspection.table_names()"
+          if ($LASTEXITCODE -ne 0) { throw 'Restored identity schema missing' }
           & "$bundle/python/python.exe" -m deployment.native --state $restore manage shell -c "from accounts.models import Student, OneSchoolArchivedFile; from accounts.oneschool_storage import read_encrypted; assert Student.objects.filter(student_id='UPGRADEFAKE').exists(); f=OneSchoolArchivedFile.objects.get(original_name='fictional.xlsx'); assert read_encrypted(f.storage_token)==b'fictional-existing-archive'"
           if ($LASTEXITCODE -ne 0) { throw 'Recovered student/archive did not match' }
       - uses: actions/setup-node@v4

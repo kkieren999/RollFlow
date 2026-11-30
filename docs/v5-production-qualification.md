@@ -23,3 +23,6 @@ This work does not change rollflow/release_policy.py or authorise real OneSchool
 | Pilot | Fictional rehearsal, training and signed exact-release decision by authorised governance. |
 
 All ten launch gates remain open. Keep evidence privately and review against the exact commit and installer digests. Do not enable school mode or import genuine OneSchool records under this candidate. A future independently reviewed release and authorised deployment are required.
+
+## Complete Windows qualification build
+The qualification branch runs the existing full Windows installer pipeline, including native PostgreSQL setup, backup-first migration, isolated restore, packaged browser checks and release hash verification. The new schema and handover files must be present in both relevant installed packages. This is a new checkout of RC6.1, not a new approved version. Use a clean isolated lab installation; never overwrite build 413 or 417, reuse their updater or downgrade against migrated state. The build remains unsigned synthetic STAGING even if every job passes. No production signing or distribution is initiated.
