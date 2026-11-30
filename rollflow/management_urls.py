@@ -2,7 +2,10 @@ from django.urls import path
 from accounts import setup_wizard, pilot_views, admin_experience, connected_views, automated_views, data_views, attendance_admin_views
 from accounts import staff_views, student_views, timetable_views, master_views, oneschool_views, oneschool_document_views
 
+from accounts import bulk_onboarding
+
 urlpatterns = [
+    path("staff/bulk-activate/", bulk_onboarding.onboard, name="bulk-onboarding"),
     path('school-setup/', setup_wizard.wizard, name='school-setup-wizard'),
     path('system/', admin_experience.centre, name='admin-system-centre'),
     path('system/accounts/', admin_experience.centre, {'section':'accounts'}, name='admin-account-review'),
