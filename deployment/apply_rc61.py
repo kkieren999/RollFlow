@@ -3,7 +3,7 @@ import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import shutil
 import subprocess
@@ -32,6 +32,62 @@ def safe(root, relative):
     if not p.resolve().is_relative_to(root) or any(x.is_symlink() for x in [p,*p.parents] if x != root and root in x.parents):
         raise ValueError("Unsafe path: "+relative)
     return p
+
+def manifest_entries(root):
+    entries={}
+    seen=set()
+    for line in safe(root,"SHA256SUMS.txt").read_text(encoding="utf-8").splitlines():
+        m=re.fullmatch(r"([a-f0-9]{64})  (.+)",line)
+        if not m: raise ValueError("Invalid original manifest.")
+        digest,name=m.groups()
+        parts=PurePosixPath(name)
+        if (not parts.parts or parts.is_absolute() or ".." in parts.parts or
+                "\\" in name or ":" in name or parts.as_posix()!=name or
+                name.casefold() in seen or name.casefold()=="sha256sums.txt"):
+            raise ValueError("Unsafe manifest path: "+name)
+        seen.add(name.casefold())
+        entries[name]=digest
+    if not entries: raise ValueError("Empty manifest.")
+    return entries
+
+def hidden_path(name):
+    return any(part.startswith(".") for part in PurePosixPath(name).parts)
+
+def verify_download(root, entries, repair_source=None, repair_entries=None):
+    """Verify every present manifested byte; only exact missing hidden files
+    supplied from the original verified installer can be restored."""
+    missing=[]
+    repair_entries=repair_entries or {}
+    for name,digest in entries.items():
+        p=safe(root,name)
+        if p.exists():
+            if not p.is_file() or sha(p)!=digest:
+                raise ValueError("Original bundle checksum mismatch: "+name)
+        elif (hidden_path(name) and repair_source is not None and
+              repair_entries.get(name)==digest and
+              safe(repair_source,name).is_file() and sha(safe(repair_source,name))==digest):
+            missing.append(name)
+        else:
+            raise ValueError("Missing required original bundle file: "+name)
+    return missing
+
+def repair_download(root,spec):
+    entries=manifest_entries(root)
+    repairs=spec.get("repair",{})
+    if not isinstance(repairs,dict) or any(not hidden_path(n) or entries.get(n)!=d for n,d in repairs.items()):
+        raise ValueError("Invalid hidden-file repair list.")
+    repair_source=PACKAGE/"repair"
+    missing=verify_download(root,entries,repair_source,repairs)
+    for name in missing:
+        dest=safe(root,name)
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        # Exclusive creation: never overwrite a file that appeared after checks.
+        with dest.open("xb") as stream:
+            stream.write(safe(repair_source,name).read_bytes())
+        if sha(dest)!=entries[name]:
+            raise ValueError("Restored original file checksum mismatch: "+name)
+    print(f"Restored {len(missing)} original hidden files omitted by artifact upload.")
+    return missing
 
 def verify_bundle(root):
     # Use the original bundle verifier, not a freshly generated manifest that
@@ -98,6 +154,8 @@ def states_and_snapshot(root):
 def check_payload(root, spec):
     if spec.get("base")!=BASE or set(spec.get("files",{}))!=set(FILES):
         raise ValueError("Unexpected patch scope.")
+    if sha(safe(root,"SHA256SUMS.txt"))!=spec.get("base_manifest_sha256"):
+        raise ValueError("Original RC6 checksum manifest differs from the qualified release.")
     info=read_json(root/"BUILD-INFO.json")
     if info.get("version")!="5.0.0-rc.6" or info.get("source_commit")!=BASE or info.get("wizard_revision")!="P1.1-R2":
         raise ValueError("This patch requires the exact RC6 LocalLab build 066c911 (P1.1-R2).")
@@ -134,11 +192,13 @@ def clear_caches(root):
 
 def apply(root, spec, backup):
     info=check_payload(root,spec)
-    verify_bundle(root)
     no_running(root)
+    repair_download(root,spec)
+    verify_bundle(root)
     states_and_snapshot(root)
     no_running(root)
     check_payload(root,spec)
+    verify_bundle(root)
     backup_files(root,backup)
     print("Application rollback folder:",backup,flush=True)
     # A manifest is updated only for the exact changed files and metadata;
