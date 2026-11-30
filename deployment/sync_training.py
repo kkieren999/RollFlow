@@ -22,7 +22,7 @@ def main():
     args = parser.parse_args()
     ref = args.ref or ((TARGET / "SOURCE_COMMIT.txt").read_text().strip() if args.check else "origin/main")
     commit = git("rev-parse", "--verify", ref+"^{commit}").decode().strip()
-    archive = git("archive", "--format=zip", commit, "index.html", "design-system.html", "styles", "tests")
+    archive = git("archive", "--format=zip", commit, "index.html", "design-system.html", "setup-preview.html", "styles", "tests")
     expected = {"SOURCE_COMMIT.txt": (commit+"\n").encode()}
     with zipfile.ZipFile(io.BytesIO(archive)) as z:
         for info in z.infolist():
