@@ -8,14 +8,14 @@ import json
 from collections import defaultdict
 
 from .connected_school import canonical, eligible_profile, source_file
-from .models import ImportedTimetable, OneSchoolArchiveBatch, OneSchoolClassMembership, StaffProfile, Student
+from .models import ImportedTimetable, OneSchoolArchiveBatch, OneSchoolClassMembership, StaffProfile, Student, SecurityEvent
 from .oneschool_documents import parse_students
 from .oneschool_class_csv import parse_student_classes
 
 def published_version():
     return ImportedTimetable.objects.filter(status=ImportedTimetable.Status.PUBLISHED).first()
 
-def build_dated_candidate(version):
+def build_dated_candidate(version, review_details=None):
     if version is None or version.status != ImportedTimetable.Status.PUBLISHED:
         raise ValueError("Publish the full dated OneSchool timetable CSV first.")
     batches = {}
@@ -66,9 +66,14 @@ def build_dated_candidate(version):
     approved = {(pk, canonical(code)) for pk, code in OneSchoolClassMembership.objects.values_list("student_id", "class_code")}
     identity = {}
     skipped = 0
+    exclusion_pairs = []
     for eqid, code in pairs:
-        student = student_index.get(canonical(eqid))
+        eqid = canonical(eqid)
+        student = student_index.get(eqid)
         code = canonical(code)
+        if eqid not in source_ids and code in classes:
+            exclusion_pairs.append((eqid, code))
+            continue
         if (not student or student.status != Student.Status.ACTIVE or code not in classes
                 or (student.pk, code) not in approved):
             skipped += 1
@@ -88,6 +93,18 @@ def build_dated_candidate(version):
         if len(profiles) == 1 and eligible_profile(profiles[0]):
             profile = profiles[0]
             bindings[key] = {"profile": profile.pk, "user": profile.user_id, "staff_id": key}
+    exclusion_pairs.sort()
+    exclusion_digest = ""
+    excluded = 0
+    if exclusion_pairs:
+        witness = {"student_batch":batches["students"].pk, "membership_batch":batches["class_members"].pk,
+                   "timetable":version.digest, "pairs":exclusion_pairs}
+        exclusion_digest = hashlib.sha256(json.dumps(witness, sort_keys=True, separators=(",",":")).encode()).hexdigest()
+        if SecurityEvent.objects.filter(event="setup_absent_student_review", subject=exclusion_digest).exists():
+            excluded = len(exclusion_pairs)
+    if review_details is not None:
+        review_details.update(pairs=exclusion_pairs, digest=exclusion_digest, confirmed=bool(excluded))
+    skipped += len(exclusion_pairs) - excluded
     stats = {"classes": len(classes), "slots": len(slots), "days": len(dates), "staff": len(staff),
              "rooms": len(rooms), "memberships": sum(len(c["students"]) for c in classes.values()),
              "skipped_pairs": skipped, "rosters_ready": roster_ready,
@@ -96,6 +113,10 @@ def build_dated_candidate(version):
              "missing_profiles": sorted(staff - set(known)),
              "unassigned_slots": sum(not s["staff"] for s in slots),
              "legend_only": 0, "verified_mappings": len(bindings)}
+    if exclusion_pairs:
+        stats.update(absent_student_count=len({eqid for eqid, _ in exclusion_pairs}),
+                     absent_pairs=len(exclusion_pairs), confirmed_excluded_pairs=excluded,
+                     exclusion_review_digest=exclusion_digest)
     snapshot = {"source": "dated", "data_validation": 1, "timetable_version": version.pk,
                 "calendar": {"dates": dates, "closed": [], "times": {}},
                 "classes": sorted(classes.values(), key=lambda c:c["code"]),

@@ -1,0 +1,76 @@
+name: RC6.1 application-only patch
+on:
+  push:
+    branches: [feature/v5.0-rc6.1-three-file-patch]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: rc61-patch
+  cancel-in-progress: true
+jobs:
+  application-tests:
+    runs-on: ubuntu-24.04
+    env:
+      ROLLFLOW_DEBUG: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+      - run: python manage.py check
+      - run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py test accounts
+  patch-and-rollback:
+    runs-on: windows-2025
+    needs: application-tests
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Retrieve exact successful RC6 portable base
+        uses: actions/download-artifact@v4
+        with:
+          name: RollFlow-V5.0.0-rc.6-Portable-Windows-x64-STAGING
+          run-id: 46311411580
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/RollFlow-RC6
+      - name: Retrieve original qualified RC6 installers
+        uses: actions/download-artifact@v4
+        with:
+          name: RollFlow-V5.0.0-rc.6-Windows-Installers-x64-STAGING
+          run-id: 46311411580
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/RC6-Installers
+      - name: Verify and install exact original LocalLab package on disposable runner
+        shell: pwsh
+        run: |
+          $exe = "$env:RUNNER_TEMP/RC6-Installers/RollFlow-V5.0.0-rc.6-LocalLab-x64-STAGING-Setup.exe"
+          $expected = ((Get-Content "$exe.sha256" -Raw).Trim() -split '\s+')[0]
+          $actual = (Get-FileHash -Algorithm SHA256 $exe).Hash
+          if ($actual -ne $expected) { throw 'Original installer checksum failed' }
+          $dest = "$env:RUNNER_TEMP/RC6-Installed"
+          $p = Start-Process -FilePath $exe -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-',"/DIR=$dest") -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Original LocalLab installer failed' }
+          python deployment/bundle_integrity.py $dest
+          if ($LASTEXITCODE -ne 0) { throw 'Original installed manifest failed' }
+      - name: Build small patch and test exact Windows application rollback
+        shell: pwsh
+        run: |
+          python deployment/build_rc61_patch.py "$env:RUNNER_TEMP/RC61-Patch" "$env:RUNNER_TEMP/RollFlow-RC6" "$env:RUNNER_TEMP/RC6-Installed"
+          if ($LASTEXITCODE -ne 0) { throw 'Patch build failed' }
+          python deployment/test_rc61_patch_windows.py "$env:RUNNER_TEMP/RollFlow-RC6" "$env:RUNNER_TEMP/RC61-Patch"
+          if ($LASTEXITCODE -ne 0) { throw 'Patch verification failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RollFlow-RC6.1-Update-STAGING
+          path: ${{ runner.temp }}/RC61-Patch/
+          include-hidden-files: true
+          retention-days: 14
+          if-no-files-found: error

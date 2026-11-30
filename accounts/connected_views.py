@@ -300,6 +300,8 @@ def dated_centre(request):
                         count += 1
                     messages.success(request, f"Prepared {count} inactive staff accounts. Verify identity, set a password, grant teaching and activate separately.")
                 else:
+                    if snapshot["stats"].get("skipped_pairs"):
+                        raise ValueError("Unresolved membership pairs remain. Review exclusions and fix other mismatches in the School Setup Wizard.")
                     list(ConnectedSchoolPublication.objects.select_for_update().order_by("pk").values_list("pk", flat=True))
                     active = current()
                     if active and active.digest == digest:
@@ -314,7 +316,7 @@ def dated_centre(request):
                         snapshot=snapshot, digest=digest, published_by=request.user)
                     event(request, "dated_school_published", publication.pk)
                     messages.success(request, "Dated school timetable published. It is now the authoritative connected school snapshot.")
-                return redirect("connected-dated")
+                return redirect("school-setup-wizard") if request.GET.get("setup")=="1" else redirect("connected-dated")
     except (ValueError, OSError) as exc:
         error = str(exc)
     except IntegrityError:

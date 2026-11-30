@@ -70,7 +70,7 @@ class OneSchoolDocumentTests(TestCase):
     def test_inline_wizard_upload_validate_apply_and_resume(self):
         wizard = "/manage/school-setup/"
         url = "/manage/oneschool/documents/?setup=1"
-        self.assertContains(self.client.get(wizard + "?step=2"), "P1.1-R2")
+        self.assertContains(self.client.get(wizard + "?step=2"), 'data-wizard-revision="P1.2-R1"')
         invalid = self.client.post(url, {"kind":"students", "label":"Fictional", "acknowledge":"on"})
         self.assertContains(invalid, "Select 1 to")
         self.assertContains(invalid, "School Setup Wizard")
