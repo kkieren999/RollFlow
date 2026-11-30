@@ -17,7 +17,7 @@ class TrainingHandler(SimpleHTTPRequestHandler):
         if not self.allowed_host():
             self.send_error(403)
             return
-        if urlsplit(self.path).path not in {"/", "/index.html", "/design-system.html", "/styles/rollflow-design.css"}:
+        if urlsplit(self.path).path not in {"/", "/index.html", "/design-system.html", "/setup-preview.html", "/styles/rollflow-design.css"}:
             self.send_error(404)
             return
         super().do_GET()
@@ -26,7 +26,7 @@ class TrainingHandler(SimpleHTTPRequestHandler):
         if not self.allowed_host():
             self.send_error(403)
             return
-        if urlsplit(self.path).path not in {"/", "/index.html", "/design-system.html", "/styles/rollflow-design.css"}:
+        if urlsplit(self.path).path not in {"/", "/index.html", "/design-system.html", "/setup-preview.html", "/styles/rollflow-design.css"}:
             self.send_error(404)
             return
         super().do_HEAD()
