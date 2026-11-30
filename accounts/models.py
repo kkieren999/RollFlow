@@ -552,3 +552,25 @@ class SchoolSetupProfile(models.Model):
 
     class Meta:
         constraints = [models.CheckConstraint(condition=models.Q(id=1), name="single_school_setup_profile")]
+
+
+class ExternalStaffBinding(models.Model):
+    """Synthetic identity mapping; never establishes a login or staff permission."""
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                related_name="external_staff_binding")
+    issuer = models.CharField(max_length=255)
+    subject = models.CharField(max_length=255)
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                    related_name="+")
+    approved_at = models.DateTimeField(auto_now_add=True)
+    revoked_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+                                   related_name="+", null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["issuer", "subject"], name="unique_external_staff_identity"),
+            models.CheckConstraint(condition=models.Q(revoked_at__isnull=True, revoked_by__isnull=True)
+                                   | models.Q(revoked_at__isnull=False, revoked_by__isnull=False),
+                                   name="external_binding_revocation_pair"),
+        ]

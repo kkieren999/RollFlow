@@ -10,17 +10,26 @@ on:
       - 'rollflow/release_policy.py'
       - 'rollflow/identity_policy.py'
       - 'rollflow/test_identity_policy.py'
+      - 'accounts/identity_binding_service.py'
+      - 'accounts/test_identity_bindings.py'
+      - 'accounts/models.py'
+      - 'accounts/migrations/0024_external_staff_binding.py'
       - '.github/workflows/production-preflight.yml'
   push:
     branches:
       - feature/v5-production-preflight
       - feature/v5-identity-policy
+      - feature/v5-identity-bindings
     paths:
       - 'deployment/production_preflight.py'
       - 'deployment/test_production_preflight.py'
       - 'rollflow/release_policy.py'
       - 'rollflow/identity_policy.py'
       - 'rollflow/test_identity_policy.py'
+      - 'accounts/identity_binding_service.py'
+      - 'accounts/test_identity_bindings.py'
+      - 'accounts/models.py'
+      - 'accounts/migrations/0024_external_staff_binding.py'
       - '.github/workflows/production-preflight.yml'
   workflow_dispatch:
 
@@ -49,3 +58,63 @@ jobs:
         run: python -m unittest rollflow.test_identity_policy -v
       - name: Assert production remains blocked
         run: python -c "from rollflow.release_policy import OPEN_GATES; from deployment.production_preflight import inspect; r=inspect({}); assert OPEN_GATES and r['open_gates'] and r['production_approved'] is False and r['school_startup']=='blocked'"
+  identity-bindings:
+    name: Identity bindings (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    env:
+      ROLLFLOW_DEBUG: '1'
+      ROLLFLOW_SCHOOL_MODE: '0'
+      ROLLFLOW_LIVE_TIMETABLE: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py test accounts.test_identity_bindings -v 2
+
+  identity-bindings-postgres:
+    name: Identity bindings (PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fictional_ci
+          POSTGRES_PASSWORD: fictional_ci_password
+          POSTGRES_DB: fictional_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fictional_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      ROLLFLOW_DEBUG: '1'
+      ROLLFLOW_SCHOOL_MODE: '0'
+      ROLLFLOW_LIVE_TIMETABLE: '0'
+      ROLLFLOW_DB_NAME: fictional_ci
+      ROLLFLOW_DB_USER: fictional_ci
+      ROLLFLOW_DB_PASSWORD: fictional_ci_password
+      ROLLFLOW_DB_HOST: '127.0.0.1'
+      ROLLFLOW_DB_PORT: '5432'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt
+      - run: python manage.py makemigrations --check --dry-run
+      - run: python manage.py test accounts.test_identity_bindings -v 2
