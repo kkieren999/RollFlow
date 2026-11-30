@@ -10,6 +10,12 @@ on:
       - 'rollflow/release_policy.py'
       - 'rollflow/identity_policy.py'
       - 'rollflow/test_identity_policy.py'
+      - 'rollflow/fixture_oidc.py'
+      - 'rollflow/test_fixture_oidc.py'
+      - 'accounts/identity_lease.py'
+      - 'accounts/test_identity_lease.py'
+      - 'deployment/Verify-SignedInstaller.ps1'
+      - 'docs/v5-production-qualification.md'
       - 'accounts/identity_binding_service.py'
       - 'accounts/test_identity_bindings.py'
       - 'accounts/models.py'
@@ -20,12 +26,19 @@ on:
       - feature/v5-production-preflight
       - feature/v5-identity-policy
       - feature/v5-identity-bindings
+      - feature/v5-production-qualification
     paths:
       - 'deployment/production_preflight.py'
       - 'deployment/test_production_preflight.py'
       - 'rollflow/release_policy.py'
       - 'rollflow/identity_policy.py'
       - 'rollflow/test_identity_policy.py'
+      - 'rollflow/fixture_oidc.py'
+      - 'rollflow/test_fixture_oidc.py'
+      - 'accounts/identity_lease.py'
+      - 'accounts/test_identity_lease.py'
+      - 'deployment/Verify-SignedInstaller.ps1'
+      - 'docs/v5-production-qualification.md'
       - 'accounts/identity_binding_service.py'
       - 'accounts/test_identity_bindings.py'
       - 'accounts/models.py'
@@ -77,9 +90,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -r requirements.txt
+      - run: python -m pip install -r requirements.txt 'PyJWT>=2.10.1,<3'
+      - run: python -m unittest rollflow.test_fixture_oidc -v
       - run: python manage.py makemigrations --check --dry-run
-      - run: python manage.py test accounts.test_identity_bindings -v 2
+      - run: python manage.py test accounts.test_identity_bindings accounts.test_identity_lease accounts.test_oneschool_real_formats accounts.test_oneschool_class_import accounts.test_dated_school accounts.test_protected_session -v 2
 
   identity-bindings-postgres:
     name: Identity bindings (PostgreSQL)
@@ -115,6 +129,25 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install -r requirements.txt
+      - run: python -m pip install -r requirements.txt 'PyJWT>=2.10.1,<3'
+      - run: python -m unittest rollflow.test_fixture_oidc -v
       - run: python manage.py makemigrations --check --dry-run
-      - run: python manage.py test accounts.test_identity_bindings -v 2
+      - run: python manage.py test accounts.test_identity_bindings accounts.test_identity_lease accounts.test_oneschool_real_formats accounts.test_oneschool_class_import accounts.test_dated_school accounts.test_protected_session -v 2
+
+  installer-verification-negative:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Refuse unsigned installer fixture even with matching hash
+        shell: pwsh
+        run: |
+          $fixture = Join-Path $env:RUNNER_TEMP 'unsigned-fictional.exe'
+          Set-Content -LiteralPath $fixture -Value 'fictional fixture only'
+          $hash = (Get-FileHash -LiteralPath $fixture -Algorithm SHA256).Hash
+          $pin = '0' * 64
+          pwsh -NoProfile -File deployment/Verify-SignedInstaller.ps1 -Installer $fixture -ExpectedSHA256 $hash -ExpectedPublisherCertificateSHA256 $pin
+          if ($LASTEXITCODE -ne 1) { throw 'Unsigned fixture must be refused' }
+          exit 0
