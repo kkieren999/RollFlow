@@ -1,0 +1,6 @@
+{% include "school_access_head.html" with title="Temporary passwords" %}
+<header><strong>RollFlow · Bulk activation complete</strong><a href="{% url 'management-section' section='staff' %}">Staff directory</a></header>
+<main id="main-content"><h1>{{ credentials|length }} accounts activated</h1>
+<p>Temporary passwords appear only on this screen. Give them privately to the intended fictional staff members. Staff must replace them on first sign-in. Do not save them in logs or shared notes. {% if shared %}Shared demo password: isolated fictional rehearsal only.{% endif %}</p>
+<table><thead><tr><th>Username</th><th>Temporary password</th></tr></thead><tbody>{% for username,password in credentials %}<tr><td>{{ username }}</td><td>{{ password }}</td></tr>{% endfor %}</tbody></table>
+<p><a href="{% url 'bulk-onboarding' %}">Review next batch</a> · <a href="{% url 'management-section' section='staff' %}">Return to staff directory</a></p></main></body></html>

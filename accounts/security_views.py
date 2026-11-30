@@ -88,16 +88,22 @@ def password(request):
     if not eligible_account(request.user):
         return HttpResponseForbidden("Account not authorised.")
     form=PasswordChangeForm(request.user, request.POST if request.method=="POST" else None)
+    from .models import StaffProfile
+    required = StaffProfile.objects.filter(user=request.user, must_change_password=True).exists()
     if request.method=="POST" and form.is_valid():
+        if required and request.user.check_password(form.cleaned_data["new_password1"]):
+            form.add_error("new_password1", "Choose a password different from your temporary password.")
+            return render(request, "security_password.html", {"form": form, "required_change": required})
         with transaction.atomic():
             target=User.objects.select_for_update().get(pk=request.user.pk)
             if not eligible_account(target) or target.password != request.user.password:
                 return HttpResponseForbidden("Account changed. Sign in again.")
             target.set_password(form.cleaned_data["new_password1"])
             target.save(update_fields=["password"])
+            StaffProfile.objects.filter(user=target, must_change_password=True).update(must_change_password=False)
             revoke_sessions(target)
             audit(target,"self_password_changed",target)
             SecurityEvent.objects.create(actor=target,event="password_changed")
             update_session_auth_hash(request,target)
         return redirect("teacher-login")
-    return render(request,"security_password.html",{"form":form})
+    return render(request,"security_password.html",{"form":form,"required_change":required})

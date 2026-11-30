@@ -1,0 +1,19 @@
+{% include "school_access_head.html" with title="Bulk activate staff" %}
+<header><strong>RollFlow · Bulk activate staff</strong><a href="{% url 'management-section' section='staff' %}">Staff directory</a></header>
+<main id="main-content"><h1>Bulk activate staff</h1>
+<p>Set temporary passwords and activate reviewed fictional staff in one step. Staff must change their password before opening their workspace.</p>
+{% for message in messages %}<p role="alert">{{ message }}</p>{% endfor %}
+<p>{{ ready_count }} ready for temporary passwords; {{ blocked_count }} other inactive accounts require review or already have a password. Up to {{ max_batch }} per batch.</p>
+<p><a href="{% url 'management-staff-bulk' %}">Reconcile missing names or activate accounts with existing passwords</a></p>
+{% if rows %}<form method="post">{% csrf_token %}<input type="hidden" name="review" value="{{ review }}">
+<table><thead><tr><th>Select</th><th>Staff name</th><th>Username</th><th>Verified ID</th></tr></thead><tbody>
+{% for u,p in rows %}<tr><td><input type="checkbox" name="staff" value="{{ u.pk }}" aria-label="Select {{ u.get_full_name }}"></td><td>{{ u.get_full_name }}</td><td>{{ u.username }}</td><td>{{ p.staff_id }}</td></tr>{% endfor %}
+</tbody></table>
+<fieldset><legend>Temporary password</legend>
+<label><input type="radio" name="mode" value="unique" checked> Unique temporary password per staff member (recommended)</label>
+<label><input type="radio" name="mode" value="demo"> One generated demo password for explicitly fictional DEMO- accounts only</label></fieldset>
+<label><input type="checkbox" name="confirm" value="yes" required> I reviewed these fictional staff identities and authorise activation.</label>
+<button name="action" value="selected">Activate selected</button>
+<button name="action" value="all">Activate all reviewed</button>
+</form>{% else %}<p>No eligible accounts. Reconcile missing names and verify staff IDs first; existing-password accounts can use Bulk staff setup.</p>{% endif %}
+</main></body></html>
