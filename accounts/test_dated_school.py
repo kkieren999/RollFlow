@@ -67,6 +67,43 @@ class DatedSchoolTests(TestCase):
         response = self.client.post("/manage/connected/dated/", {"action":"publish", "digest":p["digest"], "confirm":"yes"})
         self.assertEqual(response.status_code, 302)
         return current()
+    def test_exact_absent_student_exclusions_and_source_change(self):
+        from .models import SecurityEvent
+        self.source("students", "fictional.xlsx", fictional_students())
+        batch = self.source("class_members", "fictional.csv",
+            b"EQID,Class_Name\n000FAKE01,DEMO07A\n000LEFT99,DEMO07B\n")
+        OneSchoolClassMembership.objects.create(student=self.student, class_code="DEMO07A", source_batch=batch)
+        details = {}
+        _, snapshot, digest = build_dated_candidate(self.version, details)
+        self.assertEqual(snapshot["stats"]["skipped_pairs"], 1)
+        self.assertEqual(details["pairs"], [("000LEFT99","DEMO07B")])
+        self.assertFalse(details["confirmed"])
+        url = "/manage/school-setup/"
+        self.assertContains(self.client.get(url+"?step=7"), "Students absent from the active SM110 directory")
+        self.assertEqual(self.client.post(url,{"action":"absent_students","digest":"bad","confirm":"yes"}).status_code,400)
+        self.assertContains(self.client.post("/manage/connected/dated/",{"action":"publish","digest":digest,"confirm":"yes"}), "Unresolved membership pairs")
+        self.assertIsNone(current())
+        self.assertRedirects(self.client.post(url,{"action":"absent_students","digest":details["digest"],"confirm":"yes"}),url+"?step=7")
+        _, snapshot, next_digest = build_dated_candidate(self.version)
+        self.assertNotEqual(digest,next_digest)
+        self.assertEqual(snapshot["stats"]["confirmed_excluded_pairs"],1)
+        self.assertEqual(snapshot["stats"]["skipped_pairs"],0)
+        self.assertEqual(snapshot["stats"]["memberships"],1)
+        self.assertTrue(SecurityEvent.objects.filter(event="setup_absent_student_review",subject=details["digest"]).exists())
+        self.publish()
+        self.source("students","new.xlsx",fictional_students())
+        _, snapshot, _ = build_dated_candidate(self.version)
+        self.assertEqual(snapshot["stats"]["skipped_pairs"],1)
+        self.assertEqual(snapshot["stats"]["confirmed_excluded_pairs"],0)
+
+    def test_unknown_class_is_not_excludable(self):
+        self.source("students", "fictional.xlsx", fictional_students())
+        self.source("class_members", "fictional.csv", b"EQID,Class_Name\n000LEFT99,MISSING\n")
+        details = {}
+        _, snapshot, _ = build_dated_candidate(self.version,details)
+        self.assertEqual(snapshot["stats"]["skipped_pairs"],1)
+        self.assertEqual(details["pairs"],[])
+
     def test_timetable_only_and_missing_staff(self):
         p = self.preview()
         self.assertFalse(p["stats"]["rosters_ready"])
