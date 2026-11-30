@@ -12,7 +12,7 @@ async function capture(page,name){
  await page.screenshot({path:path.join(screenshotDir,name.replace(/[^a-zA-Z0-9_-]/g,'-')+'.png'),animations:'disabled',fullPage:false});
 }
 const users=['admin','principal','deputy','hod','ylc','business','office','teacher','swilliams','learning','aide','relief','guidance'];
-const counts={admin:10,principal:11,deputy:11,hod:8,ylc:8,business:6,office:8,teacher:8,swilliams:8,learning:7,aide:5,relief:4,guidance:3};
+const counts={admin:10,principal:11,deputy:11,hod:8,ylc:8,business:6,office:8,teacher:8,swilliams:8,learning:7,aide:5,relief:6,guidance:3};
 async function run(){
  const server=http.createServer((req,res)=>{res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(html)});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -158,6 +158,8 @@ async function run(){
      assert(await page.locator('[data-rf-duty]').count()>0,id+' allocated supervision in daily schedule');
     }
     await page.locator('.nav-primary [data-nav="finder"]').click();
+    assert.equal(await page.locator('.rf-compact-tabs').count(),0,id+' standalone Class Finder');
+    assert.equal(await page.locator('[data-nav="seating-plans"],[data-nav="class-lists"]').count(),0,id+' retired tabs absent');
     const code=id==='swilliams'?'ENG071A':'MAF102A';
     await page.locator('#finderQuery').fill(code);
     const card=page.locator('.finder-card[data-class-code="'+code+'"][data-my-class="true"]');
