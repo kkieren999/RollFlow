@@ -94,7 +94,7 @@ def main():
         client=args.client_output.resolve()
         client.mkdir()
         shutil.copytree(args.python_runtime,client/"python")
-        for name in ("workstation.py","bundle_integrity.py"):
+        for name in ("workstation.py","bundle_integrity.py","Verify-SignedInstaller.ps1"):
             shutil.copyfile(ROOT/"deployment"/name,client/name)
         for name,cmd in (("Configure School Server.cmd","configure"),("Open School Server.cmd","open"),("School Connection Diagnostics.cmd","diagnose")):
             (client/name).write_text('@echo off\n"%~dp0python\\python.exe" -B "%~dp0workstation.py" '+cmd+'\nif errorlevel 1 pause\n'+('pause\n' if cmd!="open" else ''),encoding="ascii")
@@ -104,6 +104,7 @@ def main():
         pilot_docs.mkdir()
         for path in sorted([*(app/"docs").glob("v5.0-rc3-*.md"),*(app/"docs").glob("v5.0-rc4-*.md"),*(app/"docs").glob("v5.0-rc5-*.md"),*(app/"docs").glob("v5.0-rc6-*.md")]):
             shutil.copyfile(path,pilot_docs/path.name)
+        shutil.copyfile(app/"docs"/"v5-production-qualification.md",pilot_docs/"v5-production-qualification.md")
         manifest(client)
 
 
