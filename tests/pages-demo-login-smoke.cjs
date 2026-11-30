@@ -210,8 +210,8 @@ async function test() {
     await signOut(page);
     await logIn(page,'swilliams','swilliams');
     assert.equal(await page.locator('[data-nav="class-lists"]').count(),0);
-    await openRoute(page,'data-nav');
-    assert.match(await page.locator('.rf-module-root').innerText(),/Fictional assembly/);
+    await openRoute(page,'data-nav','timetable');
+    assert.match(await page.locator('.rf-scheduling-notices').innerText(),/Fictional assembly/);
     console.log('PASS: teacher modules, follow-up completion, seating swaps, admin visibility and contextual scheduling exceptions.');
     await signOut(page);
     await logIn(page,'admin','admin','.v31-admin');
