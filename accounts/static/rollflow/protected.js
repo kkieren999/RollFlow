@@ -41,7 +41,12 @@
       if(account?.open&&!account.contains(e.target))closeAccount();
       if(expanded()&&!side.contains(e.target)&&!button.contains(e.target))toggle(false,side.contains(document.activeElement));
     });
-    mobile.addEventListener('change',()=>toggle(false,mobile.matches&&side.contains(document.activeElement)));
+    // A media-query change may be delivered after the first mobile keypress.
+    // Entering mobile starts closed (or preserves an intentional open); only
+    // leaving mobile must clear the overlay's expanded state.
+    mobile.addEventListener('change',()=>{
+      if(!mobile.matches)toggle(false);
+    });
     const skip=document.querySelector('a.rf-skip[href="#main-content"]');
     skip?.addEventListener('click',()=>main?.focus());
     // Give horizontal tables keyboard access only when they actually overflow.

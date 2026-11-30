@@ -53,10 +53,32 @@ async function run(){
     await rp.screenshot({path:path.join(target,id+'-reference-1440.png'),animations:'disabled'});
     await p.screenshot({path:path.join(target,id+'-protected-1440.png'),animations:'disabled'});
     await rp.setViewportSize({width:390,height:844});await p.setViewportSize({width:390,height:844});
-    await p.locator('.rf-p-menu').focus();await p.keyboard.press('Enter');assert.equal(await p.locator('.rf-p-menu').getAttribute('aria-expanded'),'true');assert(await p.locator('.rf-protected-sidebar').isVisible());
-    assert(await p.locator('.rf-protected-sidebar').evaluate(el=>el.contains(document.activeElement)),id+' mobile menu focus enters sidebar');
-    await p.keyboard.press('Escape');assert.equal(await p.locator('.rf-p-menu').getAttribute('aria-expanded'),'false');
-    assert(await p.locator('.rf-p-menu').evaluate(el=>document.activeElement===el),id+' Escape returns focus');
+    const menu=p.locator('.rf-p-menu'),sidebar=p.locator('.rf-protected-sidebar');
+    await menu.waitFor({state:'visible'});
+    await menu.focus();
+    assert(await menu.evaluate(el=>document.activeElement===el),id+' mobile menu receives keyboard focus');
+    await p.keyboard.press('Enter');
+    // Wait for the responsive state and verify it survives the next paint;
+    // a delayed media-query event must not close an intentionally opened menu.
+    await p.waitForFunction(()=>document.querySelector('.rf-p-menu')?.getAttribute('aria-expanded')==='true');
+    await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    assert.equal(await menu.getAttribute('aria-expanded'),'true',id+' mobile Enter opens and keeps navigation open');
+    assert(await sidebar.isVisible(),id+' mobile sidebar is visible');
+    assert(await sidebar.evaluate(el=>el.contains(document.activeElement)),id+' mobile menu focus enters sidebar');
+    await p.keyboard.press('Escape');
+    assert.equal(await menu.getAttribute('aria-expanded'),'false',id+' Escape closes navigation');
+    assert(!(await sidebar.isVisible()),id+' closed mobile sidebar is hidden');
+    assert(await menu.evaluate(el=>document.activeElement===el),id+' Escape returns focus');
+    // Leaving mobile clears expanded state; returning to mobile must be closed.
+    await p.keyboard.press('Enter');
+    assert.equal(await menu.getAttribute('aria-expanded'),'true',id+' keyboard can reopen navigation');
+    await p.setViewportSize({width:1440,height:900});
+    await p.waitForFunction(()=>!matchMedia('(max-width:820px)').matches&&document.querySelector('.rf-p-menu')?.getAttribute('aria-expanded')==='false');
+    assert(await sidebar.isVisible(),id+' desktop navigation stays available');
+    await p.setViewportSize({width:390,height:844});
+    await menu.waitFor({state:'visible'});
+    assert.equal(await menu.getAttribute('aria-expanded'),'false',id+' mobile re-entry starts closed');
+    assert(!(await sidebar.isVisible()),id+' mobile re-entry hides sidebar');
     await p.locator('a.rf-skip[href="#main-content"]').focus();await p.keyboard.press('Enter');
     assert(await p.locator('#main-content').evaluate(el=>document.activeElement===el),id+' skip link reaches main');
     const mobileMetrics=await p.evaluate(()=>({viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,scrollRegions:[...document.querySelectorAll('[data-rf-scrollable="true"]')].length}));
