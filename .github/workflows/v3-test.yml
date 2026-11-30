@@ -2,7 +2,7 @@ name: RollFlow RC6.1 complete Windows build
 on:
   workflow_dispatch:
   push:
-    branches: [feature/v5.0-rc6.1-full-windows, feature/v5-production-qualification, feature/v5-intranet-server]
+    branches: [feature/v5.0-rc6.1-full-windows, feature/v5-production-qualification, feature/v5-intranet-server, feature/v5-single-pc-fictional-lab]
 permissions:
   contents: read
 concurrency:
@@ -60,6 +60,7 @@ jobs:
       - run: python manage.py check
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py test accounts
+      - run: python -m deployment.pc_lab --check
       - run: python -m unittest deployment.test_native_permissions -v
   postgres-and-native:
     runs-on: ubuntu-24.04
@@ -156,6 +157,13 @@ jobs:
             $hash = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower()
             "$hash  $(Split-Path $exe -Leaf)" | Set-Content "$exe.sha256" -Encoding ascii
           }
+      - name: Exercise installed single-PC fictional Windows sign-in
+        shell: pwsh
+        run: |
+          $bundle = "$env:RUNNER_TEMP/rf-installed-LocalLab"
+          if (!(Test-Path "$bundle/Open Fictional Windows Login Lab.cmd")) { throw 'Fictional lab launcher missing' }
+          & "$bundle/python/python.exe" -B -m deployment.pc_lab --check
+          if ($LASTEXITCODE -ne 0) { throw 'Installed fictional PC lab failed' }
       - name: Unit-test Windows password-file ACL handling
         run: python -m unittest deployment.test_native_permissions -v
       - name: Smoke-test bundled runtime, database and backup

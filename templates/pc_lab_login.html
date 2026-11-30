@@ -1,0 +1,8 @@
+{% include "school_access_head.html" with title="Fictional Windows sign-in" %}
+<header><strong>RollFlow · Fictional PC lab</strong></header>
+<main id="main-content"><h1>Simulated Windows sign-in</h1>
+<p>Choose a fictional workstation identity to open its actual RollFlow dashboard. No Windows password, EQ credentials or real records are used.</p>
+<p>This demonstration runs only on this PC and uses a new disposable sample database each time. It is not genuine Windows authentication.</p>
+{% for key, identity in choices.items %}<form method="post">{% csrf_token %}
+<input type="hidden" name="identity" value="{{ key }}"><button type="submit">{{ identity.2 }} ({{ identity.1 }})</button>
+</form>{% endfor %}</main></body></html>

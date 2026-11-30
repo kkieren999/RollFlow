@@ -1,0 +1,7 @@
+# Single-PC fictional Windows login rehearsal
+
+Install the single LocalLab STAGING EXE in a clean application directory. From the Start menu choose RollFlow Local Lab (Staging) > Training > Fictional Windows login lab, or double-click Open Fictional Windows Login Lab.cmd in the installed directory.
+
+A separate disposable SQLite database is created with the existing synthetic browser fixture, including two fictional teaching accounts and a principal. The browser opens a loopback-only local URL on a free port. Select a fictional identity; this starts a normal Django session with that fixture user's actual RollFlow permissions. Sign out to choose another account. No admin account can be selected. No EQ credentials or workstation passwords are collected. The mock selector is only available in dedicated lab settings and is not part of normal native server authentication.
+
+The lab is intentionally not exposed over the home network: a passwordless mock chooser must not be reachable by other devices. It cannot access or migrate your existing PostgreSQL database. The normal PostgreSQL-backed staging installer and its regular login still work separately. All records in this rehearsal are fictional, temporary and reset on each launch. A forced termination can leave a temporary directory; never reuse it for a real instance. Close the command window to stop. Actual Windows/AD SSO, multi-device HTTPS hosting and production approval are not provided by this simulation.
