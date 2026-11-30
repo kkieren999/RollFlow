@@ -60,7 +60,7 @@ async function openRoute(page,attr,route){
  if(teacher&&route==='alerts'){await page.locator('.rf-compact-header-action').click();return;}
  if(teacher&&route==='home')route='timetable';
  const parents=teacher?{'classroom-management':'finder','seating-plans':'finder','class-lists':'finder','follow-ups':'student-support'}:{'student-actions':'students','master':'timetable','classes':'timetable','roles':'accounts','audit':'security','data':'oneschool'};
- const primary=parents[route]||route;
+ const primary=await page.locator('.nav-primary ['+attr+'="'+route+'"]').count()?route:parents[route]||route;
  const nav=page.locator('.nav-primary ['+attr+'="'+primary+'"]');
  if(!await nav.isVisible())await page.locator('[data-rf-portal-menu]').click();
  await nav.click();
@@ -142,13 +142,15 @@ async function test() {
     assert(await page.locator('#rf-student-incident-form [name="time"]').isVisible());
     assert.equal(await page.locator('#rf-student-incident-form [name="type"],#rf-student-incident-form [name="response"]').count(),0,'Quick late arrival uses scheduled class and arrival time');
     await page.locator('#review-dialog [data-review-close]').first().click();
-    await page.locator('[data-rf-classroom-picker]').click();
-    await page.locator('#review-dialog [data-rf-student-action="support"]').click();
-    await page.locator('#rf-student-incident-form [name="type"]').selectOption('Behaviour support');
+    await page.locator('#overlay [data-action="closeDrawer"]').click();
+    await openRoute(page,'data-nav','student-support');
+    await page.locator('#rf-support-search').fill('S7001');
+    await page.locator('[data-rf-support-select="S7001"]').click();
+    await page.locator('[data-rf-support-action="support"][data-rf-support-type="Behaviour support"]').click();
+    assert.equal(await page.locator('#rf-student-incident-form [name="type"]').inputValue(),'Behaviour support');
     await page.locator('#rf-student-incident-form [name="response"]').selectOption('Request admin follow-up');
     await page.locator('#rf-student-incident-form button[type="submit"]').click();
-    assert.equal(await page.locator('#review-dialog').count(),0);
-    await page.locator('#overlay [data-action="closeDrawer"]').click();
+    assert.match(await page.locator('.rf-module-root').innerText(),/Awaiting support/);
     await signOut(page);
     await logIn(page,'admin','admin','.v31-admin');
     await openRoute(page,'data-admin-page','student-actions');

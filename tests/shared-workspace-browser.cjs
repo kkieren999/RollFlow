@@ -12,7 +12,7 @@ async function capture(page,name){
  await page.screenshot({path:path.join(screenshotDir,name.replace(/[^a-zA-Z0-9_-]/g,'-')+'.png'),animations:'disabled',fullPage:false});
 }
 const users=['admin','principal','deputy','hod','ylc','business','office','teacher','swilliams','learning','aide','relief','guidance'];
-const counts={admin:10,principal:11,deputy:11,hod:7,ylc:7,business:6,office:8,teacher:7,swilliams:7,learning:5,aide:4,relief:3,guidance:3};
+const counts={admin:10,principal:11,deputy:11,hod:8,ylc:8,business:6,office:8,teacher:8,swilliams:8,learning:6,aide:5,relief:4,guidance:3};
 async function run(){
  const server=http.createServer((req,res)=>{res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(html)});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -39,6 +39,8 @@ async function run(){
    await page.locator('.rf-compact-account summary').waitFor();
    assert.equal(await page.locator('.rf-training-notice').count(),0,'Persistent banner removed');
    assert.equal(await page.locator('.nav-primary button').count(),counts[id],id+' compact menu count');
+   const classroom=['principal','deputy','hod','ylc','teacher','swilliams','learning','aide','relief'].includes(id);
+   if(classroom) assert.equal(await page.locator('.nav-primary [data-nav="classroom-management"],.nav-primary [data-rfu-page="classroom-management"]').count(),1,id+' current classroom route');
    assert.equal(await page.locator('.nav-primary [data-nav="school-calendar"],.nav-primary [data-rfu-page="calendar"],.rf-compact-tabs [data-nav="school-calendar"],.rf-compact-tabs [data-rfu-page="calendar"]').count(),0,id+' calendar route removed');
    assert.equal(await page.locator('.nav-primary [data-rfu-page="supervision"],.rf-compact-tabs [data-rfu-page="supervision"]').count(),0,id+' supervision route removed');
    const teacher=['teacher','swilliams'].includes(id),attr=id==='admin'?'data-admin-page':teacher?'data-nav':'data-rfu-page';
