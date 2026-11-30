@@ -1,0 +1,146 @@
+"use strict";
+(function(){
+const KEY="rollflow_fictional_school_sandbox_v1";
+const DEMO_PASSWORD="RollFlow-Demo-2026!";
+const HEADERS={
+ students:["Student Name","EQ ID","Roll Class","Year"],
+ timetable:["Class_Name","Subject_Name","Subject_Level_Code","Day","Date","Period","Start_Time","End_Time","Staff_Id","Staff_MISID","Staff_Code","Staff_Last_Name","Staff_First_Name","Facility_Code","Facility_Name"],
+ memberships:["EQID","Class_Name"]
+};
+const SAMPLE={
+ students:'Student Name,EQ ID,Roll Class,Year\n"Example, Fictional Alex",DEMO-S001,DEMO-7A,7\n"Example, Fictional Casey",DEMO-S002,DEMO-7A,7\n"Example, Fictional Riley",DEMO-S003,DEMO-8A,8\n',
+ timetable:HEADERS.timetable.join(",")+"\nDEMO-ENG7,English,7,Tue,01/12/2026,P1,09:00,10:10,DEMO-T001,,DEMO-T1,Example,Fictional Taylor,DEMO-R1,Demo room 1\nDEMO-MAT8,Mathematics,8,Tue,01/12/2026,P1,09:00,10:10,DEMO-T002,,DEMO-T2,Example,Fictional Jordan,DEMO-R2,Demo room 2\n",
+ memberships:"EQID,Class_Name\nDEMO-S001,DEMO-ENG7\nDEMO-S002,DEMO-ENG7\nDEMO-S003,DEMO-MAT8\n"
+};
+function fail(message){throw new Error(message)}
+function csv(text,header,limit){
+ if(typeof text!=="string"||text.length>12000000||text.includes("\0"))fail("Invalid or oversized CSV.");
+ text=text.replace(/^\uFEFF/,"");let rows=[],row=[],field="",state=0;
+ function pushField(){row.push(field.trim());field="";state=0}
+ function pushRow(){pushField();if(row.some(Boolean))rows.push(row);row=[];if(rows.length>limit+1)fail("Too many rows.")}
+ for(let i=0;i<text.length;i++){
+  const c=text[i];
+  if(state===1){if(c==='"'){if(text[i+1]==='"'){field+='"';i++}else state=2}else field+=c;continue}
+  if(c==="," ){pushField();continue}
+  if(c==="\n"||c==="\r"){if(c==="\r"&&text[i+1]==="\n")i++;pushRow();continue}
+  if(state===2)fail("Unexpected character after closing quote.");
+  if(c==='"'){if(field)fail("Unexpected quote in CSV.");state=1}else field+=c;
+ }
+ if(state===1)fail("Unclosed quote in CSV.");
+ if(field||row.length||state===2)pushRow();
+ if(JSON.stringify(rows.shift())!==JSON.stringify(header)||!rows.length)fail("Expected exact CSV headings: "+header.join(","));
+ if(rows.some(r=>r.length!==header.length||r.some(v=>v.length>250)))fail("Invalid column count or field length.");
+ return rows;
+}
+function fictionalId(v){if(!/^DEMO-[A-Z0-9_-]{1,30}$/.test(v))fail("Use DEMO- identifiers only, not real school IDs.");return v}
+function name(v){if(!v||v.length>100||/[\u0000-\u001f]/.test(v))fail("Invalid fictional name.");return v}
+function dateISO(v,day){
+ const m=/^(\d{2})\/(\d{2})\/(20\d{2})$/.exec(v);if(!m)fail("Use DD/MM/YYYY timetable dates.");
+ const iso=m[3]+"-"+m[2]+"-"+m[1],d=new Date(iso+"T12:00:00Z");
+ if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==iso||["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getUTCDay()]!==day||["Sun","Sat"].includes(day))fail("Invalid timetable date or weekday.");
+ return iso;
+}
+function build(sources){
+ const students=[],staff=[],classes=[],lessons=[],memberships=[];
+ const sm=new Map(),tm=new Map(),cm=new Map(),pairs=new Set(),slots=new Set(),codes=new Map(),staffCodes=new Map();
+ for(const [full,id,group,year] of csv(sources.students,HEADERS.students,2500)){
+  fictionalId(id);if(group)fictionalId(group);if(sm.has(id))fail("Duplicate student ID.");
+  const comma=full.indexOf(",");if(comma<1)fail("Student Name must be Surname, Given names.");
+  const y=Number(year);if(!/^(0?[789]|1[012])$/.test(year))fail("Student year must be 7–12.");
+  const s={id,first:name(full.slice(comma+1).trim()),last:name(full.slice(0,comma).trim()),group,year:y};sm.set(id,s);students.push(s);
+ }
+ for(const r of csv(sources.timetable,HEADERS.timetable,20000)){
+  const [code,subject,year,day,date,period,start,end,id,misid,staffCode,last,first,room]=r;
+  fictionalId(code);fictionalId(id);fictionalId(staffCode);if(room)fictionalId(room);
+  if(misid)fail("Leave Staff_MISID blank in the fictional sandbox.");
+  if(!/^(0?[789]|1[012])$/.test(year)||!period||!subject||!/^([01]\d|2[0-3]):[0-5]\d$/.test(start)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(end)||start>=end)fail("Invalid lesson fields or times.");
+  const d=dateISO(date,day);name(first);name(last);
+  if((codes.has(staffCode)&&codes.get(staffCode)!==id)||(staffCodes.has(id)&&staffCodes.get(id)!==staffCode))fail("Conflicting staff ID and printed code.");
+  codes.set(staffCode,id);staffCodes.set(id,staffCode);
+  if(tm.has(id)){const t=tm.get(id);if(t.first!==first||t.last!==last)fail("Conflicting staff names for one ID.")}
+  else{const t={id,username:"oneschool-"+id.toLowerCase(),first,last,active:false,changed:false};tm.set(id,t);staff.push(t)}
+  if(cm.has(code)){const c=cm.get(code);if(c.subject!==subject||c.year!==Number(year))fail("Conflicting class definitions.")}
+  else{const c={code,subject,year:Number(year)};cm.set(code,c);classes.push(c)}
+  const key=JSON.stringify([d,code,period,start,end,id,room]);if(slots.has(key))continue;slots.add(key);
+  lessons.push({key,date:d,code,period,start,end,staff:id,room});
+ }
+ for(const [id,code] of csv(sources.memberships,HEADERS.memberships,75000)){
+  fictionalId(id);fictionalId(code);if(!sm.has(id)||!cm.has(code))fail("Class membership refers to a missing student or class.");
+  const key=JSON.stringify([id,code]);if(pairs.has(key))continue;pairs.add(key);memberships.push({id,code});
+ }
+ const overlaps=new Map();
+ for(const l of lessons)for(const k of [l.date+"|staff|"+l.staff,l.room&&l.date+"|room|"+l.room])if(k){if(!overlaps.has(k))overlaps.set(k,[]);overlaps.get(k).push(l)}
+ for(const group of overlaps.values()){let end="";for(const l of group.sort((a,b)=>a.start.localeCompare(b.start))){if(l.start<end)fail("Overlapping fictional staff or room allocations. Review the timetable.");end=l.end}}
+ if(classes.some(c=>!memberships.some(m=>m.code===c.code)))fail("At least one class has no fictional students.");
+ lessons.sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
+ return {version:1,students,staff,classes,lessons,memberships,attendance:{}};
+}
+function activate(model,ids){
+ const selected=new Set(ids);if(!selected.size||[...selected].some(id=>!model.staff.some(s=>s.id===id&&!s.active)))fail("Select inactive accounts from the current directory.");
+ return {...model,staff:model.staff.map(s=>selected.has(s.id)?{...s,active:true,changed:false}:s)};
+}
+function roster(model,staffId,key){
+ const l=model.lessons.find(x=>x.key===key&&x.staff===staffId);
+ if(!l)return null;
+ const ids=new Set(model.memberships.filter(m=>m.code===l.code).map(m=>m.id));
+ return model.students.filter(s=>ids.has(s.id));
+}
+if(typeof module!=="undefined")module.exports={csv,build,activate,roster,SAMPLE,DEMO_PASSWORD};
+if(typeof document==="undefined")return;
+const app=document.getElementById("app");
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let model=null,draft=null,session=null,lessonKey="",notice="",bad=false;
+try{const raw=localStorage.getItem(KEY);if(raw){const x=JSON.parse(raw);if(x.version===1&&["students","staff","classes","lessons","memberships"].every(k=>Array.isArray(x[k]))&&x.attendance)model=x}}catch{}
+function persist(next){try{localStorage.setItem(KEY,JSON.stringify(next));model=next}catch{fail("Browser storage unavailable or full; no change saved.")}}
+function message(s,error=false){notice=s;bad=error}
+function table(headers,rows){return '<div class="table-wrap"><table><thead><tr>'+headers.map(x=>"<th>"+esc(x)+"</th>").join("")+'</tr></thead><tbody>'+rows.map(row=>"<tr>"+row.map(x=>"<td>"+x+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>"}
+function metrics(m){return '<div class="grid">'+[["Students",m.students.length],["Staff",m.staff.length],["Classes",m.classes.length],["Lessons",m.lessons.length],["Class memberships",m.memberships.length]].map(([k,v])=>'<div class="metric"><span>'+k+'</span><strong>'+v+'</strong></div>').join("")+"</div>"}
+function panel(body){return '<section class="panel">'+body+'</section>'}
+function render(){
+ const alert=notice?'<p id="notice" role="status" class="'+(bad?'error':'success')+'">'+esc(notice)+'</p>':"";
+ if(session){
+  const u=model?.staff.find(x=>x.id===session&&x.active);if(!u){session=null;return render()}
+  if(!u.changed){app.innerHTML=alert+panel('<h1>Choose a fictional password</h1><p>This is a simulation only. No actual password is stored. Do not enter your real password.</p><form id="change"><label>New fictional password<input type="password" name="first" minlength="12" required autocomplete="off"></label><label>Confirm fictional password<input type="password" name="second" minlength="12" required autocomplete="off"></label><button>Complete simulated password change</button></form><p><button class="secondary" data-act="signout">Sign out</button></p>');return}
+  const lessons=model.lessons.filter(l=>l.staff===u.id);
+  if(!lessons.some(l=>l.key===lessonKey))lessonKey=lessons[0]?.key||"";
+  const students=roster(model,u.id,lessonKey)||[],selected=lessons.find(l=>l.key===lessonKey),marks=model.attendance[lessonKey]||{};
+  app.innerHTML=alert+panel('<div class="heading"><div><h1>'+esc(u.first+" "+u.last)+'</h1><p>Fictional teacher dashboard · '+esc(u.id)+'</p></div><button class="secondary" data-act="signout">Sign out</button></div><h2>My timetable</h2>'+table(["Date","Period","Class","Time","Room",""],lessons.map(l=>[esc(l.date),esc(l.period),esc(l.code),esc(l.start+"–"+l.end),esc(l.room),'<button class="secondary" data-lesson="'+esc(l.key)+'">Open roll</button>'])))+
+    (selected?panel('<h2>Class roll · '+esc(selected.code)+'</h2><form id="roll">'+table(["Student","ID","Attendance"],students.map(s=>[esc(s.first+" "+s.last),esc(s.id),'<select name="'+esc(s.id)+'" aria-label="Attendance for '+esc(s.first)+'"><option value="">Not marked</option>'+["Present","Absent","Late"].map(v=>'<option '+(marks[s.id]===v?'selected':'')+'>'+v+'</option>').join("")+'</select>']))+'<button>Save fictional attendance</button></form>'):"");return
+ }
+ const imports=panel('<h1>School setup</h1><p>Import three fictional reports together, validate the links, then populate the school and accounts.</p><div class="actions"><button data-act="sample">Load complete example school</button><button class="secondary" data-download="students">Student CSV template</button><button class="secondary" data-download="timetable">Timetable CSV template</button><button class="secondary" data-download="memberships">Class CSV template</button></div><form id="imports"><label>1. Student directory (SM110-equivalent CSV)<input type="file" name="students" accept=".csv" required></label><label>2. OneSchool Timetable Export (15-column CSV)<input type="file" name="timetable" accept=".csv" required></label><label>3. ExportStudentClass (2-column CSV)<input type="file" name="memberships" accept=".csv" required></label><label><input type="checkbox" name="fictional" required> These are entirely fictional DEMO- records.</label><button>Validate and preview</button></form><p class="muted">Student Excel reports must be saved as CSV with the four header columns first. Optional PDF and alignment reports are not supported here.</p>');
+ const review=draft?panel('<h2>Review import before applying</h2>'+metrics(draft)+table(["Staff ID","Name","Proposed account"],draft.staff.map(s=>[esc(s.id),esc(s.first+" "+s.last),esc(s.username)]))+'<form id="apply"><label><input type="checkbox" required name="confirm"> I reviewed the fictional identities and understand applying replaces this sandbox only, including its previous attendance.</label><button>Populate school and accounts</button> <button type="button" class="secondary" data-act="discard">Discard preview</button></form>'):"";
+ const directory=model?panel('<div class="heading"><div><h2>Staff Management</h2><p>'+model.staff.length+' fictional accounts</p></div><button data-act="activate-all" '+(!model.staff.some(s=>!s.active)?'disabled':'')+'>Bulk activate all</button></div>'+metrics(model)+'<form id="activate">'+table(["Select","Staff member","Username / ID","Status"],model.staff.map(s=>[s.active?"—":'<input type="checkbox" name="staff" value="'+esc(s.id)+'" aria-label="Select '+esc(s.first)+'">',esc(s.first+" "+s.last),esc(s.username)+"<br>"+esc(s.id),s.active?(s.changed?"Active":"Password change required"):"Inactive"]))+'<button>Activate selected</button></form><p>Demo password: <strong>'+DEMO_PASSWORD+'</strong> (public fictional credential).</p><h3>Students</h3>'+table(["Student","ID","Year","Roll class"],model.students.map(s=>[esc(s.first+" "+s.last),esc(s.id),esc(s.year),esc(s.group)]))+'<h3>Class memberships</h3>'+table(["Class","Subject","Students","Allocated staff"],model.classes.map(c=>[esc(c.code),esc(c.subject),model.memberships.filter(m=>m.code===c.code).length,esc([...new Set(model.lessons.filter(l=>l.code===c.code).map(l=>l.staff))].join(", "))]))):"";
+ const login=model?panel('<h2>Rehearse staff sign-in</h2><p>Choose an active fictional staff account. First sign-in requires the public demo password above; later sign-ins use a simulated identity chooser, not real authentication.</p><form id="login"><label>Staff<select name="id" required><option value="">Choose staff</option>'+model.staff.filter(s=>s.active).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.username)+'</option>').join("")+'</select></label><label>Demo password (first sign-in only)<input type="password" name="password" autocomplete="off"></label><button>Open fictional staff dashboard</button></form><p><button class="secondary" data-act="reset">Clear this sandbox</button></p>'):"";
+ app.innerHTML=alert+imports+review+directory+login;
+}
+function download(k){const blob=new Blob([SAMPLE[k]],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="fictional-"+k+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+app.addEventListener("click",e=>{
+ const btn=e.target.closest("button");if(!btn)return;
+ try{
+  if(btn.dataset.download){download(btn.dataset.download);return}
+  if(btn.dataset.lesson){lessonKey=btn.dataset.lesson;message("");render();return}
+  switch(btn.dataset.act){
+   case "sample":draft=build(SAMPLE);message("Example reports validated. Review and populate.");break;
+   case "discard":draft=null;message("Preview discarded.");break;
+   case "activate-all":if(!confirm("Activate all inactive fictional staff using the public demo password?"))return;persist(activate(model,model.staff.filter(s=>!s.active).map(s=>s.id)));message("Fictional accounts activated.");break;
+   case "signout":session=null;lessonKey="";message("Signed out of simulated staff identity.");break;
+   case "reset":if(!confirm("Clear only this fictional sandbox?"))return;localStorage.removeItem(KEY);model=null;draft=null;message("Sandbox cleared.");break;
+   default:return;
+  }
+ }catch(err){message(err.message,true)}render();
+});
+app.addEventListener("submit",async e=>{
+ e.preventDefault();const f=e.target,d=new FormData(f);
+ try{
+  if(f.id==="imports"){
+   const data={};for(const k of Object.keys(HEADERS)){const file=d.get(k);if(!file||file.size<1||file.size>12000000)fail("Choose all three CSV files (up to 12 MB each).");data[k]=await file.text()}
+   draft=build(data);message("All three reports validated. Review and populate.");
+  }else if(f.id==="apply"){if(!draft)fail("Validate reports first.");persist(draft);draft=null;message("School populated. Review and bulk activate staff.")}
+  else if(f.id==="activate"){persist(activate(model,d.getAll("staff")));message("Selected fictional accounts activated.")}
+  else if(f.id==="login"){const s=model.staff.find(x=>x.id===d.get("id")&&x.active);if(!s||(!s.changed&&d.get("password")!==DEMO_PASSWORD))fail("Choose an active account and enter the demo password for first sign-in.");session=s.id;message("")}
+  else if(f.id==="change"){const a=d.get("first"),b=d.get("second");if(a!==b||a.length<12||a===DEMO_PASSWORD)fail("Choose a different fictional password of at least 12 characters; both entries must match.");persist({...model,staff:model.staff.map(s=>s.id===session?{...s,changed:true}:s)});message("Simulated password change complete. No password was saved.")}
+  else if(f.id==="roll"){const u=model.staff.find(s=>s.id===session&&s.active&&s.changed),students=u&&roster(model,u.id,lessonKey);if(!students)fail("No assigned class roll.");const marks={};for(const s of students){const v=d.get(s.id);if(!["Present","Absent","Late"].includes(v))fail("Mark each fictional student before saving.");marks[s.id]=v}persist({...model,attendance:{...model.attendance,[lessonKey]:marks}});message("Fictional attendance saved in this browser.")}
+ }catch(err){message(err.message,true)}render();
+});
+render();
+})();

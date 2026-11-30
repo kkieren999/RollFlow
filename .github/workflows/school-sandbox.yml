@@ -1,0 +1,25 @@
+name: Fictional school sandbox tests
+on:
+  push:
+    branches: [main, 'feature/pages-fictional-school-sandbox']
+    paths: ['school-sandbox.html','school-sandbox.js','styles/school-sandbox.css','tests/school-sandbox.cjs','tests/school-sandbox-browser.cjs','.github/workflows/school-sandbox.yml']
+  pull_request:
+    branches: [main]
+    paths: ['school-sandbox.html','school-sandbox.js','styles/school-sandbox.css','tests/school-sandbox.cjs','tests/school-sandbox-browser.cjs','.github/workflows/school-sandbox.yml']
+permissions:
+  contents: read
+jobs:
+  synthetic-school:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check school-sandbox.js
+      - run: node tests/school-sandbox.cjs
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1.56.1
+      - run: node tests/school-sandbox-browser.cjs

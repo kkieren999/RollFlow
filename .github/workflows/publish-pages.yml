@@ -7,6 +7,8 @@ on:
       - 'index.html'
       - 'design-system.html'
       - 'setup-preview.html'
+      - 'school-sandbox.html'
+      - 'school-sandbox.js'
       - 'styles/**'
       - '.github/workflows/publish-pages.yml'
   workflow_dispatch:
@@ -38,7 +40,9 @@ jobs:
           grep -q 'data-wizard-revision="P1.2-R1"' index.html
           grep -q 'Three essential OneSchool reports' index.html
           mkdir -p _site
-          cp index.html design-system.html setup-preview.html _site/
+          test -s school-sandbox.html
+          test -s school-sandbox.js
+          cp index.html design-system.html setup-preview.html school-sandbox.html school-sandbox.js _site/
           cp -R styles _site/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5

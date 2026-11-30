@@ -1,5 +1,10 @@
 # RollFlow — Teacher Edition
 
+## Working fictional school sandbox
+
+Open `school-sandbox.html` from the guided school setup. Upload three fictional CSV reports (SM110 four-column CSV equivalent, exact 15-column timetable export, exact two-column ExportStudentClass), or load the complete example. All staff/student/class IDs must begin DEMO-; Staff_MISID must be blank. Review then apply the batch, bulk activate staff, rehearse first-login password change, open staff-specific timetable and save fictional class rolls. Data stays in a separate browser-local store and is not shared with the legacy demo, other devices or Windows. No real passwords are saved or authenticated; later logins are identity simulation. Excel/PDF reports and full protected-app feature parity are not supported. No actual school records. Pages deployment allowlists the new files. CI checks parser and browser flow.
+
+
 ## Public Pages teacher demonstration login: swilliams
 
 The **public browser-only demonstration** now accepts `swilliams / swilliams` in addition to `teacher / teacher` and `admin / admin`. The fictional Sarah Williams account has the existing timetable fixture classes `ENG071A` (Year 7 English), `ENG091B` (Year 9 English), `ENG101B` (Year 10 English) and `10BH` (Year 10B Home Group).

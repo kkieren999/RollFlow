@@ -1,0 +1,15 @@
+const assert=require("node:assert/strict");
+const {build,activate,roster,SAMPLE}=require("../school-sandbox.js");
+const m=build(SAMPLE);
+assert.equal(m.students.length,3);assert.equal(m.staff.length,2);assert.equal(m.classes.length,2);
+assert(m.staff.every(s=>!s.active));
+const a=activate(m,m.staff.map(s=>s.id));assert(a.staff.every(s=>s.active&&!s.changed));
+assert(m.staff.every(s=>!s.active));assert.throws(()=>activate(a,[a.staff[0].id]));
+assert.equal(roster(a,"DEMO-T001",a.lessons[0].key).length,2);
+assert.equal(roster(a,"DEMO-T002",a.lessons[0].key),null);
+assert.throws(()=>build({...SAMPLE,students:SAMPLE.students.replace("DEMO-S001","123456")}),/DEMO-/);
+assert.throws(()=>build({...SAMPLE,memberships:SAMPLE.memberships.replace("DEMO-S001","DEMO-UNKNOWN")}),/missing/);
+assert.throws(()=>build({...SAMPLE,timetable:SAMPLE.timetable.replace("01/12/2026","30/02/2026")}),/date/);
+assert.throws(()=>build({...SAMPLE,students:SAMPLE.students.replace('"Example, Fictional Alex"','"Example, Fictional Alex')}),/quote/i);
+assert.equal(build({...SAMPLE,memberships:SAMPLE.memberships+"DEMO-S001,DEMO-ENG7\n"}).memberships.length,3);
+console.log("Fictional school import, validation, activation and scope tests passed.");
