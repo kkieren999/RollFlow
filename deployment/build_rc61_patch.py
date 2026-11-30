@@ -1,4 +1,4 @@
-"""Build a small application-only update from exact git blobs."""
+"""Build a small update against the verified, exact distributed RC6 artifact."""
 import hashlib
 import json
 from pathlib import Path
@@ -6,19 +6,38 @@ import shutil
 import subprocess
 import sys
 from apply_rc61 import BASE, FILES
+from bundle_integrity import verify
 
 ROOT=Path(__file__).resolve().parents[1]
 def git(*args):
     return subprocess.check_output(["git",*args],cwd=ROOT)
-def build(dest):
+def normalized_text(raw):
+    # Git archive can apply Windows checkout line-ending conversions. Accept
+    # only an LF/CRLF representation difference, never changed source text.
+    return raw.replace(b"\r\n", b"\n")
+
+def build(dest, base_bundle):
+    base_bundle=Path(base_bundle).resolve()
+    verify(base_bundle)
+    info=json.loads((base_bundle/"BUILD-INFO.json").read_text(encoding="utf-8"))
+    if (info.get("source_commit"),info.get("version"),info.get("wizard_revision")) != (BASE,"5.0.0-rc.6","P1.1-R2"):
+        raise ValueError("Downloaded artifact is not the pinned RC6 release.")
     dest=Path(dest).resolve()
     dest.mkdir(parents=True,exist_ok=False)
     commit=git("rev-parse","HEAD").decode().strip()
     spec={"base":BASE,"commit":commit,"files":{}}
     for name in FILES:
         source=name.removeprefix("app/")
-        old=git("show",BASE+":"+source)
+        original=git("show",BASE+":"+source)
+        old=(base_bundle/name).read_bytes()
+        if normalized_text(old)!=normalized_text(original):
+            raise ValueError("Distributed RC6 source differs from pinned git source beyond line endings: "+name)
+        if old!=original:
+            print("Verified Windows line-ending difference:",name,flush=True)
         new=git("show",commit+":"+source)
+        # Keep the original distributed file newline convention where uniform.
+        if b"\r\n" in old and b"\n" not in old.replace(b"\r\n",b""):
+            new=normalized_text(new).replace(b"\n",b"\r\n")
         target=dest/"payload"/name
         target.parent.mkdir(parents=True,exist_ok=True)
         target.write_bytes(new)
@@ -45,4 +64,4 @@ def build(dest):
         "Never publish real school data or put database snapshots in GitHub.\n",encoding="utf-8")
     return dest
 if __name__=="__main__":
-    print(build(sys.argv[1]))
+    print(build(sys.argv[1],sys.argv[2]))
