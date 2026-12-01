@@ -1,5 +1,5 @@
 const assert=require("node:assert/strict");
-const {build,activate,roster,SAMPLE}=require("../school-sandbox.js");
+const {build,activate,roster,schoolToday,canMarkLesson,preparePublication,SAMPLE}=require("../school-sandbox.js");
 const m=build(SAMPLE);
 assert.equal(m.students.length,3);assert.equal(m.staff.length,2);assert.equal(m.classes.length,2);
 assert(m.staff.every(s=>!s.active));
@@ -43,3 +43,32 @@ const noRoster=build({...SAMPLE,memberships:SAMPLE.memberships.replace("DEMO-S00
 assert.equal(noRoster.warnings.emptyClasses,1);
 assert.throws(()=>build({...SAMPLE,memberships:SAMPLE.memberships.replace("DEMO-S001","=BAD")}),/ExportStudentClass.*record 2.*EQID/);
 console.log("Fictional school import, native-format fields, activation and scope tests passed.");
+
+ // P0 regression checks: Brisbane dates, exact lesson preservation, safe archival.
+assert.equal(schoolToday(new Date("2026-11-30T14:00:00Z")),"2026-12-01");
+assert.equal(schoolToday(new Date("2026-11-30T13:59:59Z")),"2026-11-30");
+assert(!canMarkLesson(m.lessons[0],"2026-11-30"));
+assert(canMarkLesson(m.lessons[0],"2026-12-01"));
+assert(canMarkLesson(m.lessons[0],"2026-12-02"));
+assert(!canMarkLesson(null,"2026-12-02"));
+const profile={name:"Fictional school",year:2026};
+const published=preparePublication(null,m,profile);
+const firstLesson=published.lessons[0];
+published.attendance[firstLesson.key]={"DEMO-S001":"Present","DEMO-S002":"Absent"};
+const same=preparePublication(published,build(SAMPLE),profile);
+assert.deepEqual(same.attendance,published.attendance);
+assert.deepEqual(same.archivedAttendance,[]);
+const changedRoster=preparePublication(published,missing,profile);
+assert.deepEqual(changedRoster.attendance,{});
+assert.equal(changedRoster.archivedAttendance.length,1);
+assert.deepEqual(changedRoster.archivedAttendance[0].marks,published.attendance[firstLesson.key]);
+const different=preparePublication(published,build(SAMPLE),{name:"Different school",year:2026});
+assert.equal(Object.keys(different.attendance).length,0);
+assert.equal(different.archivedAttendance.length,1);
+const again=preparePublication(different,build(SAMPLE),{name:"Different school",year:2026});
+assert.deepEqual(again.archivedAttendance,different.archivedAttendance);
+const changedRoom=preparePublication(published,build({...SAMPLE,timetable:SAMPLE.timetable.replace("DEMO-R1","DEMO-R9")}),profile);
+assert.equal(changedRoom.archivedAttendance.length,1);
+assert.equal(Object.keys(changedRoom.attendance).length,0);
+assert.equal(Object.keys(published.attendance).length,1,"Publishing must not mutate the previous school");
+console.log("P0 attendance date and reimport preservation regression checks passed.");
