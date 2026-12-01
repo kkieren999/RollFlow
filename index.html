@@ -462,7 +462,7 @@ function checkDemoCredentials(mode,username,password){const name=String(username
 // Demo credentials are public labels, not secure accounts or authorisation.
 let KEY=demoTeacherUsername==='swilliams'?'rollflow_teacher_swilliams_2026_v1':'rollflow_teacher_2026_v1';let persisted={};try{persisted=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){};
 const state={movementQuery:'',movementStudentId:'',movementHighlight:0,page:'home',classId:demoTeacherUsername==='swilliams'?(classes[0]?.id||'MAF102A'):'MAF102A',date:brisbaneToday(),marks:persisted.marks||{},submitted:persisted.submitted||{},notes:persisted.notes||{},pictures:{},passes:persisted.passes||{},movements:persisted.movements||[],readNotices:persisted.readNotices||[],prefs:persisted.prefs||{showPortraits:true,showHints:true},pins:persisted.pins?.date===brisbaneToday()?persisted.pins:{date:brisbaneToday(),ids:[]},sidebarCollapsed:false,rollSidebarExpanded:true,profileOpen:false,studentQuery:'',finder:{query:'',year:'all',subject:'all',day:'all',period:'all'},finderSelected:null,finderTab:'students',rollOrigin:'timetable',dirty:false,history:[],drawer:null,modal:null,mobileNav:false,search:'',toast:''};
-let toastTimer=null;const app=document.getElementById('app');const getClass=()=>{const base=schoolClasses.find(c=>c.id===state.classId)||classes[1];const candidates=scheduledClassesFor(state.date).filter(c=>c.id===base.id),period=state.page==='roll'?state.rollPeriod:'';const c=candidates.find(c=>period&&rfRollPeriod(c.slot||c.period)===period)||candidates[0]||base;return {...c,room:rfRoomEffective(c.id,state.date,c.slot||c.period,c.room)}};const getPerson=id=>people.find(p=>p.id===id);const bucket=(cls=state.classId,period=rfLegacyRollPeriod(cls))=>rfRollKey(state.date,cls,period);const marksFor=(cls=state.classId,period=rfLegacyRollPeriod(cls))=>rfTeachingReceipt(state.date,cls,period)?.marks||state.marks[bucket(cls,period)]||{};const statusFor=id=>marksFor()[id]||'?';const isSubmitted=(cls=state.classId,period=rfLegacyRollPeriod(cls))=>!!rfTeachingReceipt(state.date,cls,period);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let toastTimer=null;const app=document.getElementById('app');const getClass=()=>{const base=schoolClasses.find(c=>c.id===state.classId)||classes[1];const candidates=scheduledClassesFor(state.date).filter(c=>c.id===base.id),period=state.page==='roll'?state.rollPeriod:'';const c=candidates.find(c=>period&&rfRollPeriod(periodForClass(c,state.date))===period)||candidates[0]||base;return {...c,room:rfRoomEffective(c.id,state.date,c.slot||c.period,c.room)}};const getPerson=id=>people.find(p=>p.id===id);const bucket=(cls=state.classId,period=rfLegacyRollPeriod(cls))=>rfRollKey(state.date,cls,period);const marksFor=(cls=state.classId,period=rfLegacyRollPeriod(cls))=>rfTeachingReceipt(state.date,cls,period)?.marks||state.marks[bucket(cls,period)]||{};const statusFor=id=>marksFor()[id]||'?';const isSubmitted=(cls=state.classId,period=rfLegacyRollPeriod(cls))=>!!rfTeachingReceipt(state.date,cls,period);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function persist(){try{localStorage.setItem(KEY,JSON.stringify({marks:state.marks,submitted:state.submitted,notes:state.notes,passes:state.passes,movements:state.movements,readNotices:state.readNotices,prefs:state.prefs,pins:state.pins}));state.storageError=false;return true}catch(e){state.storageError=true;showToast('Attendance data could not be saved. Keep this page open and retry Save.');return false}};
 function todaysPins(){const today=brisbaneToday();if(state.pins.date!==today){state.pins={date:today,ids:[]};persist()}return state.date===today?state.pins.ids.filter(id=>schoolClasses.some(c=>c.id===id)):[]}
 function isPinned(id){return todaysPins().includes(id)}
@@ -476,8 +476,8 @@ function niceDate(){let dt=new Date(state.date+'T12:00:00');return dt.toLocaleDa
 function showToast(t){const old=document.querySelector('.toast');if(old)old.remove();let el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.remove(),2800)}
 function avatarSvg(p){const skin=['#efd0b6','#f2c09d','#bc8563','#80533c'][p.tone];const hair=['#50352b','#27272a','#382a24','#201f21'][p.tone];const bg=['#d8e3e6','#e0e5e6','#d7e4e2','#dce0e7'][p.tone];const female=p.gender==='F';const hairstyle=female?`<path d="M16 61 Q12 21 32 15 Q54 5 70 20 Q82 35 79 70 L66 78 L60 39 Q35 47 22 35 L25 78 Z" fill="${hair}"/>`:`<path d="M20 42 Q9 16 36 13 Q47 7 64 17 Q76 18 75 42 L66 33 Q43 22 23 40 Z" fill="${hair}"/>`;const hairline=female?`<path d="M23 39 Q34 22 68 31 Q54 15 33 23 Z" fill="${hair}"/>`:`<path d="M22 37 Q37 21 66 33 L67 29 Q39 15 22 29 Z" fill="${hair}"/>`;const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 128"><rect width="96" height="128" fill="${bg}"/><path d="M0 125 Q7 94 34 88 L62 88 Q88 97 96 126" fill="#edf0f1"/><path d="M15 119 Q28 91 37 88 L59 88 Q80 94 82 126 H15 Z" fill="#3c5261"/><path d="M42 82 H54 V102 L48 112 L42 102 Z" fill="${skin}"/><path d="M29 94 L43 104 L48 114 L35 128 L23 102 Z M67 94 L53 104 L48 114 L61 128 L73 102 Z" fill="#fafafa"/><path d="M45 109 L51 109 L54 128 H42 Z" fill="#193e4e"/>${hairstyle}<ellipse cx="48" cy="54" rx="24" ry="32" fill="${skin}"/><ellipse cx="25" cy="58" rx="4" ry="7" fill="${skin}"/><ellipse cx="71" cy="58" rx="4" ry="7" fill="${skin}"/>${hairline}<path d="M34 52 Q40 49 44 52 M53 52 Q58 49 63 52" fill="none" stroke="#564436" stroke-width="1.5"/><circle cx="39" cy="54" r="1.7" fill="#2e2926"/><circle cx="57" cy="54" r="1.7" fill="#2e2926"/><path d="M47 58 L44 68 Q47 70 51 68" fill="none" stroke="#af846c" stroke-width="1.3"/><path d="M40 75 Q48 80 56 75" fill="none" stroke="#9a5c56" stroke-width="1.6"/><path d="M0 127 H96" stroke="#c2ccd1" stroke-width="2"/></svg>`;return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
 function photo(p){return state.pictures[p.id]||avatarSvg(p)};
-function classCounts(cls){const m=marksFor(cls.id,state.page==='roll'&&cls.id===state.classId?state.rollPeriod||rfLegacyRollPeriod(cls.id):rfLegacyRollPeriod(cls.id));let c={'?':0,P:0,A:0,L:0,X:0};cls.ids.forEach(id=>c[m[id]||'?']++);return c}
-function currentStateTag(cls){if(isSubmitted(cls.id))return '<span class="tag done">✓ Submitted</span>';if(scheduledRollOverdue(cls))return '<span class="tag overdue-tag">Roll overdue</span>';let c=classCounts(cls);if(c['?']===cls.ids.length)return '<span class="tag upcoming">Not started</span>';return `<span class="tag started">${cls.ids.length-c['?']}/${cls.ids.length} marked</span>`}
+function classCounts(cls){const m=marksFor(cls.id,state.page==='roll'&&cls.id===state.classId?state.rollPeriod||rfLegacyRollPeriod(cls.id):rfRollPeriod(cls.slot||cls.period)||rfLegacyRollPeriod(cls.id));let c={'?':0,P:0,A:0,L:0,X:0};cls.ids.forEach(id=>c[m[id]||'?']++);return c}
+function currentStateTag(cls){if(isSubmitted(cls.id,rfRollPeriod(cls.slot||cls.period)||rfLegacyRollPeriod(cls.id)))return '<span class="tag done">✓ Submitted</span>';if(scheduledRollOverdue(cls))return '<span class="tag overdue-tag">Roll overdue</span>';let c=classCounts(cls);if(c['?']===cls.ids.length)return '<span class="tag upcoming">Not started</span>';return `<span class="tag started">${cls.ids.length-c['?']}/${cls.ids.length} marked</span>`}
 function icon(n){const svg={calendar:'▦',roll:'✓',search:'⌕',help:'?',back:'←',undo:'↶',menu:'☰',photo:'▣'};return svg[n]||'•'}
 const navPrimary=[['timetable','calendar-days','Daily Schedule'],['master','calendar-days','Master Timetable'],['finder','list-filter','Class Finder'],['search','search','Student Search'],['movements','arrow-left-right','Student Movements'],['alerts','bell','Alerts & Notices']];
 const navUtility=[['preferences','settings','My Preferences'],['help','circle-help','Help & Support']];
@@ -1566,6 +1566,7 @@ document.addEventListener('change',event=>{if(event.target.dataset.individual){i
 function weekdayFor(date){return ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][new Date(date+'T12:00:00Z').getUTCDay()]}
 function dateOffset(date,days){const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10)}
 function rfAddRepeatedLessons(scheduled,date){
+ if(!rfPeriodReady)return scheduled;
  const slots=rfTeachingSlots(rfuActor,date),out=[...scheduled];
  for(const slot of slots){
   const base=scheduled.find(c=>c.id===slot.classCode);
@@ -2858,7 +2859,8 @@ function rfRollSourceViews(sources,periodsFor=rfRollScheduledPeriods){
  // Project historical day-only records into a lesson only when unambiguous.
  // An unresolved legacy record remains in storage/history, but cannot double-count
  // a date/class for which actual period-specific attendance exists.
- const entries=sources.map(src=>Object.entries(src.submitted||{}).filter(([,r])=>r).map(([raw,receipt])=>({raw,key:rfRollResolvedKey(raw,receipt,periodsFor),receipt,marks:src.marks?.[raw]||{}})));
+ const cache=new Map(),cached=(date,code)=>{const key=date+'|'+code;if(!cache.has(key))cache.set(key,periodsFor(date,code));return cache.get(key)};
+ const entries=sources.map(src=>Object.entries(src.submitted||{}).filter(([,r])=>r).map(([raw,receipt])=>({raw,key:rfRollResolvedKey(raw,receipt,cached),receipt,marks:src.marks?.[raw]||{}})));
  const precise=new Set(entries.flat().filter(e=>e.key.split('|').length===3).map(e=>e.key.split('|').slice(0,2).join('|')));
  return entries.flatMap(rows=>rows.filter(e=>e.key.split('|').length===3||!precise.has(e.key)).map(e=>({marks:{[e.key]:e.marks},submitted:{[e.key]:e.receipt}})));
 }
@@ -3623,6 +3625,7 @@ function rfTeachingSlots(id,date,rows=rfuRecords()){
 function rfTeachingRoster(code,date){const ids=new Set(planning.enrolments.filter(e=>e.classCode===code&&e.start<=date&&(!e.end||e.end>=date)).map(e=>e.studentId));return previewStudents.filter(p=>ids.has(p.id)&&p.status==='active'&&(!p.enrolled||p.enrolled<=date)&&(!p.left||p.left>=date)).sort((a,b)=>(a.last+' '+a.first).localeCompare(b.last+' '+b.first))}
 function rfTeachingCanRoll(id,code,date,period){return !rfuConfig(id).disabled.includes('attendance')&&date<=brisbaneToday()&&rfTeachingSlots(id,date).some(s=>s.classCode===code&&rfRoomPeriod(s.period)===rfRoomPeriod(period))}
 function rfLegacyRollPeriod(code=state.classId,date=state.date){
+ if(!rfPeriodReady)return rfRollPeriod((demoTeacherUsername==='swilliams'?sarahScheduledClasses(date):alexScheduledClasses(date)).find(c=>c.id===code)?.slot);
  if(state.page==='roll'&&code===state.classId&&date===state.date&&state.rollPeriod)return state.rollPeriod;
  const slots=rfTeachingSlots(rfuActor,date).filter(s=>s.classCode===code);
  return rfRollPeriod(slots[0]?.period);
@@ -4873,6 +4876,7 @@ const rfRoomCSS=document.createElement('style');rfRoomCSS.textContent='.rf-room-
 /* Shared classroom attendance for permission-enabled staff; integrate with existing class/date receipts. */
 function rfTeachingRollStore(){const v=rfuRead('rollflow_teaching_rolls_v1',{});return {marks:v.marks||{},submitted:v.submitted||{}}}
 function rfTeachingReceipt(date,code,period){
+ if(!rfPeriodReady){const key=rfRollKey(date,code,period),legacy=date+'|'+code;return state.submitted[key]?{receipt:state.submitted[key],marks:state.marks[key]||{},key}:state.submitted[legacy]?{receipt:state.submitted[legacy],marks:state.marks[legacy]||{},key:legacy}:null}
  const key=rfRollKey(date,code,period),legacy=date+'|'+code,src=[rfTeachingRollStore(),{marks:state.marks,submitted:state.submitted},rfuRead('rollflow_teacher_2026_v1',{}),rfuRead('rollflow_teacher_swilliams_2026_v1',{})];
  if(!rfRollPeriod(period))return null;
  // Exact keys take precedence over a legacy compatibility match.
@@ -5011,7 +5015,7 @@ function rfCalEnhance(){
 }
 const rfCalBeforeRender=render;render=function(){
  if(demoRole==='teacher'&&(rfTeachingMode(rfuActor)!=='both'||(rfuConfig().roles.length!==1||rfuConfig().roles[0]!=='teacher')||rfuConfig().disabled.length)){demoRole='staff';rfuPage=rfuCan('schedule')?'schedule':'dashboard';state.drawer=null;state.modal=null}
- if(demoRole==='teacher'&&state.page==='roll'&&!rfTeachingLegacyCanRoll()){state.page='timetable';state.drawer=null;state.modal=null}
+ if(demoRole==='teacher'&&state.page==='roll'&&!rfTeachingLegacyCanRoll(state.classId,state.date,rfLegacyRollPeriod())){state.page='timetable';state.drawer=null;state.modal=null}
  rfCalBeforeRender();rfCalEnhance()
 };
 /* Enhance dynamically opened dialogs without modifying their form handlers. */
@@ -5024,6 +5028,7 @@ window.visualViewport?.addEventListener('resize',()=>requestAnimationFrame(fitGr
 window.addEventListener('resize',rfClearTimetableMorph);
 window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',e=>{if(e.matches)rfClearTimetableMorph()});
 document.addEventListener('scroll',e=>{if(rfMorphLayer&&e.target.closest?.('.rf-week-scroll,.content-shell>main'))rfClearTimetableMorph()},true);
+var rfPeriodReady=true;
 render();
 })();
 </script></body></html>
