@@ -1,0 +1,60 @@
+name: P0 release verification (no deployment)
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'index.html'
+      - 'school-sandbox.html'
+      - 'school-sandbox.js'
+      - 'sm110-reader.js'
+      - 'styles/**'
+      - 'tests/**'
+      - '.github/workflows/p0-release-verification.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: p0-verification-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Consolidated P0 regression suites
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [school-model, imported-browser, public-login, shared-workspace]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check source syntax
+        run: |
+          node --check school-sandbox.js
+          node --check sm110-reader.js
+          node -e 'const fs=require("node:fs"),vm=require("node:vm");new vm.Script(fs.readFileSync("index.html","utf8").match(/<script>([\s\S]*?)<\/script>/)[1])'
+      - name: Install pinned browser test dependency
+        if: matrix.suite != 'school-model'
+        run: npm install --no-save --no-audit --no-fund playwright-core@1.56.1
+      - name: Generate fictional import fixtures
+        if: matrix.suite == 'imported-browser'
+        run: python3 tests/make-sm110-fixture.py "$RUNNER_TEMP/sm110-fixtures"
+      - name: Run regression suite
+        env:
+          SUITE: ${{ matrix.suite }}
+          RF_SM110_FIXTURES: ${{ runner.temp }}/sm110-fixtures
+        run: |
+          case "$SUITE" in
+            school-model) node tests/school-sandbox.cjs ;;
+            imported-browser) node tests/school-sandbox-browser.cjs ;;
+            public-login) node tests/pages-demo-login-smoke.cjs ;;
+            shared-workspace) node tests/shared-workspace-browser.cjs ;;
+            *) exit 1 ;;
+          esac
