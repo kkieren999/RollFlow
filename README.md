@@ -1,5 +1,11 @@
 # RollFlow — Teacher Edition
 
+## P1 — Imported-school reliability and usability
+
+Academic-year validation requires all dated timetable lessons to belong to the selected calendar year (2000–2099). The built-in example always uses 2026. The CSV directory accepts Prep–Year 12; the native SM110 reader's original workbook-specific constraints still apply. Timetable parsing accepts up to 50,000 records, with unchanged 2,500 student, 75,000 membership and 12 MB input-file limits. Browser storage capacity is a separate constraint; an oversized snapshot can still fail to save safely. The regression fixture processes 20,003 lessons, not a complete 50,000-row browser publication benchmark.
+
+Imported directory, timetable and attendance tables are paginated. Staff schedules select a specific date. Movement day review derives sessions from the imported timetable and preserves recorded movements without inventing attendance. Legacy Rivergum's fixed movement template is unchanged. Roster indexing reduces repeated processing. Full browser verification and maximum-capacity performance testing remain release gates.
+
 ## P0.4 — Connected imported-school workspace
 
 The published fictional school snapshot is now the shared source for imported staff and administrator directories, timetable, attendance summaries, student movements, destination settings and student support records. Imported staff use the imported-staff sign-in and can search students from their allocated classes, mark their dated lessons, issue passes for allocated lessons on the current Brisbane date and record observations, follow-ups or referrals. The administrator sees those same records and can return passes or complete support records. Same-school reimports retain compatible operations and matching staff activation/rehearsal flags; incompatible operations are archived in the snapshot rather than reassigned to another school. The archive is included in the existing JSON export; clearing browser data still deletes local records.
