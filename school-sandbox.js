@@ -32,7 +32,23 @@ function csv(text,header,limit){
  if(rows.some(r=>r.length!==header.length||r.some(v=>v.length>250)))fail("Invalid column count or field length.");
  return rows;
 }
-function identifier(v,max=40){if(!/^[A-Za-z0-9_-]+$/.test(v)||v.length>max)fail("Invalid identifier: use letters, numbers, underscores or hyphens.");return v.toUpperCase()}
+function identifier(v,max=40,column="identifier",optional=false){
+ const text=v.trim();
+ if(!text&&optional)return "";
+ if(!text||text.length>max||/[\p{Cc}\p{Cf}]/u.test(text)||/^[=+@]/.test(text))
+  fail(column+": expected nonempty text of up to "+max+" characters without control characters or spreadsheet formulas.");
+ return text.toUpperCase();
+}
+function reportRows(raw,kind,max){
+ const titles={students:"SM110 student list",timetable:"ExportTimetable",memberships:"ExportStudentClass"};
+ let rows;
+ try{rows=csv(raw,HEADERS[kind],max)}catch(err){fail(titles[kind]+": "+err.message)}
+ return rows.map((fields,i)=>[fields,i+2,titles[kind]]);
+}
+function rowError(report,row,err){fail(report+" — data record "+row+" (including header): "+err.message)}
+function clock(v,column){const m=/^(\d{1,2}):([0-5]\d)$/.exec(v);if(!m||Number(m[1])>23)fail(column+": expected hours and minutes.");return m[1].padStart(2,"0")+":"+m[2]}
+function timetableYear(v){const y=String(v).trim();if(/^(prep|preparatory|foundation|reception|p|f|k|kindergarten)$/i.test(y))return 0;const m=/^(?:year\s*)?(\d{1,2})$/i.exec(y);if(!m||Number(m[1])>12)fail("Subject_Level_Code: invalid year level.");return Number(m[1])}
+
 function name(v){if(!v||v.length>100||/[\u0000-\u001f]/.test(v))fail("Invalid fictional name.");return v}
 function dateISO(v,day){
  const m=/^(\d{2})\/(\d{2})\/(20\d{2})$/.exec(v);if(!m)fail("Use DD/MM/YYYY timetable dates.");
@@ -43,37 +59,60 @@ function dateISO(v,day){
 function build(sources){
  const students=[],staff=[],classes=[],lessons=[],memberships=[];
  const sm=new Map(),tm=new Map(),cm=new Map(),pairs=new Set(),slots=new Set(),codes=new Map(),staffCodes=new Map();
- for(let [full,id,group,year] of csv(sources.students,HEADERS.students,2500)){
-  id=identifier(id);if(group)group=identifier(group,30);if(sm.has(id))fail("Duplicate student ID.");
-  const comma=full.indexOf(",");if(comma<1)fail("Student Name must be Surname, Given names.");
-  const y=Number(year);if(!/^(0?[789]|1[012])$/.test(year))fail("Student year must be 7–12.");
-  const s={id,first:name(full.slice(comma+1).trim()),last:name(full.slice(0,comma).trim()),group,year:y};sm.set(id,s);students.push(s);
+ const warnings={unassignedLessons:0,incompleteStaff:0,emptyClasses:0};
+ for(const [fields,row,report] of reportRows(sources.students,"students",2500)){
+  try{
+   let [full,id,group,year]=fields;
+   id=identifier(id,40,"EQ ID");group=identifier(group,30,"Roll Class",true);if(sm.has(id))fail("EQ ID: duplicate student ID.");
+   const comma=full.indexOf(",");if(comma<1)fail("Student Name: expected Surname, Given names.");
+   const y=Number(year);if(!/^(0?[789]|1[012])$/.test(year))fail("Year: expected 7–12.");
+   const s={id,first:name(full.slice(comma+1).trim()),last:name(full.slice(0,comma).trim()),group,year:y};sm.set(id,s);students.push(s);
+  }catch(err){rowError(report,row,err)}
  }
- for(const r of csv(sources.timetable,HEADERS.timetable,20000)){
-  let [code,subject,year,day,date,period,start,end,id,unusedMISID,staffCode,last,first,room]=r;
-  code=identifier(code,30);id=identifier(id);staffCode=identifier(staffCode);if(room)room=identifier(room);
-  // Staff_MISID is intentionally never retained or used for authentication.
-  if(!/^(0?[789]|1[012])$/.test(year)||!period||!subject||!/^([01]\d|2[0-3]):[0-5]\d$/.test(start)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(end)||start>=end)fail("Invalid lesson fields or times.");
-  const d=dateISO(date,day);name(first);name(last);
-  if((codes.has(staffCode)&&codes.get(staffCode)!==id)||(staffCodes.has(id)&&staffCodes.get(id)!==staffCode))fail("Conflicting staff ID and printed code.");
-  codes.set(staffCode,id);staffCodes.set(id,staffCode);
-  if(tm.has(id)){const t=tm.get(id);if(t.first!==first||t.last!==last)fail("Conflicting staff names for one ID.")}
-  else{const t={id,username:"oneschool-"+id.toLowerCase(),first,last,active:false,changed:false};tm.set(id,t);staff.push(t)}
-  if(cm.has(code)){const c=cm.get(code);if(c.subject!==subject||c.year!==Number(year))fail("Conflicting class definitions.")}
-  else{const c={code,subject,year:Number(year)};cm.set(code,c);classes.push(c)}
-  const key=JSON.stringify([d,code,period,start,end,id,room]);if(slots.has(key))continue;slots.add(key);
-  lessons.push({key,date:d,code,period,start,end,staff:id,room});
+ for(const [fields,row,report] of reportRows(sources.timetable,"timetable",20000)){
+  try{
+   let [code,subject,year,day,date,period,start,end,id,unusedMISID,staffCode,last,first,room]=fields;
+   code=identifier(code,30,"Class_Name");id=identifier(id,40,"Staff_Id",true);
+   staffCode=identifier(staffCode,40,"Staff_Code",true);room=identifier(room,100,"Facility_Code",true);
+   // Staff_MISID is never retained or used for authentication.
+   const y=timetableYear(year);start=clock(start,"Start_Time");end=clock(end,"End_Time");
+   if(!period||!subject||start>=end)fail("Subject_Name, Period, Start_Time or End_Time: invalid lesson fields.");
+   const d=dateISO(date,day);
+   if(id){
+    if(first)name(first);if(last)name(last);
+    if(staffCode){
+     if((codes.has(staffCode)&&codes.get(staffCode)!==id)||(staffCodes.has(id)&&staffCodes.get(id)!==staffCode))fail("Staff_Id / Staff_Code: conflicting identity mapping.");
+     codes.set(staffCode,id);staffCodes.set(id,staffCode);
+    }
+    if(tm.has(id)){const t=tm.get(id);
+     if((t.first&&first&&t.first!==first)||(t.last&&last&&t.last!==last))fail("Staff_First_Name / Staff_Last_Name: conflicting names for one ID.");
+     if(first&&!t.first)t.first=first;if(last&&!t.last)t.last=last;
+    }else{const t={id,username:"oneschool-"+id.toLowerCase(),first,last,active:false,changed:false};tm.set(id,t)}
+   }
+   if(cm.has(code)){const c=cm.get(code);if(c.subject!==subject||c.year!==y)fail("Class_Name: conflicting class definitions.")}
+   else{const c={code,subject,year:y};cm.set(code,c);classes.push(c)}
+   const key=JSON.stringify([d,code,period,start,end,id,room]);if(slots.has(key))continue;slots.add(key);
+   lessons.push({key,date:d,code,period,start,end,staff:id,room});
+  }catch(err){rowError(report,row,err)}
  }
- for(let [id,code] of csv(sources.memberships,HEADERS.memberships,75000)){
-  id=identifier(id);code=identifier(code,30);if(!sm.has(id)||!cm.has(code))fail("Class membership refers to a missing student or class.");
-  const key=JSON.stringify([id,code]);if(pairs.has(key))continue;pairs.add(key);memberships.push({id,code});
+ for(const t of tm.values()){if(t.first&&t.last)staff.push(t);else warnings.incompleteStaff++}
+ const staffIds=new Set(staff.map(t=>t.id));
+ warnings.unassignedLessons=lessons.filter(l=>!staffIds.has(l.staff)).length;
+ for(const [fields,row,report] of reportRows(sources.memberships,"memberships",75000)){
+  try{
+   let [id,code]=fields;
+   id=identifier(id,40,"EQID");code=identifier(code,30,"Class_Name");
+   if(!sm.has(id)||!cm.has(code))fail("EQID / Class_Name: membership refers to a missing student or class.");
+   const key=JSON.stringify([id,code]);if(pairs.has(key))continue;pairs.add(key);memberships.push({id,code});
+  }catch(err){rowError(report,row,err)}
  }
  const overlaps=new Map();
- for(const l of lessons)for(const k of [l.date+"|staff|"+l.staff,l.room&&l.date+"|room|"+l.room])if(k){if(!overlaps.has(k))overlaps.set(k,[]);overlaps.get(k).push(l)}
- for(const group of overlaps.values()){let end="";for(const l of group.sort((a,b)=>a.start.localeCompare(b.start))){if(l.start<end)fail("Overlapping fictional staff or room allocations. Review the timetable.");end=l.end}}
- if(classes.some(c=>!memberships.some(m=>m.code===c.code)))fail("At least one class has no fictional students.");
+ for(const l of lessons)for(const k of [l.staff&&l.date+"|staff|"+l.staff,l.room&&l.date+"|room|"+l.room])if(k){if(!overlaps.has(k))overlaps.set(k,[]);overlaps.get(k).push(l)}
+ for(const group of overlaps.values()){let end="";for(const l of group.sort((a,b)=>a.start.localeCompare(b.start))){if(l.start<end)fail("ExportTimetable: overlapping fictional staff or room allocations. Review the timetable.");end=l.end}}
+ const rosterCodes=new Set(memberships.map(m=>m.code));
+ warnings.emptyClasses=classes.filter(c=>!rosterCodes.has(c.code)).length;
  lessons.sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
- return {version:1,students,staff,classes,lessons,memberships,attendance:{}};
+ return {version:1,students,staff,classes,lessons,memberships,attendance:{},warnings};
 }
 function activate(model,ids){
  const selected=new Set(ids);if(!selected.size||[...selected].some(id=>!model.staff.some(s=>s.id===id&&!s.active)))fail("Select inactive accounts from the current directory.");
@@ -95,6 +134,7 @@ function persist(next){try{localStorage.setItem(KEY,JSON.stringify(next));model=
 function message(s,error=false){notice=s;bad=error}
 function table(headers,rows){return '<div class="table-wrap"><table><thead><tr>'+headers.map(x=>"<th>"+esc(x)+"</th>").join("")+'</tr></thead><tbody>'+rows.map(row=>"<tr>"+row.map(x=>"<td>"+x+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>"}
 function metrics(m){return '<div class="grid">'+[["Students",m.students.length],["Staff",m.staff.length],["Classes",m.classes.length],["Lessons",m.lessons.length],["Class memberships",m.memberships.length]].map(([k,v])=>'<div class="metric"><span>'+k+'</span><strong>'+v+'</strong></div>').join("")+"</div>"}
+function importWarnings(m){const w=m.warnings||{};return (w.unassignedLessons||w.incompleteStaff||w.emptyClasses)?'<p class="muted">Review: '+(w.unassignedLessons||0)+' lessons without a complete staff account; '+(w.incompleteStaff||0)+' incomplete staff identities (no accounts created); '+(w.emptyClasses||0)+' classes without memberships. These rows are retained for review, not invented or assigned to another teacher.</p>':""}
 function panel(body){return '<section class="panel">'+body+'</section>'}
 function render(){
  const alert=notice?'<p id="notice" role="status" class="'+(bad?'error':'success')+'">'+esc(notice)+'</p>':"";
@@ -107,9 +147,9 @@ function render(){
   app.innerHTML=alert+panel('<div class="heading"><div><h1>'+esc(u.first+" "+u.last)+'</h1><p>Fictional teacher dashboard · '+esc(u.id)+'</p></div><button class="secondary" data-act="signout">Sign out</button></div><h2>My timetable</h2>'+table(["Date","Period","Class","Time","Room",""],lessons.map(l=>[esc(l.date),esc(l.period),esc(l.code),esc(l.start+"–"+l.end),esc(l.room),'<button class="secondary" data-lesson="'+esc(l.key)+'">Open roll</button>'])))+
     (selected?panel('<h2>Class roll · '+esc(selected.code)+'</h2><form id="roll">'+table(["Student","ID","Attendance"],students.map(s=>[esc(s.first+" "+s.last),esc(s.id),'<select name="'+esc(s.id)+'" aria-label="Attendance for '+esc(s.first)+'"><option value="">Not marked</option>'+["Present","Absent","Late"].map(v=>'<option '+(marks[s.id]===v?'selected':'')+'>'+v+'</option>').join("")+'</select>']))+'<button>Save fictional attendance</button></form>'):"");return
  }
- const imports=panel('<h1>School setup</h1><p>Import three fictional reports together, validate the links, then populate the school and accounts.</p><div class="actions"><button data-act="sample">Load complete example school</button><button class="secondary" data-download="students">Student CSV template</button><button class="secondary" data-download="timetable">Timetable CSV template</button><button class="secondary" data-download="memberships">Class CSV template</button></div><form id="imports"><label>1. Student directory (SM110 Excel or CSV)<input type="file" name="students" accept=".xlsx,.csv" required></label><label>2. OneSchool Timetable Export (15-column CSV)<input type="file" name="timetable" accept=".csv" required></label><label>3. ExportStudentClass (2-column CSV)<input type="file" name="memberships" accept=".csv" required></label><label><input type="checkbox" name="fictional" required> These reports contain only fictional records; no actual school or staff information.</label><button>Validate and preview</button></form><p class="muted">Upload the original fictional SM110 Excel Data worksheet (Active enrolment), or the four-column CSV template. Normal identifier formats are supported; no DEMO- prefix is required. Staff_MISID is ignored. Optional PDF and alignment reports are not supported here.</p>');
- const review=draft?panel('<h2>Review import before applying</h2>'+metrics(draft)+table(["Staff ID","Name","Proposed account"],draft.staff.map(s=>[esc(s.id),esc(s.first+" "+s.last),esc(s.username)]))+'<form id="apply"><label><input type="checkbox" required name="confirm"> I reviewed the fictional identities and understand applying replaces this sandbox only, including its previous attendance.</label><button>Populate school and accounts</button> <button type="button" class="secondary" data-act="discard">Discard preview</button></form>'):"";
- const directory=model?panel('<div class="heading"><div><h2>Staff Management</h2><p>'+model.staff.length+' fictional accounts</p></div><button data-act="activate-all" '+(!model.staff.some(s=>!s.active)?'disabled':'')+'>Bulk activate all</button></div>'+metrics(model)+'<form id="activate">'+table(["Select","Staff member","Username / ID","Status"],model.staff.map(s=>[s.active?"—":'<input type="checkbox" name="staff" value="'+esc(s.id)+'" aria-label="Select '+esc(s.first)+'">',esc(s.first+" "+s.last),esc(s.username)+"<br>"+esc(s.id),s.active?(s.changed?"Active":"Password change required"):"Inactive"]))+'<button>Activate selected</button></form><p>Demo password: <strong>'+DEMO_PASSWORD+'</strong> (public fictional credential).</p><h3>Students</h3>'+table(["Student","ID","Year","Roll class"],model.students.map(s=>[esc(s.first+" "+s.last),esc(s.id),esc(s.year),esc(s.group)]))+'<h3>Class memberships</h3>'+table(["Class","Subject","Students","Allocated staff"],model.classes.map(c=>[esc(c.code),esc(c.subject),model.memberships.filter(m=>m.code===c.code).length,esc([...new Set(model.lessons.filter(l=>l.code===c.code).map(l=>l.staff))].join(", "))]))):"";
+ const imports=panel('<h1>School setup</h1><p>Import three fictional reports together, validate the links, then populate the school and accounts.</p><div class="actions"><button data-act="sample">Load complete example school</button><button class="secondary" data-download="students">Student CSV template</button><button class="secondary" data-download="timetable">Timetable CSV template</button><button class="secondary" data-download="memberships">Class CSV template</button></div><form id="imports"><label>1. Student directory (SM110 Excel or CSV)<input type="file" name="students" accept=".xlsx,.csv" required></label><label>2. OneSchool Timetable Export (15-column CSV)<input type="file" name="timetable" accept=".csv" required></label><label>3. ExportStudentClass (2-column CSV)<input type="file" name="memberships" accept=".csv" required></label><label><input type="checkbox" name="fictional" required> These reports contain only fictional records; no actual school or staff information.</label><button>Validate and preview</button></form><p class="muted">Upload the original fictional SM110 Excel Data worksheet (Active enrolment), or the four-column CSV template. Original identifier formatting (including spaces, slashes and full stops) is accepted; no DEMO- prefix is required. Blank staff fields are retained as unassigned lessons. Staff_MISID is ignored. Optional PDF and alignment reports are not supported here.</p>');
+ const review=draft?panel('<h2>Review import before applying</h2>'+metrics(draft)+importWarnings(draft)+table(["Staff ID","Name","Proposed account"],draft.staff.map(s=>[esc(s.id),esc(s.first+" "+s.last),esc(s.username)]))+'<form id="apply"><label><input type="checkbox" required name="confirm"> I reviewed the fictional identities and understand applying replaces this sandbox only, including its previous attendance.</label><button>Populate school and accounts</button> <button type="button" class="secondary" data-act="discard">Discard preview</button></form>'):"";
+ const directory=model?panel('<div class="heading"><div><h2>Staff Management</h2><p>'+model.staff.length+' fictional accounts</p></div><button data-act="activate-all" '+(!model.staff.some(s=>!s.active)?'disabled':'')+'>Bulk activate all</button></div>'+metrics(model)+importWarnings(model)+'<form id="activate">'+table(["Select","Staff member","Username / ID","Status"],model.staff.map(s=>[s.active?"—":'<input type="checkbox" name="staff" value="'+esc(s.id)+'" aria-label="Select '+esc(s.first)+'">',esc(s.first+" "+s.last),esc(s.username)+"<br>"+esc(s.id),s.active?(s.changed?"Active":"Password change required"):"Inactive"]))+'<button>Activate selected</button></form><p>Demo password: <strong>'+DEMO_PASSWORD+'</strong> (public fictional credential).</p><h3>Students</h3>'+table(["Student","ID","Year","Roll class"],model.students.map(s=>[esc(s.first+" "+s.last),esc(s.id),esc(s.year),esc(s.group)]))+'<h3>Class memberships</h3>'+table(["Class","Subject","Students","Allocated staff"],model.classes.map(c=>[esc(c.code),esc(c.subject),model.memberships.filter(m=>m.code===c.code).length,esc([...new Set(model.lessons.filter(l=>l.code===c.code).map(l=>l.staff))].join(", "))]))):"";
  const login=model?panel('<h2>Rehearse staff sign-in</h2><p>Choose an active fictional staff account. First sign-in requires the public demo password above; later sign-ins use a simulated identity chooser, not real authentication.</p><form id="login"><label>Staff<select name="staff_id" required><option value="">Choose staff</option>'+model.staff.filter(s=>s.active).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.username)+'</option>').join("")+'</select></label><label>Demo password (first sign-in only)<input type="password" name="password" autocomplete="off"></label><button>Open fictional staff dashboard</button></form><p><button class="secondary" data-act="reset">Clear this sandbox</button></p>'):"";
  app.innerHTML=alert+imports+review+directory+login;
 }
