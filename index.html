@@ -2709,8 +2709,8 @@ function rfTimetableSnapshot(){
   const rect=rfMorphRect(flight?.box||el);
   if(!rect.width||!rect.height)continue;
   if(key==='toggle-thumb'){result.set(key,rect);continue;}
-  const view=el.closest('main')?.getBoundingClientRect();
-  if(view&&(rect.top+rect.height<view.top||rect.top>view.bottom||rect.left+rect.width<view.left||rect.left>view.right))continue;
+  const clips=[el.closest('main'),el.closest('.rf-week-scroll')].filter(Boolean).map(n=>n.getBoundingClientRect());
+  if(clips.some(view=>rect.top+rect.height<=view.top||rect.top>=view.bottom||rect.left+rect.width<=view.left||rect.left>=view.right))continue;
   const visual=flight?(Number(getComputedStyle(flight.newCopy).opacity)>.5?flight.newCopy:flight.oldCopy):null;
   const copy=visual?visual.cloneNode(true):rfMorphCopy(el);copy.style.visibility='visible';copy.style.opacity='1';
   result.set(key,{rect,copy,appearance:rfMorphAppearance(flight?.box||el)});
@@ -2756,7 +2756,9 @@ function rfTimetableAnimate(before,mode){
  let index=0;
  for(const el of targets){
   const source=before.get(el.dataset.rfMotion),next=rfMorphRect(el);if(!next.width||!next.height)continue;
-  if(source){rfMorphBox(layer,el.dataset.rfMotion,source,el);}
+  const clips=[el.closest('main'),el.closest('.rf-week-scroll')].filter(Boolean).map(n=>n.getBoundingClientRect());
+  const visible=clips.every(r=>next.top+next.height>r.top&&next.top<r.bottom&&next.left+next.width>r.left&&next.left<r.right);
+  if(source&&visible){rfMorphBox(layer,el.dataset.rfMotion,source,el);}
   else el.animate([{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:300,delay:mode==='week'?Math.min(405,260+index++*6):0,easing:'ease-out',fill:'backwards'});
  }
  // When returning to Day, other weekdays fade away around the travelling cards.
@@ -2773,8 +2775,8 @@ function rfTimetableAnimate(before,mode){
 function rfSetTimetableView(mode,date){
  if(!['day','week'].includes(mode)||state.page!=='timetable')return;
  if(workspace.settings.timetableView===mode&&!date)return;
- const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
- const before=reduce||mode==='week'||workspace.settings.timetableView==='week'?new Map():rfTimetableSnapshot();
+ const reduce=workspace.settings.motion===true||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const before=reduce?new Map():rfTimetableSnapshot();
  rfClearTimetableMorph();
  if(date)state.date=date;
  workspace.settings.timetableView=mode;saveWorkspace();render();
@@ -4952,7 +4954,8 @@ rfCalObserver.observe(document.body,{childList:true,subtree:true});
 const rfDesignLink=document.createElement('link');rfDesignLink.rel='stylesheet';rfDesignLink.href='styles/rollflow-design.css';document.head.appendChild(rfDesignLink);
 window.visualViewport?.addEventListener('resize',()=>requestAnimationFrame(fitGrid));
 window.addEventListener('resize',rfClearTimetableMorph);
-window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',rfClearTimetableMorph);
+window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',e=>{if(e.matches)rfClearTimetableMorph()});
+document.addEventListener('scroll',e=>{if(rfMorphLayer&&e.target.closest?.('.rf-week-scroll,.content-shell>main'))rfClearTimetableMorph()},true);
 render();
 })();
 </script></body></html>

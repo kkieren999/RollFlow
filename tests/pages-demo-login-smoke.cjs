@@ -294,7 +294,7 @@ async function test() {
     await page.locator('[data-timetable-view="week"]').click();
     assert.equal(await page.locator('.rf-morph-layer').count(),0,'Reduced motion bypasses travelling cards');
 
-    // The full five-day grid and six-session day fit ordinary laptop and desktop viewports.
+    // Keep the full schedule accessible at all tested viewport sizes; the stable grid intentionally scrolls rather than compressing lesson cards.
     // Turn motion off for geometry measurements so transient transforms do not affect overflow.
     await page.emulateMedia({ reducedMotion: 'reduce' });
     for (const size of [{ width: 1920, height: 1200 }, { width: 1440, height: 900 }, { width: 1280, height: 720 }, { width: 1180, height: 820 }, { width: 1024, height: 768 }, { width: 820, height: 1180 }, { width: 768, height: 1024 }]) {
@@ -306,18 +306,27 @@ async function test() {
           const scroll = workspace.querySelector('.rf-week-scroll');
           const bounds = main.getBoundingClientRect();
           const cards = [...workspace.querySelectorAll('.rf-timetable-card')];
+          const grid=scroll?.querySelector('.rf-week-grid');
+          const scrollRect=scroll?.getBoundingClientRect();
           return {
             cardCount: cards.length,
-            verticalOverflow: main.scrollHeight - main.clientHeight,
-            horizontalOverflow: scroll ? scroll.scrollWidth - scroll.clientWidth : 0,
-            bottomOverflow: Math.max(...cards.map(card => card.getBoundingClientRect().bottom)) - bounds.bottom
+            mainHorizontalOverflow: main.scrollWidth-main.clientWidth,
+            mainScroll: getComputedStyle(main).overflowY,
+            scrollWidth:scroll?.clientWidth||0,
+            scrollHeight:scroll?.clientHeight||0,
+            weekOverflowX:scroll?getComputedStyle(scroll).overflowX:'',
+            weekOverflowY:scroll?getComputedStyle(scroll).overflowY:'',
+            contained:!scrollRect||scrollRect.left>=bounds.left-3&&scrollRect.right<=bounds.right+3,
+            gridContainsCards:!grid||cards.every(c=>{const a=c.getBoundingClientRect(),b=grid.getBoundingClientRect();return a.left>=b.left-3&&a.right<=b.right+3&&a.top>=b.top-3&&a.bottom<=b.bottom+3}),
+            visibleCards:cards.every(c=>c.getBoundingClientRect().width>0&&c.getBoundingClientRect().height>0)
           };
         });
         assert.equal(geometry.cardCount, mode === 'week' ? 30 : 6);
-        assert(geometry.verticalOverflow <= 3 && geometry.bottomOverflow <= 3,
-          mode + ' must fit vertically at ' + JSON.stringify(size) + ': ' + JSON.stringify(geometry));
-        assert(geometry.horizontalOverflow <= 3,
-          mode + ' must fit horizontally at ' + JSON.stringify(size) + ': ' + JSON.stringify(geometry));
+        assert(geometry.mainHorizontalOverflow<=3&&geometry.contained&&geometry.visibleCards,
+          mode+' must remain within the page with nonzero card sizes at '+JSON.stringify(size)+': '+JSON.stringify(geometry));
+        if(mode==='week')assert(geometry.scrollWidth>0&&geometry.scrollHeight>0&&['auto','scroll'].includes(geometry.weekOverflowX)&&['auto','scroll'].includes(geometry.weekOverflowY)&&geometry.gridContainsCards,
+          'Weekly cards must remain inside a reachable scroll grid at '+JSON.stringify(size)+': '+JSON.stringify(geometry));
+        else assert(['auto','scroll'].includes(geometry.mainScroll),'Daily schedule must remain scrollable when it cannot fit');
       }
     }
     await page.emulateMedia({ reducedMotion: 'no-preference' });
