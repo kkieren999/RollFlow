@@ -26,7 +26,11 @@ console.log('PASS: semester and enrolment boundaries, late counted present, unsu
 
 function startServer() {
   return new Promise((resolve, reject) => {
-    const server = http.createServer((_req, res) => {
+    const server = http.createServer((req, res) => {
+      if(req.url.split('?')[0]==='/styles/rollflow-design.css'){
+        res.writeHead(200,{'Content-Type':'text/css; charset=utf-8'});
+        res.end(fs.readFileSync(path.join(__dirname,'..','styles','rollflow-design.css')));return;
+      }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(html);
     });
@@ -298,12 +302,14 @@ async function test() {
           const main = workspace.closest('main');
           const scroll = workspace.querySelector('.rf-week-scroll');
           const bounds = main.getBoundingClientRect();
+          const describe=el=>({className:el.className,height:Math.round(el.getBoundingClientRect().height),width:Math.round(el.getBoundingClientRect().width),scrollHeight:el.scrollHeight,clientHeight:el.clientHeight,margin:getComputedStyle(el).margin,padding:getComputedStyle(el).padding,flex:getComputedStyle(el).flex,gridRows:getComputedStyle(el).gridTemplateRows});
           const cards = [...workspace.querySelectorAll('.rf-timetable-card')];
           return {
             cardCount: cards.length,
             verticalOverflow: main.scrollHeight - main.clientHeight,
             horizontalOverflow: scroll ? scroll.scrollWidth - scroll.clientWidth : 0,
-            bottomOverflow: Math.max(...cards.map(card => card.getBoundingClientRect().bottom)) - bounds.bottom
+            bottomOverflow: Math.max(...cards.map(card => card.getBoundingClientRect().bottom)) - bounds.bottom,
+            layout:{main:describe(main),children:[...main.children].map(describe),scroll:scroll?describe(scroll):null,grid:scroll?describe(scroll.querySelector('.rf-week-grid')):null,card:describe(cards[0]),cardChildren:[...cards[0].children].map(describe)}
           };
         });
         assert.equal(geometry.cardCount, mode === 'week' ? 30 : 6);
