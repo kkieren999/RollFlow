@@ -1724,7 +1724,7 @@ function demoBrand(portal){
  return `<div class="demo-brand"><span class="demo-brand-icon">${navSvg('graduation-cap')}</span><div><strong>RollFlow</strong><small>${esc(portal)}</small></div></div>`;
 }
 function loginPage(){
- return '<div class="demo-auth-screen"><header class="demo-auth-top">'+demoBrand('SCHOOL WORKSPACE')+'</header><main class="demo-auth-main"><section class="demo-auth-card rfu-login" aria-labelledby="demo-login-title"><div class="demo-auth-heading rf-brand-panel"><div class="rf-brand-hero"><span class="demo-login-symbol">'+navSvg('graduation-cap')+'</span><h1 id="demo-login-title">Welcome to RollFlow</h1></div><div class="rf-brand-context"><p>Rivergum State High School · One school workspace</p></div></div><form id="demo-login-form"><label for="demo-username">Username</label><input id="demo-username" name="username" autocomplete="off" autocapitalize="none" spellcheck="false" required><label for="demo-password">Password</label><div class="demo-password-wrap"><input id="demo-password" name="password" type="password" autocomplete="off" required><button type="button" class="demo-show-password" data-demo-password aria-label="Show password" aria-pressed="false">Show</button></div><p id="demo-login-error" class="demo-login-error" role="alert" hidden></p><button type="submit" class="demo-login-submit">Sign in</button></form><div class="demo-login-example"><strong>Choose a training identity</strong><small>Click a card to fill public demo credentials, then sign in. Password matches username.</small><div class="rfu-demo-grid">'+RFU_IDENTITIES.map(p=>'<button type="button" class="rfu-demo-account" data-demo-fill="'+p.id+'"><strong>'+esc(RFU_ROLES[p.role].label)+'</strong><span>'+esc(p.name)+'</span><code>'+p.id+'</code></button>').join('')+'</div><small>Public fictional training data only. This is not real school authentication.</small><p><a href="school-sandbox.html?view=rehearsal">Sign in to an imported fictional staff account</a></p></div></section></main><footer class="demo-auth-footer">Training workspace · Do not enter real school credentials or records.<span>RollFlow · Unified workspace</span></footer></div>';
+ return '<div class="demo-auth-screen"><header class="demo-auth-top">'+demoBrand('SCHOOL WORKSPACE')+'</header><main class="demo-auth-main"><section class="demo-auth-card rfu-login" aria-labelledby="demo-login-title"><div class="demo-auth-heading rf-brand-panel"><div class="rf-brand-hero"><span class="demo-login-symbol">'+navSvg('graduation-cap')+'</span><h1 id="demo-login-title">Welcome to RollFlow</h1></div><div class="rf-brand-context"><p>Rivergum State High School · Legacy training workspace</p></div></div><form id="demo-login-form"><label for="demo-username">Username</label><input id="demo-username" name="username" autocomplete="off" autocapitalize="none" spellcheck="false" required><label for="demo-password">Password</label><div class="demo-password-wrap"><input id="demo-password" name="password" type="password" autocomplete="off" required><button type="button" class="demo-show-password" data-demo-password aria-label="Show password" aria-pressed="false">Show</button></div><p id="demo-login-error" class="demo-login-error" role="alert" hidden></p><button type="submit" class="demo-login-submit">Sign in</button></form><div class="demo-login-example"><strong>Choose a legacy training identity</strong><small>These identities use the separate Rivergum sample school, except the administrator which manages the published imported school when present. Click a card to fill public demo credentials, then sign in. Password matches username.</small><div class="rfu-demo-grid">'+RFU_IDENTITIES.map(p=>'<button type="button" class="rfu-demo-account" data-demo-fill="'+p.id+'"><strong>'+esc(RFU_ROLES[p.role].label)+'</strong><span>'+esc(p.name)+'</span><code>'+p.id+'</code></button>').join('')+'</div><small>Public fictional training data only. This is not real school authentication.</small><p><a href="school-sandbox.html?view=rehearsal">Sign in to an imported fictional staff account</a></p>'+(rfHasConnectedFictionalSchool()?'<p>Published imported school: <strong>'+esc(rfReadConnectedSchool().schoolProfile?.name||'Fictional school')+'</strong>. Its staff, students and records are separate from the legacy training school.</p>':'')+'</div></section></main><footer class="demo-auth-footer">Training workspace · Do not enter real school credentials or records.<span>RollFlow · Unified workspace</span></footer></div>';
 }
 
 const ADMIN_PREVIEW_KEY='rollflow_admin_staff_preview_v31';
@@ -2315,11 +2315,21 @@ function osParse(raw){
 const osMetric=(label,value)=>`<article><span>${esc(label)}</span><strong>${esc(value)}</strong></article>`;
 // Guided School Setup: public training rehearsal only, never a protected database.
 // Functional embedded wizard and imported school views use the same local model.
-function rfHasConnectedFictionalSchool(){
- try{const m=JSON.parse(localStorage.getItem('rollflow_fictional_school_sandbox_v1')||'null');return !!(m&&m.version===1&&['students','staff','classes','lessons','memberships'].every(k=>Array.isArray(m[k]))&&m.attendance&&typeof m.attendance==='object'&&!Array.isArray(m.attendance))}catch{return false}
+function rfReadConnectedSchool(){
+ try{const m=JSON.parse(localStorage.getItem('rollflow_fictional_school_sandbox_v1')||'null');return m&&m.version===1&&['students','staff','classes','lessons','memberships'].every(k=>Array.isArray(m[k]))&&m.attendance&&typeof m.attendance==='object'&&!Array.isArray(m.attendance)?m:null}catch{return null}
+}
+function rfHasConnectedFictionalSchool(){return !!rfReadConnectedSchool()}
+function rfConnectedSchoolUnavailable(){return '<section class="v31-panel"><h2>Imported school — module not connected</h2><p>This module has not been integrated with the published school. Legacy training records are deliberately not displayed here. Use the imported school directory, timetable, attendance, movements or support pages instead.</p></section>'}
+function rfImportedAdminContent(page){
+ if(!rfHasConnectedFictionalSchool())return null;
+ if(page==='oneschool')return rfConnectedSchoolFrame('wizard');
+ const view=({'accounts':'staff','roles':'staff','data':'wizard'})[page]||page;
+ if(['wizard','dashboard','staff','students','classes','master','timetable','attendance','movements','student-actions'].includes(view))return rfConnectedSchoolFrame(view);
+ return rfConnectedSchoolUnavailable();
 }
 function rfConnectedSchoolFrame(view='wizard'){
- return '<section class="v31-panel rfst-root" data-wizard-revision="P1.2-R1"><div class="v31-title"><div><h2>'+ (view==='wizard'?'School Setup Wizard':'Imported fictional school')+'</h2><p>Three essential OneSchool reports · connected browser-local workspace</p></div><a class="v31-btn" href="school-sandbox.html'+(view==='wizard'?'':'?view='+encodeURIComponent(view))+'" target="_blank" rel="noopener">Open full screen</a></div><iframe title="'+(view==='wizard'?'Working School Setup Wizard':'Imported '+view)+'" src="school-sandbox.html?embedded=1&amp;view='+encodeURIComponent(view)+'" style="display:block;width:100%;height:80vh;min-height:600px;border:0;" loading="eager"></iframe></section>';
+ const school=rfReadConnectedSchool();
+ return '<section class="v31-panel rfst-root" data-wizard-revision="P1.2-R1"><div class="v31-title"><div><h2>'+ (view==='wizard'?'School Setup Wizard':'Imported fictional school')+'</h2><p>Three essential OneSchool reports · '+esc(school?.schoolProfile?.name||'Fictional school')+' · connected browser-local workspace</p></div><a class="v31-btn" href="school-sandbox.html'+(view==='wizard'?'':'?view='+encodeURIComponent(view))+'" target="_blank" rel="noopener">Open full screen</a></div><iframe title="'+(view==='wizard'?'Working School Setup Wizard':'Imported '+view)+'" src="school-sandbox.html?embedded=1&amp;view='+encodeURIComponent(view)+'" style="display:block;width:100%;height:80vh;min-height:600px;border:0;" loading="eager"></iframe></section>';
 }
 function rfSetupTrainingPage(){return rfConnectedSchoolFrame('wizard')}
 function rfConnectedWizardOpen(){return demoRole==='admin'&&adminPage==='oneschool'&&!!app.querySelector('iframe[title="Working School Setup Wizard"]')}
@@ -2510,6 +2520,7 @@ document.addEventListener('click',event=>{
 },true);
 
 function demoAdminContent(){
+ const imported=rfImportedAdminContent(adminPage);if(imported!==null)return imported;
  const teachingPage=rfAdminTeachingPage(adminPage);if(teachingPage){rfuPage=teachingPage;return rfuContent()}
  if(adminPage.startsWith('teaching-'))return rfuPanel('Access unavailable',rfuEmpty('Teaching permission is not assigned.'));
  if(adminPage==='teacher-modules')return rfModuleAdmin();
@@ -2517,7 +2528,6 @@ function demoAdminContent(){
  if(adminPage==='attendance'&&!rfHasConnectedFictionalSchool())return rfAdminAttendancePage();
  if(adminPage==='movements')return rfAdminMovementsPage()+rfAdminMovementDestinationsPage();
  if(adminPage==='oneschool')return rfSetupTrainingPage();
- if(rfHasConnectedFictionalSchool()&&['dashboard','staff','students','classes','master','timetable','attendance'].includes(adminPage))return rfConnectedSchoolFrame(adminPage);
  if(adminPage==='master')return rfAdminMasterPage();
  if(adminPage==='classes')return demoPlanning();
  if(adminPage==='timetable')return osPlanningPage();
@@ -2530,7 +2540,7 @@ function demoAdminContent(){
  const label=rfVisibleAdminSections().flatMap(x=>x[1]).find(x=>x[0]===adminPage)?.[1]||'Section';
  return osDashboard();
 }
-function rfAdminTeachingPage(page){const module=({'teaching-schedule':'schedule','teaching-classes':'classes','teaching-classroom':'classroom-management'})[page];return module&&rfTeachingMode(rfuActor)!=='none'&&rfuCan(module)?module:''}
+function rfAdminTeachingPage(page){if(rfHasConnectedFictionalSchool())return '';const module=({'teaching-schedule':'schedule','teaching-classes':'classes','teaching-classroom':'classroom-management'})[page];return module&&rfTeachingMode(rfuActor)!=='none'&&rfuCan(module)?module:''}
 function rfVisibleAdminSections(){return adminSections.map(([group,items])=>[group,items.filter(([id])=>!id.startsWith('teaching-')||rfAdminTeachingPage(id))]).filter(([,items])=>items.length)}
 function adminDemoPage(){
  const title=rfVisibleAdminSections().flatMap(x=>x[1]).find(x=>x[0]===adminPage)?.[1]||'Dashboard';
