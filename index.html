@@ -2834,7 +2834,7 @@ function rfSetTimetableView(mode,date){
  if(!['day','week'].includes(mode)||state.page!=='timetable')return;
  if(workspace.settings.timetableView===mode&&!date)return;
  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
- const before=reduce||mode==='week'||workspace.settings.timetableView==='week'?new Map():rfTimetableSnapshot();
+ const before=reduce?new Map():rfTimetableSnapshot();
  rfClearTimetableMorph();
  if(date)state.date=date;
  workspace.settings.timetableView=mode;saveWorkspace();render();
