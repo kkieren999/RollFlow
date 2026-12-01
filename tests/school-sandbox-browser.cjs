@@ -94,7 +94,7 @@ const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
   assert.match(await page.locator("#app").innerText(),/1 memberships excluded/);
   assert(!(await page.locator("#app").innerText()).includes("DEMO-ABSENT"));
   // Test the actual entry point in a fresh browser context, including import inside the embedded wizard.
-  const main=await browser.newPage({viewport:{width:1440,height:1000}});main.setDefaultTimeout(20000);
+  const mainContext=await browser.newContext({viewport:{width:1440,height:1000}});const main=await mainContext.newPage();main.setDefaultTimeout(20000);
   main.on("pageerror",e=>{errors.push(e.message);console.error("Main browser error:",e.message)});
   main.on("dialog",d=>d.accept());
   await main.clock.setFixedTime(new Date("2026-12-01T00:30:00Z"));
@@ -175,7 +175,7 @@ const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
   assert.equal(snapshot.movements.length,1);assert(snapshot.movements[0].returnedAt);
   assert.equal(snapshot.support[0].status,"Complete");
   assert.equal(Object.keys(snapshot.attendance).length,1);
-  await main.close();
+  await mainContext.close();
   assert.deepEqual(errors,[]);console.log("Browser upload, bulk activation, password-change rehearsal, scoped roll and persistence passed.");
  }finally{if(browser)await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
