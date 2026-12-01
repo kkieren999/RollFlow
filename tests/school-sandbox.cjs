@@ -7,7 +7,17 @@ const a=activate(m,m.staff.map(s=>s.id));assert(a.staff.every(s=>s.active&&!s.ch
 assert(m.staff.every(s=>!s.active));assert.throws(()=>activate(a,[a.staff[0].id]));
 assert.equal(roster(a,"DEMO-T001",a.lessons[0].key).length,2);
 assert.equal(roster(a,"DEMO-T002",a.lessons[0].key),null);
-assert.throws(()=>build({...SAMPLE,students:SAMPLE.students.replace("DEMO-S001","123456")}),/DEMO-/);
+const replacements={"DEMO-S001":"000001","DEMO-S002":"000002","DEMO-S003":"000003","DEMO-T001":"001234","DEMO-T002":"005678","DEMO-T1":"ABC","DEMO-T2":"DEF","DEMO-ENG7":"ENG071A","DEMO-MAT8":"MAT081A","DEMO-7A":"7A","DEMO-8A":"8A","DEMO-R1":"B14","DEMO-R2":"B15"};
+const ordinary=Object.fromEntries(Object.entries(SAMPLE).map(([k,v])=>[k,Object.entries(replacements).reduce((s,[a,b])=>s.replaceAll(a,b),v)]));
+ordinary.timetable=ordinary.timetable.replace(",001234,,ABC,",",001234,fictional.misid,ABC,");
+ordinary.memberships=ordinary.memberships.replaceAll("ENG071A","eng071a");
+const standard=build(ordinary);
+assert.equal(standard.students[0].id,"000001");
+assert.equal(standard.staff[0].username,"oneschool-001234");
+assert.equal(standard.classes[0].code,"ENG071A");
+assert.equal(standard.memberships[0].code,"ENG071A");
+assert(!JSON.stringify(standard).includes("fictional.misid"));
+assert.throws(()=>build({...SAMPLE,students:SAMPLE.students.replace("DEMO-S001","=BAD")}),/Invalid identifier/);
 assert.throws(()=>build({...SAMPLE,memberships:SAMPLE.memberships.replace("DEMO-S001","DEMO-UNKNOWN")}),/missing/);
 assert.throws(()=>build({...SAMPLE,timetable:SAMPLE.timetable.replace("01/12/2026","30/02/2026")}),/date/);
 assert.throws(()=>build({...SAMPLE,students:SAMPLE.students.replace('"Example, Fictional Alex"','"Example, Fictional Alex')}),/quote/i);

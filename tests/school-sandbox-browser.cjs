@@ -37,6 +37,13 @@ const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
   await page.getByRole("button",{name:"Sign out"}).click();
   await page.locator('#login select[name="staff_id"]').selectOption("DEMO-T002");await page.locator('#login input').fill(DEMO_PASSWORD);await page.locator('#login button').click();
   await page.locator("#change").waitFor({state:"visible"});
+  await page.getByRole("button",{name:"Sign out"}).click();
+  const ordinary=Object.fromEntries(Object.entries(SAMPLE).map(([k,v])=>[k,v.replaceAll("DEMO-S001","000001").replaceAll("DEMO-T001","001234").replaceAll("DEMO-ENG7","ENG071A")]));
+  for(const k of Object.keys(ordinary))await page.locator('input[name="'+k+'"]').setInputFiles({name:k+".csv",mimeType:"text/csv",buffer:Buffer.from(ordinary[k])});
+  await page.locator('input[name="fictional"]').check();await page.getByRole("button",{name:"Validate and preview"}).click();
+  await page.locator('#apply input[name="confirm"]').check();await page.getByRole("button",{name:"Populate school and accounts"}).click();
+  assert.match(await page.locator("#app").innerText(),/oneschool-001234/);
+  assert.match(await page.locator("#app").innerText(),/000001/);
   assert.deepEqual(errors,[]);console.log("Browser upload, bulk activation, password-change rehearsal, scoped roll and persistence passed.");
  }finally{if(browser)await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
