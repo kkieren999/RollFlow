@@ -140,7 +140,7 @@ const profileKey=KEY+"_profile";
 let profile={name:"Fictional school",year:new Date().getFullYear()},step=0,selectedDate="",periodReviewed=false;
 try{const p=JSON.parse(localStorage.getItem(profileKey)||"null");if(p&&typeof p.name==="string"&&Number.isInteger(p.year))profile=p}catch{}
 try{const raw=localStorage.getItem(KEY);if(raw){const x=JSON.parse(raw);if(x.version===1&&["students","staff","classes","lessons","memberships"].every(k=>Array.isArray(x[k]))&&x.attendance)model=x}}catch{}
-if(model)step=model.staff.some(s=>s.active)?4:3;
+if(model){if(model.schoolProfile)profile={...model.schoolProfile};step=model.staff.some(s=>s.active)?4:3;}
 if(view==='rehearsal'&&model)step=4;
 function persist(next){try{localStorage.setItem(KEY,JSON.stringify(next));model=next}catch{fail("Browser storage unavailable or full; no change saved.")}}
 function message(s,error=false){notice=s;bad=error}
@@ -219,7 +219,7 @@ app.addEventListener("click",e=>{
   if(btn.dataset.lesson){lessonKey=btn.dataset.lesson;message("");render();return}
   switch(btn.dataset.act){
    case "sample":draft=build(SAMPLE);periodReviewed=false;step=1;message("Example reports validated. Review and populate.");break;
-   case "discard":draft=null;periodReviewed=false;step=0;message("Preview discarded.");break;
+   case "discard":draft=null;if(model?.schoolProfile)profile={...model.schoolProfile};periodReviewed=false;step=0;message("Preview discarded.");break;
    case "activate-all":if(!confirm("Activate all inactive fictional staff using the public demo password?"))return;persist(activate(model,model.staff.filter(s=>!s.active).map(s=>s.id)));message("Fictional accounts activated.");break;
    case "signout":session=null;lessonKey="";message("Signed out of simulated staff identity.");break;
    case "backup":{const blob=new Blob([JSON.stringify({profile,school:model},null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="rollflow-fictional-school.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return}
@@ -233,9 +233,9 @@ app.addEventListener("submit",async e=>{
  try{
   if(formId==="imports"){
    const data={};for(const k of Object.keys(HEADERS)){const file=d.get(k);if(!file||file.size<1||file.size>12000000)fail("Choose all three reports (up to 12 MB each).");if(k==="students"&&/\.xlsx$/i.test(file.name))data[k]=await window.readFictionalSM110(file);else if(/\.csv$/i.test(file.name))data[k]=await file.text();else fail("Unsupported report type; choose SM110 XLSX and the two CSV exports.")}
-   const next=build(data);const schoolName=String(d.get("school_name")||"").trim(),schoolYear=Number(d.get("school_year"));if(!schoolName||schoolName.length>120||!Number.isInteger(schoolYear)||schoolYear<1900||schoolYear>2099)fail("Enter fictional school details.");profile={name:schoolName,year:schoolYear};localStorage.setItem(profileKey,JSON.stringify(profile));draft=next;periodReviewed=false;step=1;message("All three reports validated. Review periods and dates.");
+   const next=build(data);const schoolName=String(d.get("school_name")||"").trim(),schoolYear=Number(d.get("school_year"));if(!schoolName||schoolName.length>120||!Number.isInteger(schoolYear)||schoolYear<1900||schoolYear>2099)fail("Enter fictional school details.");profile={name:schoolName,year:schoolYear};draft=next;periodReviewed=false;step=1;message("All three reports validated. Review periods and dates.");
   }else if(formId==="period-review"){if(d.get("periods_confirm")!=="on")fail("Confirm the date and period review.");periodReviewed=true;step=2;message("Dates and periods reviewed.");
-  }else if(formId==="apply"){if(!periodReviewed)fail("Review dates and periods first.");if(!draft)fail("Validate reports first.");if(d.get("confirm")!=="on")fail("Confirm the import review.");if(draft.warnings.excludedMemberships&&d.get("exclude_absent")!=="on")fail("Review and confirm the absent-student exclusions.");if((draft.warnings.staffOverlaps||draft.warnings.roomOverlaps)&&d.get("review_overlaps")!=="on")fail("Review and confirm the timetable overlap warnings.");const {excluded,...reviewed}=draft;persist(reviewed);draft=null;step=3;message("School populated. Review and bulk activate staff.")}
+  }else if(formId==="apply"){if(!periodReviewed)fail("Review dates and periods first.");if(!draft)fail("Validate reports first.");if(d.get("confirm")!=="on")fail("Confirm the import review.");if(draft.warnings.excludedMemberships&&d.get("exclude_absent")!=="on")fail("Review and confirm the absent-student exclusions.");if((draft.warnings.staffOverlaps||draft.warnings.roomOverlaps)&&d.get("review_overlaps")!=="on")fail("Review and confirm the timetable overlap warnings.");const {excluded,...reviewed}=draft;persist({...reviewed,schoolProfile:{...profile}});draft=null;step=3;message("School populated. Review and bulk activate staff.")}
   else if(formId==="activate"){persist(activate(model,d.getAll("staff")));message("Selected fictional accounts activated.")}
   else if(formId==="login"){const s=model.staff.find(x=>x.id===d.get("staff_id")&&x.active);if(!s||(!s.changed&&d.get("password")!==DEMO_PASSWORD))fail("Choose an active account and enter the demo password for first sign-in.");session=s.id;message("")}
   else if(formId==="change"){const a=d.get("first"),b=d.get("second");if(a!==b||a.length<12||a===DEMO_PASSWORD)fail("Choose a different fictional password of at least 12 characters; both entries must match.");persist({...model,staff:model.staff.map(s=>s.id===session?{...s,changed:true}:s)});message("Simulated password change complete. No password was saved.")}
