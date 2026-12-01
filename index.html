@@ -2211,7 +2211,7 @@ function osDefaultDate(v){const ds=Object.keys(v?.days||{}).sort(),today=brisban
 async function osInitialize(){
  try{osVersions=await osRead();const v=osPublished();if(v)osDate=osDefaultDate(v)}
  catch(err){osStorageError=String(err.message||err)}
- finally{osReady=true;if(!rfConnectedWizardOpen())render()}
+ finally{osReady=true;if(demoRole&&!rfConnectedWizardOpen())render()}
 }
 let rfAdminImportDraft=null;
 async function osPrepareImport(raw,name){
