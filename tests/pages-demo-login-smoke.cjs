@@ -202,13 +202,13 @@ async function test() {
     await openRoute(page,'data-admin-page','teacher-modules');
     await page.locator('[data-rf-module-toggle="attendance-overview"]').click();
     await openRoute(page,'data-admin-page','timetable');
-    if(!await page.locator('.rf-scheduling-manage').first().evaluate(el=>el.open))await page.locator('.rf-scheduling-manage summary').first().click();
+    if(!await page.locator('.rf-exception-management').first().evaluate(el=>el.open))await page.locator('.rf-exception-management summary').first().click();
     await page.locator('#rf-exception-form [name="title"]').fill('Fictional assembly');
     await page.locator('#rf-exception-form [name="category"]').selectOption('Assembly');
     await page.locator('#rf-exception-form [name="date"]').fill('2026-01-01');
     await page.locator('#rf-exception-form [name="end"]').fill('2027-12-31');
     await page.locator('#rf-exception-form button[type="submit"]').click();
-    assert.match(await page.locator('.rf-scheduling-manage').innerText(),/Fictional assembly/);
+    assert.match(await page.locator('.rf-exception-management').innerText(),/Fictional assembly/);
     await signOut(page);
     await logIn(page,'swilliams','swilliams');
     assert.equal(await page.locator('[data-nav="attendance-overview"]').count(),0,'Administrator-hidden module stays absent');
