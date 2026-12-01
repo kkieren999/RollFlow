@@ -8,6 +8,7 @@ const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
  try{
   browser=await chromium.launch({channel:"chrome",headless:true,args:["--no-sandbox"]});
   const page=await browser.newPage();page.setDefaultTimeout(10000);const errors=[];page.on("pageerror",e=>{errors.push(e.message);console.error("Browser error:",e.message)});page.on("dialog",d=>d.accept());
+  await page.clock.setFixedTime(new Date("2026-11-30T03:00:00Z"));
   await page.goto("http://127.0.0.1:"+server.address().port+"/school-sandbox.html");
   for(const k of Object.keys(SAMPLE))await page.locator('input[name="'+k+'"]').setInputFiles({name:k+".csv",mimeType:"text/csv",buffer:Buffer.from(SAMPLE[k])});
   const fixtureDir=process.env.RF_SM110_FIXTURES;
@@ -30,7 +31,18 @@ const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
   await page.locator("#change").waitFor({state:"visible"});
   assert.equal(await page.locator("#roll").count(),0);
   await page.locator('#change input[name="first"]').fill("Fictional-only-1234");await page.locator('#change input[name="second"]').fill("Fictional-only-1234");await page.locator('#change button').click();
-  await page.locator('#roll select').first().selectOption("Present");await page.locator('#roll select').last().selectOption("Absent");await page.locator('#roll button').click();
+  // Future lessons remain visible but cannot be marked, including after first-login rehearsal.
+  await page.getByRole("heading",{name:"Future lesson",exact:true}).waitFor();
+  assert.equal(await page.locator("#roll").count(),0);
+  assert(await page.getByRole("button",{name:"Future lesson",exact:true}).isDisabled());
+  await page.clock.setFixedTime(new Date("2026-12-02T03:00:00Z"));
+  await page.getByRole("button",{name:"Sign out"}).click();
+  await page.locator('#login select').selectOption("DEMO-T001");await page.locator('#login button').click();
+  await page.locator('#roll select').first().selectOption("Present");
+  await page.locator('#roll button').click();
+  assert.match(await page.locator("#notice").innerText(),/Mark each fictional student/);
+  assert.equal(await page.locator('#roll select').first().inputValue(),"Present","Failed validation must retain unsaved marks");
+  await page.locator('#roll select').last().selectOption("Absent");await page.locator('#roll button').click();
   assert.equal(await page.locator('#roll tbody tr').count(),2);
   assert(!(await page.locator('#roll').innerText()).includes("Riley"));
   await page.getByRole("button",{name:"Sign out"}).click();await page.reload();
@@ -55,6 +67,10 @@ const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
   assert.match(await page.locator("#app").innerText(),/oneschool-001234/);
   assert.match(await page.locator("#app").innerText(),/000001/);
   assert.match(await page.locator("#app").innerText(),/ENG 07\/1\.A/);
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("rollflow_fictional_school_sandbox_v1")));
+  assert.equal(saved.archivedAttendance.length,1,"Replacing a school must archive the prior roll");
+  assert.equal(saved.archivedAttendance[0].marks["DEMO-S001"],"Present");
+  assert.equal(saved.archivedAttendance[0].marks["DEMO-S002"],"Absent");
   // Missing student in the class report is explicitly reviewable, not silently invented.
   await page.locator('.wizard-nav [data-step="0"]').click();
   const partial={...SAMPLE,memberships:SAMPLE.memberships.replace("DEMO-S001","DEMO-ABSENT")};
