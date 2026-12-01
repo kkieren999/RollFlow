@@ -41,7 +41,7 @@ function startServer() {
   });
 }
 
-async function logIn(page, username, password, destination = '.top-user > span') {
+async function logIn(page, username, password, destination = '.content-shell > main') {
   await page.locator('#demo-login-form').waitFor();
   await page.locator('#demo-username').fill(username);
   await page.locator('#demo-password').fill(password);
@@ -93,7 +93,7 @@ async function test() {
     assert.match(await page.locator('#demo-login-error').innerText(), /Incorrect training access details/);
 
     await logIn(page, 'swilliams', 'swilliams');
-    assert.equal((await page.locator('.top-user > span').innerText()).trim(), 'Sarah Williams');
+    assert.equal((await page.locator('.top-user > span').textContent()).trim(), 'Sarah Williams');
     assert.equal(await page.locator('.rf-training-notice').count(), 0, 'Persistent training banner was removed; disclosure remains on sign-in');
     assert.equal(await page.locator('.permanent-sidebar [data-nav="classes"]').count(), 0, 'My Classes must not appear in the menu');
     assert.equal(await page.locator('.permanent-sidebar [data-nav="roll"]').count(), 0, 'Mark Attendance must not appear in the menu');
@@ -657,7 +657,7 @@ async function test() {
     await page.locator('#demo-login-form').waitFor();
 
     await logIn(page, 'teacher', 'teacher');
-    assert.equal((await page.locator('.top-user > span').innerText()).trim(), 'Alex Morgan');
+    assert.equal((await page.locator('.top-user > span').textContent()).trim(), 'Alex Morgan');
     assert.equal(await page.locator('.permanent-sidebar [data-nav="classes"]').count(), 0, 'My Classes must not appear in the menu');
     assert.equal(await page.locator('.permanent-sidebar [data-nav="roll"]').count(), 0, 'Mark Attendance must not appear in the menu');
     await openRoute(page,'data-nav','finder');
