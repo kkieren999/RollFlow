@@ -22,6 +22,7 @@ const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
   await page.locator('input[name="students"]').setInputFiles(path.join(fixtureDir,"fictional-sm110.xlsx"));
   await page.locator('input[name="school_year"]').fill("2027");
   await page.locator('input[name="fictional"]').check();await page.getByRole("button",{name:"Validate and preview"}).click();
+  await page.locator("#notice").filter({hasText:"Academic year 2027 does not match"}).waitFor();
   assert.match(await page.locator("#notice").innerText(),/Academic year 2027 does not match/);
   assert.equal(await page.locator('input[name="timetable"]').evaluate(x=>x.files.length),1,"Year validation must retain selected files");
   await page.locator('input[name="school_year"]').fill("2026");
