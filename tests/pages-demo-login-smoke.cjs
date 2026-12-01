@@ -15,7 +15,7 @@ const studentCalcEnd=script[1].indexOf('function rfStudentAttendanceBody',studen
 const attendanceFixture={classes:['OLD','NEW','EMPTY'].map(code=>({code,name:code,active:true})),slots:['OLD','NEW','EMPTY'].map(classCode=>({classCode,active:true})),enrolments:[{studentId:'S',classCode:'OLD',start:'2026-01-27',end:'2026-06-26'},{studentId:'S',classCode:'NEW',start:'2026-08-01',end:''},{studentId:'S',classCode:'EMPTY',start:'2026-07-13',end:''}]};
 const fixtureMarks={'2026-03-09|OLD':{S:'P'},'2026-07-14|NEW':{S:'A'},'2026-08-03|NEW':{S:'P'},'2026-08-04|NEW':{S:'L'},'2026-08-05|NEW':{S:'A'},'2026-08-06|NEW':{S:'P'},'2026-08-07|NEW':{S:'?'}};
 const fixtureSubmitted=Object.fromEntries(Object.keys(fixtureMarks).filter(k=>k!=='2026-08-06|NEW').map(k=>[k,{}]));
-const calc=new Function('planning','previewStudents','SARAH_2026_YEAR10_FINISH','brisbaneToday','state','KEY','localStorage',script[1].slice(studentCalcStart,studentCalcEnd)+'return rfStudentAttendance;')(attendanceFixture,[{id:'S',status:'active'}],'2026-11-27',()=> '2026-11-24',{marks:{},submitted:{}},'',{});
+const calc=new Function('planning','previewStudents','SARAH_2026_YEAR10_FINISH','brisbaneToday','state','KEY','localStorage','rfImportedSchool',script[1].slice(studentCalcStart,studentCalcEnd)+'return rfStudentAttendance;')(attendanceFixture,[{id:'S',status:'active'}],'2026-11-27',()=> '2026-11-24',{marks:{},submitted:{}},'',{},null);
 const semesterResult=calc('S','2026-11-24',[{marks:fixtureMarks,submitted:fixtureSubmitted}]);
 assert.deepEqual(semesterResult.rows.map(r=>r.code),['NEW','EMPTY']);
 assert.equal(semesterResult.rows[0].total,3);
@@ -26,7 +26,11 @@ console.log('PASS: semester and enrolment boundaries, late counted present, unsu
 
 function startServer() {
   return new Promise((resolve, reject) => {
-    const server = http.createServer((_req, res) => {
+    const server = http.createServer((req, res) => {
+      if(req.url.split('?')[0]==='/styles/rollflow-design.css'){
+        res.writeHead(200,{'Content-Type':'text/css; charset=utf-8'});
+        res.end(fs.readFileSync(path.join(__dirname,'..','styles','rollflow-design.css')));return;
+      }
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
       res.end(html);
     });
@@ -202,13 +206,13 @@ async function test() {
     await openRoute(page,'data-admin-page','teacher-modules');
     await page.locator('[data-rf-module-toggle="attendance-overview"]').click();
     await openRoute(page,'data-admin-page','timetable');
-    await page.locator('.rf-scheduling-manage summary').first().click();
+    if(!await page.locator('.rf-exception-management').first().evaluate(el=>el.open))await page.locator('.rf-exception-management summary').first().click();
     await page.locator('#rf-exception-form [name="title"]').fill('Fictional assembly');
     await page.locator('#rf-exception-form [name="category"]').selectOption('Assembly');
     await page.locator('#rf-exception-form [name="date"]').fill('2026-01-01');
     await page.locator('#rf-exception-form [name="end"]').fill('2027-12-31');
     await page.locator('#rf-exception-form button[type="submit"]').click();
-    assert.match(await page.locator('.rf-scheduling-manage').innerText(),/Fictional assembly/);
+    assert.match(await page.locator('.rf-exception-management').innerText(),/Fictional assembly/);
     await signOut(page);
     await logIn(page,'swilliams','swilliams');
     assert.equal(await page.locator('[data-nav="attendance-overview"]').count(),0,'Administrator-hidden module stays absent');
@@ -298,12 +302,14 @@ async function test() {
           const main = workspace.closest('main');
           const scroll = workspace.querySelector('.rf-week-scroll');
           const bounds = main.getBoundingClientRect();
+          const describe=el=>({className:el.className,height:Math.round(el.getBoundingClientRect().height),width:Math.round(el.getBoundingClientRect().width),scrollHeight:el.scrollHeight,clientHeight:el.clientHeight,margin:getComputedStyle(el).margin,padding:getComputedStyle(el).padding,flex:getComputedStyle(el).flex,gridRows:getComputedStyle(el).gridTemplateRows});
           const cards = [...workspace.querySelectorAll('.rf-timetable-card')];
           return {
             cardCount: cards.length,
             verticalOverflow: main.scrollHeight - main.clientHeight,
             horizontalOverflow: scroll ? scroll.scrollWidth - scroll.clientWidth : 0,
-            bottomOverflow: Math.max(...cards.map(card => card.getBoundingClientRect().bottom)) - bounds.bottom
+            bottomOverflow: Math.max(...cards.map(card => card.getBoundingClientRect().bottom)) - bounds.bottom,
+            layout:{main:describe(main),children:[...main.children].map(describe),scroll:scroll?describe(scroll):null,grid:scroll?describe(scroll.querySelector('.rf-week-grid')):null,card:describe(cards[0]),cardChildren:[...cards[0].children].map(describe),cardDescendants:[...cards[0].querySelectorAll('.lesson-details, .lesson-details *')].map(el=>({...describe(el),tag:el.tagName,text:el.textContent.slice(0,70),display:getComputedStyle(el).display,lineHeight:getComputedStyle(el).lineHeight,minHeight:getComputedStyle(el).minHeight,fontSize:getComputedStyle(el).fontSize}))}
           };
         });
         assert.equal(geometry.cardCount, mode === 'week' ? 30 : 6);
