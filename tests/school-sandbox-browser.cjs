@@ -45,6 +45,16 @@ const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
   assert.match(await page.locator("#app").innerText(),/oneschool-001234/);
   assert.match(await page.locator("#app").innerText(),/000001/);
   assert.match(await page.locator("#app").innerText(),/ENG 07\/1\.A/);
+  // Missing student in the class report is explicitly reviewable, not silently invented.
+  const partial={...SAMPLE,memberships:SAMPLE.memberships.replace("DEMO-S001","DEMO-ABSENT")};
+  for(const k of Object.keys(partial))await page.locator('input[name="'+k+'"]').setInputFiles({name:k+".csv",mimeType:"text/csv",buffer:Buffer.from(partial[k])});
+  await page.locator('input[name="fictional"]').check();await page.getByRole("button",{name:"Validate and preview"}).click();
+  await page.locator('#apply input[name="confirm"]').check();
+  assert.equal(await page.locator('#apply input[name="exclude_absent"]').count(),1);
+  await page.locator('#apply input[name="exclude_absent"]').check();
+  await page.getByRole("button",{name:"Populate school and accounts"}).click();
+  assert.match(await page.locator("#app").innerText(),/1 memberships excluded/);
+  assert(!(await page.locator("#app").innerText()).includes("DEMO-ABSENT"));
   assert.deepEqual(errors,[]);console.log("Browser upload, bulk activation, password-change rehearsal, scoped roll and persistence passed.");
  }finally{if(browser)await browser.close();server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

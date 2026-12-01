@@ -59,7 +59,8 @@ function dateISO(v,day){
 function build(sources){
  const students=[],staff=[],classes=[],lessons=[],memberships=[];
  const sm=new Map(),tm=new Map(),cm=new Map(),pairs=new Set(),slots=new Set(),codes=new Map(),staffCodes=new Map();
- const warnings={unassignedLessons:0,incompleteStaff:0,emptyClasses:0};
+ const warnings={unassignedLessons:0,incompleteStaff:0,emptyClasses:0,excludedMemberships:0,absentStudents:0,staffOverlaps:0,roomOverlaps:0};
+ const excluded=[],absent=new Set();
  for(const [fields,row,report] of reportRows(sources.students,"students",2500)){
   try{
    let [full,id,group,year]=fields;
@@ -102,17 +103,21 @@ function build(sources){
   try{
    let [id,code]=fields;
    id=identifier(id,40,"EQID");code=identifier(code,30,"Class_Name");
-   if(!sm.has(id)||!cm.has(code))fail("EQID / Class_Name: membership refers to a missing student or class.");
-   const key=JSON.stringify([id,code]);if(pairs.has(key))continue;pairs.add(key);memberships.push({id,code});
+   if(!cm.has(code))fail("Class_Name: membership refers to a missing class. Check that the timetable and membership reports cover the same school.");
+   const key=JSON.stringify([id,code]);if(pairs.has(key))continue;pairs.add(key);
+   if(!sm.has(id)){excluded.push({row,id,code});absent.add(id);continue}
+   memberships.push({id,code});
   }catch(err){rowError(report,row,err)}
  }
+ warnings.excludedMemberships=excluded.length;warnings.absentStudents=absent.size;
+ if(!memberships.length)fail("ExportStudentClass: no memberships matched the supplied student directory and timetable.");
  const overlaps=new Map();
  for(const l of lessons)for(const k of [l.staff&&l.date+"|staff|"+l.staff,l.room&&l.date+"|room|"+l.room])if(k){if(!overlaps.has(k))overlaps.set(k,[]);overlaps.get(k).push(l)}
- for(const group of overlaps.values()){let end="";for(const l of group.sort((a,b)=>a.start.localeCompare(b.start))){if(l.start<end)fail("ExportTimetable: overlapping fictional staff or room allocations. Review the timetable.");end=l.end}}
+ for(const [key,group] of overlaps){let end="";for(const l of group.sort((a,b)=>a.start.localeCompare(b.start))){if(l.start<end)warnings[key.includes("|staff|")?"staffOverlaps":"roomOverlaps"]++;end=end>l.end?end:l.end}}
  const rosterCodes=new Set(memberships.map(m=>m.code));
  warnings.emptyClasses=classes.filter(c=>!rosterCodes.has(c.code)).length;
  lessons.sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
- return {version:1,students,staff,classes,lessons,memberships,attendance:{},warnings};
+ return {version:1,students,staff,classes,lessons,memberships,attendance:{},warnings,excluded};
 }
 function activate(model,ids){
  const selected=new Set(ids);if(!selected.size||[...selected].some(id=>!model.staff.some(s=>s.id===id&&!s.active)))fail("Select inactive accounts from the current directory.");
@@ -134,7 +139,26 @@ function persist(next){try{localStorage.setItem(KEY,JSON.stringify(next));model=
 function message(s,error=false){notice=s;bad=error}
 function table(headers,rows){return '<div class="table-wrap"><table><thead><tr>'+headers.map(x=>"<th>"+esc(x)+"</th>").join("")+'</tr></thead><tbody>'+rows.map(row=>"<tr>"+row.map(x=>"<td>"+x+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>"}
 function metrics(m){return '<div class="grid">'+[["Students",m.students.length],["Staff",m.staff.length],["Classes",m.classes.length],["Lessons",m.lessons.length],["Class memberships",m.memberships.length]].map(([k,v])=>'<div class="metric"><span>'+k+'</span><strong>'+v+'</strong></div>').join("")+"</div>"}
-function importWarnings(m){const w=m.warnings||{};return (w.unassignedLessons||w.incompleteStaff||w.emptyClasses)?'<p class="muted">Review: '+(w.unassignedLessons||0)+' lessons without a complete staff account; '+(w.incompleteStaff||0)+' incomplete staff identities (no accounts created); '+(w.emptyClasses||0)+' classes without memberships. These rows are retained for review, not invented or assigned to another teacher.</p>':""}
+function importWarnings(m){
+ const w=m.warnings||{},parts=[];
+ if(w.excludedMemberships)parts.push(w.excludedMemberships+" memberships excluded because "+w.absentStudents+" student IDs are absent from SM110");
+ if(w.unassignedLessons)parts.push(w.unassignedLessons+" lessons without a complete staff account");
+ if(w.incompleteStaff)parts.push(w.incompleteStaff+" incomplete staff identities (no accounts created)");
+ if(w.emptyClasses)parts.push(w.emptyClasses+" classes without matched memberships");
+ if(w.staffOverlaps)parts.push(w.staffOverlaps+" overlapping staff allocations");
+ if(w.roomOverlaps)parts.push(w.roomOverlaps+" overlapping room allocations");
+ return parts.length?'<p class="muted">Review: '+parts.map(esc).join("; ")+'. No missing students or staff are invented. Overlapping allocations are retained for fictional rehearsal.</p>':"";
+}
+function exclusionReview(m){
+ if(!m.excluded?.length)return "";
+ return '<details><summary>Review '+m.excluded.length+' excluded student-class memberships</summary>'+table(["Data record","Student ID absent from SM110","Class code"],m.excluded.map(x=>[esc(x.row),esc(x.id),esc(x.code)]))+'</details>';
+}
+function exclusionConfirmation(m){
+ let html="";
+ if(m.warnings?.excludedMemberships)html+='<label><input type="checkbox" required name="exclude_absent"> I reviewed the '+m.warnings.excludedMemberships+' unmatched memberships and confirm excluding only the students absent from SM110. No placeholder students will be created.</label>';
+ if(m.warnings?.staffOverlaps||m.warnings?.roomOverlaps)html+='<label><input type="checkbox" required name="review_overlaps"> I reviewed the timetable overlap counts and accept retaining these allocations for fictional rehearsal only.</label>';
+ return html;
+}
 function panel(body){return '<section class="panel">'+body+'</section>'}
 function render(){
  const alert=notice?'<p id="notice" role="status" class="'+(bad?'error':'success')+'">'+esc(notice)+'</p>':"";
@@ -148,7 +172,7 @@ function render(){
     (selected?panel('<h2>Class roll · '+esc(selected.code)+'</h2><form id="roll">'+table(["Student","ID","Attendance"],students.map(s=>[esc(s.first+" "+s.last),esc(s.id),'<select name="'+esc(s.id)+'" aria-label="Attendance for '+esc(s.first)+'"><option value="">Not marked</option>'+["Present","Absent","Late"].map(v=>'<option '+(marks[s.id]===v?'selected':'')+'>'+v+'</option>').join("")+'</select>']))+'<button>Save fictional attendance</button></form>'):"");return
  }
  const imports=panel('<h1>School setup</h1><p>Import three fictional reports together, validate the links, then populate the school and accounts.</p><div class="actions"><button data-act="sample">Load complete example school</button><button class="secondary" data-download="students">Student CSV template</button><button class="secondary" data-download="timetable">Timetable CSV template</button><button class="secondary" data-download="memberships">Class CSV template</button></div><form id="imports"><label>1. Student directory (SM110 Excel or CSV)<input type="file" name="students" accept=".xlsx,.csv" required></label><label>2. OneSchool Timetable Export (15-column CSV)<input type="file" name="timetable" accept=".csv" required></label><label>3. ExportStudentClass (2-column CSV)<input type="file" name="memberships" accept=".csv" required></label><label><input type="checkbox" name="fictional" required> These reports contain only fictional records; no actual school or staff information.</label><button>Validate and preview</button></form><p class="muted">Upload the original fictional SM110 Excel Data worksheet (Active enrolment), or the four-column CSV template. Original identifier formatting (including spaces, slashes and full stops) is accepted; no DEMO- prefix is required. Blank staff fields are retained as unassigned lessons. Staff_MISID is ignored. Optional PDF and alignment reports are not supported here.</p>');
- const review=draft?panel('<h2>Review import before applying</h2>'+metrics(draft)+importWarnings(draft)+table(["Staff ID","Name","Proposed account"],draft.staff.map(s=>[esc(s.id),esc(s.first+" "+s.last),esc(s.username)]))+'<form id="apply"><label><input type="checkbox" required name="confirm"> I reviewed the fictional identities and understand applying replaces this sandbox only, including its previous attendance.</label><button>Populate school and accounts</button> <button type="button" class="secondary" data-act="discard">Discard preview</button></form>'):"";
+ const review=draft?panel('<h2>Review import before applying</h2>'+metrics(draft)+importWarnings(draft)+exclusionReview(draft)+table(["Staff ID","Name","Proposed account"],draft.staff.map(s=>[esc(s.id),esc(s.first+" "+s.last),esc(s.username)]))+'<form id="apply"><label><input type="checkbox" required name="confirm"> I reviewed the fictional identities and understand applying replaces this sandbox only, including its previous attendance.</label>'+exclusionConfirmation(draft)+'<button>Populate school and accounts</button> <button type="button" class="secondary" data-act="discard">Discard preview</button></form>'):"";
  const directory=model?panel('<div class="heading"><div><h2>Staff Management</h2><p>'+model.staff.length+' fictional accounts</p></div><button data-act="activate-all" '+(!model.staff.some(s=>!s.active)?'disabled':'')+'>Bulk activate all</button></div>'+metrics(model)+importWarnings(model)+'<form id="activate">'+table(["Select","Staff member","Username / ID","Status"],model.staff.map(s=>[s.active?"—":'<input type="checkbox" name="staff" value="'+esc(s.id)+'" aria-label="Select '+esc(s.first)+'">',esc(s.first+" "+s.last),esc(s.username)+"<br>"+esc(s.id),s.active?(s.changed?"Active":"Password change required"):"Inactive"]))+'<button>Activate selected</button></form><p>Demo password: <strong>'+DEMO_PASSWORD+'</strong> (public fictional credential).</p><h3>Students</h3>'+table(["Student","ID","Year","Roll class"],model.students.map(s=>[esc(s.first+" "+s.last),esc(s.id),esc(s.year),esc(s.group)]))+'<h3>Class memberships</h3>'+table(["Class","Subject","Students","Allocated staff"],model.classes.map(c=>[esc(c.code),esc(c.subject),model.memberships.filter(m=>m.code===c.code).length,esc([...new Set(model.lessons.filter(l=>l.code===c.code).map(l=>l.staff))].join(", "))]))):"";
  const login=model?panel('<h2>Rehearse staff sign-in</h2><p>Choose an active fictional staff account. First sign-in requires the public demo password above; later sign-ins use a simulated identity chooser, not real authentication.</p><form id="login"><label>Staff<select name="staff_id" required><option value="">Choose staff</option>'+model.staff.filter(s=>s.active).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.username)+'</option>').join("")+'</select></label><label>Demo password (first sign-in only)<input type="password" name="password" autocomplete="off"></label><button>Open fictional staff dashboard</button></form><p><button class="secondary" data-act="reset">Clear this sandbox</button></p>'):"";
  app.innerHTML=alert+imports+review+directory+login;
@@ -175,11 +199,11 @@ app.addEventListener("submit",async e=>{
   if(formId==="imports"){
    const data={};for(const k of Object.keys(HEADERS)){const file=d.get(k);if(!file||file.size<1||file.size>12000000)fail("Choose all three reports (up to 12 MB each).");if(k==="students"&&/\.xlsx$/i.test(file.name))data[k]=await window.readFictionalSM110(file);else if(/\.csv$/i.test(file.name))data[k]=await file.text();else fail("Unsupported report type; choose SM110 XLSX and the two CSV exports.")}
    draft=build(data);message("All three reports validated. Review and populate.");
-  }else if(formId==="apply"){if(!draft)fail("Validate reports first.");persist(draft);draft=null;message("School populated. Review and bulk activate staff.")}
+  }else if(formId==="apply"){if(!draft)fail("Validate reports first.");if(d.get("confirm")!=="on")fail("Confirm the import review.");if(draft.warnings.excludedMemberships&&d.get("exclude_absent")!=="on")fail("Review and confirm the absent-student exclusions.");if((draft.warnings.staffOverlaps||draft.warnings.roomOverlaps)&&d.get("review_overlaps")!=="on")fail("Review and confirm the timetable overlap warnings.");const {excluded,...reviewed}=draft;persist(reviewed);draft=null;message("School populated. Review and bulk activate staff.")}
   else if(formId==="activate"){persist(activate(model,d.getAll("staff")));message("Selected fictional accounts activated.")}
   else if(formId==="login"){const s=model.staff.find(x=>x.id===d.get("staff_id")&&x.active);if(!s||(!s.changed&&d.get("password")!==DEMO_PASSWORD))fail("Choose an active account and enter the demo password for first sign-in.");session=s.id;message("")}
   else if(formId==="change"){const a=d.get("first"),b=d.get("second");if(a!==b||a.length<12||a===DEMO_PASSWORD)fail("Choose a different fictional password of at least 12 characters; both entries must match.");persist({...model,staff:model.staff.map(s=>s.id===session?{...s,changed:true}:s)});message("Simulated password change complete. No password was saved.")}
-  else if(formId==="roll"){const u=model.staff.find(s=>s.id===session&&s.active&&s.changed),students=u&&roster(model,u.id,lessonKey);if(!students)fail("No assigned class roll.");const marks={};for(const s of students){const v=d.get(s.id);if(!["Present","Absent","Late"].includes(v))fail("Mark each fictional student before saving.");marks[s.id]=v}persist({...model,attendance:{...model.attendance,[lessonKey]:marks}});message("Fictional attendance saved in this browser.")}
+  else if(formId==="roll"){const u=model.staff.find(s=>s.id===session&&s.active&&s.changed),students=u&&roster(model,u.id,lessonKey);if(!students?.length)fail("No matched students in this class roll. Review the imported memberships.");const marks={};for(const s of students){const v=d.get(s.id);if(!["Present","Absent","Late"].includes(v))fail("Mark each fictional student before saving.");marks[s.id]=v}persist({...model,attendance:{...model.attendance,[lessonKey]:marks}});message("Fictional attendance saved in this browser.")}
  }catch(err){message(err.message,true)}render();
 });
 render();
