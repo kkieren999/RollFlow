@@ -309,7 +309,7 @@ async function test() {
             verticalOverflow: main.scrollHeight - main.clientHeight,
             horizontalOverflow: scroll ? scroll.scrollWidth - scroll.clientWidth : 0,
             bottomOverflow: Math.max(...cards.map(card => card.getBoundingClientRect().bottom)) - bounds.bottom,
-            layout:{main:describe(main),children:[...main.children].map(describe),scroll:scroll?describe(scroll):null,grid:scroll?describe(scroll.querySelector('.rf-week-grid')):null,card:describe(cards[0]),cardChildren:[...cards[0].children].map(describe)}
+            layout:{main:describe(main),children:[...main.children].map(describe),scroll:scroll?describe(scroll):null,grid:scroll?describe(scroll.querySelector('.rf-week-grid')):null,card:describe(cards[0]),cardChildren:[...cards[0].children].map(describe),cardDescendants:[...cards[0].querySelectorAll('.lesson-details, .lesson-details *')].map(el=>({...describe(el),tag:el.tagName,text:el.textContent.slice(0,70),display:getComputedStyle(el).display,lineHeight:getComputedStyle(el).lineHeight,minHeight:getComputedStyle(el).minHeight,fontSize:getComputedStyle(el).fontSize}))}
           };
         });
         assert.equal(geometry.cardCount, mode === 'week' ? 30 : 6);
