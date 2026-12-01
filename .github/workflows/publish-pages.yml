@@ -7,6 +7,11 @@ on:
       - 'index.html'
       - 'design-system.html'
       - 'setup-preview.html'
+      - 'school-sandbox.html'
+      - 'school-sandbox.js'
+      - 'sm110-reader.js'
+      - 'tests/school-sandbox*.cjs'
+      - 'tests/make-sm110-fixture.py'
       - 'styles/**'
       - '.github/workflows/publish-pages.yml'
   workflow_dispatch:
@@ -29,6 +34,17 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Require fictional import and browser tests before publishing
+        run: |
+          node --check sm110-reader.js
+          node --check school-sandbox.js
+          node tests/school-sandbox.cjs
+          npm install --no-save --no-audit --no-fund playwright-core@1.56.1
+          python3 tests/make-sm110-fixture.py "$RUNNER_TEMP/sm110-fixtures"
+          RF_SM110_FIXTURES="$RUNNER_TEMP/sm110-fixtures" node tests/school-sandbox-browser.cjs
       - name: Check public preview and prepare allowlisted static files
         run: |
           test -s index.html
@@ -38,7 +54,9 @@ jobs:
           grep -q 'data-wizard-revision="P1.2-R1"' index.html
           grep -q 'Three essential OneSchool reports' index.html
           mkdir -p _site
-          cp index.html design-system.html setup-preview.html _site/
+          test -s school-sandbox.html
+          test -s school-sandbox.js
+          cp index.html design-system.html setup-preview.html school-sandbox.html school-sandbox.js sm110-reader.js _site/
           cp -R styles _site/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
