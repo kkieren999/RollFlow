@@ -15,7 +15,7 @@ const studentCalcEnd=script[1].indexOf('function rfStudentAttendanceBody',studen
 const attendanceFixture={classes:['OLD','NEW','EMPTY'].map(code=>({code,name:code,active:true})),slots:['OLD','NEW','EMPTY'].map(classCode=>({classCode,active:true})),enrolments:[{studentId:'S',classCode:'OLD',start:'2026-01-27',end:'2026-06-26'},{studentId:'S',classCode:'NEW',start:'2026-08-01',end:''},{studentId:'S',classCode:'EMPTY',start:'2026-07-13',end:''}]};
 const fixtureMarks={'2026-03-09|OLD':{S:'P'},'2026-07-14|NEW':{S:'A'},'2026-08-03|NEW':{S:'P'},'2026-08-04|NEW':{S:'L'},'2026-08-05|NEW':{S:'A'},'2026-08-06|NEW':{S:'P'},'2026-08-07|NEW':{S:'?'}};
 const fixtureSubmitted=Object.fromEntries(Object.keys(fixtureMarks).filter(k=>k!=='2026-08-06|NEW').map(k=>[k,{}]));
-const calc=new Function('planning','previewStudents','SARAH_2026_YEAR10_FINISH','brisbaneToday','state','KEY','localStorage',script[1].slice(studentCalcStart,studentCalcEnd)+'return rfStudentAttendance;')(attendanceFixture,[{id:'S',status:'active'}],'2026-11-27',()=> '2026-11-24',{marks:{},submitted:{}},'',{});
+const calc=new Function('planning','previewStudents','SARAH_2026_YEAR10_FINISH','brisbaneToday','state','KEY','localStorage','rfImportedSchool',script[1].slice(studentCalcStart,studentCalcEnd)+'return rfStudentAttendance;')(attendanceFixture,[{id:'S',status:'active'}],'2026-11-27',()=> '2026-11-24',{marks:{},submitted:{}},'',{},null);
 const semesterResult=calc('S','2026-11-24',[{marks:fixtureMarks,submitted:fixtureSubmitted}]);
 assert.deepEqual(semesterResult.rows.map(r=>r.code),['NEW','EMPTY']);
 assert.equal(semesterResult.rows[0].total,3);

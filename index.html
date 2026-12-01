@@ -2654,6 +2654,7 @@ render=function(){
 document.addEventListener('submit',async event=>{
  const form=event.target,formId=form.getAttribute('id');
  if(!['demo-login-form','rf-imported-password-form'].includes(formId))return;
+ if(formId==='demo-login-form'){const name=String(new FormData(form).get('username')||'').trim().toLowerCase(),m=rfReadImportedSchool();if(name==='admin'||(!name.startsWith('oneschool-')&&!m?.staff.some(u=>u.id.toLowerCase()===name||u.username.toLowerCase()===name)))return;}
  event.preventDefault();event.stopImmediatePropagation();
  if(demoRole||rfImportedLoginBusy)return;
  const data=new FormData(form);rfImportedLoginBusy=true;
@@ -2677,9 +2678,18 @@ document.addEventListener('submit',async event=>{
   if(!role)throw Error('Incorrect training access details. Choose a demo account below, then sign in.');
   sessionStorage.removeItem(RF_IMPORTED_SESSION);setDemoRole(role);
  }catch(error){
+  console.error('Imported fictional sign-in failed:',error.message);
   if(formId==='rf-imported-password-form'){rfImportedLoginError=error.message;render()}
   else{const el=document.getElementById('demo-login-error');if(el){el.hidden=false;el.textContent=error.message;document.getElementById('demo-password')?.focus()}}
  }finally{rfImportedLoginBusy=false}
+},true);
+document.addEventListener('submit',event=>{
+ if(event.target.id!=='demo-login-form')return;
+ event.preventDefault();event.stopImmediatePropagation();
+ if(demoRole)return;
+ const data=new FormData(event.target),role=checkDemoCredentials(loginMode,String(data.get('username')||''),String(data.get('password')||''));
+ if(!role){const error=document.getElementById('demo-login-error');error.hidden=false;error.textContent='Incorrect training access details. Choose a demo account below, then sign in.';document.getElementById('demo-password').focus();return}
+ setDemoRole(role);
 },true);
 document.addEventListener('click',event=>{if(event.target.closest('[data-rf-imported-cancel]')){rfImportedLoginPending=null;rfImportedLoginError='';render()}},true);
 document.addEventListener('click',event=>{
