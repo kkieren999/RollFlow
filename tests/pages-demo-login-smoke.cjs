@@ -202,7 +202,7 @@ async function test() {
     await openRoute(page,'data-admin-page','teacher-modules');
     await page.locator('[data-rf-module-toggle="attendance-overview"]').click();
     await openRoute(page,'data-admin-page','timetable');
-    await page.locator('.rf-scheduling-manage summary').first().click();
+    if(!await page.locator('.rf-scheduling-manage').first().evaluate(el=>el.open))await page.locator('.rf-scheduling-manage summary').first().click();
     await page.locator('#rf-exception-form [name="title"]').fill('Fictional assembly');
     await page.locator('#rf-exception-form [name="category"]').selectOption('Assembly');
     await page.locator('#rf-exception-form [name="date"]').fill('2026-01-01');

@@ -453,6 +453,7 @@ function rfImportedSchoolId(m){return m?.schoolId||'legacy-v1'}
 function rfImportedStaff(id,m=rfReadImportedSchool()){return m?.staff.find(u=>u.username===id&&u.active)}
 function rfImportedSession(){try{const p=JSON.parse(sessionStorage.getItem(RF_IMPORTED_SESSION)||'null'),m=rfReadImportedSchool(),u=rfImportedStaff(p?.username,m);return p&&u?.passwordVerifier&&u.changed&&p.schoolId===rfImportedSchoolId(m)?u.username:''}catch{return ''}}
 let rfImportedLoginPending=null,rfImportedLoginError='',rfImportedLoginBusy=false;
+if(new URLSearchParams(location.search).get('staff-login')==='1'){sessionStorage.removeItem(RF_IMPORTED_SESSION);sessionStorage.removeItem('rollflow_demo_session_v1');history.replaceState(null,'',location.pathname+location.hash)}
 const rfImportedUsername=rfImportedSession(),rfImportedSchool=rfImportedUsername?rfReadImportedSchool():null;
 const rfImportedNamespace=rfImportedSchool?'rollflow_imported_'+rfImportedSchoolId(rfImportedSchool)+'_':'';
 function rfImportedLocalKey(key){return rfImportedNamespace?rfImportedNamespace+key:key}
@@ -4515,7 +4516,7 @@ function rfScheduleManagePanel(){
 }
 let rfScheduleManagerOpen=false;
 document.addEventListener('change',e=>{const f=e.target.closest?.('#rf-exception-form');if(!f||e.target.name!=='category')return;const map={'Public holiday':'non-teaching','Pupil-free day':'non-teaching','School closure':'non-teaching','Term dates':'term','Staff coverage':'coverage','Excursion':'coverage','Assembly':'timetable','Timetable disruption':'timetable'};f.elements.impact.value=map[e.target.value]||'timetable'},true);
-document.addEventListener('toggle',e=>{if(e.target.matches?.('.rf-scheduling-manage'))rfScheduleManagerOpen=e.target.open},true);
+document.addEventListener('toggle',e=>{if(e.target.isConnected&&e.target.matches?.('.rf-scheduling-manage'))rfScheduleManagerOpen=e.target.open},true);
 document.addEventListener('submit',e=>{
  const f=e.target;if(f.id!=='rf-exception-form')return;e.preventDefault();e.stopImmediatePropagation();
  if(!rfScheduleAllowed(true)||!rfScheduleHost())return;
