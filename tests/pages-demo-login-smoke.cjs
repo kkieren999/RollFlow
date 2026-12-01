@@ -23,6 +23,56 @@ assert(Math.abs(semesterResult.rows[0].percent-200/3)<0.0001);
 assert.equal(semesterResult.rows[1].percent,null);
 console.log('PASS: semester and enrolment boundaries, late counted present, unsubmitted and unknown excluded.');
 
+// P0.3: exercise the actual period-aware reader, writer and reporting functions
+// from the inline application, using a deterministic fictional two-lesson day.
+const helperStart=script[1].indexOf('function rfRollPeriod(');
+const helperEnd=script[1].indexOf('function rfAttendanceSources(',helperStart);
+const writerStart=script[1].indexOf('function rfTeachingRollStore(');
+const writerEnd=script[1].indexOf('function rfTeachingOpenRoll(',writerStart);
+assert(helperStart>=0&&helperEnd>helperStart&&writerStart>=0&&writerEnd>writerStart);
+const engine=new Function('planning','state','rfuRead','rfuWrite','rfTeachingCanRoll','rfTeachingRoster','rfuStaffName','rfRoomPeriod','rfuAudit','rfPeriodReady',script[1].slice(helperStart,helperEnd)+script[1].slice(writerStart,writerEnd)+'return {rfRollKey,rfRollResolvedKey,rfRollSourceViews,rfTeachingReceipt,rfTeachingSaveRoll};');
+const date='2026-08-03',code='NEW',dayKey=date+'|'+code;
+const stores={rollflow_teaching_rolls_v1:{marks:{},submitted:{}}};
+const rollState={marks:{},submitted:{}};
+const plan={slots:[{active:true,day:1,classCode:code,period:'1'},{active:true,day:1,classCode:code,period:'3'}]};
+const api=engine(plan,rollState,(k,fallback)=>stores[k]||fallback,(k,v)=>{stores[k]=v;return true},()=>true,()=>[{id:'S'}],()=> 'Fictional staff',p=>String(p),()=>{},true);
+assert.equal(api.rfRollKey(date,code,'Period 1'),dayKey+'|1');
+assert.equal(api.rfRollKey(date,code,'P3'),dayKey+'|3');
+assert.equal(api.rfRollKey(date,code,'Care class'),dayKey+'|ROLL');
+assert.equal(api.rfTeachingSaveRoll('teacher',code,date,'1',{S:'P'},true),'');
+assert.equal(api.rfTeachingSaveRoll('teacher',code,date,'3',{S:'A'},true),'');
+assert.match(api.rfTeachingSaveRoll('teacher',code,date,'1',{S:'L'},true),/already been submitted/);
+assert.equal(api.rfTeachingReceipt(date,code,'1').marks.S,'P');
+assert.equal(api.rfTeachingReceipt(date,code,'3').marks.S,'A');
+assert.deepEqual(Object.keys(stores.rollflow_teaching_rolls_v1.submitted).sort(),[dayKey+'|1',dayKey+'|3']);
+const twoLessonResult=calc('S','2026-11-24',[stores.rollflow_teaching_rolls_v1]);
+assert.equal(twoLessonResult.rows[0].total,2);
+assert.equal(twoLessonResult.rows[0].percent,50);
+// Historical day keys with recorded periods match only that period.
+stores.rollflow_teaching_rolls_v1={marks:{[dayKey]:{S:'L'}},submitted:{[dayKey]:{period:'1'}}};
+assert.equal(api.rfTeachingReceipt(date,code,'1').marks.S,'L');
+assert.equal(api.rfTeachingReceipt(date,code,'3'),null);
+assert.equal(api.rfTeachingSaveRoll('teacher',code,date,'3',{S:'P'},true),'');
+assert.equal(stores.rollflow_teaching_rolls_v1.marks[dayKey].S,'L','Historical key remains intact');
+const legacyAndNew=calc('S','2026-11-24',[stores.rollflow_teaching_rolls_v1]);
+assert.equal(legacyAndNew.rows[0].total,2);
+assert.equal(legacyAndNew.rows[0].percent,100);
+// Ambiguous older rolls are neither copied to both lessons nor silently deleted.
+stores.rollflow_teaching_rolls_v1={marks:{[dayKey]:{S:'A'}},submitted:{[dayKey]:{by:'Legacy'}}};
+assert.equal(api.rfTeachingReceipt(date,code,'1'),null);
+assert.equal(api.rfTeachingReceipt(date,code,'3'),null);
+assert.equal(api.rfRollResolvedKey(dayKey,{}),dayKey);
+assert.equal(api.rfTeachingSaveRoll('teacher',code,date,'3',{S:'P'},true),'');
+assert.equal(stores.rollflow_teaching_rolls_v1.marks[dayKey].S,'A');
+assert.equal(api.rfRollSourceViews([stores.rollflow_teaching_rolls_v1]).length,1,'Ambiguous day receipt must not duplicate a known lesson in totals');
+const historicalOnly=calc('S','2026-11-24',[{marks:{[dayKey]:{S:'A'}},submitted:{[dayKey]:{}}}]);
+assert.equal(historicalOnly.rows[0].total,1);
+// A single unambiguous scheduled period maps to the prior roll without data loss.
+plan.slots.pop();
+assert.equal(api.rfTeachingReceipt(date,code,'1').marks.S,'A');
+console.log('PASS: distinct period submissions, duplicate protection, historical compatibility and nonduplicated attendance totals.');
+
+
 
 function startServer() {
   return new Promise((resolve, reject) => {
@@ -685,7 +735,25 @@ async function test() {
     }
     await openRoute(page,'data-admin-page','staff');
     assert.equal(await page.locator('[data-admin-reset]').count(), 0, 'No simulated password reset control');
-    assert.equal(await page.getByText('Built-in training access', { exact: true }).count(), 3, 'All three public access identities must be protected');
+    // Test both directory presentations and verify controls, not merely the label.
+    for (const mode of ['cards','table']) {
+      await page.locator('[data-rfa-action="directory-mode"][data-rfa-id="staff:'+mode+'"]').click();
+      assert.equal(await page.getByText('Built-in training access', { exact: true }).count(), 3, 'All three built-in staff records must be identified in '+mode+' mode');
+      for (const id of ['STF001','STF002','STF003']) {
+        const edit=page.locator('[data-admin-edit="'+id+'"]');
+        assert.equal(await edit.count(),1,'Built-in staff record missing: '+id);
+        assert.equal(await page.locator('[data-admin-toggle="'+id+'"]').count(),0,'Built-in staff record must not be deactivatable: '+id);
+      }
+      assert.equal(await page.locator('[data-admin-toggle="STF004"]').count(),1,'Ordinary staff activation control should remain available');
+    }
+    await page.locator('[data-rfa-action="directory-mode"][data-rfa-id="staff:cards"]').click();
+    for (const id of ['STF001','STF002','STF003']) {
+      await page.locator('[data-admin-edit="'+id+'"]').click();
+      assert(await page.locator('#v31-preview-staff [name="username"]').evaluate(el=>el.readOnly),'Built-in username must be read-only: '+id);
+      assert(await page.locator('#v31-preview-staff [name="role"]').isDisabled(),'Built-in role must be protected: '+id);
+      assert(await page.locator('#v31-preview-staff [name="active"]').isDisabled(),'Built-in active status must be protected: '+id);
+      await page.locator('#v31-preview-staff [data-admin-cancel]').click();
+    }
     await openRoute(page,'data-admin-page','movements');
     assert.equal((await page.locator('#rf-admin-destinations-title').innerText()).trim(),
       'Manage movement destinations');
