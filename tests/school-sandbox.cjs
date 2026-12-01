@@ -1,5 +1,5 @@
 const assert=require("node:assert/strict");
-const {build,activate,roster,schoolToday,canMarkLesson,preparePublication,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,SAMPLE}=require("../school-sandbox.js");
+const {build,activate,roster,schoolToday,canMarkLesson,preparePublication,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,IMPORT_LIMITS,SAMPLE}=require("../school-sandbox.js");
 const m=build(SAMPLE);
 assert.equal(m.students.length,3);assert.equal(m.staff.length,2);assert.equal(m.classes.length,2);
 assert(m.staff.every(s=>!s.active));
@@ -128,3 +128,30 @@ assert.equal(corrected.attendanceCorrections[0].after[student],"Absent");
 assert.equal(preparePublication(corrected,build(SAMPLE),profile).attendanceCorrections.length,1);
 assert.equal(preparePublication(corrected,build(SAMPLE),{...profile,name:"Replacement"}).attendanceCorrections.length,1);
 console.log("Consolidation: submitted-roll correction history checks passed.");
+
+ // P1: academic-year guard, date-specific movement periods, pagination and larger exports.
+assert.equal(validateAcademicYear(build(SAMPLE),2026).lessons.length,2);
+assert.throws(()=>validateAcademicYear(build(SAMPLE),2027),/Academic year 2027 does not match/);
+assert.throws(()=>preparePublication(null,build(SAMPLE),{...profile,year:2027}),/Academic year/);
+assert.throws(()=>validateAcademicYear(build(SAMPLE),1999),/between 2000 and 2099/);
+const primary=build({...SAMPLE,students:SAMPLE.students.replace("DEMO-7A,7","DEMO-7A,Prep").replace("DEMO-8A,8","DEMO-8A,3")});
+assert.equal(primary.students[0].year,0);assert.equal(primary.students[2].year,3);
+const periodFive={...lesson,key:JSON.stringify([lesson.date,lesson.code,"P5","14:40","15:10",teacher,lesson.room]),period:"P5",start:"14:40",end:"15:10"};
+let expanded={...unified,lessons:[...unified.lessons,periodFive]};
+assert.deepEqual(schoolPeriods(expanded,lesson.date).map(p=>p.period),["P1","P5"]);
+assert.equal(schoolMovementDay(expanded,lesson.date,outside,teacher),null);
+expanded=schoolIssueMovement(expanded,teacher,periodFive.key,student,"Toilet",new Date("2026-12-01T14:45:00+10:00"));
+const movementDay=schoolMovementDay(expanded,lesson.date,student,teacher);
+assert.equal(movementDay.periods.find(p=>p.period==="P5").records.length,1);
+assert.equal(movementDay.periods.find(p=>p.period==="P1").records.length,1);
+assert.equal(movementDay.outside.length,0);
+const paged=pageSlice(Array.from({length:251},(_,i)=>i),2);
+assert.equal(paged.rows.length,51);assert.equal(paged.rows[0],200);assert.equal(paged.pages,3);
+assert.equal(pageSlice([1],99).page,0);assert.equal(pageSlice([],0).total,0);
+assert.equal(IMPORT_LIMITS.timetable,50000);
+// More than the old 20,000-row cap, with distinct fictional classrooms.
+const header=SAMPLE.timetable.split("\n")[0],largeRows=Array.from({length:20001},(_,i)=>"QA-"+i+",English,7,Tue,01/12/2026,P1,09:00,10:10,,,,,,R-"+i+",Room");
+const large=build({...SAMPLE,timetable:header+"\n"+largeRows.join("\n")+"\n"+SAMPLE.timetable.split("\n").slice(1).join("\n")});
+assert.equal(large.lessons.length,20003);
+assert.equal(large.classes.length,20003);
+console.log("P1 academic year, primary CSV, actual school periods, pagination and 20,003-row import checks passed.");
