@@ -2,10 +2,10 @@ name: Fictional school sandbox tests
 on:
   push:
     branches: [main, 'feature/pages-fictional-school-sandbox', 'feature/pages-integrated-school-wizard']
-    paths: ['school-sandbox.html','school-sandbox.js','sm110-reader.js','tests/make-sm110-fixture.py','styles/school-sandbox.css','tests/school-sandbox.cjs','tests/school-sandbox-browser.cjs','.github/workflows/school-sandbox.yml']
+    paths: ['index.html','styles/rollflow-design.css','school-sandbox.html','school-sandbox.js','sm110-reader.js','tests/make-sm110-fixture.py','styles/school-sandbox.css','tests/school-sandbox.cjs','tests/school-sandbox-browser.cjs','.github/workflows/school-sandbox.yml']
   pull_request:
     branches: [main]
-    paths: ['school-sandbox.html','school-sandbox.js','sm110-reader.js','tests/make-sm110-fixture.py','styles/school-sandbox.css','tests/school-sandbox.cjs','tests/school-sandbox-browser.cjs','.github/workflows/school-sandbox.yml']
+    paths: ['index.html','styles/rollflow-design.css','school-sandbox.html','school-sandbox.js','sm110-reader.js','tests/make-sm110-fixture.py','styles/school-sandbox.css','tests/school-sandbox.cjs','tests/school-sandbox-browser.cjs','.github/workflows/school-sandbox.yml']
 permissions:
   contents: read
 jobs:

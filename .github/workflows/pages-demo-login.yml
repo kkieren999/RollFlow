@@ -5,6 +5,10 @@ on:
     branches: [main, 'feature/**']
     paths:
       - 'index.html'
+      - 'styles/**'
+      - 'school-sandbox.html'
+      - 'school-sandbox.js'
+      - 'sm110-reader.js'
       - 'tests/pages-demo-login-smoke.cjs'
       - 'tests/shared-workspace-browser.cjs'
       - '.github/workflows/pages-demo-login.yml'
@@ -12,6 +16,10 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'styles/**'
+      - 'school-sandbox.html'
+      - 'school-sandbox.js'
+      - 'sm110-reader.js'
       - 'tests/pages-demo-login-smoke.cjs'
       - 'tests/shared-workspace-browser.cjs'
       - '.github/workflows/pages-demo-login.yml'

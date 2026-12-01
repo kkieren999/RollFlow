@@ -420,7 +420,7 @@ async function test() {
       'Back to Daily Schedule must sit inside the green header');
     await backButton.click();
     assert.equal((await page.locator('.page-bar h1').innerText()).trim(), 'Daily Schedule');
-    assert.match(await page.locator('#dayScheduleTitle').innerText(), /Lessons for selected date/,
+    assert.match(await page.locator('#dayScheduleTitle').innerText(), /^(?:Lessons|Schedule) for selected date$/,
       'Historical daily schedule heading should not say Today');
     assert.equal(await page.locator('input[data-date]').first().inputValue(), '2026-03-09',
       'Back navigation must preserve the selected historical date');
