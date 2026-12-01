@@ -2,7 +2,7 @@ name: P0 release verification (no deployment)
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'release/p0-consolidation']
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'index.html'
