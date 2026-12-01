@@ -4650,6 +4650,23 @@ const rfWeekStableStyle=document.createElement('style');rfWeekStableStyle.id='rf
 .content-shell:has(.rf-timetable-workspace)>.main>.rf-scheduling-notices .rf-scheduling-list{padding:0 12px}
 .content-shell:has(.rf-timetable-workspace)>.main>.rf-scheduling-notices .rf-scheduling-list article{padding:4px 0}
 .content-shell:has(.rf-timetable-workspace)>.main>.rf-scheduling-notices .rf-scheduling-note{padding:3px 12px}
+`;rfWeekStableStyle.textContent+=`
+.rf-timetable-workspace[data-rf-layout="week"] .rf-week-grid .lesson-details{display:block;flex:0 0 auto;min-height:0;height:auto}
+.rf-timetable-workspace[data-rf-layout="week"] .rf-week-grid .lesson-title{display:block;min-height:0;height:auto;margin:0;padding:0}
+.rf-timetable-workspace[data-rf-layout="week"] .rf-week-grid .lesson-title h3{display:block;min-height:0;margin:0;padding:0;font-size:12px;line-height:14px}
+.rf-timetable-workspace[data-rf-layout="week"] .rf-week-grid .lesson-details p{min-height:0;margin:1px 0 0;padding:0;line-height:15px}
+.rf-timetable-workspace[data-rf-layout="week"] .rf-week-grid .rf-room-inline{display:inline;line-height:inherit}
+.rf-timetable-workspace[data-rf-layout="week"] .rf-week-grid .rf-room-link{min-height:0;min-width:0;height:auto;padding:0 2px;font-size:inherit;line-height:inherit;vertical-align:baseline}
+.rf-timetable-workspace[data-rf-layout="week"] .rf-week-grid .lesson-actions{min-height:20px}
+.rf-timetable-workspace[data-rf-layout="week"] .rf-week-grid .lesson-actions .btn{min-height:20px;padding:2px 4px}
+.rf-timetable-workspace[data-rf-layout="week"] .rf-week-grid .day-lesson.simple-row.rf-timetable-card{min-height:0;padding:3px 5px;gap:2px}
+.content-shell:has(.rf-timetable-workspace)>.main>.rf-scheduling-notices{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:3px;padding:4px 8px}
+.content-shell:has(.rf-timetable-workspace)>.main>.rf-scheduling-notices .sheet-head{border:0;padding:3px 6px}
+.content-shell:has(.rf-timetable-workspace)>.main>.rf-scheduling-notices .rf-scheduling-note{grid-column:1/-1;padding:0 6px;margin:0;font-size:10px;line-height:1.2}
+@media (max-height:800px) and (min-width:901px){
+ .rf-timetable-workspace[data-rf-layout="day"] .day-lesson.simple-row.rf-timetable-card{min-height:54px;padding:4px 8px;gap:5px}
+ .rf-timetable-workspace[data-rf-layout="day"] .day-lessons{gap:3px;padding-bottom:5px}
+}
 `;document.head.appendChild(rfWeekStableStyle);
 
 /* Same-day class supervision is allocated into a free teaching period; duties are separate. */
