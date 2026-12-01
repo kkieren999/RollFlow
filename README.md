@@ -2,7 +2,7 @@
 
 ## Working fictional school sandbox
 
-Open `school-sandbox.html` from the guided school setup. Upload three fictional CSV reports (SM110 four-column CSV equivalent, exact 15-column timetable export, exact two-column ExportStudentClass), or load the complete example. All staff/student/class IDs must begin DEMO-; Staff_MISID must be blank. Review then apply the batch, bulk activate staff, rehearse first-login password change, open staff-specific timetable and save fictional class rolls. Data stays in a separate browser-local store and is not shared with the legacy demo, other devices or Windows. No real passwords are saved or authenticated; later logins are identity simulation. Excel/PDF reports and full protected-app feature parity are not supported. No actual school records. Pages deployment allowlists the new files. CI checks parser and browser flow.
+Open `school-sandbox.html` from the guided school setup. Upload three fictional reports (original SM110 XLSX or four-column CSV equivalent, exact 15-column timetable export, exact two-column ExportStudentClass), or load the complete example. All staff/student/class IDs must begin DEMO-; Staff_MISID must be blank. Review then apply the batch, bulk activate staff, rehearse first-login password change, open staff-specific timetable and save fictional class rolls. Data stays in a separate browser-local store and is not shared with the legacy demo, other devices or Windows. No real passwords are saved or authenticated; later logins are identity simulation. Optional PDF/alignment reports and full protected-app feature parity are not supported. No actual school records. Pages deployment allowlists the new files. CI checks parser and browser flow.
 
 
 ## Public Pages teacher demonstration login: swilliams

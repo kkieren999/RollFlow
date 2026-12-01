@@ -2,7 +2,7 @@ const {chromium}=require("playwright-core");
 const assert=require("node:assert/strict"),fs=require("node:fs"),http=require("node:http"),path=require("node:path");
 const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
 (async()=>{
- const root=path.join(__dirname,".."),allowed={"/school-sandbox.html":"text/html","/school-sandbox.js":"text/javascript","/styles/school-sandbox.css":"text/css"};
+ const root=path.join(__dirname,".."),allowed={"/school-sandbox.html":"text/html","/school-sandbox.js":"text/javascript","/sm110-reader.js":"text/javascript","/styles/school-sandbox.css":"text/css"};
  const server=http.createServer((req,res)=>{if(!allowed[req.url]){res.writeHead(404);res.end();return}res.writeHead(200,{"Content-Type":allowed[req.url]});res.end(fs.readFileSync(root+req.url))});
  await new Promise(r=>server.listen(0,"127.0.0.1",r));let browser;
  try{
@@ -10,6 +10,14 @@ const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
   const page=await browser.newPage();page.setDefaultTimeout(10000);const errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
   await page.goto("http://127.0.0.1:"+server.address().port+"/school-sandbox.html");
   for(const k of Object.keys(SAMPLE))await page.locator('input[name="'+k+'"]').setInputFiles({name:k+".csv",mimeType:"text/csv",buffer:Buffer.from(SAMPLE[k])});
+  const fixtureDir=process.env.RF_SM110_FIXTURES;
+  assert(fixtureDir,"Expected generated SM110 fixtures");
+  await page.locator('input[name="students"]').setInputFiles(path.join(fixtureDir,"invalid-sm110.xlsx"));
+  await page.locator('input[name="fictional"]').check();await page.getByRole("button",{name:"Validate and preview"}).click();
+  await page.locator("#notice").waitFor();
+  assert.match(await page.locator("#notice").innerText(),/Enrolment Status: Active/);
+  for(const k of Object.keys(SAMPLE))if(k!=="students")await page.locator('input[name="'+k+'"]').setInputFiles({name:k+".csv",mimeType:"text/csv",buffer:Buffer.from(SAMPLE[k])});
+  await page.locator('input[name="students"]').setInputFiles(path.join(fixtureDir,"fictional-sm110.xlsx"));
   await page.locator('input[name="fictional"]').check();await page.getByRole("button",{name:"Validate and preview"}).click();
   await page.locator('#apply input[name="confirm"]').check();await page.getByRole("button",{name:"Populate school and accounts"}).click();
   await page.getByRole("button",{name:"Bulk activate all"}).click();
