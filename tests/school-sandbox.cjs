@@ -1,5 +1,5 @@
 const assert=require("node:assert/strict");
-const {build,activate,roster,schoolToday,canMarkLesson,preparePublication,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,SAMPLE}=require("../school-sandbox.js");
+const {build,activate,roster,schoolToday,canMarkLesson,preparePublication,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,SAMPLE}=require("../school-sandbox.js");
 const m=build(SAMPLE);
 assert.equal(m.students.length,3);assert.equal(m.staff.length,2);assert.equal(m.classes.length,2);
 assert(m.staff.every(s=>!s.active));
@@ -112,3 +112,19 @@ assert.equal(replacement.movements.length,0);assert.equal(replacement.support.le
 assert.equal(replacement.archivedOperations.length,2);assert(replacement.staff.every(s=>!s.active));
 assert.equal(replacement.archivedAttendance.length,1);
 console.log("P0.4 shared school scope, attendance, movements, support and reimport regression checks passed.");
+
+ // Consolidation: submitted imported rolls cannot be silently overwritten.
+const correctedAt=new Date("2026-12-01T10:30:00+10:00");
+const correctedMarks={[student]:"Absent","DEMO-S002":"Late"};
+assert.throws(()=>schoolSaveAttendance(unified,teacher,lesson.key,correctedMarks,"",correctedAt),/correction reason/);
+assert.throws(()=>schoolSaveAttendance(unified,other,lesson.key,correctedMarks,"Correction",correctedAt),/unavailable/);
+assert.throws(()=>schoolSaveAttendance(unified,teacher,lesson.key,unified.attendance[lesson.key],"No change",correctedAt),/No attendance changes/);
+const corrected=schoolSaveAttendance(unified,teacher,lesson.key,correctedMarks,"Fictional correction",correctedAt);
+assert.equal(corrected.attendance[lesson.key][student],"Absent");
+assert.equal(unified.attendance[lesson.key][student],"Present");
+assert.equal(corrected.attendanceCorrections.length,1);
+assert.equal(corrected.attendanceCorrections[0].before[student],"Present");
+assert.equal(corrected.attendanceCorrections[0].after[student],"Absent");
+assert.equal(preparePublication(corrected,build(SAMPLE),profile).attendanceCorrections.length,1);
+assert.equal(preparePublication(corrected,build(SAMPLE),{...profile,name:"Replacement"}).attendanceCorrections.length,1);
+console.log("Consolidation: submitted-roll correction history checks passed.");
