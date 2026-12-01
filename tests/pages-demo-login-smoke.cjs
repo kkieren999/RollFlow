@@ -685,7 +685,25 @@ async function test() {
     }
     await openRoute(page,'data-admin-page','staff');
     assert.equal(await page.locator('[data-admin-reset]').count(), 0, 'No simulated password reset control');
-    assert.equal(await page.getByText('Built-in training access', { exact: true }).count(), 3, 'All three public access identities must be protected');
+    // Test both directory presentations and verify controls, not merely the label.
+    for (const mode of ['cards','table']) {
+      await page.locator('[data-rfa-action="directory-mode"][data-rfa-id="staff:'+mode+'"]').click();
+      assert.equal(await page.getByText('Built-in training access', { exact: true }).count(), 3, 'All three built-in staff records must be identified in '+mode+' mode');
+      for (const id of ['STF001','STF002','STF003']) {
+        const edit=page.locator('[data-admin-edit="'+id+'"]');
+        assert.equal(await edit.count(),1,'Built-in staff record missing: '+id);
+        assert.equal(await page.locator('[data-admin-toggle="'+id+'"]').count(),0,'Built-in staff record must not be deactivatable: '+id);
+      }
+      assert.equal(await page.locator('[data-admin-toggle="STF004"]').count(),1,'Ordinary staff activation control should remain available');
+    }
+    await page.locator('[data-rfa-action="directory-mode"][data-rfa-id="staff:cards"]').click();
+    for (const id of ['STF001','STF002','STF003']) {
+      await page.locator('[data-admin-edit="'+id+'"]').click();
+      assert(await page.locator('#v31-preview-staff [name="username"]').evaluate(el=>el.readOnly),'Built-in username must be read-only: '+id);
+      assert(await page.locator('#v31-preview-staff [name="role"]').isDisabled(),'Built-in role must be protected: '+id);
+      assert(await page.locator('#v31-preview-staff [name="active"]').isDisabled(),'Built-in active status must be protected: '+id);
+      await page.locator('#v31-preview-staff [data-admin-cancel]').click();
+    }
     await openRoute(page,'data-admin-page','movements');
     assert.equal((await page.locator('#rf-admin-destinations-title').innerText()).trim(),
       'Manage movement destinations');
