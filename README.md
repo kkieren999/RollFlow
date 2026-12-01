@@ -1,5 +1,11 @@
 # RollFlow — Teacher Edition
 
+## P0.3 — Period-specific attendance (public fictional workspace)
+
+New teacher and shared-workspace submissions use `YYYY-MM-DD|CLASS_CODE|PERIOD` (normalised numeric periods, or `ROLL` for care/home group). Each authorised scheduled lesson has its own receipt, including repeated classes on one date. Existing day/class records remain readable; an explicit historical receipt period takes precedence, otherwise a single matching scheduled period may resolve the old key. Local rolls are migrated only when the target is unambiguous and empty; a failed write restores the prior data. Ambiguous historical day-only records are retained, not copied to several lessons. They count once in historical totals when no period-specific receipt exists for that date/class; when precise receipts exist, the unresolved day record is excluded from totals to avoid double counting. History/export retains legacy records and identifies unknown periods. Inferred periods depend on the available fictional timetable, not an immutable historical timetable snapshot.
+
+The imported school sandbox already keys attendance by individual lesson. Its separate storage and full cross-module unification remain P0.4 work. This is a browser-local training implementation, not a production database migration.
+
 ## Working fictional school sandbox
 
 **P0 attendance integrity:** Imported teacher rolls cannot be marked for future Brisbane dates. Reimporting the same fictional school and academic year retains attendance only when the complete lesson key and enrolled roster match exactly. Unmatched records (including changed lessons, changed rosters or a different school/year) are retained in `archivedAttendance` in the local JSON snapshot, not merged into another school's current rolls. Archive counts appear in Attendance Overview. Failed roll validation retains selections for correction. This is browser-local preservation, not a production database migration or recovery system; explicitly clearing the sandbox or browser storage still removes its local records.
