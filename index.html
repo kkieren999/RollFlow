@@ -4691,6 +4691,17 @@ const rfWeekStableStyle=document.createElement('style');rfWeekStableStyle.id='rf
  .content-shell .main.rf-modern-page .rf-timetable-workspace[data-rf-layout="day"] .day-lesson.simple-row.rf-timetable-card{padding:4px 8px;min-height:50px}
  .content-shell .main.rf-modern-page .rf-timetable-workspace[data-rf-layout="day"] .day-panel-heading{padding:6px 10px}
 }
+`;rfWeekStableStyle.textContent+=`
+/* Keep the notices beside the lessons on desktop and landscape tablets;
+   a long notices list scrolls independently instead of expanding the teaching day. */
+@media(min-width:901px){
+ .content-shell .main.rf-modern-page .rf-timetable-workspace[data-rf-layout="day"] .rf-daily-schedule-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,27%);gap:10px;align-items:stretch}
+ .content-shell .main.rf-modern-page .rf-timetable-workspace[data-rf-layout="day"] .rf-daily-schedule-layout>.day-notices{contain:size;min-height:0;overflow:auto;align-self:stretch}
+}
+@media(min-width:768px) and (max-width:900px){
+ .content-shell .main.rf-modern-page .rf-timetable-workspace[data-rf-layout="day"] .rf-daily-schedule-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ .content-shell .main.rf-modern-page .rf-timetable-workspace[data-rf-layout="day"] .rf-daily-schedule-layout>.day-notices{max-height:140px;min-height:0;overflow:auto}
+}
 `;document.head.appendChild(rfWeekStableStyle);
 
 /* Same-day class supervision is allocated into a free teaching period; duties are separate. */
