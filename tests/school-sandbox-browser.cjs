@@ -167,6 +167,7 @@ const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
   assert.match(await attendance.locator("#app").innerText(),/100\.0%/);
   await main.locator('.nav-primary [data-admin-page="movements"]').click();
   movement=main.frameLocator('iframe[title="Imported movements"]');
+  await movement.getByRole("button",{name:"Mark returned"}).waitFor();
   assert.match(await movement.locator("#app").innerText(),/Fictional wellbeing/);
   await movement.locator("#movement-student").selectOption("DEMO-S002");
   assert.match(await movement.getByRole("heading",{name:"Student movement day review"}).locator("..").innerText(),/P1.*09:00.*Fictional wellbeing/s);
@@ -175,6 +176,7 @@ const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
   // The connected support view can also be opened directly; no legacy fixtures.
   const support=await main.context().newPage();
   await support.goto("http://127.0.0.1:"+server.address().port+"/school-sandbox.html?view=support");
+  await support.getByRole("button",{name:"Complete",exact:true}).waitFor();
   assert.match(await support.locator("#app").innerText(),/Fictional support check/);
   await support.getByRole("button",{name:"Complete",exact:true}).click();
   assert.match(await support.locator("#notice").innerText(),/Support record completed/);
