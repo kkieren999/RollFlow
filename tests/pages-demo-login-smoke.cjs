@@ -26,9 +26,13 @@ console.log('PASS: semester and enrolment boundaries, late counted present, unsu
 
 function startServer() {
   return new Promise((resolve, reject) => {
-    const server = http.createServer((_req, res) => {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(html);
+    const assets={'/':'index.html','/index.html':'index.html','/styles/rollflow-design.css':'styles/rollflow-design.css','/school-sandbox.html':'school-sandbox.html','/school-sandbox.js':'school-sandbox.js','/sm110-reader.js':'sm110-reader.js','/styles/school-sandbox.css':'styles/school-sandbox.css'};
+    const server = http.createServer((req, res) => {
+      const asset=assets[new URL(req.url,'http://localhost').pathname];
+      if(!asset){res.writeHead(req.url==='/favicon.ico'?204:404);res.end();return}
+      const type=asset.endsWith('.css')?'text/css':asset.endsWith('.js')?'text/javascript':'text/html';
+      res.writeHead(200, { 'Content-Type': type+'; charset=utf-8' });
+      res.end(fs.readFileSync(path.join(__dirname,'..',asset)));
     });
     server.once('error', reject);
     server.listen(0, '127.0.0.1', () => {
@@ -202,13 +206,16 @@ async function test() {
     await openRoute(page,'data-admin-page','teacher-modules');
     await page.locator('[data-rf-module-toggle="attendance-overview"]').click();
     await openRoute(page,'data-admin-page','timetable');
-    await page.locator('.rf-scheduling-manage summary').first().click();
+    const exceptionPanel=page.locator('.rf-exception-management');
+    await exceptionPanel.locator(':scope > summary').click();
+    assert(await exceptionPanel.locator('#rf-exception-form').isVisible(),'Scheduling exception form opens independently of supervision');
     await page.locator('#rf-exception-form [name="title"]').fill('Fictional assembly');
     await page.locator('#rf-exception-form [name="category"]').selectOption('Assembly');
     await page.locator('#rf-exception-form [name="date"]').fill('2026-01-01');
     await page.locator('#rf-exception-form [name="end"]').fill('2027-12-31');
     await page.locator('#rf-exception-form button[type="submit"]').click();
-    assert.match(await page.locator('.rf-scheduling-manage').innerText(),/Fictional assembly/);
+    assert.match(await exceptionPanel.innerText(),/Fictional assembly/);
+    assert(await exceptionPanel.locator('#rf-exception-form').isVisible(),'Exception form remains open after saving');
     await signOut(page);
     await logIn(page,'swilliams','swilliams');
     assert.equal(await page.locator('[data-nav="attendance-overview"]').count(),0,'Administrator-hidden module stays absent');
