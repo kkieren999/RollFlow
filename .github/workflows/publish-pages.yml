@@ -64,6 +64,21 @@ jobs:
           cp index.html design-system.html setup-preview.html school-sandbox.html school-sandbox.js sm110-reader.js _site/
           cp -R styles _site/
           touch _site/.nojekyll
+      - name: Stamp deployed source commit
+        run: |
+          python3 - <<'PY'
+          import os, re
+          from pathlib import Path
+          sha = os.environ["GITHUB_SHA"]
+          assert re.fullmatch(r"[0-9a-f]{40}", sha)
+          old = '<meta name="rollflow-build" content="development">'
+          new = f'<meta name="rollflow-build" content="{sha}">'
+          for filename in ("index.html", "school-sandbox.html"):
+              p = Path("_site") / filename
+              html = p.read_text(encoding="utf-8")
+              assert html.count(old) == 1, f"Missing or duplicate build marker: {filename}"
+              p.write_text(html.replace(old, new), encoding="utf-8")
+          PY
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
