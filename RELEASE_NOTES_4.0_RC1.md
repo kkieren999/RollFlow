@@ -36,17 +36,17 @@ Before RC1, P0 through P3.4 passed their recorded CI workflows. P3.5 passed scho
 
 Required before release approval:
 
-1. All five RC1 matrix jobs pass: school-model, imported-browser, public-login, shared-workspace and package-preview. Review any additional required workflows on the main-target PR.
+1. All six RC1 matrix jobs pass: school-model, imported-browser, browser-capacity, public-login, shared-workspace and package-preview. Review any additional required workflows on the main-target PR.
 2. Inspect the review artifact, including the two version markers and stamped checkout SHA. It is a static review bundle, not a deployed site.
 3. Manually review mobile, tablet and desktop views in light/dark mode, import workflow, teacher/relief/leader switching, case lifecycle, alerts, delegation and revocation.
-4. Review representative import performance and storage. The synthetic 20,003-lesson parser test is not a 50,000-row browser publication benchmark.
+4. Review representative import performance and storage. The review-only browser capacity job measures publication and preserves the previous snapshot when browser quota is reached; results vary by browser profile and available storage.
 5. Confirm fictional-only usage, known limitations, rollback plan and explicit deployment approval. Merging a main-target PR can trigger the existing main-only Pages publisher, which reruns regression tests before deploying. Do not merge merely to inspect the candidate.
 
 ## Known limitations
 
 - Browser-local storage; no secure authentication, real RBAC, cross-device sync or server-side audit. Local time and records can be changed by the browser operator.
 - Imported and legacy Rivergum training environments remain separate. Unsupported imported modules do not silently use legacy data.
-- The parser accepts up to 50,000 timetable rows; browser quota may be lower. A 50,000-row fictional Node benchmark serialized to approximately 9.9 MB, which is not proof of browser publication. Native SM110 primary-school compatibility is not fully verified.
+- The parser accepts up to 50,000 timetable rows; browser quota may be lower. In the [review-only browser capacity run](https://github.com/kkieren999/RollFlow/actions/runs/46786010758), 1,000, 5,000 and 20,000 rows published and survived refresh. A 50,000-row file validated but its roughly 9.9 MB serialized snapshot exceeded that browser's storage allowance; the previous school remained unchanged. The measured results are for synthetic CSV data and one CI browser profile, not a guarantee for other devices. Native SM110 primary-school compatibility is not fully verified.
 - Relief availability does not cover external commitments, duties, qualifications, part-day absences or external hires.
 - Additional delegated roles do not confer case ownership or additional-role alerts; primary role permissions are unchanged. HOD scope is an imported subject, not a faculty mapping.
 - Alerts are active-condition projections, not background monitoring, push notifications or a durable incident-resolution log.

@@ -15,6 +15,7 @@ on:
       - '.github/workflows/publish-pages.yml'
       - 'design-system.html'
       - 'setup-preview.html'
+      - 'RELEASE_NOTES_4.0_RC1.md'
   workflow_dispatch:
 
 permissions:
