@@ -23,12 +23,66 @@ assert(Math.abs(semesterResult.rows[0].percent-200/3)<0.0001);
 assert.equal(semesterResult.rows[1].percent,null);
 console.log('PASS: semester and enrolment boundaries, late counted present, unsubmitted and unknown excluded.');
 
+// P0.3: exercise the actual period-aware reader, writer and reporting functions
+// from the inline application, using a deterministic fictional two-lesson day.
+const helperStart=script[1].indexOf('function rfRollPeriod(');
+const helperEnd=script[1].indexOf('function rfAttendanceSources(',helperStart);
+const writerStart=script[1].indexOf('function rfTeachingRollStore(');
+const writerEnd=script[1].indexOf('function rfTeachingOpenRoll(',writerStart);
+assert(helperStart>=0&&helperEnd>helperStart&&writerStart>=0&&writerEnd>writerStart);
+const engine=new Function('planning','state','rfuRead','rfuWrite','rfTeachingCanRoll','rfTeachingRoster','rfuStaffName','rfRoomPeriod','rfuAudit','rfPeriodReady',script[1].slice(helperStart,helperEnd)+script[1].slice(writerStart,writerEnd)+'return {rfRollKey,rfRollResolvedKey,rfRollSourceViews,rfTeachingReceipt,rfTeachingSaveRoll};');
+const date='2026-08-03',code='NEW',dayKey=date+'|'+code;
+const stores={rollflow_teaching_rolls_v1:{marks:{},submitted:{}}};
+const rollState={marks:{},submitted:{}};
+const plan={slots:[{active:true,day:1,classCode:code,period:'1'},{active:true,day:1,classCode:code,period:'3'}]};
+const api=engine(plan,rollState,(k,fallback)=>stores[k]||fallback,(k,v)=>{stores[k]=v;return true},()=>true,()=>[{id:'S'}],()=> 'Fictional staff',p=>String(p),()=>{},true);
+assert.equal(api.rfRollKey(date,code,'Period 1'),dayKey+'|1');
+assert.equal(api.rfRollKey(date,code,'P3'),dayKey+'|3');
+assert.equal(api.rfRollKey(date,code,'Care class'),dayKey+'|ROLL');
+assert.equal(api.rfTeachingSaveRoll('teacher',code,date,'1',{S:'P'},true),'');
+assert.equal(api.rfTeachingSaveRoll('teacher',code,date,'3',{S:'A'},true),'');
+assert.match(api.rfTeachingSaveRoll('teacher',code,date,'1',{S:'L'},true),/already been submitted/);
+assert.equal(api.rfTeachingReceipt(date,code,'1').marks.S,'P');
+assert.equal(api.rfTeachingReceipt(date,code,'3').marks.S,'A');
+assert.deepEqual(Object.keys(stores.rollflow_teaching_rolls_v1.submitted).sort(),[dayKey+'|1',dayKey+'|3']);
+const twoLessonResult=calc('S','2026-11-24',[stores.rollflow_teaching_rolls_v1]);
+assert.equal(twoLessonResult.rows[0].total,2);
+assert.equal(twoLessonResult.rows[0].percent,50);
+// Historical day keys with recorded periods match only that period.
+stores.rollflow_teaching_rolls_v1={marks:{[dayKey]:{S:'L'}},submitted:{[dayKey]:{period:'1'}}};
+assert.equal(api.rfTeachingReceipt(date,code,'1').marks.S,'L');
+assert.equal(api.rfTeachingReceipt(date,code,'3'),null);
+assert.equal(api.rfTeachingSaveRoll('teacher',code,date,'3',{S:'P'},true),'');
+assert.equal(stores.rollflow_teaching_rolls_v1.marks[dayKey].S,'L','Historical key remains intact');
+const legacyAndNew=calc('S','2026-11-24',[stores.rollflow_teaching_rolls_v1]);
+assert.equal(legacyAndNew.rows[0].total,2);
+assert.equal(legacyAndNew.rows[0].percent,100);
+// Ambiguous older rolls are neither copied to both lessons nor silently deleted.
+stores.rollflow_teaching_rolls_v1={marks:{[dayKey]:{S:'A'}},submitted:{[dayKey]:{by:'Legacy'}}};
+assert.equal(api.rfTeachingReceipt(date,code,'1'),null);
+assert.equal(api.rfTeachingReceipt(date,code,'3'),null);
+assert.equal(api.rfRollResolvedKey(dayKey,{}),dayKey);
+assert.equal(api.rfTeachingSaveRoll('teacher',code,date,'3',{S:'P'},true),'');
+assert.equal(stores.rollflow_teaching_rolls_v1.marks[dayKey].S,'A');
+assert.equal(api.rfRollSourceViews([stores.rollflow_teaching_rolls_v1]).length,1,'Ambiguous day receipt must not duplicate a known lesson in totals');
+const historicalOnly=calc('S','2026-11-24',[{marks:{[dayKey]:{S:'A'}},submitted:{[dayKey]:{}}}]);
+assert.equal(historicalOnly.rows[0].total,1);
+// A single unambiguous scheduled period maps to the prior roll without data loss.
+plan.slots.pop();
+assert.equal(api.rfTeachingReceipt(date,code,'1').marks.S,'A');
+console.log('PASS: distinct period submissions, duplicate protection, historical compatibility and nonduplicated attendance totals.');
+
+
 
 function startServer() {
   return new Promise((resolve, reject) => {
-    const server = http.createServer((_req, res) => {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(html);
+    const assets={'/':'index.html','/index.html':'index.html','/styles/rollflow-design.css':'styles/rollflow-design.css','/school-sandbox.html':'school-sandbox.html','/school-sandbox.js':'school-sandbox.js','/sm110-reader.js':'sm110-reader.js','/styles/school-sandbox.css':'styles/school-sandbox.css'};
+    const server = http.createServer((req, res) => {
+      const asset=assets[new URL(req.url,'http://localhost').pathname];
+      if(!asset){res.writeHead(req.url==='/favicon.ico'?204:404);res.end();return}
+      const type=asset.endsWith('.css')?'text/css':asset.endsWith('.js')?'text/javascript':'text/html';
+      res.writeHead(200, { 'Content-Type': type+'; charset=utf-8' });
+      res.end(fs.readFileSync(path.join(__dirname,'..',asset)));
     });
     server.once('error', reject);
     server.listen(0, '127.0.0.1', () => {
@@ -37,7 +91,7 @@ function startServer() {
   });
 }
 
-async function logIn(page, username, password, destination = '.top-user > span') {
+async function logIn(page, username, password, destination = '.content-shell > main') {
   await page.locator('#demo-login-form').waitFor();
   await page.locator('#demo-username').fill(username);
   await page.locator('#demo-password').fill(password);
@@ -89,7 +143,7 @@ async function test() {
     assert.match(await page.locator('#demo-login-error').innerText(), /Incorrect training access details/);
 
     await logIn(page, 'swilliams', 'swilliams');
-    assert.equal((await page.locator('.top-user > span').innerText()).trim(), 'Sarah Williams');
+    assert.equal((await page.locator('.top-user > span').textContent()).trim(), 'Sarah Williams');
     assert.equal(await page.locator('.rf-training-notice').count(), 0, 'Persistent training banner was removed; disclosure remains on sign-in');
     assert.equal(await page.locator('.permanent-sidebar [data-nav="classes"]').count(), 0, 'My Classes must not appear in the menu');
     assert.equal(await page.locator('.permanent-sidebar [data-nav="roll"]').count(), 0, 'Mark Attendance must not appear in the menu');
@@ -202,13 +256,16 @@ async function test() {
     await openRoute(page,'data-admin-page','teacher-modules');
     await page.locator('[data-rf-module-toggle="attendance-overview"]').click();
     await openRoute(page,'data-admin-page','timetable');
-    await page.locator('.rf-scheduling-manage summary').first().click();
+    const exceptionPanel=page.locator('.rf-exception-management');
+    await exceptionPanel.locator(':scope > summary').click();
+    assert(await exceptionPanel.locator('#rf-exception-form').isVisible(),'Scheduling exception form opens independently of supervision');
     await page.locator('#rf-exception-form [name="title"]').fill('Fictional assembly');
     await page.locator('#rf-exception-form [name="category"]').selectOption('Assembly');
     await page.locator('#rf-exception-form [name="date"]').fill('2026-01-01');
     await page.locator('#rf-exception-form [name="end"]').fill('2027-12-31');
     await page.locator('#rf-exception-form button[type="submit"]').click();
-    assert.match(await page.locator('.rf-scheduling-manage').innerText(),/Fictional assembly/);
+    assert.match(await exceptionPanel.innerText(),/Fictional assembly/);
+    assert(await exceptionPanel.locator('#rf-exception-form').isVisible(),'Exception form remains open after saving');
     await signOut(page);
     await logIn(page,'swilliams','swilliams');
     assert.equal(await page.locator('[data-nav="attendance-overview"]').count(),0,'Administrator-hidden module stays absent');
@@ -287,7 +344,7 @@ async function test() {
     await page.locator('[data-timetable-view="week"]').click();
     assert.equal(await page.locator('.rf-morph-layer').count(),0,'Reduced motion bypasses travelling cards');
 
-    // The full five-day grid and six-session day fit ordinary laptop and desktop viewports.
+    // Keep the full schedule accessible at all tested viewport sizes; the stable grid intentionally scrolls rather than compressing lesson cards.
     // Turn motion off for geometry measurements so transient transforms do not affect overflow.
     await page.emulateMedia({ reducedMotion: 'reduce' });
     for (const size of [{ width: 1920, height: 1200 }, { width: 1440, height: 900 }, { width: 1280, height: 720 }, { width: 1180, height: 820 }, { width: 1024, height: 768 }, { width: 820, height: 1180 }, { width: 768, height: 1024 }]) {
@@ -299,18 +356,27 @@ async function test() {
           const scroll = workspace.querySelector('.rf-week-scroll');
           const bounds = main.getBoundingClientRect();
           const cards = [...workspace.querySelectorAll('.rf-timetable-card')];
+          const grid=scroll?.querySelector('.rf-week-grid');
+          const scrollRect=scroll?.getBoundingClientRect();
           return {
             cardCount: cards.length,
-            verticalOverflow: main.scrollHeight - main.clientHeight,
-            horizontalOverflow: scroll ? scroll.scrollWidth - scroll.clientWidth : 0,
-            bottomOverflow: Math.max(...cards.map(card => card.getBoundingClientRect().bottom)) - bounds.bottom
+            mainHorizontalOverflow: main.scrollWidth-main.clientWidth,
+            mainScroll: getComputedStyle(main).overflowY,
+            scrollWidth:scroll?.clientWidth||0,
+            scrollHeight:scroll?.clientHeight||0,
+            weekOverflowX:scroll?getComputedStyle(scroll).overflowX:'',
+            weekOverflowY:scroll?getComputedStyle(scroll).overflowY:'',
+            contained:!scrollRect||scrollRect.left>=bounds.left-3&&scrollRect.right<=bounds.right+3,
+            gridContainsCards:!grid||cards.every(c=>{const a=c.getBoundingClientRect(),b=grid.getBoundingClientRect();return a.left>=b.left-3&&a.right<=b.right+3&&a.top>=b.top-3&&a.bottom<=b.bottom+3}),
+            visibleCards:cards.every(c=>c.getBoundingClientRect().width>0&&c.getBoundingClientRect().height>0)
           };
         });
         assert.equal(geometry.cardCount, mode === 'week' ? 30 : 6);
-        assert(geometry.verticalOverflow <= 3 && geometry.bottomOverflow <= 3,
-          mode + ' must fit vertically at ' + JSON.stringify(size) + ': ' + JSON.stringify(geometry));
-        assert(geometry.horizontalOverflow <= 3,
-          mode + ' must fit horizontally at ' + JSON.stringify(size) + ': ' + JSON.stringify(geometry));
+        assert(geometry.mainHorizontalOverflow<=3&&geometry.contained&&geometry.visibleCards,
+          mode+' must remain within the page with nonzero card sizes at '+JSON.stringify(size)+': '+JSON.stringify(geometry));
+        if(mode==='week')assert(geometry.scrollWidth>0&&geometry.scrollHeight>0&&['auto','scroll'].includes(geometry.weekOverflowX)&&['auto','scroll'].includes(geometry.weekOverflowY)&&geometry.gridContainsCards,
+          'Weekly cards must remain inside a reachable scroll grid at '+JSON.stringify(size)+': '+JSON.stringify(geometry));
+        else assert(['auto','scroll'].includes(geometry.mainScroll),'Daily schedule must remain scrollable when it cannot fit');
       }
     }
     await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -404,7 +470,7 @@ async function test() {
       'Back to Daily Schedule must sit inside the green header');
     await backButton.click();
     assert.equal((await page.locator('.page-bar h1').innerText()).trim(), 'Daily Schedule');
-    assert.match(await page.locator('#dayScheduleTitle').innerText(), /Lessons for selected date/,
+    assert.match(await page.locator('#dayScheduleTitle').innerText(), /^(?:Lessons|Schedule) for selected date$/,
       'Historical daily schedule heading should not say Today');
     assert.equal(await page.locator('input[data-date]').first().inputValue(), '2026-03-09',
       'Back navigation must preserve the selected historical date');
@@ -426,8 +492,8 @@ async function test() {
       'Currently out, Returned and Total passes summaries are required');
     assert.equal(await page.locator('#movementStudentSearch').count(), 1,
       'Existing student autocomplete must remain on the new page');
-    assert.equal(await page.locator('#movementDestination').count(), 1);
-    assert.equal(await page.locator('#movementIssueButton').count(), 1);
+    assert.match(await page.locator('.rf-wiz-steps [aria-current="step"]').innerText(), /Select student/);
+    assert.equal(await page.locator('#movementIssueButton').count(), 0,'Issuing must require student and destination selection');
     assert.equal(await page.locator('#rfMovementView').count(), 1,
       'Movement status filter must remain usable');
 
@@ -477,10 +543,15 @@ async function test() {
     await page.locator('#rf-movements-date').fill(today);
     await page.locator('#rf-movements-date').dispatchEvent('change');
 
-    await page.locator('#movementStudentSearch').fill('S7001');
-    await page.locator('[data-movement-choice="S7001"]').click();
+    async function choosePass(destination) {
+      const change=page.locator('[data-rf-move-clear]');if(await change.count())await change.click();
+      await page.locator('#movementStudentSearch').fill('S7001');
+      await page.locator('[data-movement-choice="S7001"]').click();
+      await page.locator('[data-rf-move-dest="'+destination+'"]').click();
+      assert.equal(await page.locator('#movementDestination').inputValue(),destination);
+    }
+    await choosePass('Library');
     assert(await page.locator('#movementIssueButton').isEnabled());
-    await page.locator('#movementDestination').selectOption('Library');
     await page.locator('#movementIssueButton').click();
     assert.equal(await page.locator('.rf-movement-stat-out strong').innerText(), '1');
     assert.equal(Number(await page.locator('.rf-movement-stat-total strong').innerText()), initialTotal + 1);
@@ -526,11 +597,12 @@ async function test() {
 
     await page.locator('#rf-movements-date').fill('2026-03-09');
     await page.locator('#rf-movements-date').dispatchEvent('change');
-    await page.locator('#movementStudentSearch').fill('S7001');
-    await page.locator('[data-movement-choice="S7001"]').click();
+    await choosePass('Library');
     assert(await page.locator('#movementIssueButton').isDisabled(),
       'Historical dates must not allow new live movement passes');
-    assert.match(await page.locator('#movementFeedback').innerText(), /selected/);
+    assert.match(await page.locator('.rf-move-wiz').innerText(), /Select today’s date/);
+    await page.locator('[data-rf-move-clear]').click();
+    if(await page.locator('[data-rf-day-clear]').count())await page.locator('[data-rf-day-clear]').click();
 
     // A read-only student day template sits below the main movement log.
     const studentDaySection = page.locator('.rf-day-review');
@@ -635,7 +707,7 @@ async function test() {
     await page.locator('#demo-login-form').waitFor();
 
     await logIn(page, 'teacher', 'teacher');
-    assert.equal((await page.locator('.top-user > span').innerText()).trim(), 'Alex Morgan');
+    assert.equal((await page.locator('.top-user > span').textContent()).trim(), 'Alex Morgan');
     assert.equal(await page.locator('.permanent-sidebar [data-nav="classes"]').count(), 0, 'My Classes must not appear in the menu');
     assert.equal(await page.locator('.permanent-sidebar [data-nav="roll"]').count(), 0, 'Mark Attendance must not appear in the menu');
     await openRoute(page,'data-nav','finder');
@@ -663,7 +735,25 @@ async function test() {
     }
     await openRoute(page,'data-admin-page','staff');
     assert.equal(await page.locator('[data-admin-reset]').count(), 0, 'No simulated password reset control');
-    assert.equal(await page.getByText('Built-in training access', { exact: true }).count(), 3, 'All three public access identities must be protected');
+    // Test both directory presentations and verify controls, not merely the label.
+    for (const mode of ['cards','table']) {
+      await page.locator('[data-rfa-action="directory-mode"][data-rfa-id="staff:'+mode+'"]').click();
+      assert.equal(await page.getByText('Built-in training access', { exact: true }).count(), 3, 'All three built-in staff records must be identified in '+mode+' mode');
+      for (const id of ['STF001','STF002','STF003']) {
+        const edit=page.locator('[data-admin-edit="'+id+'"]');
+        assert.equal(await edit.count(),1,'Built-in staff record missing: '+id);
+        assert.equal(await page.locator('[data-admin-toggle="'+id+'"]').count(),0,'Built-in staff record must not be deactivatable: '+id);
+      }
+      assert.equal(await page.locator('[data-admin-toggle="STF004"]').count(),1,'Ordinary staff activation control should remain available');
+    }
+    await page.locator('[data-rfa-action="directory-mode"][data-rfa-id="staff:cards"]').click();
+    for (const id of ['STF001','STF002','STF003']) {
+      await page.locator('[data-admin-edit="'+id+'"]').click();
+      assert(await page.locator('#v31-preview-staff [name="username"]').evaluate(el=>el.readOnly),'Built-in username must be read-only: '+id);
+      assert(await page.locator('#v31-preview-staff [name="role"]').isDisabled(),'Built-in role must be protected: '+id);
+      assert(await page.locator('#v31-preview-staff [name="active"]').isDisabled(),'Built-in active status must be protected: '+id);
+      await page.locator('#v31-preview-staff [data-admin-cancel]').click();
+    }
     await openRoute(page,'data-admin-page','movements');
     assert.equal((await page.locator('#rf-admin-destinations-title').innerText()).trim(),
       'Manage movement destinations');
@@ -698,14 +788,12 @@ async function test() {
     await openRoute(page,'data-nav','movements');
     await page.locator('#rf-movements-date').fill(today);
     await page.locator('#rf-movements-date').dispatchEvent('change');
-    assert(await page.locator('#movementDestination option[value="Wellbeing Centre"]').count(),
+    await choosePass('Wellbeing Centre');
+    assert.equal(await page.locator('#movementDestination').inputValue(),'Wellbeing Centre',
       'Teacher should see the new administrator destination');
     assert.equal(await page.locator('[data-rf-remove-movement-destination]').count(), 0,
       'Teacher page must not expose admin removal controls');
 
-    await page.locator('#movementStudentSearch').fill('S7001');
-    await page.locator('[data-movement-choice="S7001"]').click();
-    await page.locator('#movementDestination').selectOption('Wellbeing Centre');
     await page.locator('#movementIssueButton').click();
     assert.equal(await page.locator('.rf-movement-return-button').count(), 1,
       'New destination needs to work with the existing live pass action');
@@ -730,17 +818,16 @@ async function test() {
     await openRoute(page,'data-nav','movements');
     await page.locator('#rf-movements-date').fill(today);
     await page.locator('#rf-movements-date').dispatchEvent('change');
-    assert.equal(await page.locator('#movementDestination option[value="Wellbeing Centre"]').count(), 0,
+    await page.locator('#movementStudentSearch').fill('S7001');
+    await page.locator('[data-movement-choice="S7001"]').click();
+    assert.equal(await page.locator('[data-rf-move-dest="Wellbeing Centre"]').count(), 0,
       'Removed destination must not be selectable for new passes');
     assert.match(await page.locator('.rf-movement-table tbody').innerText(), /Wellbeing Centre/,
       'Previously returned passes must keep their destination after deletion');
 
-    await page.locator('#movementStudentSearch').fill('S7001');
-    await page.locator('[data-movement-choice="S7001"]').click();
+    await page.locator('[data-rf-move-dest="Library"]').click();
     await page.evaluate(() => {
-      const select = document.getElementById('movementDestination');
-      select.add(new Option('Wellbeing Centre', 'Wellbeing Centre'));
-      select.value = 'Wellbeing Centre';
+      document.getElementById('movementDestination').value = 'Wellbeing Centre';
     });
     const beforeInvalid = await page.locator('.rf-movement-stat-total strong').innerText();
     await page.locator('#movementIssueButton').click();

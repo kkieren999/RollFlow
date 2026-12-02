@@ -17,7 +17,7 @@ class TrainingHandler(SimpleHTTPRequestHandler):
         if not self.allowed_host():
             self.send_error(403)
             return
-        if urlsplit(self.path).path not in {"/", "/index.html", "/design-system.html", "/setup-preview.html", "/styles/rollflow-design.css"}:
+        if urlsplit(self.path).path not in {"/", "/index.html", "/design-system.html", "/setup-preview.html", "/school-sandbox.html", "/school-sandbox.js", "/sm110-reader.js", "/styles/school-sandbox.css", "/styles/rollflow-design.css"}:
             self.send_error(404)
             return
         super().do_GET()
@@ -26,7 +26,7 @@ class TrainingHandler(SimpleHTTPRequestHandler):
         if not self.allowed_host():
             self.send_error(403)
             return
-        if urlsplit(self.path).path not in {"/", "/index.html", "/design-system.html", "/setup-preview.html", "/styles/rollflow-design.css"}:
+        if urlsplit(self.path).path not in {"/", "/index.html", "/design-system.html", "/setup-preview.html", "/school-sandbox.html", "/school-sandbox.js", "/sm110-reader.js", "/styles/school-sandbox.css", "/styles/rollflow-design.css"}:
             self.send_error(404)
             return
         super().do_HEAD()
@@ -35,7 +35,7 @@ class TrainingHandler(SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Robots-Tag", "noindex, nofollow")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Content-Security-Policy", "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; form-action 'self'; frame-ancestors 'none'; base-uri 'none'")
+        self.send_header("Content-Security-Policy", "default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: blob:; form-action 'self'; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'")
         super().end_headers()
 
 def main():
