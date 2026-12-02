@@ -510,3 +510,18 @@ const newPermissions=preparePublication(permissions,build(SAMPLE),{...profile,na
 assert.equal(newPermissions.delegations.length,0);
 assert.equal(newPermissions.archivedOperations.filter(r=>r.kind==="delegation").length,4);
 console.log("P3.5 multiple contexts, configurable grants, expiry, delegated actions and audit regression checks passed.");
+
+ // RC1 audit regressions.
+const rc1Recorded=schoolSaveAttendance(alerts,teacher,alertKey,{[student]:"Present","DEMO-S002":"Late"},"",grantTime);
+const rc1Corrected=schoolSaveAttendance(rc1Recorded,teacher,alertKey,{[student]:"Absent","DEMO-S002":"Late"},"Fictional correction",new Date("2026-12-01T10:00:00+10:00"));
+assert.deepEqual(rc1Corrected.attendanceReceipts[alertKey],rc1Recorded.attendanceReceipts[alertKey]);
+assert.equal(rc1Corrected.attendanceCorrections.at(-1).at,"2026-12-01T00:00:00.000Z");
+assert.equal(roster(build(SAMPLE),teacher,alertKey),null);
+const rc1Inactive={...alerts,staff:alerts.staff.map(s=>s.id===teacher?{...s,active:false}:s)};
+assert.equal(schoolLessonOwner(rc1Inactive,rc1Inactive.lessons[0]),"");
+assert(schoolNeedsCover(rc1Inactive,rc1Inactive.lessons[0]));
+const rc1Malformed={...permissions,delegations:permissions.delegations.map(a=>a.id===hodGrant?{...a,start:"2026-02-30"}:a)};
+assert.equal(schoolDelegatedContext(rc1Malformed,third.id,hodGrant,grantTime),null);
+assert.equal(schoolCaseProjection(assignedCase,null,"teacher").length,0);
+assert.equal(schoolCaseProjection(assignedCase,teacher,"admin").length,0);
+console.log("RC1 audit regressions passed.");
