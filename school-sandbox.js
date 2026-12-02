@@ -225,6 +225,83 @@ function schoolStaffScope(model,id,index=schoolIndex(model)){
  const lessons=[...new Map([...(index.byStaff.get(id)||[]),...covered,...(index.receiptByStaff.get(id)||[])].map(l=>[l.key,l])).values()].filter(l=>schoolLessonOwner(model,l,index)===id).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start)),classes=new Set(lessons.map(l=>l.code)),students=new Set([...classes].flatMap(code=>(index.byClass.get(code)||[]).map(s=>s.id)));
  return {classes,students,lessons};
 }
+// Leadership is an explicit, read-only simulated role, not inferred from staff names.
+const LEADERSHIP_ROLES=Object.freeze({
+ principal:{label:"Principal",scope:"school",sections:["attendance","students","support","movements","workforce","timetable"]},
+ deputy:{label:"Deputy Principal",scope:"school",sections:["attendance","students","support","movements","workforce","timetable"]},
+ hod:{label:"Head of Department",scope:"subject",sections:["attendance","students","workforce","timetable"]},
+ ylc:{label:"Year Level Coordinator",scope:"year",sections:["attendance","students","support","movements","timetable"]},
+ business:{label:"Business Manager",scope:"school",sections:["workforce","timetable"]},
+ office:{label:"Administration Officer",scope:"school",sections:["attendance","students","movements","workforce","timetable"]}
+});
+function schoolLeadershipAssignment(model,id,index=schoolIndex(model)){
+ const staff=index.staff.get(id),a=(model.leadership||[]).find(r=>r.staffId===id);
+ if(!staff?.active||!a||!Object.hasOwn(LEADERSHIP_ROLES,a.role))return null;
+ const def=LEADERSHIP_ROLES[a.role];
+ if(def.scope==="subject"&&!model.classes.some(c=>c.subject===a.subject))return null;
+ if(def.scope==="year"&&(!Number.isInteger(a.year)||!model.students.some(s=>s.year===a.year)))return null;
+ return a;
+}
+function schoolSetLeadership(model,id,role,scope="",now=new Date()){
+ const index=schoolIndex(model),staff=index.staff.get(id);
+ if(!staff?.active)fail("Choose an active imported staff account.");
+ if(role!=="teacher"&&!Object.hasOwn(LEADERSHIP_ROLES,role))fail("Choose a supported leadership role.");
+ let assignment=null;
+ if(role!=="teacher"){
+  const def=LEADERSHIP_ROLES[role];assignment={staffId:id,role};
+  if(def.scope==="subject"){if(!model.classes.some(c=>c.subject===scope))fail("Choose an imported subject for this department.");assignment.subject=scope}
+  if(def.scope==="year"){const value=String(scope);const year=Number(value);if(!/^(?:0|[1-9]|1[012])$/.test(value)||!model.students.some(s=>s.year===year))fail("Choose an imported student year level.");assignment.year=year}
+ }
+ const prior=(model.leadership||[]).find(a=>a.staffId===id)||null;
+ if(JSON.stringify(prior)===JSON.stringify(assignment))fail("No leadership assignment change.");
+ return {...model,leadership:[...(model.leadership||[]).filter(a=>a.staffId!==id),...(assignment?[assignment]:[])],leadershipHistory:[...(model.leadershipHistory||[]),{staffId:id,at:now.toISOString(),before:prior,after:assignment,schoolProfile:model.schoolProfile||null}]};
+}
+function schoolLeadershipScope(model,id,index=schoolIndex(model)){
+ const staff=index.staff.get(id),assignment=schoolLeadershipAssignment(model,id,index);
+ if(!staff?.changed||!assignment)return null;
+ const def=LEADERSHIP_ROLES[assignment.role],sections=new Set(def.sections);
+ const students=new Set(),classes=new Set(),staffIds=new Set(),lessonKeys=new Set(),rosters=new Map();
+ if(def.scope==="subject"){
+  for(const c of model.classes)if(c.subject===assignment.subject)classes.add(c.code);
+  for(const code of classes)for(const p of index.byClass.get(code)||[])students.add(p.id);
+ }else if(def.scope==="year"){
+  for(const p of model.students)if(p.year===assignment.year)students.add(p.id);
+  for(const id of students)for(const c of index.byStudent.get(id)||[])classes.add(c.code);
+ }else{
+  if(sections.has("students"))for(const p of model.students)students.add(p.id);
+  for(const c of model.classes)classes.add(c.code);
+ }
+ for(const l of model.lessons)if(classes.has(l.code)){
+  lessonKeys.add(l.key);
+  if(index.staff.has(l.staff))staffIds.add(l.staff);
+  const owner=schoolLessonOwner(model,l,index);if(index.staff.has(owner))staffIds.add(owner);
+ }
+ if(def.scope==="school")for(const p of model.staff)staffIds.add(p.id);
+ for(const code of classes)rosters.set(code,new Set((index.byClass.get(code)||[]).filter(s=>students.has(s.id)).map(s=>s.id)));
+ return {assignment,sections,students,classes,staffIds,lessonKeys,rosters};
+}
+function schoolLeadershipSnapshot(model,id,date=schoolToday(),index=schoolIndex(model),today=schoolToday()){
+ const scope=schoolLeadershipScope(model,id,index);if(!scope)return null;
+ const has=s=>scope.sections.has(s),day=(index.byDate.get(date)||[]).filter(l=>scope.lessonKeys.has(l.key));
+ const students=has("students")?model.students.filter(p=>scope.students.has(p.id)).map(p=>({id:p.id,first:p.first,last:p.last,year:p.year,group:p.group})):[];
+ const timetable=has("timetable")?day.map(l=>({key:l.key,code:l.code,period:l.period,start:l.start,end:l.end,room:l.room,staffId:schoolLessonOwner(model,l,index),originalStaffId:l.staff})):[];
+ const attendance=[],studentTotals=new Map();
+ if(has("attendance"))for(const l of day){
+  const roster=scope.rosters.get(l.code)||new Set(),marks=model.attendance[l.key],counts={Present:0,Absent:0,Late:0,total:0};
+  if(marks)for(const [sid,mark] of Object.entries(marks)){
+   if(!roster.has(sid)||!["Present","Absent","Late"].includes(mark))continue;
+   counts[mark]++;counts.total++;
+   if(!studentTotals.has(sid))studentTotals.set(sid,{Present:0,Absent:0,Late:0,total:0});
+   const c=studentTotals.get(sid);c[mark]++;c.total++;
+  }
+  attendance.push({key:l.key,code:l.code,period:l.period,status:marks?"Submitted":date>today?"Future":"Not submitted",...counts});
+ }
+ const support=has("support")?(model.support||[]).filter(r=>scope.students.has(r.studentId)).map(r=>({studentId:r.studentId,kind:r.kind,status:r.status,at:r.at})):[];
+ const movements=has("movements")?(model.movements||[]).filter(r=>r.date===date&&scope.students.has(r.studentId)).map(r=>({studentId:r.studentId,destination:r.destination,departedAt:r.departedAt,returnedAt:r.returnedAt})):[];
+ const workforce=has("workforce")?day.map(l=>({key:l.key,code:l.code,period:l.period,originalStaffId:l.staff,staffId:schoolLessonOwner(model,l,index),status:schoolCover(model,l.key,index)?"Covered":schoolNeedsCover(model,l,index)?"Cover required":"Allocated"})):[];
+ const absences=has("workforce")?(model.absences||[]).filter(a=>a.date===date&&!a.cancelledAt&&scope.staffIds.has(a.staffId)).map(a=>({staffId:a.staffId,date:a.date})):[];
+ return {role:scope.assignment.role,scope:scope.assignment,sections:[...scope.sections],date,students,timetable,attendance,studentTotals:[...studentTotals].map(([studentId,c])=>({studentId,...c})),support,movements,workforce,absences};
+}
 function schoolAttendanceSummary(model,index=schoolIndex(model)){
  const rows=[],students=new Map(),classes=new Map(),rosterSets=new Map();
  const count=()=>({Present:0,Absent:0,Late:0,total:0});
@@ -304,7 +381,7 @@ function schoolSaveAttendance(model,staffId,key,marks,reason="",now=new Date()){
 function preparePublication(previous,draft,profile){
  validateAcademicYear(draft,profile.year);
  const {excluded,...reviewed}=draft;
- const next={...reviewed,schoolProfile:{...profile},attendance:{},archivedAttendance:[...(previous?.archivedAttendance||[])],movements:[],support:[],destinations:[...DEFAULT_DESTINATIONS],archivedOperations:[...(previous?.archivedOperations||[])],attendanceCorrections:[...(previous?.attendanceCorrections||[])],attendanceReceipts:{},absences:[],reliefAssignments:[]};
+ const next={...reviewed,schoolProfile:{...profile},attendance:{},archivedAttendance:[...(previous?.archivedAttendance||[])],movements:[],support:[],destinations:[...DEFAULT_DESTINATIONS],archivedOperations:[...(previous?.archivedOperations||[])],attendanceCorrections:[...(previous?.attendanceCorrections||[])],attendanceReceipts:{},absences:[],reliefAssignments:[],leadership:[],leadershipHistory:[...(previous?.leadershipHistory||[])]};
  if(!previous)return next;
  const oldProfile=previous.schoolProfile;
  const sameSchool=!!oldProfile&&oldProfile.year===profile.year&&String(oldProfile.name).trim().toLowerCase()===String(profile.name).trim().toLowerCase();
@@ -316,6 +393,12 @@ function preparePublication(previous,draft,profile){
  if(sameSchool){
   next.destinations=[...schoolDestinations(previous)];
   next.staff=next.staff.map(s=>{const old=oldIndex.staff.get(s.id);return old&&old.first===s.first&&old.last===s.last?{...s,active:old.active,changed:old.changed}:s});
+ }
+ // Carry leadership only for the same school, matching staff and a still-valid scope.
+ for(const a of previous.leadership||[]){
+  const proposed={...next,leadership:[a]};
+  if(sameSchool&&sameStaff(a.staffId)&&schoolLeadershipAssignment(proposed,a.staffId,{...index,staff:new Map(next.staff.map(s=>[s.id,s]))}))next.leadership.push(a);
+  else next.archivedOperations.push({kind:"leadership",schoolProfile:oldProfile||null,record:a});
  }
  // Preserve workforce overlays only when the entire affected school day and all involved staff identities are unchanged.
  // This prevents a retained cover from conflicting with a revised timetable.
@@ -358,7 +441,7 @@ function preparePublication(previous,draft,profile){
  }
  return next;
 }
-if(typeof module!=="undefined")module.exports={csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,schoolAbsence,schoolCover,schoolLessonOwner,schoolNeedsCover,schoolAvailableRelief,schoolRecordAbsence,schoolCancelAbsence,schoolAssignRelief,schoolCancelRelief,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
+if(typeof module!=="undefined")module.exports={csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,schoolAbsence,schoolCover,schoolLessonOwner,schoolNeedsCover,schoolAvailableRelief,schoolRecordAbsence,schoolCancelAbsence,schoolAssignRelief,schoolCancelRelief,LEADERSHIP_ROLES,schoolLeadershipAssignment,schoolSetLeadership,schoolLeadershipScope,schoolLeadershipSnapshot,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
 if(typeof document==="undefined")return;
 const app=document.getElementById("app");
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
