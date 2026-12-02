@@ -475,6 +475,19 @@ const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
   await recovery.locator('#restore button').click();
   assert.match(await recovery.locator('#notice').innerText(),/not valid JSON/);
   assert.equal(await recovery.evaluate(()=>localStorage.getItem('rollflow_fictional_school_sandbox_v1')),baseline);
+  await recovery.reload();
+  // Capture both themes at the requested review sizes in a real browser.
+  const evidence=path.join(root,'rc1-screenshots');fs.mkdirSync(evidence,{recursive:true});
+  for(const [width,height] of [[1920,1080],[1366,768],[768,1024],[390,844],[360,800]]){
+   await recovery.setViewportSize({width,height});
+   for(const theme of ['light','dark']){
+    const current=await recovery.locator('html').getAttribute('data-theme');
+    if(current!==theme)await recovery.locator('#school-theme').click();
+    const dimensions=await recovery.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
+    assert(dimensions.document<=dimensions.viewport+1,`${width}px ${theme}: whole page overflows by ${dimensions.document-dimensions.viewport}px`);
+    await recovery.screenshot({path:path.join(evidence,`restore-${width}x${height}-${theme}.png`),fullPage:true});
+   }
+  }
   await recoveryContext.close();
   await reporter.close();await caseOwner.close();
   await mainContext.close();

@@ -71,3 +71,11 @@ jobs:
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
+      - name: Upload responsive review screenshots
+        if: matrix.suite == 'imported-browser'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rollflow-4.0-rc1-screenshots
+          path: rc1-screenshots/
+          if-no-files-found: error
+          retention-days: 14
