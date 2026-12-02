@@ -234,6 +234,96 @@ const LEADERSHIP_ROLES=Object.freeze({
  business:{label:"Business Manager",scope:"school",sections:["workforce","timetable"]},
  office:{label:"Administration Officer",scope:"school",sections:["attendance","students","movements","workforce","timetable"]}
 });
+// Additional role assignments are independent contexts. Never union scopes and grants.
+const DELEGATED_ACTIONS=Object.freeze({
+ "attendance.correct":{label:"Correct submitted attendance",roles:["principal","deputy","hod","ylc","office"]},
+ "workforce.cover":{label:"Assign or cancel lesson cover",roles:["principal","deputy","hod","business","office"]},
+ "workforce.absence":{label:"Record or restore full-day absences",roles:["principal","deputy","business","office"]},
+ "movement.return":{label:"Return an open student movement",roles:["principal","deputy","ylc","office"]},
+ "support.assign":{label:"Allocate a referral to an eligible case owner",roles:["principal","deputy"]}
+});
+function schoolGrantDate(value){
+ const v=String(value??"");if(!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v+"T00:00:00Z"))||new Date(v+"T00:00:00Z").toISOString().slice(0,10)!==v)fail("Choose a valid assignment date.");
+ return v;
+}
+function schoolDelegationValid(model,a,index=schoolIndex(model)){
+ if(!a||!index.staff.get(a.staffId)?.active||!Object.hasOwn(LEADERSHIP_ROLES,a.role)||!Array.isArray(a.grants))return false;
+ const def=LEADERSHIP_ROLES[a.role];
+ return (def.scope!=="subject"||model.classes.some(c=>c.subject===a.subject))&&(def.scope!=="year"||Number.isInteger(a.year)&&model.students.some(s=>s.year===a.year))&&a.grants.every(g=>Object.hasOwn(DELEGATED_ACTIONS,g)&&DELEGATED_ACTIONS[g].roles.includes(a.role));
+}
+function schoolDelegations(model,id,now=new Date(),index=schoolIndex(model)){
+ const today=schoolToday(now);if(!index.staff.get(id)?.changed)return [];
+ return (model.delegations||[]).filter(a=>a.staffId===id&&!a.revokedAt&&a.start<=today&&(!a.end||today<=a.end)&&schoolDelegationValid(model,a,index));
+}
+function schoolPermissionEvent(model,event,now){
+ return {...model,permissionHistory:[...(model.permissionHistory||[]),{...event,at:now.toISOString(),schoolProfile:model.schoolProfile||null}]};
+}
+function schoolSetDelegation(model,actor,input,now=new Date()){
+ if(actor!==null)fail("Only the fictional administrator may configure delegated permissions.");
+ const index=schoolIndex(model),rows=model.delegations||[],prior=input.id?rows.find(a=>a.id===input.id&&!a.revokedAt):null;
+ if(input.id&&!prior)fail("Choose an existing active assignment.");
+ const staffId=input.staffId,role=input.role,def=Object.hasOwn(LEADERSHIP_ROLES,role)&&LEADERSHIP_ROLES[role];
+ if(!index.staff.get(staffId)?.active||!def)fail("Choose active staff and a supported role.");
+ if(prior&&prior.staffId!==staffId)fail("An assignment cannot be transferred to another staff member.");
+ const start=schoolGrantDate(input.start),end=input.end?schoolGrantDate(input.end):"";
+ if(end&&end<start)fail("Assignment expiry cannot precede its start.");
+ if(end&&end<schoolToday(now))fail("Expiry must be today or later.");
+ if(!Array.isArray(input.grants)||input.grants.some(g=>!Object.hasOwn(DELEGATED_ACTIONS,g)||!DELEGATED_ACTIONS[g].roles.includes(role)))fail("A requested permission is not available for this role.");
+ const grants=[...new Set(input.grants)].sort(),a={id:prior?.id||JSON.stringify([staffId,now.toISOString(),rows.length]),staffId,role,start,end,grants,revokedAt:null};
+ if(def.scope==="subject")a.subject=String(input.scope??"");
+ if(def.scope==="year"){if(!/^(?:0|[1-9]|1[012])$/.test(String(input.scope)))fail("Choose a valid year scope.");a.year=Number(input.scope)}
+ if(!schoolDelegationValid(model,a,index))fail("Choose a valid imported scope.");
+ if(rows.some(r=>r.id!==a.id&&!r.revokedAt&&r.staffId===staffId&&r.role===role&&r.subject===a.subject&&r.year===a.year&&(!r.end||r.end>=start)&&(!end||end>=r.start)))fail("An overlapping assignment already exists for this role and scope.");
+ if(prior&&JSON.stringify(prior)===JSON.stringify(a))fail("No permission assignment change.");
+ return schoolPermissionEvent({...model,delegations:[...rows.filter(r=>r.id!==a.id),a]},{action:prior?"Updated assignment":"Granted assignment",actor,assignmentId:a.id,before:prior,after:a},now);
+}
+function schoolRevokeDelegation(model,actor,id,now=new Date()){
+ if(actor!==null)fail("Only the fictional administrator may revoke delegated permissions.");
+ const prior=(model.delegations||[]).find(a=>a.id===id&&!a.revokedAt);if(!prior)fail("Choose an unrevoked assignment.");
+ const a={...prior,revokedAt:now.toISOString()};
+ return schoolPermissionEvent({...model,delegations:model.delegations.map(r=>r.id===id?a:r)},{action:"Revoked assignment",actor,assignmentId:id,before:prior,after:a},now);
+}
+function schoolDelegatedContext(model,actor,id,now=new Date(),index=schoolIndex(model)){
+ const a=schoolDelegations(model,actor,now,index).find(x=>x.id===id);if(!a)return null;
+ // Read-only projection of exactly one role. Never persist this view.
+ const roleView={...model,leadership:[...(model.leadership||[]).filter(r=>r.staffId!==actor),a]};
+ const scope=schoolLeadershipScope(roleView,actor,index);return scope?{assignment:a,scope,roleView}:null;
+}
+function schoolCanDelegate(model,actor,id,action,target,now=new Date(),index=schoolIndex(model)){
+ const ctx=schoolDelegatedContext(model,actor,id,now,index);if(!ctx||!ctx.assignment.grants.includes(action))return false;
+ const scope=ctx.scope;
+ if(action==="attendance.correct"||action==="workforce.cover")return scope.lessonKeys.has(target)&&index.lessons.has(target);
+ if(action==="workforce.absence")return LEADERSHIP_ROLES[ctx.assignment.role].scope==="school"&&index.staff.has(target);
+ if(action==="movement.return"){const r=(model.movements||[]).find(x=>x.id===target&&!x.returnedAt);return !!r&&scope.students.has(r.studentId)}
+ if(action==="support.assign"){const r=(model.support||[]).find(x=>x.id===target);return !!r&&!!schoolCaseState(r)&&schoolCaseState(r)!=="Resolved"&&scope.students.has(r.studentId)}
+ return false;
+}
+function schoolDelegatedAction(model,actor,id,action,fields={},now=new Date()){
+ const index=schoolIndex(model),target=fields.target,permission=({"cover.assign":"workforce.cover","cover.cancel":"workforce.cover","absence.record":"workforce.absence","absence.restore":"workforce.absence"})[action]||action;
+ const cover=action==="cover.cancel"?(model.reliefAssignments||[]).find(r=>r.id===target&&!r.cancelledAt):null;
+ const absence=action==="absence.restore"?(model.absences||[]).find(r=>r.id===target&&!r.cancelledAt):null;
+ const scopeTarget=action==="cover.cancel"?cover?.lessonKey:action==="absence.restore"?absence?.staffId:target;
+ if(!schoolCanDelegate(model,actor,id,permission,scopeTarget,now,index))fail("This delegated action is not permitted in the selected role or scope.");
+ let next;
+ if(action==="attendance.correct"){
+  const l=index.lessons.get(target),prior=model.attendance[target],ctx=schoolDelegatedContext(model,actor,id,now,index);
+  if(!prior||!canMarkLesson(l,schoolToday(now)))fail("Only submitted rolls can be corrected.");
+  const allowed=ctx.scope.rosters.get(l.code)||new Set(),patch=fields.marks;
+  if(!patch||typeof patch!=="object"||!Object.keys(patch).length||Object.keys(patch).some(sid=>!allowed.has(sid)||!Object.hasOwn(prior,sid)||!["Present","Absent","Late"].includes(patch[sid])))fail("Correct only students within your selected scope.");
+  const reason=caseText(fields.reason,"Correction reason"),marks={...prior,...patch};
+  if(Object.keys(patch).every(sid=>prior[sid]===marks[sid]))fail("No attendance changes to correct.");
+  next={...model,attendance:{...model.attendance,[target]:marks},attendanceCorrections:[...(model.attendanceCorrections||[]),{lessonKey:target,schoolProfile:model.schoolProfile||null,staffId:actor,delegationId:id,at:now.toISOString(),reason,before:{...prior},after:marks}]};
+ }else if(action==="cover.assign")next=schoolAssignRelief(model,target,fields.reliefId,now);
+ else if(action==="cover.cancel")next=schoolCancelRelief(model,target,now);
+ else if(action==="absence.record")next=schoolRecordAbsence(model,target,fields.date,now);
+ else if(action==="absence.restore")next=schoolCancelAbsence(model,target,now);
+ else if(action==="movement.return")next=schoolReturnMovement(model,null,target,now);
+ else if(action==="support.assign"){
+  next=schoolUpdateCase(model,null,target,"Assign",{ownerId:fields.ownerId,due:fields.due},now,"admin");
+  next={...next,support:next.support.map(r=>r.id===target?{...r,history:r.history.map((h,i)=>i===r.history.length-1?{...h,actor,delegationId:id}:h)}:r)};
+ }else fail("Unsupported delegated action.");
+ return schoolPermissionEvent(next,{action,actor,assignmentId:id,target},now);
+}
 function schoolLeadershipAssignment(model,id,index=schoolIndex(model)){
  const staff=index.staff.get(id),a=(model.leadership||[]).find(r=>r.staffId===id);
  if(!staff?.active||!a||!Object.hasOwn(LEADERSHIP_ROLES,a.role))return null;
@@ -518,7 +608,7 @@ function schoolSaveAttendance(model,staffId,key,marks,reason="",now=new Date()){
 function preparePublication(previous,draft,profile){
  validateAcademicYear(draft,profile.year);
  const {excluded,...reviewed}=draft;
- const next={...reviewed,schoolProfile:{...profile},attendance:{},archivedAttendance:[...(previous?.archivedAttendance||[])],movements:[],support:[],destinations:[...DEFAULT_DESTINATIONS],archivedOperations:[...(previous?.archivedOperations||[])],attendanceCorrections:[...(previous?.attendanceCorrections||[])],attendanceReceipts:{},absences:[],reliefAssignments:[],leadership:[],leadershipHistory:[...(previous?.leadershipHistory||[])],alertSettings:schoolAlertSettings({}),alertAcknowledgements:[]};
+ const next={...reviewed,schoolProfile:{...profile},attendance:{},archivedAttendance:[...(previous?.archivedAttendance||[])],movements:[],support:[],destinations:[...DEFAULT_DESTINATIONS],archivedOperations:[...(previous?.archivedOperations||[])],attendanceCorrections:[...(previous?.attendanceCorrections||[])],attendanceReceipts:{},absences:[],reliefAssignments:[],leadership:[],leadershipHistory:[...(previous?.leadershipHistory||[])],alertSettings:schoolAlertSettings({}),alertAcknowledgements:[],delegations:[],permissionHistory:[...(previous?.permissionHistory||[])]};
  if(!previous)return next;
  const oldProfile=previous.schoolProfile;
  const sameSchool=!!oldProfile&&oldProfile.year===profile.year&&String(oldProfile.name).trim().toLowerCase()===String(profile.name).trim().toLowerCase();
@@ -532,6 +622,9 @@ function preparePublication(previous,draft,profile){
   next.alertSettings=schoolAlertSettings(previous);
   next.staff=next.staff.map(s=>{const old=oldIndex.staff.get(s.id);return old&&old.first===s.first&&old.last===s.last?{...s,active:old.active,changed:old.changed}:s});
  }
+ // Preserve only compatible additional role assignments; retain history even when archived.
+ const updatedIndex={...index,staff:new Map(next.staff.map(s=>[s.id,s]))};
+ for(const a of previous.delegations||[]){if(sameSchool&&sameStaff(a.staffId)&&schoolDelegationValid(next,a,updatedIndex))next.delegations.push(a);else next.archivedOperations.push({kind:"delegation",schoolProfile:oldProfile||null,record:a})}
  // A publication can change the meaning of an alert even when IDs match. Archive old acknowledgements rather than hiding new conditions.
  for(const record of previous.alertAcknowledgements||[])next.archivedOperations.push({kind:"alert-acknowledgement",schoolProfile:oldProfile||null,record});
  // Carry leadership only for the same school, matching staff and a still-valid scope.
@@ -585,7 +678,7 @@ function preparePublication(previous,draft,profile){
  }
  return next;
 }
-if(typeof module!=="undefined")module.exports={csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,schoolAbsence,schoolCover,schoolLessonOwner,schoolNeedsCover,schoolAvailableRelief,schoolRecordAbsence,schoolCancelAbsence,schoolAssignRelief,schoolCancelRelief,LEADERSHIP_ROLES,schoolLeadershipAssignment,schoolSetLeadership,schoolLeadershipScope,schoolLeadershipSnapshot,schoolCaseState,schoolCaseManager,schoolCaseCandidates,schoolCaseProjection,schoolOpenReferral,schoolUpdateCase,CASE_PRIORITIES,ALERT_RULES,schoolAlertSettings,schoolSetAlertSettings,schoolOperationalAlerts,schoolAcknowledgeAlert,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
+if(typeof module!=="undefined")module.exports={csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,schoolAbsence,schoolCover,schoolLessonOwner,schoolNeedsCover,schoolAvailableRelief,schoolRecordAbsence,schoolCancelAbsence,schoolAssignRelief,schoolCancelRelief,LEADERSHIP_ROLES,schoolLeadershipAssignment,schoolSetLeadership,schoolLeadershipScope,schoolLeadershipSnapshot,schoolCaseState,schoolCaseManager,schoolCaseCandidates,schoolCaseProjection,schoolOpenReferral,schoolUpdateCase,CASE_PRIORITIES,ALERT_RULES,schoolAlertSettings,schoolSetAlertSettings,schoolOperationalAlerts,schoolAcknowledgeAlert,DELEGATED_ACTIONS,schoolDelegations,schoolSetDelegation,schoolRevokeDelegation,schoolDelegatedContext,schoolCanDelegate,schoolDelegatedAction,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
 if(typeof document==="undefined")return;
 const app=document.getElementById("app");
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
