@@ -15,6 +15,25 @@ const SAMPLE={
  memberships:"EQID,Class_Name\nDEMO-S001,DEMO-ENG7\nDEMO-S002,DEMO-ENG7\nDEMO-S003,DEMO-MAT8\n"
 };
 function fail(message){throw new Error(message)}
+// Keep the original snapshot shape for ordinary schools; compact larger lesson
+// lists losslessly in a single atomic localStorage value.
+const lessonFields=['date','code','period','start','end','staff','room'];
+function encodeSchool(model){
+ const raw=JSON.stringify(model);if(raw.length<=4000000)return raw;
+ const dictionaries=lessonFields.map(()=>[]),indices=lessonFields.map(()=>new Map());
+ const rows=model.lessons.map(l=>lessonFields.map((field,i)=>{const v=l[field],map=indices[i];if(!map.has(v)){map.set(v,dictionaries[i].length);dictionaries[i].push(v)}return map.get(v)}));
+ const {lessons,...rest}=model;
+ return JSON.stringify({...rest,version:2,compactLessons:{dictionaries,rows}});
+}
+function decodeSchool(raw){
+ if(!raw)return null;let x=JSON.parse(raw);
+ if(x?.version===2){const {compactLessons,...rest}=x;const {dictionaries,rows}=compactLessons||{};
+  if(!Array.isArray(dictionaries)||dictionaries.length!==lessonFields.length||!dictionaries.every(d=>Array.isArray(d)&&d.every(v=>typeof v==='string'))||!Array.isArray(rows)||rows.length>IMPORT_LIMITS.timetable)fail('Invalid compact school snapshot.');
+  const lessons=rows.map(row=>{if(!Array.isArray(row)||row.length!==lessonFields.length||row.some((v,i)=>!Number.isInteger(v)||v<0||v>=dictionaries[i].length))fail('Invalid compact lesson record.');const values=row.map((v,i)=>dictionaries[i][v]);return {key:JSON.stringify(values),...Object.fromEntries(lessonFields.map((f,i)=>[f,values[i]]))}});
+  x={...rest,version:1,lessons};
+ }
+ return x&&x.version===1&&['students','staff','classes','lessons','memberships'].every(k=>Array.isArray(x[k]))&&x.attendance&&typeof x.attendance==='object'&&!Array.isArray(x.attendance)?x:null;
+}
 function csv(text,header,limit){
  if(typeof text!=="string"||text.length>IMPORT_LIMITS.fileBytes||text.includes("\0"))fail("Invalid or oversized CSV.");
  text=text.replace(/^\uFEFF/,"");let rows=[],row=[],field="",state=0;
@@ -706,7 +725,7 @@ function restoreSnapshot(raw){
  for(const [key,marks] of Object.entries(m.attendance)){const l=lessons.get(key),expected=l&&rosters.get(l.code);if(!expected||!marks||typeof marks!=="object"||Array.isArray(marks)||Object.keys(marks).length!==expected.size||Object.entries(marks).some(([id,v])=>!expected.has(id)||!["Present","Absent","Late"].includes(v)))fail("Snapshot contains attendance that does not match its lesson roster.")}
  return {profile:{name:p.name,year:p.year},school:m};
 }
-if(typeof module!=="undefined")module.exports={csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,restoreSnapshot,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,schoolAbsence,schoolCover,schoolLessonOwner,schoolNeedsCover,schoolAvailableRelief,schoolRecordAbsence,schoolCancelAbsence,schoolAssignRelief,schoolCancelRelief,LEADERSHIP_ROLES,schoolLeadershipAssignment,schoolSetLeadership,schoolLeadershipScope,schoolLeadershipSnapshot,schoolCaseState,schoolCaseManager,schoolCaseCandidates,schoolCaseProjection,schoolOpenReferral,schoolUpdateCase,CASE_PRIORITIES,ALERT_RULES,schoolAlertSettings,schoolSetAlertSettings,schoolOperationalAlerts,schoolAcknowledgeAlert,DELEGATED_ACTIONS,schoolDelegations,schoolSetDelegation,schoolRevokeDelegation,schoolDelegatedContext,schoolCanDelegate,schoolDelegatedAction,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
+if(typeof module!=="undefined")module.exports={encodeSchool,decodeSchool,csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,restoreSnapshot,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,schoolAbsence,schoolCover,schoolLessonOwner,schoolNeedsCover,schoolAvailableRelief,schoolRecordAbsence,schoolCancelAbsence,schoolAssignRelief,schoolCancelRelief,LEADERSHIP_ROLES,schoolLeadershipAssignment,schoolSetLeadership,schoolLeadershipScope,schoolLeadershipSnapshot,schoolCaseState,schoolCaseManager,schoolCaseCandidates,schoolCaseProjection,schoolOpenReferral,schoolUpdateCase,CASE_PRIORITIES,ALERT_RULES,schoolAlertSettings,schoolSetAlertSettings,schoolOperationalAlerts,schoolAcknowledgeAlert,DELEGATED_ACTIONS,schoolDelegations,schoolSetDelegation,schoolRevokeDelegation,schoolDelegatedContext,schoolCanDelegate,schoolDelegatedAction,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
 if(typeof document==="undefined")return;
 const app=document.getElementById("app");
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -726,17 +745,16 @@ function applyTheme(){
 document.getElementById("school-theme")?.addEventListener("click",()=>{dark=!dark;try{localStorage.setItem(KEY+"_theme",dark?"dark":"light")}catch{}applyTheme()});
 applyTheme();
 const buildId=document.querySelector('meta[name="rollflow-build"]')?.content||"development";
-const buildLabel="4.0 RC1 · "+(/^[0-9a-f]{40}$/i.test(buildId)?"Build "+buildId.slice(0,12):"Development build");
+const buildLabel="4.0 RC2 · "+(/^[0-9a-f]{40}$/i.test(buildId)?"Build "+buildId.slice(0,12):"Development build");
 document.getElementById("school-build-label").textContent=buildLabel;
 const profileKey=KEY+"_profile";
 let profile={name:"Fictional school",year:Number(schoolToday().slice(0,4))},step=0,selectedDate="",periodReviewed=false;
 try{const p=JSON.parse(localStorage.getItem(profileKey)||"null");if(p&&typeof p.name==="string"&&Number.isInteger(p.year))profile=p}catch{}
-function decodeSchool(raw){if(!raw)return null;const x=JSON.parse(raw);return x&&x.version===1&&["students","staff","classes","lessons","memberships"].every(k=>Array.isArray(x[k]))&&x.attendance&&typeof x.attendance==="object"&&!Array.isArray(x.attendance)?x:null}
 try{storedRaw=localStorage.getItem(KEY);model=decodeSchool(storedRaw)}catch{}
 if(model){if(model.schoolProfile)profile={...model.schoolProfile};step=model.staff.some(s=>s.active)?4:3;}
 if(view==='rehearsal'&&model)step=4;
 function checkCurrent(){if(localStorage.getItem(KEY)!==storedRaw)fail("This fictional school changed in another tab or window. Reload this page before saving to avoid overwriting newer records.")}
-function persist(next){checkCurrent();try{const raw=JSON.stringify(next);localStorage.setItem(KEY,raw);storedRaw=raw;model=next}catch{fail("Browser storage unavailable or full; no change saved. Export your current fictional snapshot and try a smaller timetable date range. Do not clear storage unless you intend to delete local records.")}}
+function persist(next){checkCurrent();try{const raw=encodeSchool(next);localStorage.setItem(KEY,raw);storedRaw=raw;model=next}catch{fail("Browser storage unavailable or full; no change saved. Export your current fictional snapshot and try a smaller timetable date range. Do not clear storage unless you intend to delete local records.")}}
 function schoolProfile(form){const d=new FormData(form),name=String(d.get("school_name")||"").trim(),year=Number(d.get("school_year"));if(!name||name.length>120||!Number.isInteger(year)||year<2000||year>2099)fail("Enter fictional school details.");return {name,year}}
 function showNotice(){let node=app.querySelector("#notice");if(!node){node=document.createElement("p");node.id="notice";node.setAttribute("role","status");app.prepend(node)}node.className=bad?"error":"success";node.setAttribute("role",bad?"alert":"status");node.textContent=notice}
 function message(s,error=false){notice=s;bad=error}

@@ -32,8 +32,8 @@ for filename in ("index.html", "school-sandbox.html"):
     path = OUT / filename
     html = path.read_text(encoding="utf-8")
     assert html.count(old) == 1, f"Missing or duplicate build marker: {filename}"
-    assert html.count('<meta name="rollflow-version" content="4.0.0-rc.1">') == 1, f"Wrong RC version: {filename}"
+    assert html.count('<meta name="rollflow-version" content="4.0.0-rc.2">') == 1, f"Wrong RC version: {filename}"
     path.write_text(html.replace(old, new), encoding="utf-8")
     assert path.read_text(encoding="utf-8").count(new) == 1
 assert {p.name for p in OUT.iterdir()} == set(FILES) | {"styles", ".nojekyll"}
-print(f"RollFlow 4.0 RC1 bundle prepared for {SHA}; no deployment performed.")
+print(f"RollFlow 4.0 RC2 bundle prepared for {SHA}; no deployment performed.")

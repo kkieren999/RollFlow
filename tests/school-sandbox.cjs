@@ -533,3 +533,16 @@ assert.equal(schoolDelegatedContext(rc1Malformed,third.id,hodGrant,grantTime),nu
 assert.equal(schoolCaseProjection(assignedCase,null,"teacher").length,0);
 assert.equal(schoolCaseProjection(assignedCase,teacher,"admin").length,0);
 console.log("RC1 audit regressions passed.");
+const {encodeSchool,decodeSchool}=require('../school-sandbox.js');
+const compactModel={...large,schoolProfile:profile,attendance:{[large.lessons[0].key]:{}}};
+const compactRaw=encodeSchool(compactModel);
+assert.deepEqual(decodeSchool(compactRaw),compactModel);
+const forcedCompact={...compactModel,lessons:Array.from({length:50000},(_,i)=>({...large.lessons[i%large.lessons.length]}))};
+const encoded=encodeSchool(forcedCompact);
+assert.equal(JSON.parse(encoded).version,2);
+assert(encoded.length<JSON.stringify(forcedCompact).length/2);
+assert.deepEqual(decodeSchool(encoded),forcedCompact);
+assert.deepEqual(decodeSchool(encodeSchool(published)),published);
+const invalid=JSON.parse(encoded);invalid.compactLessons.rows[0][0]=-1;
+assert.throws(()=>decodeSchool(JSON.stringify(invalid)),/Invalid compact lesson/);
+console.log('RC2 compact snapshot round-trip and legacy compatibility passed.');

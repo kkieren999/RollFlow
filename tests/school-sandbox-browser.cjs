@@ -488,6 +488,22 @@ const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
     await recovery.screenshot({path:path.join(evidence,`restore-${width}x${height}-${theme}.png`),fullPage:true});
    }
   }
+  // Review the connected administrator screens using the same restored school.
+  for(const view of ['dashboard','staff','students','timetable','attendance','movements','student-actions','workforce','leadership','alerts','permissions']){
+   for(const [width,height] of [[1920,1080],[1366,768],[768,1024],[390,844],[360,800]]){
+    await recovery.setViewportSize({width,height});
+    for(const theme of ['light','dark']){
+     await recovery.goto('http://127.0.0.1:'+server.address().port+'/school-sandbox.html?view='+view+'&theme='+theme);
+     await recovery.locator('#app h1,#app h2').first().waitFor();
+     const dims=await recovery.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));
+     assert(dims.document<=dims.viewport+1,`${view} ${width}px ${theme}: document overflows`);
+     await recovery.keyboard.press('Tab');
+     assert.equal(await recovery.evaluate(()=>document.activeElement.textContent.trim()),'Skip to workspace');
+     await recovery.keyboard.press('Enter');
+     await recovery.screenshot({path:path.join(evidence,`${view}-${width}x${height}-${theme}.png`),fullPage:true});
+    }
+   }
+  }
   await recoveryContext.close();
   await reporter.close();await caseOwner.close();
   await mainContext.close();

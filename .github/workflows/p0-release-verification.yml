@@ -1,4 +1,4 @@
-name: RollFlow 4.0 RC1 verification (no deployment)
+name: RollFlow 4.0 RC2 verification (no deployment)
 
 on:
   pull_request:
@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Consolidated RC1 regression suites
+    name: Consolidated RC2 regression suites
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
@@ -68,7 +68,7 @@ jobs:
         if: matrix.suite == 'package-preview'
         uses: actions/upload-artifact@v4
         with:
-          name: rollflow-4.0-rc1-review
+          name: rollflow-4.0-rc2-review
           path: _site/
           include-hidden-files: true
           if-no-files-found: error
@@ -77,7 +77,7 @@ jobs:
         if: matrix.suite == 'imported-browser'
         uses: actions/upload-artifact@v4
         with:
-          name: rollflow-4.0-rc1-screenshots
+          name: rollflow-4.0-rc2-screenshots
           path: rc1-screenshots/
           if-no-files-found: error
           retention-days: 14
@@ -85,7 +85,7 @@ jobs:
         if: matrix.suite == 'browser-capacity'
         uses: actions/upload-artifact@v4
         with:
-          name: rollflow-4.0-rc1-browser-capacity
+          name: rollflow-4.0-rc2-browser-capacity
           path: rc1-screenshots/browser-capacity.json
           if-no-files-found: error
           retention-days: 14

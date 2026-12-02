@@ -1,8 +1,8 @@
 # RollFlow — Teacher Edition
 
-## RollFlow 4.0 RC1
+## RollFlow 4.0 RC2
 
-See [release notes and review checklist](RELEASE_NOTES_4.0_RC1.md). This consolidated candidate is for fictional use only. The RC1 verification workflow builds a review-only static artifact without deploying. Production Pages publication still requires the main-only workflow; do not merge before explicit deployment approval.
+See [RC2 release notes](RELEASE_NOTES_4.0_RC2.md) and the [RC1 baseline](RELEASE_NOTES_4.0_RC1.md). This consolidated candidate is for fictional use only. The RC2 verification workflow builds a review-only static artifact without deploying. Production Pages publication still requires the main-only workflow; do not merge before explicit deployment approval.
 
 ## P3.5 — Additional scoped roles and delegated permissions
 

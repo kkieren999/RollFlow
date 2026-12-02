@@ -1,6 +1,6 @@
 const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http'),path=require('node:path');
-const {SAMPLE}=require('../school-sandbox.js');
+const {SAMPLE,decodeSchool}=require('../school-sandbox.js');
 const root=path.join(__dirname,'..'),key='rollflow_fictional_school_sandbox_v1';
 const server=http.createServer((req,res)=>{const name=req.url.split('?')[0],allowed=['/school-sandbox.html','/school-sandbox.js','/sm110-reader.js','/styles/school-sandbox.css'];if(!allowed.includes(name)){res.writeHead(404);res.end();return}res.writeHead(200,{'Content-Type':name.endsWith('.html')?'text/html':name.endsWith('.css')?'text/css':'text/javascript'});res.end(fs.readFileSync(root+name))});
 const now=()=>Number(process.hrtime.bigint())/1e6;
@@ -29,10 +29,12 @@ function reports(n){
    await page.locator('#apply [name=confirm]').check();
    const publishStart=now();await page.getByRole('button',{name:'Populate school and accounts'}).click();const publishEnd=now();
    const notice=await page.locator('#notice').innerText(),stored=await page.evaluate(k=>localStorage.getItem(k),key),published=notice.includes('School populated.');
-   if(published)assert.equal(JSON.parse(stored).lessons.length,n);
+   if(published)assert.equal(decodeSchool(stored).lessons.length,n);
    else{assert.match(notice,/storage unavailable or full/);assert.equal(stored,baseline,'Quota failure must preserve prior school')}
+   assert(published,`${n} representative rows should publish: ${notice}`);
    const responsiveStart=now();await page.locator('#school-theme').click();const responsiveMs=now()-responsiveStart;
    await page.reload();assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),stored,'Snapshot must survive refresh');
+   assert.match(await page.locator('#app').innerText(),/Staff Management|System readiness/);
    assert.deepEqual(errors,[]);
    results.push({rows:n,sourceUtf8Bytes:sourceBytes,validationMs:+(validated-start).toFixed(1),publicationMs:+(publishEnd-publishStart).toFixed(1),themeResponseMs:+responsiveMs.toFixed(1),published,snapshotUtf8Bytes:Buffer.byteLength(stored),snapshotUtf16Bytes:stored.length*2,jsHeapBytes:await page.evaluate(()=>performance.memory?.usedJSHeapSize||null),error:published?null:notice});
    await context.close();console.log(JSON.stringify(results.at(-1)));
