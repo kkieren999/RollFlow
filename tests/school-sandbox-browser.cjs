@@ -246,6 +246,59 @@ const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
   assert.equal(coveredSnapshot.attendanceReceipts[allocation.lessonKey].staffId,"DEMO-T003");
   assert.equal(coveredSnapshot.attendance[allocation.lessonKey]["DEMO-S003"],"Present");
   assert.equal(Object.keys(coveredSnapshot.attendance).length,2);
+  // P3.2: assign each leadership role using the real imported administrator UI.
+  await main.locator('.nav-primary [data-admin-page="leadership"]').click();
+  const roleFrame=main.frameLocator('iframe[title="Imported leadership"]');
+  await roleFrame.getByRole("heading",{name:"Leadership role assignments",exact:true}).waitFor();
+  const assignRole=async(role,scope)=>{
+    await roleFrame.locator('#leadership-assignment [name="staff"]').selectOption("DEMO-T001");
+    await roleFrame.locator('#leadership-role').selectOption(role);
+    if(scope!==undefined)await roleFrame.locator('#leadership-assignment [name="scope"]').selectOption(scope);
+    await roleFrame.getByRole("button",{name:"Save leadership assignment"}).click();
+    assert.match(await roleFrame.locator("#notice").innerText(),/Leadership assignment saved/);
+  };
+  const leader=await mainContext.newPage();
+  leader.on("pageerror",e=>errors.push(e.message));
+  await leader.clock.setFixedTime(new Date("2026-12-01T00:30:00Z"));
+  for(const [role,title,scope] of [["principal","Principal"],["deputy","Deputy Principal"],["hod","Head of Department","English"],["ylc","Year Level Coordinator","7"],["business","Business Manager"],["office","Administration Officer"]]){
+    await assignRole(role,scope);
+    await leader.goto("http://127.0.0.1:"+server.address().port+"/school-sandbox.html?view=rehearsal");
+    await leader.locator('#login select').selectOption("DEMO-T001");
+    await leader.locator('#login button').click();
+    await leader.getByRole("heading",{name:title+" dashboard",exact:true}).waitFor();
+    assert.equal(await leader.locator("#roll").count(),0,"Leadership is read-only");
+    if(role==="business"){
+      assert.equal(await leader.locator('[data-leader-page="students"]').count(),0);
+      assert.equal(await leader.locator('[data-leader-page="attendance"]').count(),0);
+      await leader.locator('[data-leader-page="workforce"]').click();
+      assert.match(await leader.locator("#app").innerText(),/Covered/);
+      assert(!(await leader.locator("#app").innerText()).includes("DEMO-S002"));
+    }else{
+      await leader.locator('[data-leader-page="students"]').click();
+      const directory=await leader.locator("#app").innerText();
+      assert(directory.includes("DEMO-S002"));
+      if(role==="hod"||role==="ylc")assert(!directory.includes("DEMO-S003"),"Cohort directory must exclude unrelated students");
+      else assert(directory.includes("DEMO-S003"));
+      if(role==="hod"||role==="office")assert.equal(await leader.locator('[data-leader-page="support"]').count(),0);
+      if(role==="principal"||role==="deputy"||role==="ylc"){
+        await leader.locator('[data-leader-page="support"]').click();
+        assert(!(await leader.locator("#app").innerText()).includes("Fictional support check"),"Leadership summary must not reveal notes");
+      }
+    }
+    await leader.getByRole("button",{name:"My teaching workspace"}).click();
+    await leader.getByRole("heading",{name:"My timetable",exact:true}).waitFor();
+    await leader.getByRole("button",{name:"Leadership dashboard"}).click();
+    await leader.getByRole("heading",{name:title+" dashboard",exact:true}).waitFor();
+    if(role!=="office")await leader.getByRole("button",{name:"Sign out"}).click();
+  }
+  // Revoking the active role refreshes the other window and signs the leader out.
+  await assignRole("teacher");
+  await leader.locator("#login").waitFor({state:"visible"});
+  assert.match(await leader.locator("#notice").innerText(),/Leadership access changed/);
+  await leader.close();
+  const leadershipSnapshot=await main.evaluate(()=>JSON.parse(localStorage.getItem("rollflow_fictional_school_sandbox_v1")));
+  assert.equal(leadershipSnapshot.leadership.length,0);
+  assert.equal(leadershipSnapshot.leadershipHistory.length,7);
   await mainContext.close();
   assert.deepEqual(errors,[]);console.log("Browser upload, bulk activation, password-change rehearsal, scoped roll and persistence passed.");
  }finally{if(browser)await browser.close();server.close()}

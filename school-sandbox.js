@@ -225,6 +225,83 @@ function schoolStaffScope(model,id,index=schoolIndex(model)){
  const lessons=[...new Map([...(index.byStaff.get(id)||[]),...covered,...(index.receiptByStaff.get(id)||[])].map(l=>[l.key,l])).values()].filter(l=>schoolLessonOwner(model,l,index)===id).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start)),classes=new Set(lessons.map(l=>l.code)),students=new Set([...classes].flatMap(code=>(index.byClass.get(code)||[]).map(s=>s.id)));
  return {classes,students,lessons};
 }
+// Leadership is an explicit, read-only simulated role, not inferred from staff names.
+const LEADERSHIP_ROLES=Object.freeze({
+ principal:{label:"Principal",scope:"school",sections:["attendance","students","support","movements","workforce","timetable"]},
+ deputy:{label:"Deputy Principal",scope:"school",sections:["attendance","students","support","movements","workforce","timetable"]},
+ hod:{label:"Head of Department",scope:"subject",sections:["attendance","students","workforce","timetable"]},
+ ylc:{label:"Year Level Coordinator",scope:"year",sections:["attendance","students","support","movements","timetable"]},
+ business:{label:"Business Manager",scope:"school",sections:["workforce","timetable"]},
+ office:{label:"Administration Officer",scope:"school",sections:["attendance","students","movements","workforce","timetable"]}
+});
+function schoolLeadershipAssignment(model,id,index=schoolIndex(model)){
+ const staff=index.staff.get(id),a=(model.leadership||[]).find(r=>r.staffId===id);
+ if(!staff?.active||!a||!Object.hasOwn(LEADERSHIP_ROLES,a.role))return null;
+ const def=LEADERSHIP_ROLES[a.role];
+ if(def.scope==="subject"&&!model.classes.some(c=>c.subject===a.subject))return null;
+ if(def.scope==="year"&&(!Number.isInteger(a.year)||!model.students.some(s=>s.year===a.year)))return null;
+ return a;
+}
+function schoolSetLeadership(model,id,role,scope="",now=new Date()){
+ const index=schoolIndex(model),staff=index.staff.get(id);
+ if(!staff?.active)fail("Choose an active imported staff account.");
+ if(role!=="teacher"&&!Object.hasOwn(LEADERSHIP_ROLES,role))fail("Choose a supported leadership role.");
+ let assignment=null;
+ if(role!=="teacher"){
+  const def=LEADERSHIP_ROLES[role];assignment={staffId:id,role};
+  if(def.scope==="subject"){if(!model.classes.some(c=>c.subject===scope))fail("Choose an imported subject for this department.");assignment.subject=scope}
+  if(def.scope==="year"){const value=String(scope);const year=Number(value);if(!/^(?:0|[1-9]|1[012])$/.test(value)||!model.students.some(s=>s.year===year))fail("Choose an imported student year level.");assignment.year=year}
+ }
+ const prior=(model.leadership||[]).find(a=>a.staffId===id)||null;
+ if(JSON.stringify(prior)===JSON.stringify(assignment))fail("No leadership assignment change.");
+ return {...model,leadership:[...(model.leadership||[]).filter(a=>a.staffId!==id),...(assignment?[assignment]:[])],leadershipHistory:[...(model.leadershipHistory||[]),{staffId:id,at:now.toISOString(),before:prior,after:assignment,schoolProfile:model.schoolProfile||null}]};
+}
+function schoolLeadershipScope(model,id,index=schoolIndex(model)){
+ const staff=index.staff.get(id),assignment=schoolLeadershipAssignment(model,id,index);
+ if(!staff?.changed||!assignment)return null;
+ const def=LEADERSHIP_ROLES[assignment.role],sections=new Set(def.sections);
+ const students=new Set(),classes=new Set(),staffIds=new Set(),lessonKeys=new Set(),rosters=new Map();
+ if(def.scope==="subject"){
+  for(const c of model.classes)if(c.subject===assignment.subject)classes.add(c.code);
+  for(const code of classes)for(const p of index.byClass.get(code)||[])students.add(p.id);
+ }else if(def.scope==="year"){
+  for(const p of model.students)if(p.year===assignment.year)students.add(p.id);
+  for(const id of students)for(const c of index.byStudent.get(id)||[])classes.add(c.code);
+ }else{
+  if(sections.has("students"))for(const p of model.students)students.add(p.id);
+  for(const c of model.classes)classes.add(c.code);
+ }
+ for(const l of model.lessons)if(classes.has(l.code)){
+  lessonKeys.add(l.key);
+  if(index.staff.has(l.staff))staffIds.add(l.staff);
+  const owner=schoolLessonOwner(model,l,index);if(index.staff.has(owner))staffIds.add(owner);
+ }
+ if(def.scope==="school")for(const p of model.staff)staffIds.add(p.id);
+ for(const code of classes)rosters.set(code,new Set((index.byClass.get(code)||[]).filter(s=>students.has(s.id)).map(s=>s.id)));
+ return {assignment,sections,students,classes,staffIds,lessonKeys,rosters};
+}
+function schoolLeadershipSnapshot(model,id,date=schoolToday(),index=schoolIndex(model),today=schoolToday()){
+ const scope=schoolLeadershipScope(model,id,index);if(!scope)return null;
+ const has=s=>scope.sections.has(s),day=(index.byDate.get(date)||[]).filter(l=>scope.lessonKeys.has(l.key));
+ const students=has("students")?model.students.filter(p=>scope.students.has(p.id)).map(p=>({id:p.id,first:p.first,last:p.last,year:p.year,group:p.group})):[];
+ const timetable=has("timetable")?day.map(l=>({key:l.key,code:l.code,period:l.period,start:l.start,end:l.end,room:l.room,staffId:schoolLessonOwner(model,l,index),originalStaffId:l.staff})):[];
+ const attendance=[],studentTotals=new Map();
+ if(has("attendance"))for(const l of day){
+  const roster=scope.rosters.get(l.code)||new Set(),marks=model.attendance[l.key],counts={Present:0,Absent:0,Late:0,total:0};
+  if(marks)for(const [sid,mark] of Object.entries(marks)){
+   if(!roster.has(sid)||!["Present","Absent","Late"].includes(mark))continue;
+   counts[mark]++;counts.total++;
+   if(!studentTotals.has(sid))studentTotals.set(sid,{Present:0,Absent:0,Late:0,total:0});
+   const c=studentTotals.get(sid);c[mark]++;c.total++;
+  }
+  attendance.push({key:l.key,code:l.code,period:l.period,status:marks?"Submitted":date>today?"Future":"Not submitted",...counts});
+ }
+ const support=has("support")?(model.support||[]).filter(r=>scope.students.has(r.studentId)).map(r=>({studentId:r.studentId,kind:r.kind,status:r.status,at:r.at})):[];
+ const movements=has("movements")?(model.movements||[]).filter(r=>r.date===date&&scope.students.has(r.studentId)).map(r=>({studentId:r.studentId,destination:r.destination,departedAt:r.departedAt,returnedAt:r.returnedAt})):[];
+ const workforce=has("workforce")?day.map(l=>({key:l.key,code:l.code,period:l.period,originalStaffId:l.staff,staffId:schoolLessonOwner(model,l,index),status:schoolCover(model,l.key,index)?"Covered":schoolNeedsCover(model,l,index)?"Cover required":"Allocated"})):[];
+ const absences=has("workforce")?(model.absences||[]).filter(a=>a.date===date&&!a.cancelledAt&&scope.staffIds.has(a.staffId)).map(a=>({staffId:a.staffId,date:a.date})):[];
+ return {role:scope.assignment.role,scope:scope.assignment,sections:[...scope.sections],date,students,timetable,attendance,studentTotals:[...studentTotals].map(([studentId,c])=>({studentId,...c})),support,movements,workforce,absences};
+}
 function schoolAttendanceSummary(model,index=schoolIndex(model)){
  const rows=[],students=new Map(),classes=new Map(),rosterSets=new Map();
  const count=()=>({Present:0,Absent:0,Late:0,total:0});
@@ -304,7 +381,7 @@ function schoolSaveAttendance(model,staffId,key,marks,reason="",now=new Date()){
 function preparePublication(previous,draft,profile){
  validateAcademicYear(draft,profile.year);
  const {excluded,...reviewed}=draft;
- const next={...reviewed,schoolProfile:{...profile},attendance:{},archivedAttendance:[...(previous?.archivedAttendance||[])],movements:[],support:[],destinations:[...DEFAULT_DESTINATIONS],archivedOperations:[...(previous?.archivedOperations||[])],attendanceCorrections:[...(previous?.attendanceCorrections||[])],attendanceReceipts:{},absences:[],reliefAssignments:[]};
+ const next={...reviewed,schoolProfile:{...profile},attendance:{},archivedAttendance:[...(previous?.archivedAttendance||[])],movements:[],support:[],destinations:[...DEFAULT_DESTINATIONS],archivedOperations:[...(previous?.archivedOperations||[])],attendanceCorrections:[...(previous?.attendanceCorrections||[])],attendanceReceipts:{},absences:[],reliefAssignments:[],leadership:[],leadershipHistory:[...(previous?.leadershipHistory||[])]};
  if(!previous)return next;
  const oldProfile=previous.schoolProfile;
  const sameSchool=!!oldProfile&&oldProfile.year===profile.year&&String(oldProfile.name).trim().toLowerCase()===String(profile.name).trim().toLowerCase();
@@ -316,6 +393,12 @@ function preparePublication(previous,draft,profile){
  if(sameSchool){
   next.destinations=[...schoolDestinations(previous)];
   next.staff=next.staff.map(s=>{const old=oldIndex.staff.get(s.id);return old&&old.first===s.first&&old.last===s.last?{...s,active:old.active,changed:old.changed}:s});
+ }
+ // Carry leadership only for the same school, matching staff and a still-valid scope.
+ for(const a of previous.leadership||[]){
+  const proposed={...next,leadership:[a]};
+  if(sameSchool&&sameStaff(a.staffId)&&schoolLeadershipAssignment(proposed,a.staffId,{...index,staff:new Map(next.staff.map(s=>[s.id,s]))}))next.leadership.push(a);
+  else next.archivedOperations.push({kind:"leadership",schoolProfile:oldProfile||null,record:a});
  }
  // Preserve workforce overlays only when the entire affected school day and all involved staff identities are unchanged.
  // This prevents a retained cover from conflicting with a revised timetable.
@@ -358,7 +441,7 @@ function preparePublication(previous,draft,profile){
  }
  return next;
 }
-if(typeof module!=="undefined")module.exports={csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,schoolAbsence,schoolCover,schoolLessonOwner,schoolNeedsCover,schoolAvailableRelief,schoolRecordAbsence,schoolCancelAbsence,schoolAssignRelief,schoolCancelRelief,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
+if(typeof module!=="undefined")module.exports={csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,schoolAbsence,schoolCover,schoolLessonOwner,schoolNeedsCover,schoolAvailableRelief,schoolRecordAbsence,schoolCancelAbsence,schoolAssignRelief,schoolCancelRelief,LEADERSHIP_ROLES,schoolLeadershipAssignment,schoolSetLeadership,schoolLeadershipScope,schoolLeadershipSnapshot,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
 if(typeof document==="undefined")return;
 const app=document.getElementById("app");
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -366,6 +449,7 @@ let model=null,draft=null,session=null,lessonKey="",notice="",bad=false,storedRa
 const params=new URLSearchParams(location.search),view=params.get("view")||"wizard";
 let staffPage="schedule",directoryQuery="",correctingKey="",staffDate="",movementDate="",movementStudent="",workforceDate="",workforceLesson="";
 const directoryPages=new Map();
+let leaderPage="overview",leaderDate="",leaderMode=true,roleChoice="principal";
 if(params.get("embedded")==="1")document.body.classList.add("embedded");
 let dark=params.get("theme")==="dark";
 if(!params.has("theme"))try{dark=localStorage.getItem(KEY+"_theme")==="dark"}catch{}
@@ -467,6 +551,46 @@ function workforcePanel(m,index){
  panel('<h2>Relief allocations</h2>'+pagedTable("cover-assigned",["Period","Class","Original staff","Relief teacher","Status","Action"],covered.map(l=>{const a=schoolCover(m,l.key,index),locked=!!m.attendance[l.key]||(m.movements||[]).some(r=>r.lessonKey===l.key&&r.staffId===a.reliefId);return [esc(l.period),esc(l.code),esc(name(l.staff)),esc(name(a.reliefId)),m.attendance[l.key]?"Roll submitted":"Assigned",past||locked?"Retained":'<button type="button" class="secondary" data-cancel-relief="'+esc(a.id)+'">Cancel allocation</button>']}))+'<p class="muted">Cancelled records are retained in the fictional snapshot history.</p>')+
  panel('<h2>Workforce change history</h2>'+pagedTable("workforce-history",["Record","Staff","Created","Cancelled"],[...(m.absences||[]).filter(a=>a.date===workforceDate).map(a=>["Full-day absence",esc(name(a.staffId)),esc(a.at),esc(a.cancelledAt||"—")]),...(m.reliefAssignments||[]).filter(a=>a.date===workforceDate).map(a=>[esc(index.lessons.get(a.lessonKey)?.code||"Relief allocation"),esc(name(a.reliefId)),esc(a.at),esc(a.cancelledAt||"—")])])+'<p class="muted">'+(m.archivedOperations||[]).filter(r=>r.kind==="absence"||r.kind==="relief").length+' archived workforce records in the exported snapshot.</p>');
 }
+function leadershipAdminPanel(m,index){
+ const option=(value,label)=>'<option value="'+esc(value)+'">'+esc(label)+'</option>';
+ const choices=roleChoice==="hod"?'<label>Imported subject<select name="scope" required><option value="">Choose subject</option>'+[...new Set(m.classes.map(c=>c.subject))].sort().map(x=>option(x,x)).join("")+'</select></label>':roleChoice==="ylc"?'<label>Year level<select name="scope" required><option value="">Choose year</option>'+[...new Set(m.students.map(s=>s.year))].sort((a,b)=>a-b).map(y=>option(y,y===0?"Prep":"Year "+y)).join("")+'</select></label>':"";
+ const name=id=>{const p=index.staff.get(id);return p?p.first+" "+p.last:id};
+ const label=a=>a?LEADERSHIP_ROLES[a.role]?.label||a.role:"Teacher only";
+ const scope=a=>a?.subject??(a?.year!==undefined?"Year "+a.year:"Whole school");
+ return panel('<h1>Leadership role assignments</h1><p>Assign one additional read-only leadership workspace to an active imported staff identity. HOD scope is one imported subject, not an inferred faculty. Teachers retain their own teaching workspace.</p><form id="leadership-assignment"><label>Staff member<select name="staff" required><option value="">Choose active staff</option>'+m.staff.filter(p=>p.active).map(p=>option(p.id,name(p.id))).join("")+'</select></label><label>Role<select name="role" id="leadership-role">'+[["teacher","Teacher only"],...Object.entries(LEADERSHIP_ROLES).map(([k,v])=>[k,v.label])].map(([k,v])=>'<option value="'+esc(k)+'" '+(roleChoice===k?"selected":"")+'>'+esc(v)+'</option>').join("")+'</select></label>'+choices+'<button>Save leadership assignment</button></form>')+
+ panel('<h2>Current leadership assignments</h2>'+pagedTable("leadership-current",["Staff","Role","Scope"],(m.leadership||[]).filter(a=>schoolLeadershipAssignment(m,a.staffId,index)).map(a=>[esc(name(a.staffId)),esc(label(a)),esc(scope(a))])))+
+ panel('<h2>Assignment history</h2>'+pagedTable("leadership-history",["Staff ID","Previous role","New role","Date"],(m.leadershipHistory||[]).filter(r=>r.schoolProfile?.name===m.schoolProfile?.name&&r.schoolProfile?.year===m.schoolProfile?.year).slice().reverse().map(r=>[esc(r.staffId),esc(label(r.before)),esc(label(r.after)),esc(r.at)])));
+}
+function leadershipPanel(m,u,index){
+ const assignment=schoolLeadershipAssignment(m,u.id,index);
+ const dates=[...index.byDate.keys()].sort(),today=schoolToday();
+ if(!dates.includes(leaderDate))leaderDate=dates.includes(today)?today:dates.find(d=>d>=today)||dates.at(-1)||today;
+ const data=schoolLeadershipSnapshot(m,u.id,leaderDate,index,today);
+ if(!data)return panel('<h1>Leadership workspace unavailable</h1><button data-act="signout">Sign out</button>');
+ const def=LEADERSHIP_ROLES[data.role],scopeText=assignment.subject??(assignment.year!==undefined?(assignment.year===0?"Prep":"Year "+assignment.year):"Whole school");
+ const labels={overview:"Overview",attendance:"Attendance",students:"Student directory",support:"Student support",movements:"Movements",workforce:"Workforce",timetable:"Timetable"};
+ const pages=["overview",...data.sections];if(!pages.includes(leaderPage))leaderPage="overview";
+ const studentNames=new Map(data.students.map(p=>[p.id,p.first+" "+p.last]));
+ const staffName=id=>{const p=index.staff.get(id);return p?p.first+" "+p.last:id||"Unassigned"};
+ const head=panel('<div class="workspace-heading"><div><span class="eyebrow">IMPORTED SCHOOL · LEADERSHIP WORKSPACE</span><h1>'+esc(def.label)+' dashboard</h1><p>'+esc(u.first+" "+u.last+' · '+scopeText)+'</p></div><div class="actions"><button class="secondary" data-act="teacher-mode">My teaching workspace</button><button class="secondary" data-act="signout">Sign out</button></div></div><p class="muted">Read-only fictional leadership review. Teaching permissions remain separate.</p><nav class="workspace-nav" aria-label="Leadership sections">'+pages.map(k=>'<button class="secondary" data-leader-page="'+k+'" '+(k===leaderPage?'aria-current="page"':"")+'>'+labels[k]+'</button>').join("")+'</nav><label>School day<select id="leader-day">'+dates.map(d=>'<option '+(d===leaderDate?"selected":"")+'>'+esc(d)+'</option>').join("")+'</select></label>');
+ const sections={};
+ const submitted=data.attendance.filter(r=>r.status==="Submitted"),total=submitted.reduce((n,r)=>n+r.total,0),present=submitted.reduce((n,r)=>n+r.Present+r.Late,0);
+ const metrics=[];
+ if(data.sections.includes("students"))metrics.push(["Scoped students",data.students.length]);
+ if(data.sections.includes("timetable"))metrics.push(["Scheduled lessons",data.timetable.length]);
+ if(data.sections.includes("attendance"))metrics.push(["Submitted rolls",submitted.length],["Pending rolls",data.attendance.filter(r=>r.status==="Not submitted").length],["Attendance",total?(present*100/total).toFixed(1)+"%":"—"]);
+ if(data.sections.includes("workforce"))metrics.push(["Absent staff",data.absences.length],["Cover required",data.workforce.filter(r=>r.status==="Cover required").length]);
+ if(data.sections.includes("support"))metrics.push(["Open support records",data.support.filter(r=>r.status==="Open").length]);
+ if(data.sections.includes("movements"))metrics.push(["Open movements",data.movements.filter(r=>!r.returnedAt).length]);
+ sections.overview=panel('<h2>Operational summary</h2><p>'+esc(leaderDate)+' · '+esc(scopeText)+'</p><div class="grid workspace-metrics">'+metrics.map(([k,v])=>'<div class="metric"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join("")+'</div><p class="muted">Attendance is based on submitted in-scope marks only; late counts as present. Support counts cover all published dates.</p>');
+ sections.attendance=()=>panel('<h2>Scoped attendance</h2>'+pagedTable("leader-attendance",["Class","Period","Status","Present","Absent","Late"],data.attendance.map(r=>[esc(r.code),esc(r.period),esc(r.status),r.Present,r.Absent,r.Late]))+'<h3>Student attendance for selected day</h3>'+pagedTable("leader-attendance-students",["Student","Present","Absent","Late","Attendance"],data.studentTotals.map(r=>[esc(studentNames.get(r.studentId)||r.studentId),r.Present,r.Absent,r.Late,((r.Present+r.Late)*100/r.total).toFixed(1)+"%"])));
+ sections.students=()=>panel('<h2>Scoped student directory</h2>'+searchDirectory()+pagedTable("leader-students",["Student","ID","Year","Roll class"],data.students.filter(p=>matchDirectory(p.first,p.last,p.id,p.group)).map(p=>[esc(p.first+" "+p.last),esc(p.id),esc(p.year===0?"Prep":p.year),esc(p.group)])));
+ sections.support=()=>panel('<h2>Student support status</h2><p>Summary only; confidential notes and write actions are not shown.</p>'+pagedTable("leader-support",["Student","Type","Status","Recorded"],data.support.map(r=>[esc(studentNames.get(r.studentId)||r.studentId),esc(r.kind),esc(r.status),esc(r.at)])));
+ sections.movements=()=>panel('<h2>Student movements</h2>'+pagedTable("leader-movements",["Student","Destination","Departure","Return"],data.movements.map(r=>[esc(studentNames.get(r.studentId)||r.studentId),esc(r.destination),esc(r.departedAt),esc(r.returnedAt||"Currently out")])));
+ sections.workforce=()=>panel('<h2>Workforce overview</h2>'+pagedTable("leader-absence",["Absent staff","Date"],data.absences.map(r=>[esc(staffName(r.staffId)),esc(r.date)]))+pagedTable("leader-workforce",["Class","Period","Original staff","Assigned staff","Status"],data.workforce.map(r=>[esc(r.code),esc(r.period),esc(staffName(r.originalStaffId)),esc(staffName(r.staffId)),esc(r.status)])));
+ sections.timetable=()=>panel('<h2>Scoped timetable</h2>'+pagedTable("leader-timetable",["Class","Period","Time","Room","Assigned staff"],data.timetable.map(r=>[esc(r.code),esc(r.period),esc(r.start+"–"+r.end),esc(r.room),esc(staffName(r.staffId))])));
+ return head+(leaderPage==="overview"?sections.overview:sections[leaderPage]());
+}
 function importedDirectory(m,kind){
  const index=schoolIndex(m);
  if(kind==="students")return panel('<h1>Student Management</h1><p>'+m.students.length+' imported fictional students</p>'+searchDirectory()+pagedTable("students",["Student","ID","Year","Roll class"],m.students.filter(s=>matchDirectory(s.first,s.last,s.id,s.group)).map(s=>[esc(s.first+" "+s.last),esc(s.id),esc(s.year),esc(s.group)])));
@@ -475,6 +599,7 @@ function importedDirectory(m,kind){
   const dates=[...new Set(m.lessons.map(l=>l.date))].sort();const date=selectedDate&&dates.includes(selectedDate)?selectedDate:dates[0];
   return panel('<h1>'+ (kind==="master"?"Master Timetable":"Timetable Management")+'</h1><label>School day<select id="school-day">'+dates.map(d=>'<option '+(d===date?'selected':'')+'>'+esc(d)+'</option>').join("")+'</select></label>'+pagedTable("timetable",["Period","Time","Class","Original staff","Assigned staff","Room"],(index.byDate.get(date)||[]).map(l=>[esc(l.period),esc(l.start+"–"+l.end),esc(l.code),esc(l.staff||"Unassigned"),esc(schoolLessonOwner(m,l,index)||"Cover required")+(schoolCover(m,l.key,index)?" · Relief":""),esc(l.room||"—")])));
  }
+ if(kind==="leadership")return leadershipAdminPanel(m,index);
  if(kind==="workforce")return workforcePanel(m,index);
  if(kind==="movements")return panel("<h1>Student Movements</h1>")+movementPanel(m)+panel('<h2>Manage movement destinations</h2><form id="destination"><label>New destination<input name="name" required maxlength="50"></label><button>Add destination</button></form>'+table(["Destination","Action"],schoolDestinations(m).map(d=>[esc(d),'<button class="secondary" data-remove-destination="'+esc(d)+'" '+(schoolDestinations(m).length===1?'disabled':'')+'>Remove</button>'])));
  if(kind==="student-actions"||kind==="support")return panel("<h1>Student Support</h1>")+supportPanel(m);
@@ -492,13 +617,15 @@ function render(){
  if(session){
   const u=model?.staff.find(x=>x.id===session&&x.active);if(!u){session=null;return render()}
   if(!u.changed){app.innerHTML=alert+panel('<h1>Choose a fictional password</h1><p>This is a simulation only. No actual password is stored. Do not enter your real password.</p><form id="change"><label>New fictional password<input type="password" name="first" minlength="12" required autocomplete="off"></label><label>Confirm fictional password<input type="password" name="second" minlength="12" required autocomplete="off"></label><button>Complete simulated password change</button></form><p><button class="secondary" data-act="signout">Sign out</button></p>');return}
-  const index=schoolIndex(model),scope=schoolStaffScope(model,u.id,index),lessons=scope.lessons;
+  const index=schoolIndex(model),leadership=schoolLeadershipAssignment(model,u.id,index);
+  if(leadership&&leaderMode){app.innerHTML=alert+leadershipPanel(model,u,index);return}
+  const scope=schoolStaffScope(model,u.id,index),lessons=scope.lessons;
   if(!lessons.some(l=>l.key===lessonKey))lessonKey=lessons[0]?.key||"";
   const dates=[...new Set(lessons.map(l=>l.date))].sort();if(!dates.includes(staffDate))staffDate=dates.includes(schoolToday())?schoolToday():dates.find(d=>d>=schoolToday())||dates.at(-1)||"";
   const daily=lessons.filter(l=>l.date===staffDate);if(!daily.some(l=>l.key===lessonKey))lessonKey=daily[0]?.key||"";
   const students=index.byClass.get(index.lessons.get(lessonKey)?.code)||[],selected=daily.find(l=>l.key===lessonKey),marks=model.attendance[lessonKey]||{};
   const locked=!!model.attendance[lessonKey],correcting=correctingKey===lessonKey;
-  const head=panel('<div class="workspace-heading"><div><span class="eyebrow">IMPORTED SCHOOL · TEACHER WORKSPACE</span><h1>'+esc(u.first+" "+u.last)+'</h1><p>'+esc(model.schoolProfile?.name||profile.name)+' · '+esc(u.id)+'</p></div><button class="secondary" data-act="signout">Sign out</button></div><nav class="workspace-nav" aria-label="Imported staff workspace">'+[["schedule","Daily Schedule"],["students","Student Search"],["movements","Student Movements"],["support","Student Support"]].map(([k,label])=>'<button class="secondary" data-staff-page="'+k+'" aria-pressed="'+(staffPage===k)+'" '+(staffPage===k?'aria-current="page"':"")+' >'+label+'</button>').join("")+'</nav>');
+  const head=panel('<div class="workspace-heading"><div><span class="eyebrow">IMPORTED SCHOOL · TEACHER WORKSPACE</span><h1>'+esc(u.first+" "+u.last)+'</h1><p>'+esc(model.schoolProfile?.name||profile.name)+' · '+esc(u.id)+'</p></div>'+(leadership?'<button class="secondary" data-act="leader-mode">Leadership dashboard</button>':"")+'<button class="secondary" data-act="signout">Sign out</button></div><nav class="workspace-nav" aria-label="Imported staff workspace">'+[["schedule","Daily Schedule"],["students","Student Search"],["movements","Student Movements"],["support","Student Support"]].map(([k,label])=>'<button class="secondary" data-staff-page="'+k+'" aria-pressed="'+(staffPage===k)+'" '+(staffPage===k?'aria-current="page"':"")+' >'+label+'</button>').join("")+'</nav>');
   if(staffPage==="students"){app.innerHTML=alert+head+panel('<h2>Assigned students</h2>'+searchDirectory()+pagedTable("staff-students",["Student","ID","Classes"],[...scope.students].map(id=>index.students.get(id)).filter(s=>matchDirectory(s.first,s.last,s.id)).map(s=>[esc(s.first+" "+s.last),esc(s.id),esc((index.byStudent.get(s.id)||[]).filter(c=>scope.classes.has(c.code)).map(c=>c.code).join(", "))])));return}
   if(staffPage==="support"){app.innerHTML=alert+head+supportPanel(model,u.id);return}
   if(staffPage==="movements"){const today=schoolToday(),available=lessons.filter(l=>l.date===today);app.innerHTML=alert+head+panel('<h2>Issue a student pass</h2>'+(available.length?'<form id="movement"><label>Today’s lesson<select name="lesson" id="movement-lesson">'+available.map(l=>'<option value="'+esc(l.key)+'" '+(l.key===lessonKey?'selected':'')+'>'+esc(l.period+" · "+l.code)+'</option>').join("")+'</select></label><label>Student<select name="student" required><option value="">Choose student</option>'+((index.byClass.get((available.find(l=>l.key===lessonKey)||available[0]).code))||[]).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.first+" "+s.last)+'</option>').join("")+'</select></label><label>Destination<select name="destination">'+schoolDestinations(model).map(d=>'<option>'+esc(d)+'</option>').join("")+'</select></label><button>Issue pass</button></form>':'<p>No allocated lessons today.</p>'))+movementPanel(model,u.id);return}
@@ -511,7 +638,7 @@ function render(){
  const review=draft&&step===2?panel('<h2>Validate, reconcile and publish</h2>'+metrics(draft)+importWarnings(draft)+exclusionReview(draft)+pagedTable("review-staff",["Staff ID","Name","Proposed account"],draft.staff.map(s=>[esc(s.id),esc(s.first+" "+s.last),esc(s.username)]))+'<form id="apply"><label><input type="checkbox" required name="confirm"> I reviewed the fictional identities. Applying replaces the current directory and timetable. Matching attendance is retained; unmatched or changed records are archived in the local snapshot.</label>'+exclusionConfirmation(draft)+'<button>Populate school and accounts</button> <button type="button" class="secondary" data-act="discard">Discard preview</button></form>'):"";
  const directoryIndex=model&&(view==="staff"||view==="wizard"&&step===3)?schoolIndex(model):null;
  const directory=directoryIndex?panel('<div class="heading"><div><h2>Staff Management</h2><p>'+model.staff.length+' fictional accounts</p></div><button data-act="activate-all" '+(!model.staff.some(s=>!s.active)?'disabled':'')+'>Bulk activate all</button></div>'+metrics(model)+importWarnings(model)+'<form id="activate">'+table(["Select","Staff member","Username / ID","Status"],model.staff.map(s=>[s.active?"—":'<input type="checkbox" name="staff" value="'+esc(s.id)+'" aria-label="Select '+esc(s.first)+'">',esc(s.first+" "+s.last),esc(s.username)+"<br>"+esc(s.id),s.active?(s.changed?"Active":"Password change required"):"Inactive"]))+'<button>Activate selected</button></form><p>Demo password: <strong>'+DEMO_PASSWORD+'</strong> (public fictional credential).</p><h3>Students</h3>'+pagedTable("setup-students",["Student","ID","Year","Roll class"],model.students.map(s=>[esc(s.first+" "+s.last),esc(s.id),esc(s.year),esc(s.group)]))+'<h3>Class memberships</h3>'+pagedTable("setup-classes",["Class","Subject","Students","Allocated staff"],model.classes.map(c=>[esc(c.code),esc(c.subject),(directoryIndex.byClass.get(c.code)||[]).length,esc([...(directoryIndex.classStaff.get(c.code)||[])].join(", "))]))):"";
- const login=model?panel('<h2>System readiness and staff rehearsal</h2><p>Choose an active fictional staff account. First sign-in requires the public demo password <strong>'+DEMO_PASSWORD+'</strong>; later sign-ins use a simulated identity chooser, not real authentication.</p><form id="login"><label>Staff<select name="staff_id" required><option value="">Choose staff</option>'+model.staff.filter(s=>s.active).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.username)+'</option>').join("")+'</select></label><label>Demo password (first sign-in only)<input type="password" name="password" autocomplete="off"></label><button>Open fictional staff dashboard</button></form>'+(view==="wizard"?'<p><button class="secondary" data-act="backup">Export fictional school snapshot</button> <button class="secondary" data-act="reset">Clear this sandbox</button></p>':'')):"";
+ const login=model?panel('<h2>System readiness and staff rehearsal</h2><p>Choose an active fictional staff account. First sign-in requires the public demo password <strong>'+DEMO_PASSWORD+'</strong>; later sign-ins use a simulated identity chooser, not real authentication.</p><form id="login"><label>Staff<select name="staff_id" required><option value="">Choose staff</option>'+model.staff.filter(s=>s.active).map(s=>'<option value="'+esc(s.id)+'">'+esc(s.username+(schoolLeadershipAssignment(model,s.id)?' · '+LEADERSHIP_ROLES[schoolLeadershipAssignment(model,s.id).role].label:''))+'</option>').join("")+'</select></label><label>Demo password (first sign-in only)<input type="password" name="password" autocomplete="off"></label><button>Open fictional staff dashboard</button></form>'+(view==="wizard"?'<p><button class="secondary" data-act="backup">Export fictional school snapshot</button> <button class="secondary" data-act="reset">Clear this sandbox</button></p>':'')):"";
  if(view!=="wizard"&&view!=="rehearsal"&&model){app.innerHTML=alert+(view==="staff"?directory:importedDirectory(model,view));return}
  if(view!=="wizard"&&!model){app.innerHTML=alert+panel('<h2>No imported school</h2><p>Complete the School Setup Wizard first.</p><a href="./">Back to RollFlow</a>');return}
  if(view==="rehearsal"){app.innerHTML=alert+login;return}
@@ -522,10 +649,13 @@ function download(k){const blob=new Blob([SAMPLE[k]],{type:"text/csv;charset=utf
 app.addEventListener("click",e=>{
  const btn=e.target.closest("button");if(!btn||importBusy)return;
  try{
+  if(session&&leaderMode&&schoolLeadershipAssignment(model,session)&&!btn.dataset.leaderPage&&!btn.dataset.pageId&&!["teacher-mode","signout"].includes(btn.dataset.act)&&btn.type!=="submit")return;
+  if(session&&["sample","discard","activate-all","backup","reset"].includes(btn.dataset.act))fail("Sign out before accessing administrator actions.");
   if(btn.dataset.step!==undefined){const n=Number(btn.dataset.step);if(Number.isInteger(n)&&n>=0&&n<=4&&(!(n===1)||draft||model)&&(!(n===2)||periodReviewed||(model&&!draft))&&(n<3||model&&!draft)){step=n;directoryPages.clear();message("");render()}return}
   if(btn.dataset.download){download(btn.dataset.download);return}
   if(btn.dataset.lesson){correctingKey="";lessonKey=btn.dataset.lesson;message("");render();return}
   if(btn.dataset.pageId){directoryPages.set(btn.dataset.pageId,Number(btn.dataset.pageNumber));render();return}
+  if(btn.dataset.leaderPage&&session&&leaderMode&&schoolLeadershipAssignment(model,session)){leaderPage=btn.dataset.leaderPage;directoryPages.clear();directoryQuery="";message("");render();return}
   if(btn.dataset.staffPage&&session){staffPage=btn.dataset.staffPage;directoryQuery="";directoryPages.clear();message("");render();return}
   if(view==="workforce"&&!session&&btn.dataset.cancelAbsence){persist(schoolCancelAbsence(model,btn.dataset.cancelAbsence));message("Staff availability restored.");render();return}
   if(view==="workforce"&&!session&&btn.dataset.cancelRelief){persist(schoolCancelRelief(model,btn.dataset.cancelRelief));message("Relief allocation cancelled.");render();return}
@@ -537,7 +667,9 @@ app.addEventListener("click",e=>{
    case "discard":draft=null;if(model?.schoolProfile)profile={...model.schoolProfile};periodReviewed=false;step=0;message("Preview discarded.");break;
    case "activate-all":if(!confirm("Activate all inactive fictional staff using the public demo password?"))return;persist(activate(model,model.staff.filter(s=>!s.active).map(s=>s.id)));message("Fictional accounts activated.");break;
    case "correct-roll":if(session&&model.attendance[lessonKey]){correctingKey=lessonKey;message("")}break;
-   case "signout":session=null;lessonKey="";correctingKey="";staffDate="";movementStudent="";movementDate="";directoryPages.clear();staffPage="schedule";directoryQuery="";message("Signed out of simulated staff identity.");break;
+   case "teacher-mode":if(session){checkCurrent();leaderMode=false;staffPage="schedule";directoryPages.clear();message("")}break;
+   case "leader-mode":if(session&&schoolLeadershipAssignment(model,session)){checkCurrent();leaderMode=true;leaderPage="overview";directoryPages.clear();message("")}break;
+   case "signout":leaderMode=true;leaderPage="overview";leaderDate="";session=null;lessonKey="";correctingKey="";staffDate="";movementStudent="";movementDate="";directoryPages.clear();staffPage="schedule";directoryQuery="";message("Signed out of simulated staff identity.");break;
    case "backup":{const blob=new Blob([JSON.stringify({profile,school:model},null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="rollflow-fictional-school.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return}
    case "reset":if(!confirm("Clear only this fictional sandbox?"))return;checkCurrent();localStorage.removeItem(KEY);storedRaw=null;model=null;draft=null;step=0;periodReviewed=false;message("Sandbox cleared.");break;
    default:return;
@@ -547,6 +679,8 @@ app.addEventListener("click",e=>{
 app.addEventListener("submit",async e=>{
  e.preventDefault();if(importBusy)return;const f=e.target,formId=f.getAttribute("id"),d=new FormData(f);
  try{
+  if(session&&["imports","period-review","apply","activate","leadership-assignment","staff-absence","relief-assign","destination","login"].includes(formId))fail("Sign out before accessing administrator actions.");
+  if(session&&leaderMode&&schoolLeadershipAssignment(model,session)&&!["change","directory-search"].includes(formId))fail("Leadership review is read-only. Switch to your teaching workspace.");
   if(formId==="imports"){
    importBusy=true;const submit=f.querySelector('button');submit.disabled=true;
    if(d.get("fictional")!=="on")fail("Confirm that all reports contain only fictional data.");
@@ -555,21 +689,25 @@ app.addEventListener("submit",async e=>{
   }else if(formId==="period-review"){if(d.get("periods_confirm")!=="on")fail("Confirm the date and period review.");periodReviewed=true;step=2;message("Dates and periods reviewed.");
   }else if(formId==="apply"){if(!periodReviewed)fail("Review dates and periods first.");if(!draft)fail("Validate reports first.");if(d.get("confirm")!=="on")fail("Confirm the import review.");if(draft.warnings.excludedMemberships&&d.get("exclude_absent")!=="on")fail("Review and confirm the absent-student exclusions.");if((draft.warnings.staffOverlaps||draft.warnings.roomOverlaps)&&d.get("review_overlaps")!=="on")fail("Review and confirm the timetable overlap warnings.");const next=preparePublication(model,draft,profile);persist(next);draft=null;step=3;message("School populated. "+Object.keys(next.attendance).length+" rolls retained; "+next.archivedAttendance.length+" archived. Review staff accounts; activate any new accounts.")}
   else if(formId==="activate"){persist(activate(model,d.getAll("staff")));message("Selected fictional accounts activated.")}
-  else if(formId==="login"){const s=model.staff.find(x=>x.id===d.get("staff_id")&&x.active);if(!s||(!s.changed&&d.get("password")!==DEMO_PASSWORD))fail("Choose an active account and enter the demo password for first sign-in.");session=s.id;staffPage="schedule";directoryQuery="";message("")}
+  else if(formId==="login"){const s=model.staff.find(x=>x.id===d.get("staff_id")&&x.active);if(!s||(!s.changed&&d.get("password")!==DEMO_PASSWORD))fail("Choose an active account and enter the demo password for first sign-in.");session=s.id;leaderMode=true;leaderPage="overview";leaderDate="";staffPage="schedule";directoryQuery="";message("")}
   else if(formId==="change"){const a=d.get("first"),b=d.get("second");if(a!==b||a.length<12||a===DEMO_PASSWORD)fail("Choose a different fictional password of at least 12 characters; both entries must match.");persist({...model,staff:model.staff.map(s=>s.id===session?{...s,changed:true}:s)});message("Simulated password change complete. No password was saved.")}
   else if(formId==="directory-search"){directoryQuery=String(d.get("query")||"").slice(0,150);directoryPages.clear();message("")}
+  else if(formId==="leadership-assignment"&&view==="leadership"&&!session){persist(schoolSetLeadership(model,d.get("staff"),d.get("role"),d.get("scope")));message("Leadership assignment saved.")}
   else if(formId==="staff-absence"&&view==="workforce"&&!session){persist(schoolRecordAbsence(model,d.get("staff"),workforceDate));message("Full-day absence recorded.")}
   else if(formId==="relief-assign"&&view==="workforce"&&!session){persist(schoolAssignRelief(model,d.get("lesson"),d.get("relief")));message("Relief teacher assigned.")}
   else if(formId==="destination"&&view==="movements"&&!session){persist(schoolChangeDestination(model,"add",d.get("name")));message("Destination added.")}
   else if(formId==="movement"&&session){persist(schoolIssueMovement(model,session,d.get("lesson"),d.get("student"),d.get("destination")));message("Pass issued.")}
   else if(formId==="support"&&session){persist(schoolAddSupport(model,session,d.get("student"),d.get("kind"),d.get("note")));message("Support record saved.")}
   else if(formId==="roll"){const u=model.staff.find(s=>s.id===session&&s.active&&s.changed),students=u&&roster(model,u.id,lessonKey);if(!students?.length)fail("No matched students in this class roll. Review the imported memberships.");const existing=!!model.attendance[lessonKey];if(existing&&correctingKey!==lessonKey)fail("This roll is already submitted. Choose Correct submitted roll.");const marks=Object.create(null);for(const s of students){const v=d.get(s.id);if(!["Present","Absent","Late"].includes(v))fail("Mark each fictional student before saving.");marks[s.id]=v}persist(schoolSaveAttendance(model,session,lessonKey,marks,d.get("reason")));correctingKey="";message(existing?"Attendance correction saved. Previous marks retained in history.":"Fictional attendance saved in this browser.")}
- }catch(err){message(err.message,true);if(["imports","roll","movement","support","staff-absence","relief-assign"].includes(formId)){showNotice();return}}
+ }catch(err){message(err.message,true);if(["imports","roll","movement","support","staff-absence","relief-assign","leadership-assignment"].includes(formId)){showNotice();return}}
  finally{if(formId==="imports"){importBusy=false;const button=f.querySelector('button');if(button)button.disabled=false}}
  render();
 });
-app.addEventListener("change",e=>{if(e.target.id==="workforce-day"){workforceDate=e.target.value;workforceLesson="";directoryPages.clear();render()}if(e.target.id==="workforce-lesson"){workforceLesson=e.target.value;render()}if(e.target.id==="school-day"){selectedDate=e.target.value;directoryPages.delete("timetable");render()}if(e.target.id==="staff-day"&&session){staffDate=e.target.value;lessonKey="";correctingKey="";render()}if(e.target.id==="movement-lesson"&&session){lessonKey=e.target.value;staffDate=model.lessons.find(l=>l.key===lessonKey)?.date||staffDate;render()}if(e.target.id==="movement-day"){movementDate=e.target.value;render()}if(e.target.id==="movement-student"){movementStudent=e.target.value;render()}});
+app.addEventListener("change",e=>{if(e.target.id==="leadership-role"&&view==="leadership"&&!session){const staff=e.target.form.elements.staff.value;roleChoice=e.target.value;render();app.querySelector("#leadership-assignment").elements.staff.value=staff}if(e.target.id==="leader-day"&&session){leaderDate=e.target.value;directoryPages.clear();render()}if(e.target.id==="workforce-day"){workforceDate=e.target.value;workforceLesson="";directoryPages.clear();render()}if(e.target.id==="workforce-lesson"){workforceLesson=e.target.value;render()}if(e.target.id==="school-day"){selectedDate=e.target.value;directoryPages.delete("timetable");render()}if(e.target.id==="staff-day"&&session){staffDate=e.target.value;lessonKey="";correctingKey="";render()}if(e.target.id==="movement-lesson"&&session){lessonKey=e.target.value;staffDate=model.lessons.find(l=>l.key===lessonKey)?.date||staffDate;render()}if(e.target.id==="movement-day"){movementDate=e.target.value;render()}if(e.target.id==="movement-student"){movementStudent=e.target.value;render()}});
 // Refresh read-only connected views when another window publishes or writes a record.
-window.addEventListener("storage",event=>{if(event.key!==KEY&&event.key!==null)return;if(importBusy||draft||session||["wizard","rehearsal","staff","movements","student-actions","support","workforce"].includes(view)){message("School data changed in another window. Reload before saving to avoid overwriting it.",true);showNotice();return}try{storedRaw=localStorage.getItem(KEY);model=decodeSchool(storedRaw);if(model?.schoolProfile)profile={...model.schoolProfile};message("");render()}catch{message("Unable to refresh school data. Reload this page.",true);showNotice()}});
+window.addEventListener("storage",event=>{if(event.key!==KEY&&event.key!==null)return;if(session&&leaderMode&&schoolLeadershipAssignment(model,session)){try{
+ const old=model,oldStaff=old.staff.find(s=>s.id===session);storedRaw=localStorage.getItem(KEY);model=decodeSchool(storedRaw);const staff=model?.staff.find(s=>s.id===session);
+ if(!model||!staff?.changed||staff.first!==oldStaff?.first||staff.last!==oldStaff?.last||model.schoolProfile?.name!==old.schoolProfile?.name||model.schoolProfile?.year!==old.schoolProfile?.year||!schoolLeadershipAssignment(model,session)){session=null;leaderPage="overview";leaderDate="";directoryQuery="";directoryPages.clear();message("Leadership access changed. Sign in again.",true)}else{message("Leadership dashboard refreshed.");}render()
+ }catch{session=null;model=null;message("Reload the workspace.",true);render()}return}if(importBusy||draft||session||["wizard","rehearsal","staff","movements","student-actions","support","workforce","leadership"].includes(view)){message("School data changed in another window. Reload before saving to avoid overwriting it.",true);showNotice();return}try{storedRaw=localStorage.getItem(KEY);model=decodeSchool(storedRaw);if(model?.schoolProfile)profile={...model.schoolProfile};message("");render()}catch{message("Unable to refresh school data. Reload this page.",true);showNotice()}});
 render();
 })();
