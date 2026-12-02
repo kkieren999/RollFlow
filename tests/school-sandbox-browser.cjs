@@ -143,6 +143,24 @@ const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
   await staffPage.locator('#change [name="first"]').fill("Fictional-only-5678");
   await staffPage.locator('#change [name="second"]').fill("Fictional-only-5678");
   await staffPage.locator('#change button').click();
+  await staffPage.getByRole("heading",{name:"My timetable",exact:true}).waitFor();
+  const publishedName=await staffPage.evaluate(()=>JSON.parse(localStorage.getItem("rollflow_fictional_school_sandbox_v1")).schoolProfile.name);
+  assert.equal(await staffPage.locator("#school-brand-name").innerText(),publishedName);
+  assert.match(await staffPage.locator("#school-build-label").innerText(),/Development build|Build [0-9a-f]{12}/);
+  assert.match(await staffPage.locator(".workspace-metrics").innerText(),/Scheduled lessons.*Submitted rolls.*Ready to mark/s);
+  assert.equal(await staffPage.locator('[data-staff-page="schedule"]').getAttribute("aria-current"),"page");
+  for(const width of [390,820,1440]){
+    await staffPage.setViewportSize({width,height:900});
+    const geometry=await staffPage.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,nav:[...document.querySelectorAll(".workspace-nav button")].map(x=>x.getBoundingClientRect().height)}));
+    assert(geometry.scroll<=geometry.width+2,"Imported workspace must not overflow viewport at "+width);
+    assert(geometry.nav.every(h=>h>=44),"Imported navigation must have touch-sized controls");
+    for(const theme of ["dark","light"]){
+      const current=await staffPage.locator("html").getAttribute("data-theme");
+      if(current!==theme)await staffPage.locator("#school-theme").click();
+      assert.equal(await staffPage.locator("html").getAttribute("data-theme"),theme);
+      assert.equal(await staffPage.locator("#school-theme").getAttribute("aria-pressed"),String(theme==="dark"));
+    }
+  }
   await staffPage.locator('[data-staff-page="students"]').click();
   assert.match(await staffPage.locator("#app").innerText(),/DEMO-S002/);
   assert(!(await staffPage.locator("#app").innerText()).includes("DEMO-S003"),"Imported staff search must be scoped");
