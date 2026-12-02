@@ -161,10 +161,63 @@ function schoolIndex(model){
  for(const l of model.lessons){add(byStaff,l.staff,l);add(byDate,l.date,l);if(!classStaff.has(l.code))classStaff.set(l.code,new Set());if(staff.has(l.staff))classStaff.get(l.code).add(l.staff)}
  return {students,staff,classes,lessons,byClass,byStudent,byStaff,byDate,classStaff};
 }
+// Relief is an overlay on imported lesson identity; never rewrite the timetable key.
+function schoolAbsence(model,id,date){return (model.absences||[]).find(a=>a.staffId===id&&a.date===date&&!a.cancelledAt)}
+function schoolCover(model,key){return (model.reliefAssignments||[]).find(a=>a.lessonKey===key&&!a.cancelledAt)}
+function schoolLessonOwner(model,lesson,index=schoolIndex(model)){
+ const cover=schoolCover(model,lesson.key);
+ if(cover)return cover.reliefId;
+ if(model.attendance[lesson.key]&&index.staff.has(lesson.staff))return lesson.staff;
+ return index.staff.has(lesson.staff)&&!schoolAbsence(model,lesson.staff,lesson.date)?lesson.staff:"";
+}
+function schoolNeedsCover(model,lesson,index=schoolIndex(model)){
+ return !model.attendance[lesson.key]&&(!index.staff.has(lesson.staff)||!!schoolAbsence(model,lesson.staff,lesson.date));
+}
+function schoolAvailableRelief(model,key,index=schoolIndex(model)){
+ const lesson=index.lessons.get(key);
+ if(!lesson||!schoolNeedsCover(model,lesson,index)||schoolCover(model,key))return [];
+ const overlaps=l=>l.date===lesson.date&&l.start<lesson.end&&lesson.start<l.end;
+ const day=index.byDate.get(lesson.date)||[],busy=new Set(day.filter(l=>l.key!==key&&overlaps(l)).map(l=>schoolLessonOwner(model,l,index)).filter(Boolean));
+ return model.staff.filter(s=>s.active&&s.id!==lesson.staff&&!schoolAbsence(model,s.id,lesson.date)&&!busy.has(s.id));
+}
+function schoolWorkforceDate(model,date,now){
+ if(!model.lessons.some(l=>l.date===date)||date<schoolToday(now))fail("Choose today or a future imported school day.");
+}
+function schoolRecordAbsence(model,id,date,now=new Date()){
+ schoolWorkforceDate(model,date,now);
+ if(!model.staff.some(s=>s.id===id&&s.active)||schoolAbsence(model,id,date))fail("Choose an active staff member without an existing absence.");
+ if((model.reliefAssignments||[]).some(a=>a.reliefId===id&&a.date===date&&!a.cancelledAt))fail("Cancel this staff member's relief assignments before recording absence.");
+ const at=now.toISOString(),rows=model.absences||[];
+ return {...model,absences:[...rows,{id:JSON.stringify([id,date,at,rows.length]),staffId:id,date,at,cancelledAt:null}]};
+}
+function schoolCancelAbsence(model,id,now=new Date()){
+ const a=(model.absences||[]).find(x=>x.id===id&&!x.cancelledAt);
+ if(!a)fail("Absence is not active.");
+ schoolWorkforceDate(model,a.date,now);
+ const affected=new Set(model.lessons.filter(l=>l.staff===a.staffId&&l.date===a.date).map(l=>l.key));
+ if((model.reliefAssignments||[]).some(x=>!x.cancelledAt&&affected.has(x.lessonKey)))fail("Cancel outstanding relief assignments before restoring this staff member.");
+ return {...model,absences:model.absences.map(x=>x.id===id?{...x,cancelledAt:now.toISOString()}:x)};
+}
+function schoolAssignRelief(model,key,reliefId,now=new Date()){
+ const index=schoolIndex(model),lesson=index.lessons.get(key);
+ if(!lesson)fail("Choose an imported lesson.");
+ schoolWorkforceDate(model,lesson.date,now);
+ if(!schoolAvailableRelief(model,key,index).some(s=>s.id===reliefId))fail("Staff member is unavailable, already allocated, or the lesson no longer needs cover.");
+ const rows=model.reliefAssignments||[],at=now.toISOString();
+ return {...model,reliefAssignments:[...rows,{id:JSON.stringify([key,reliefId,at,rows.length]),lessonKey:key,date:lesson.date,originalStaffId:lesson.staff,reliefId,at,cancelledAt:null}]};
+}
+function schoolCancelRelief(model,id,now=new Date()){
+ const a=(model.reliefAssignments||[]).find(x=>x.id===id&&!x.cancelledAt);
+ if(!a)fail("Relief assignment is not active.");
+ schoolWorkforceDate(model,a.date,now);
+ if(model.attendance[a.lessonKey]||(model.movements||[]).some(m=>m.lessonKey===a.lessonKey&&m.staffId===a.reliefId))fail("Relief assignment has attendance or movement records and must remain in history.");
+ return {...model,reliefAssignments:model.reliefAssignments.map(x=>x.id===id?{...x,cancelledAt:now.toISOString()}:x)};
+}
 function schoolStaffScope(model,id,index=schoolIndex(model)){
  const staff=index.staff.get(id);
  if(!staff?.active||!staff.changed)return {classes:new Set(),students:new Set(),lessons:[]};
- const lessons=index.byStaff.get(id)||[],classes=new Set(lessons.map(l=>l.code)),students=new Set([...classes].flatMap(code=>(index.byClass.get(code)||[]).map(s=>s.id)));
+ const covered=(model.reliefAssignments||[]).filter(a=>!a.cancelledAt&&a.reliefId===id).map(a=>index.lessons.get(a.lessonKey)).filter(Boolean);
+ const lessons=[...(index.byStaff.get(id)||[]),...covered].filter(l=>schoolLessonOwner(model,l,index)===id).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start)),classes=new Set(lessons.map(l=>l.code)),students=new Set([...classes].flatMap(code=>(index.byClass.get(code)||[]).map(s=>s.id)));
  return {classes,students,lessons};
 }
 function schoolAttendanceSummary(model,index=schoolIndex(model)){
@@ -192,7 +245,7 @@ function schoolChangeDestination(model,action,value){
 }
 function schoolIssueMovement(model,staffId,key,studentId,destination,now=new Date()){
  const index=schoolIndex(model),scope=schoolStaffScope(model,staffId,index),lesson=index.lessons.get(key),date=schoolToday(now);
- if(!lesson||lesson.staff!==staffId||!scope.classes.has(lesson.code)||lesson.date!==date||!(index.byClass.get(lesson.code)||[]).some(s=>s.id===studentId))fail("Select a student from your allocated lesson today.");
+ if(!lesson||schoolLessonOwner(model,lesson,index)!==staffId||!scope.classes.has(lesson.code)||lesson.date!==date||!(index.byClass.get(lesson.code)||[]).some(s=>s.id===studentId))fail("Select a student from your allocated lesson today.");
  if(!schoolDestinations(model).includes(destination))fail("Choose an available destination.");
  const movements=model.movements||[];
  if(movements.some(m=>m.studentId===studentId&&!m.returnedAt))fail("This student already has an open pass.");
@@ -219,7 +272,7 @@ function schoolCompleteSupport(model,staffId,id){
 }
 function roster(model,staffId,key){
  const index=schoolIndex(model),l=index.lessons.get(key);
- if(!l||l.staff!==staffId)return null;
+ if(!l||schoolLessonOwner(model,l,index)!==staffId)return null;
  return index.byClass.get(l.code)||[];
 }
 // Attendance belongs to a dated lesson, not just a class. Never discard old rolls on reimport.
@@ -231,7 +284,7 @@ function schoolToday(now=new Date()){
 function canMarkLesson(lesson,today=schoolToday()){return !!lesson&&lesson.date<=today}
 function schoolSaveAttendance(model,staffId,key,marks,reason="",now=new Date()){
  const index=schoolIndex(model),lesson=index.lessons.get(key),scope=schoolStaffScope(model,staffId,index);
- if(!lesson||lesson.staff!==staffId||!scope.classes.has(lesson.code)||!canMarkLesson(lesson,schoolToday(now)))fail("Attendance is unavailable for this lesson.");
+ if(!lesson||schoolLessonOwner(model,lesson,index)!==staffId||!scope.classes.has(lesson.code)||!canMarkLesson(lesson,schoolToday(now)))fail("Attendance is unavailable for this lesson.");
  const students=index.byClass.get(lesson.code)||[],ids=students.map(s=>s.id);
  if(!ids.length||Object.keys(marks).length!==ids.length||ids.some(id=>!["Present","Absent","Late"].includes(marks[id])))fail("Mark each fictional student before saving.");
  const prior=model.attendance[key],corrections=[...(model.attendanceCorrections||[])];
@@ -241,12 +294,12 @@ function schoolSaveAttendance(model,staffId,key,marks,reason="",now=new Date()){
   if(ids.every(id=>prior[id]===marks[id]))fail("No attendance changes to correct.");
   corrections.push({lessonKey:key,schoolProfile:model.schoolProfile||null,staffId,at:now.toISOString(),reason,before:{...prior},after:{...marks}});
  }
- return {...model,attendance:{...model.attendance,[key]:{...marks}},attendanceCorrections:corrections};
+ return {...model,attendance:{...model.attendance,[key]:{...marks}},attendanceReceipts:{...model.attendanceReceipts,[key]:{staffId,at:now.toISOString(),relief:staffId!==lesson.staff}},attendanceCorrections:corrections};
 }
 function preparePublication(previous,draft,profile){
  validateAcademicYear(draft,profile.year);
  const {excluded,...reviewed}=draft;
- const next={...reviewed,schoolProfile:{...profile},attendance:{},archivedAttendance:[...(previous?.archivedAttendance||[])],movements:[],support:[],destinations:[...DEFAULT_DESTINATIONS],archivedOperations:[...(previous?.archivedOperations||[])],attendanceCorrections:[...(previous?.attendanceCorrections||[])]};
+ const next={...reviewed,schoolProfile:{...profile},attendance:{},archivedAttendance:[...(previous?.archivedAttendance||[])],movements:[],support:[],destinations:[...DEFAULT_DESTINATIONS],archivedOperations:[...(previous?.archivedOperations||[])],attendanceCorrections:[...(previous?.attendanceCorrections||[])],attendanceReceipts:{},absences:[],reliefAssignments:[]};
  if(!previous)return next;
  const oldProfile=previous.schoolProfile;
  const sameSchool=!!oldProfile&&oldProfile.year===profile.year&&String(oldProfile.name).trim().toLowerCase()===String(profile.name).trim().toLowerCase();
@@ -258,6 +311,23 @@ function preparePublication(previous,draft,profile){
  if(sameSchool){
   next.destinations=[...schoolDestinations(previous)];
   next.staff=next.staff.map(s=>{const old=oldIndex.staff.get(s.id);return old&&old.first===s.first&&old.last===s.last?{...s,active:old.active,changed:old.changed}:s});
+ }
+ // Preserve workforce overlays only when the entire affected school day and all involved staff identities are unchanged.
+ // This prevents a retained cover from conflicting with a revised timetable.
+ const dayCompatibility=new Map();
+ const compatibleDay=date=>{
+  if(!dayCompatibility.has(date)){
+   const before=(oldIndex.byDate.get(date)||[]).map(l=>l.key).sort(),after=(index.byDate.get(date)||[]).map(l=>l.key).sort();
+   const involved=new Set([...(oldIndex.byDate.get(date)||[]).map(l=>l.staff).filter(id=>oldIndex.staff.has(id)),...(previous.absences||[]).filter(a=>a.date===date).map(a=>a.staffId),...(previous.reliefAssignments||[]).filter(a=>a.date===date).map(a=>a.reliefId)]);
+   dayCompatibility.set(date,sameSchool&&JSON.stringify(before)===JSON.stringify(after)&&[...involved].every(sameStaff));
+  }
+  return dayCompatibility.get(date);
+ };
+ for(const [kind,field] of [["absence","absences"],["relief","reliefAssignments"]]){
+  for(const record of previous[field]||[]){
+   if(compatibleDay(record.date))next[field].push(record);
+   else next.archivedOperations.push({kind,schoolProfile:oldProfile||null,record});
+  }
  }
  // Retain operations only for matching identities; archive incompatible records.
  for(const m of previous.movements||[]){
@@ -276,13 +346,14 @@ function preparePublication(previous,draft,profile){
   const sameRoster=oldLesson&&newLesson&&JSON.stringify(rosterIds(previous,oldLesson.code))===JSON.stringify(rosterIds(next,newLesson.code));
   if(sameSchool&&sameRoster&&Object.keys(marks).every(sameStudent)&&Object.keys(marks).sort().join("\\0")===rosterIds(next,newLesson.code).join("\\0")){
    next.attendance[key]=marks;
+   if(previous.attendanceReceipts?.[key])next.attendanceReceipts[key]=previous.attendanceReceipts[key];
   }else{
-   next.archivedAttendance.push({key,lesson:oldLesson||null,marks,schoolProfile:oldProfile||null,reason:!sameSchool?"School or academic year changed":!newLesson?"Lesson changed or removed":"Class roster changed"});
+   next.archivedAttendance.push({key,lesson:oldLesson||null,marks,receipt:previous.attendanceReceipts?.[key]||null,schoolProfile:oldProfile||null,reason:!sameSchool?"School or academic year changed":!newLesson?"Lesson changed or removed":"Class roster changed"});
   }
  }
  return next;
 }
-if(typeof module!=="undefined")module.exports={csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
+if(typeof module!=="undefined")module.exports={csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,schoolAbsence,schoolCover,schoolLessonOwner,schoolNeedsCover,schoolAvailableRelief,schoolRecordAbsence,schoolCancelAbsence,schoolAssignRelief,schoolCancelRelief,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
 if(typeof document==="undefined")return;
 const app=document.getElementById("app");
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
