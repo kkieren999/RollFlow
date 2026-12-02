@@ -65,6 +65,7 @@ def main():
         "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "wizard_revision": "P1.2-R1",
         "website_commit": (app / "training" / "SOURCE_COMMIT.txt").read_text().strip(),
+        "website_version": "4.0.0-rc.2",
         "website_mode": "exact offline public workspace; fictional data only",
         "protected_mode": "database-backed staging with shared protected interface",
         "channel": "unsigned synthetic staging release candidate"

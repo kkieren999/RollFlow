@@ -2,7 +2,7 @@ name: RollFlow RC6.1 complete Windows build
 on:
   workflow_dispatch:
   push:
-    branches: [feature/v5.0-rc6.1-full-windows, feature/v5-production-qualification, feature/v5-intranet-server, feature/v5-single-pc-fictional-lab, feature/v5-bulk-onboarding]
+    branches: [feature/v5.0-rc6.1-full-windows, feature/v5-production-qualification, feature/v5-intranet-server, feature/v5-single-pc-fictional-lab, feature/v5-bulk-onboarding, feature/v5-web-rc2-alignment]
 permissions:
   contents: read
 concurrency:
@@ -33,7 +33,8 @@ jobs:
       - name: Validate bundled website source and permissions
         run: |
           git fetch origin main
-          python deployment/sync_training.py --check --ref origin/main
+          python deployment/sync_training.py --check
+          test "$(cat training/SOURCE_COMMIT.txt)" = "$(git rev-parse origin/main)"
           python deployment/audit_parity.py ROLLFLOW-PARITY-AUDIT.json
           python -m unittest deployment.test_training deployment.test_windows_launchers deployment.test_installer deployment.test_release_readiness deployment.test_pilot_readiness deployment.test_qualify_release deployment.test_database_manager -v
           node training/tests/teaching-permissions-logic.cjs
@@ -41,6 +42,14 @@ jobs:
           node training/tests/classroom-management-logic.cjs
           node training/tests/room-changes-logic.cjs
           node deployment/test_setup_training.cjs
+          npm install --no-save --no-audit --no-fund playwright-core@1.56.1
+          python training/tests/make-sm110-fixture.py "$RUNNER_TEMP/sm110-fixtures"
+          node training/tests/school-sandbox.cjs
+          RF_SM110_FIXTURES="$RUNNER_TEMP/sm110-fixtures" node training/tests/school-sandbox-browser.cjs
+          node training/tests/pages-demo-login-smoke.cjs
+          node training/tests/shared-workspace-browser.cjs
+          node training/tests/rc1-browser-capacity.cjs
+          node deployment/test_training_browser.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: RollFlow-RC6.1-File-Parity-Audit
@@ -151,6 +160,7 @@ jobs:
               if (!(Test-Path "$dest/Database Manager.cmd")) { throw "Database Manager launcher missing" }
               if (!(Test-Path "$dest/app/docs/v5.0-rc6-phase1-1-wizard.md")) { throw "Phase 1.1 wizard documentation missing" }
               if ($info.wizard_revision -ne "P1.2-R1") { throw "Installed wizard revision mismatch" }
+              if ($info.website_version -ne "4.0.0-rc.2" -or $info.website_commit -ne (Get-Content "$dest/app/training/SOURCE_COMMIT.txt").Trim()) { throw "Installed website provenance mismatch" }
               & "$dest/python/python.exe" -B -m deployment.pilot_readiness --bundle $dest --expected-commit $commit --json | Set-Content "$out/PILOT-REHEARSAL-CHECKLIST.json" -Encoding utf8
               if ($LASTEXITCODE -ne 0) { throw "Pilot bundle inspection failed" }
             }

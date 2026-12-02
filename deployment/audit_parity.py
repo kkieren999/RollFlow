@@ -31,7 +31,7 @@ def audit():
     head=git("rev-parse","HEAD").decode().strip()
     public=tracked(pin)
     windows=tracked(head)
-    files=[p for p in public if p in ("index.html","design-system.html","setup-preview.html") or p.startswith(("styles/","tests/"))]
+    files=[p for p in public if p in ("index.html","design-system.html","setup-preview.html","school-sandbox.html","school-sandbox.js","sm110-reader.js") or p.startswith(("styles/","tests/"))]
     expected={"training/"+p for p in files}|{"training/SOURCE_COMMIT.txt"}
     actual={p for p in windows if p.startswith("training/")}
     if actual!=expected: raise ValueError("Training file inventory differs from public allowlist.")
@@ -69,9 +69,16 @@ def audit():
     for name,html in [("offline",training),("preview",preview)]:
         if f'data-wizard-revision="{revision}"' not in html:
             raise ValueError("Wizard revision mismatch: "+name)
-        for label in ("Three essential OneSchool reports","Advanced optional imports","Import student directory","Import school timetable","Import class memberships","Validate and connect data"):
+        # The offline index now embeds the functional sandbox, while the preview
+        # remains the protected wizard's visual reference.
+        labels = ("Three essential OneSchool reports",) if name == "offline" else ("Three essential OneSchool reports","Advanced optional imports","Import student directory","Import school timetable","Import class memberships","Validate and connect data")
+        for label in labels:
             if label not in html or label not in wizard and label not in (ROOT/"accounts/setup_wizard.py").read_text():
                 raise ValueError("Wizard feature label mismatch: "+label)
+    for path in ("index.html","school-sandbox.html"):
+        html=(ROOT/"training"/path).read_text(encoding="utf-8")
+        if '<meta name="rollflow-version" content="4.0.0-rc.2">' not in html:
+            raise ValueError("Training release version mismatch: "+path)
     css=re.search(r"<style>(.*?)</style>",wizard,re.S).group(1)
     if css not in preview:
         raise ValueError("Preview no longer contains the exact protected wizard stylesheet.")
