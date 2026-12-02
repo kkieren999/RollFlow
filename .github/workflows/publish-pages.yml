@@ -14,6 +14,7 @@ on:
       - 'tests/pages-demo-login-smoke.cjs'
       - 'tests/shared-workspace-browser.cjs'
       - 'tests/make-sm110-fixture.py'
+      - 'tests/prepare-pages.py'
       - 'styles/**'
       - '.github/workflows/publish-pages.yml'
   workflow_dispatch:
@@ -50,35 +51,8 @@ jobs:
           RF_SM110_FIXTURES="$RUNNER_TEMP/sm110-fixtures" node tests/school-sandbox-browser.cjs
           node tests/pages-demo-login-smoke.cjs
           node tests/shared-workspace-browser.cjs
-      - name: Check public preview and prepare allowlisted static files
-        run: |
-          test -s index.html
-          test -s design-system.html
-          test -s setup-preview.html
-          grep -q 'data-wizard-revision="P1.2-R1"' setup-preview.html
-          grep -q 'data-wizard-revision="P1.2-R1"' index.html
-          grep -q 'Three essential OneSchool reports' index.html
-          mkdir -p _site
-          test -s school-sandbox.html
-          test -s school-sandbox.js
-          cp index.html design-system.html setup-preview.html school-sandbox.html school-sandbox.js sm110-reader.js _site/
-          cp -R styles _site/
-          touch _site/.nojekyll
-      - name: Stamp deployed source commit
-        run: |
-          python3 - <<'PY'
-          import os, re
-          from pathlib import Path
-          sha = os.environ["GITHUB_SHA"]
-          assert re.fullmatch(r"[0-9a-f]{40}", sha)
-          old = '<meta name="rollflow-build" content="development">'
-          new = f'<meta name="rollflow-build" content="{sha}">'
-          for filename in ("index.html", "school-sandbox.html"):
-              p = Path("_site") / filename
-              html = p.read_text(encoding="utf-8")
-              assert html.count(old) == 1, f"Missing or duplicate build marker: {filename}"
-              p.write_text(html.replace(old, new), encoding="utf-8")
-          PY
+      - name: Prepare and stamp allowlisted public bundle
+        run: python3 tests/prepare-pages.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
