@@ -1,4 +1,4 @@
-name: P0 release verification (no deployment)
+name: RollFlow 4.0 RC1 verification (no deployment)
 
 on:
   pull_request:
@@ -12,6 +12,9 @@ on:
       - 'styles/**'
       - 'tests/**'
       - '.github/workflows/p0-release-verification.yml'
+      - '.github/workflows/publish-pages.yml'
+      - 'design-system.html'
+      - 'setup-preview.html'
   workflow_dispatch:
 
 permissions:
@@ -23,13 +26,13 @@ concurrency:
 
 jobs:
   verify:
-    name: Consolidated P0 regression suites
+    name: Consolidated RC1 regression suites
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        suite: [school-model, imported-browser, public-login, shared-workspace]
+        suite: [school-model, imported-browser, public-login, shared-workspace, package-preview]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,7 +44,7 @@ jobs:
           node --check sm110-reader.js
           node -e 'const fs=require("node:fs"),vm=require("node:vm");new vm.Script(fs.readFileSync("index.html","utf8").match(/<script>([\s\S]*?)<\/script>/)[1])'
       - name: Install pinned browser test dependency
-        if: matrix.suite != 'school-model'
+        if: matrix.suite != 'school-model' && matrix.suite != 'package-preview'
         run: npm install --no-save --no-audit --no-fund playwright-core@1.56.1
       - name: Generate fictional import fixtures
         if: matrix.suite == 'imported-browser'
@@ -56,5 +59,15 @@ jobs:
             imported-browser) node tests/school-sandbox-browser.cjs ;;
             public-login) node tests/pages-demo-login-smoke.cjs ;;
             shared-workspace) node tests/shared-workspace-browser.cjs ;;
+            package-preview) python3 tests/prepare-pages.py ;;
             *) exit 1 ;;
           esac
+      - name: Upload review-only static bundle
+        if: matrix.suite == 'package-preview'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rollflow-4.0-rc1-review
+          path: _site/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
