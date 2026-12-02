@@ -254,7 +254,10 @@ function schoolSetLeadership(model,id,role,scope="",now=new Date()){
  }
  const prior=(model.leadership||[]).find(a=>a.staffId===id)||null;
  if(JSON.stringify(prior)===JSON.stringify(assignment))fail("No leadership assignment change.");
- return {...model,leadership:[...(model.leadership||[]).filter(a=>a.staffId!==id),...(assignment?[assignment]:[])],leadershipHistory:[...(model.leadershipHistory||[]),{staffId:id,at:now.toISOString(),before:prior,after:assignment,schoolProfile:model.schoolProfile||null}]};
+ const next={...model,leadership:[...(model.leadership||[]).filter(a=>a.staffId!==id),...(assignment?[assignment]:[])],leadershipHistory:[...(model.leadershipHistory||[]),{staffId:id,at:now.toISOString(),before:prior,after:assignment,schoolProfile:model.schoolProfile||null}]};
+ // Revocation or a changed cohort must not leave an active case assigned to an ineligible leader.
+ next.support=(model.support||[]).map(r=>r.ownerId===id&&schoolCaseState(r)&&schoolCaseState(r)!=="Resolved"&&!schoolCaseManager(next,id,r.studentId)?{...r,ownerId:null,caseStatus:schoolCaseState(r)==="Escalated"?"Escalated":"Referred",history:[...(r.history||[]),{action:"Owner released on role change",actor:null,previousOwnerId:id,at:now.toISOString()}]}:r);
+ return next;
 }
 function schoolLeadershipScope(model,id,index=schoolIndex(model)){
  const staff=index.staff.get(id),assignment=schoolLeadershipAssignment(model,id,index);
@@ -296,7 +299,7 @@ function schoolLeadershipSnapshot(model,id,date=schoolToday(),index=schoolIndex(
   }
   attendance.push({key:l.key,code:l.code,period:l.period,status:marks?"Submitted":date>today?"Future":"Not submitted",...counts});
  }
- const support=has("support")?(model.support||[]).filter(r=>scope.students.has(r.studentId)).map(r=>({studentId:r.studentId,kind:r.kind,status:r.status,at:r.at})):[];
+ const support=has("support")?(model.support||[]).filter(r=>scope.students.has(r.studentId)).map(r=>({studentId:r.studentId,kind:r.kind,status:r.status,at:r.at,caseStatus:schoolCaseState(r),priority:r.priority||null,due:r.due||""})):[];
  const movements=has("movements")?(model.movements||[]).filter(r=>r.date===date&&scope.students.has(r.studentId)).map(r=>({studentId:r.studentId,destination:r.destination,departedAt:r.departedAt,returnedAt:r.returnedAt})):[];
  const workforce=has("workforce")?day.map(l=>({key:l.key,code:l.code,period:l.period,originalStaffId:l.staff,staffId:schoolLessonOwner(model,l,index),status:schoolCover(model,l.key,index)?"Covered":schoolNeedsCover(model,l,index)?"Cover required":"Allocated"})):[];
  const absences=has("workforce")?(model.absences||[]).filter(a=>a.date===date&&!a.cancelledAt&&scope.staffIds.has(a.staffId)).map(a=>({staffId:a.staffId,date:a.date})):[];
@@ -340,6 +343,75 @@ function schoolReturnMovement(model,staffId,id,now=new Date()){
  if(now.toISOString()<row.departedAt)fail("Return time cannot precede departure.");
  return {...model,movements:model.movements.map(m=>m.id===id?{...m,returnedAt:now.toISOString()}:m)};
 }
+// Cases extend the existing support records; legacy observations retain their original identity.
+const CASE_PRIORITIES=["Routine","Priority","Urgent"];
+function schoolCaseManager(model,id,studentId,index=schoolIndex(model)){
+ if(id===null)return index.students.has(studentId);
+ const scope=schoolLeadershipScope(model,id,index);
+ return !!scope&&scope.sections.has("support")&&scope.students.has(studentId);
+}
+function schoolCaseCandidates(model,studentId,index=schoolIndex(model)){
+ return model.staff.filter(s=>schoolCaseManager(model,s.id,studentId,index));
+}
+function caseText(value,label,max=500){
+ const v=String(value??"").trim();if(!v||v.length>max)fail(label+" must contain 1–"+max+" characters.");return v;
+}
+function caseDeadline(value,now){
+ const v=String(value??"");
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v+"T00:00:00Z"))||new Date(v+"T00:00:00Z").toISOString().slice(0,10)!==v||v<schoolToday(now))fail("Choose a valid follow-up date on or after today.");
+ return v;
+}
+function schoolCaseState(r){
+ return r.kind==="Referral"?(r.caseStatus||(r.status==="Complete"?"Resolved":"Referred")):null;
+}
+function schoolCaseProjection(model,actor,mode="teacher",index=schoolIndex(model)){
+ const teacherScope=mode==="teacher"&&actor!==null?schoolStaffScope(model,actor,index):null;
+ const leadership=mode==="leadership"&&actor!==null?schoolLeadershipScope(model,actor,index):null;
+ return (model.support||[]).filter(r=>index.students.has(r.studentId)&&(actor===null||mode==="teacher"&&teacherScope?.students.has(r.studentId)&&r.staffId===actor||mode==="leadership"&&leadership?.sections.has("support")&&leadership.students.has(r.studentId))).map(r=>{
+  const state=schoolCaseState(r),manager=actor===null||mode==="leadership"&&schoolCaseManager(model,actor,r.studentId,index),owner=manager&&r.ownerId===actor&&actor!==null;
+  const mayRead=actor===null||mode==="teacher"||owner;
+  const active=state&&state!=="Resolved",validOwner=r.ownerId&&schoolCaseManager(model,r.ownerId,r.studentId,index);
+  const canWork=!!active&&!!validOwner&&(actor===null||owner);
+  const canAssign=!!active&&(actor===null||manager&&["principal","deputy"].includes(leadership?.assignment.role));
+  const summary={id:r.id,studentId:r.studentId,kind:r.kind,status:r.status,at:r.at,caseStatus:state,priority:state?r.priority||"Routine":null,ownerId:validOwner?r.ownerId:null,due:r.due||"",canAssign,canWork,canEscalate:!!active&&(canWork||mode==="teacher"&&r.staffId===actor),canComplete:!state&&r.status==="Open"&&(actor===null||mode==="teacher")};
+  if(mayRead){summary.note=r.note;summary.history=actor===null||owner?(r.history||[]):[]}
+  return summary;
+ });
+}
+function schoolOpenReferral(model,staffId,studentId,note,priority,due,now=new Date()){
+ if(!CASE_PRIORITIES.includes(priority))fail("Choose a referral priority.");
+ const deadline=caseDeadline(due,now),next=schoolAddSupport(model,staffId,studentId,"Referral",note,now);
+ const r=next.support.at(-1);
+ return {...next,support:[...next.support.slice(0,-1),{...r,caseStatus:"Referred",priority,due:deadline,ownerId:null,history:[{action:"Referred",actor:staffId,at:now.toISOString()}]}]};
+}
+function schoolUpdateCase(model,actor,id,action,fields={},now=new Date(),mode=actor===null?"admin":"leadership"){
+ const r=(model.support||[]).find(x=>x.id===id),state=r&&schoolCaseState(r);
+ if(!r||!state||state==="Resolved")fail("Choose an unresolved referral.");
+ const access=schoolCaseProjection(model,actor,mode).find(x=>x.id===id);
+ if(!access)fail("This case is outside your support scope.");
+ let change={},event={action,actor,at:now.toISOString()};
+ if(action==="Assign"){
+  if(!access.canAssign)fail("Case assignment is not permitted for this identity.");
+  if(!fields.ownerId||!schoolCaseManager(model,fields.ownerId,r.studentId))fail("Choose an eligible scoped leadership owner.");
+  change={ownerId:fields.ownerId,caseStatus:state==="Escalated"?"Escalated":"Assigned",due:caseDeadline(fields.due||r.due,now)};
+  event={...event,ownerId:change.ownerId,due:change.due,previousOwnerId:r.ownerId||null};
+ }else if(action==="Intervention"){
+  if(!access.canWork||!r.ownerId)fail("Assign an owner before recording an intervention.");
+  change={caseStatus:state==="Escalated"?"Escalated":"In progress"};event.note=caseText(fields.note,"Intervention");
+ }else if(action==="Escalate"){
+  if(!access.canEscalate)fail("Escalation is not permitted for this identity.");
+  if(state==="Escalated")fail("This case is already escalated.");
+  change={caseStatus:"Escalated",priority:"Urgent"};event.note=caseText(fields.note,"Escalation reason");
+ }else if(action==="Resolve"){
+  if(!access.canWork||!r.ownerId)fail("Only the assigned owner or administrator can resolve an owned case.");
+  if(!(r.history||[]).some(h=>h.action==="Intervention"))fail("Record an intervention before resolving this case.");
+  change={caseStatus:"Resolved",status:"Complete",resolvedAt:now.toISOString()};event.note=caseText(fields.note,"Resolution outcome");
+ }else if(action==="Follow-up"){
+  if(!access.canWork||!r.ownerId)fail("Assign an owner before scheduling a follow-up.");
+  change={due:caseDeadline(fields.due,now)};event.due=change.due;event.note=caseText(fields.note,"Follow-up plan");
+ }else fail("Unsupported case action.");
+ return {...model,support:model.support.map(x=>x.id===id?{...x,...change,history:[...(x.history||[]),event]}:x)};
+}
 function schoolAddSupport(model,staffId,studentId,kind,note,now=new Date()){
  if(!schoolStaffScope(model,staffId).students.has(studentId))fail("Select an assigned fictional student.");
  note=String(note||"").trim();
@@ -349,7 +421,7 @@ function schoolAddSupport(model,staffId,studentId,kind,note,now=new Date()){
 }
 function schoolCompleteSupport(model,staffId,id){
  const record=(model.support||[]).find(r=>r.id===id);
- if(!record||record.status!=="Open"||staffId!==null&&(record.staffId!==staffId||!schoolStaffScope(model,staffId).students.has(record.studentId)))fail("This record cannot be completed by this identity.");
+ if(!record||record.kind==="Referral"||record.status!=="Open"||staffId!==null&&(record.staffId!==staffId||!schoolStaffScope(model,staffId).students.has(record.studentId)))fail("This record cannot be completed by this identity.");
  return {...model,support:model.support.map(r=>r.id===id?{...r,status:"Complete"}:r)};
 }
 function roster(model,staffId,key){
@@ -423,7 +495,11 @@ function preparePublication(previous,draft,profile){
   else next.archivedOperations.push({kind:"movement",schoolProfile:oldProfile||null,record:m});
  }
  for(const r of previous.support||[]){
-  if(sameSchool&&sameStudent(r.studentId)&&sameStaff(r.staffId))next.support.push(r);
+  if(sameSchool&&sameStudent(r.studentId)&&sameStaff(r.staffId)){
+   // Historical authors and events remain intact; an invalid current owner is explicitly released.
+   const ownerValid=!r.ownerId||sameStaff(r.ownerId)&&schoolCaseManager(next,r.ownerId,r.studentId);
+   next.support.push(ownerValid?r:{...r,ownerId:null,caseStatus:schoolCaseState(r)==="Resolved"?"Resolved":schoolCaseState(r)==="Escalated"?"Escalated":"Referred",history:[...(r.history||[]),{action:"Owner released on reimport",actor:null,previousOwnerId:r.ownerId,at:new Date().toISOString()}]});
+  }
   else next.archivedOperations.push({kind:"support",schoolProfile:oldProfile||null,record:r});
  }
  const oldRosters=new Map(),newRosters=new Map();
@@ -441,7 +517,7 @@ function preparePublication(previous,draft,profile){
  }
  return next;
 }
-if(typeof module!=="undefined")module.exports={csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,schoolAbsence,schoolCover,schoolLessonOwner,schoolNeedsCover,schoolAvailableRelief,schoolRecordAbsence,schoolCancelAbsence,schoolAssignRelief,schoolCancelRelief,LEADERSHIP_ROLES,schoolLeadershipAssignment,schoolSetLeadership,schoolLeadershipScope,schoolLeadershipSnapshot,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
+if(typeof module!=="undefined")module.exports={csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,schoolAbsence,schoolCover,schoolLessonOwner,schoolNeedsCover,schoolAvailableRelief,schoolRecordAbsence,schoolCancelAbsence,schoolAssignRelief,schoolCancelRelief,LEADERSHIP_ROLES,schoolLeadershipAssignment,schoolSetLeadership,schoolLeadershipScope,schoolLeadershipSnapshot,schoolCaseState,schoolCaseManager,schoolCaseCandidates,schoolCaseProjection,schoolOpenReferral,schoolUpdateCase,CASE_PRIORITIES,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
 if(typeof document==="undefined")return;
 const app=document.getElementById("app");
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -523,11 +599,27 @@ function movementPanel(m,staffId=null){
  const names=id=>{const p=index.students.get(id);return p?p.first+" "+p.last:id};
  return panel('<h2>Student movement register</h2><p>'+rows.filter(r=>!r.returnedAt).length+' currently out · '+rows.filter(r=>r.returnedAt).length+' returned</p>'+table(["Student","Date / period","Destination","Departure","Return","Action"],rows.slice().reverse().map(r=>[esc(names(r.studentId)),esc(r.date+" · "+r.period),esc(r.destination),esc(r.departedAt),esc(r.returnedAt||"Currently out"),!r.returnedAt&&(staffId===null||r.staffId===staffId)?'<button class="secondary" data-return-pass="'+esc(r.id)+'">Mark returned</button>':"—"])))+movementDayPanel(m,staffId,index,scope);
 }
+function casePanel(m,actor,mode,index=schoolIndex(m)){
+ const rows=schoolCaseProjection(m,actor,mode,index).filter(r=>r.caseStatus);
+ const name=id=>{const p=index.students.get(id)||index.staff.get(id);return p?p.first+" "+p.last:id||"Unassigned"};
+ const day=schoolToday(),active=rows.filter(r=>r.caseStatus!=="Resolved");
+ const metrics=[["Open cases",active.length],["Unassigned",active.filter(r=>!r.ownerId).length],["Overdue follow-ups",active.filter(r=>r.due&&r.due<day).length],["Escalated",active.filter(r=>r.caseStatus==="Escalated").length]];
+ const forms=r=>{
+  const hidden='<input type="hidden" name="case" value="'+esc(r.id)+'">';
+  const note=label=>'<label>'+label+'<textarea name="note" required maxlength="500"></textarea></label>';
+  const due='<label>Follow-up date<input type="date" name="due" min="'+day+'" value="'+esc(r.due>=day?r.due:day)+'" required></label>';
+  const form=(action,body,label)=>'<form class="case-action" data-case-form="'+esc(action)+'">'+hidden+body+'<button>'+label+'</button></form>';
+  const candidates=r.canAssign?schoolCaseCandidates(m,r.studentId,index):[];
+  const assignment=r.canAssign?form("Assign",'<label>Case owner<select name="owner" required><option value="">Choose eligible leader</option>'+candidates.map(p=>'<option value="'+esc(p.id)+'" '+(r.ownerId===p.id?"selected":"")+'>'+esc(name(p.id))+'</option>').join("")+'</select></label>'+due,"Assign case owner"):"";
+  return assignment+(r.canWork?form("Intervention",note("Intervention strategy / result"),"Record intervention")+form("Follow-up",due+note("Follow-up plan"),"Schedule follow-up")+form("Resolve",note("Resolution outcome"),"Resolve case"):"")+(r.canEscalate&&r.caseStatus!=="Escalated"?form("Escalate",note("Escalation reason"),"Escalate case"):"");
+ };
+ return panel('<h2>Student support cases</h2><p class="muted">Fictional case records only. Escalation marks a case urgent; it does not send a notification or contact emergency services.</p><div class="grid workspace-metrics">'+metrics.map(([k,v])=>'<div class="metric"><span>'+esc(k)+'</span><strong>'+v+'</strong></div>').join("")+'</div>'+(!rows.length?'<p>No referrals in this workspace.</p>':rows.slice().reverse().map(r=>'<details class="case-detail"><summary>'+esc(name(r.studentId)+" · "+r.priority+" · "+r.caseStatus)+'</summary><p>Owner: '+esc(name(r.ownerId))+' · Follow-up: '+esc(r.due||"Not scheduled")+(r.due&&r.due<day&&r.caseStatus!=="Resolved"?' · Overdue':'')+'</p>'+(r.note!==undefined?'<p>'+esc(r.note)+'</p>':"")+(r.history?.length?table(["Action","Actor","Recorded","Detail"],r.history.map(h=>[esc(h.action),esc(name(h.actor)),esc(h.at),esc(h.note||[h.ownerId?"Assigned to "+name(h.ownerId):"",h.previousOwnerId?"Previous owner "+name(h.previousOwnerId):"",h.due?"Follow-up "+h.due:""].filter(Boolean).join(" · ")||"—")])):"")+forms(r)+'</details>').join("")));
+}
 function supportPanel(m,staffId=null){
  const index=schoolIndex(m),scope=staffId===null?null:schoolStaffScope(m,staffId,index),rows=(m.support||[]).filter(r=>!scope||r.staffId===staffId&&scope.students.has(r.studentId));
  const names=id=>{const p=index.students.get(id);return p?p.first+" "+p.last:id};
- const form=scope?'<form id="support"><label>Assigned student<select name="student" required><option value="">Choose student</option>'+[...scope.students].map(id=>'<option value="'+esc(id)+'">'+esc(names(id))+'</option>').join("")+'</select></label><label>Type<select name="kind"><option>Observation</option><option>Follow-up</option><option>Referral</option></select></label><label>Fictional note<textarea name="note" required maxlength="500"></textarea></label><button>Save support record</button></form>':"";
- return panel('<h2>Student support records</h2>'+form+table(["Student","Type","Note","Status","Action"],rows.slice().reverse().map(r=>[esc(names(r.studentId)),esc(r.kind),esc(r.note),esc(r.status),r.status==="Open"?'<button class="secondary" data-complete-support="'+esc(r.id)+'">Complete</button>':"—"])));
+ const form=scope?'<form id="support"><label>Assigned student<select name="student" required><option value="">Choose student</option>'+[...scope.students].map(id=>'<option value="'+esc(id)+'">'+esc(names(id))+'</option>').join("")+'</select></label><label>Type<select name="kind"><option>Observation</option><option>Follow-up</option><option>Referral</option></select></label><div id="referral-fields" hidden><label>Referral priority<select name="priority"><option>Routine</option><option>Priority</option><option>Urgent</option></select></label><label>Follow-up date<input type="date" name="due" min="'+schoolToday()+'" value="'+schoolToday()+'"></label></div><label>Fictional note<textarea name="note" required maxlength="500"></textarea></label><button>Save support record</button></form>':"";
+ return panel('<h2>Student support records</h2>'+form+table(["Student","Type","Note","Status","Action"],rows.filter(r=>r.kind!=="Referral").slice().reverse().map(r=>[esc(names(r.studentId)),esc(r.kind),esc(r.note),esc(r.status),r.status==="Open"?'<button class="secondary" data-complete-support="'+esc(r.id)+'">Complete</button>':"—"])))+casePanel(m,staffId,staffId===null?"admin":"teacher",index);
 }
 function workforcePanel(m,index){
  const dates=[...index.byDate.keys()].sort(),today=schoolToday();
@@ -572,7 +664,7 @@ function leadershipPanel(m,u,index){
  const pages=["overview",...data.sections];if(!pages.includes(leaderPage))leaderPage="overview";
  const studentNames=new Map(data.students.map(p=>[p.id,p.first+" "+p.last]));
  const staffName=id=>{const p=index.staff.get(id);return p?p.first+" "+p.last:id||"Unassigned"};
- const head=panel('<div class="workspace-heading"><div><span class="eyebrow">IMPORTED SCHOOL · LEADERSHIP WORKSPACE</span><h1>'+esc(def.label)+' dashboard</h1><p>'+esc(u.first+" "+u.last+' · '+scopeText)+'</p></div><div class="actions"><button class="secondary" data-act="teacher-mode">My teaching workspace</button><button class="secondary" data-act="signout">Sign out</button></div></div><p class="muted">Read-only fictional leadership review. Teaching permissions remain separate.</p><nav class="workspace-nav" aria-label="Leadership sections">'+pages.map(k=>'<button class="secondary" data-leader-page="'+k+'" '+(k===leaderPage?'aria-current="page"':"")+'>'+labels[k]+'</button>').join("")+'</nav><label>School day<select id="leader-day">'+dates.map(d=>'<option '+(d===leaderDate?"selected":"")+'>'+esc(d)+'</option>').join("")+'</select></label>');
+ const head=panel('<div class="workspace-heading"><div><span class="eyebrow">IMPORTED SCHOOL · LEADERSHIP WORKSPACE</span><h1>'+esc(def.label)+' dashboard</h1><p>'+esc(u.first+" "+u.last+' · '+scopeText)+'</p></div><div class="actions"><button class="secondary" data-act="teacher-mode">My teaching workspace</button><button class="secondary" data-act="signout">Sign out</button></div></div><p class="muted">Fictional leadership review. Only eligible support case actions are enabled; teaching permissions remain separate.</p><nav class="workspace-nav" aria-label="Leadership sections">'+pages.map(k=>'<button class="secondary" data-leader-page="'+k+'" '+(k===leaderPage?'aria-current="page"':"")+'>'+labels[k]+'</button>').join("")+'</nav><label>School day<select id="leader-day">'+dates.map(d=>'<option '+(d===leaderDate?"selected":"")+'>'+esc(d)+'</option>').join("")+'</select></label>');
  const sections={};
  const submitted=data.attendance.filter(r=>r.status==="Submitted"),total=submitted.reduce((n,r)=>n+r.total,0),present=submitted.reduce((n,r)=>n+r.Present+r.Late,0);
  const metrics=[];
@@ -585,7 +677,7 @@ function leadershipPanel(m,u,index){
  sections.overview=panel('<h2>Operational summary</h2><p>'+esc(leaderDate)+' · '+esc(scopeText)+'</p><div class="grid workspace-metrics">'+metrics.map(([k,v])=>'<div class="metric"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join("")+'</div><p class="muted">Attendance is based on submitted in-scope marks only; late counts as present. Support counts cover all published dates.</p>');
  sections.attendance=()=>panel('<h2>Scoped attendance</h2>'+pagedTable("leader-attendance",["Class","Period","Status","Present","Absent","Late"],data.attendance.map(r=>[esc(r.code),esc(r.period),esc(r.status),r.Present,r.Absent,r.Late]))+'<h3>Student attendance for selected day</h3>'+pagedTable("leader-attendance-students",["Student","Present","Absent","Late","Attendance"],data.studentTotals.map(r=>[esc(studentNames.get(r.studentId)||r.studentId),r.Present,r.Absent,r.Late,((r.Present+r.Late)*100/r.total).toFixed(1)+"%"])));
  sections.students=()=>panel('<h2>Scoped student directory</h2>'+searchDirectory()+pagedTable("leader-students",["Student","ID","Year","Roll class"],data.students.filter(p=>matchDirectory(p.first,p.last,p.id,p.group)).map(p=>[esc(p.first+" "+p.last),esc(p.id),esc(p.year===0?"Prep":p.year),esc(p.group)])));
- sections.support=()=>panel('<h2>Student support status</h2><p>Summary only; confidential notes and write actions are not shown.</p>'+pagedTable("leader-support",["Student","Type","Status","Recorded"],data.support.map(r=>[esc(studentNames.get(r.studentId)||r.studentId),esc(r.kind),esc(r.status),esc(r.at)])));
+ sections.support=()=>panel('<h2>Student support status</h2><p>Summary only for unowned records; assigned case owners may manage their cases below.</p>'+pagedTable("leader-support",["Student","Type","Status","Recorded"],data.support.map(r=>[esc(studentNames.get(r.studentId)||r.studentId),esc(r.kind),esc(r.caseStatus||r.status),esc(r.at)])))+casePanel(m,u.id,"leadership",index);
  sections.movements=()=>panel('<h2>Student movements</h2>'+pagedTable("leader-movements",["Student","Destination","Departure","Return"],data.movements.map(r=>[esc(studentNames.get(r.studentId)||r.studentId),esc(r.destination),esc(r.departedAt),esc(r.returnedAt||"Currently out")])));
  sections.workforce=()=>panel('<h2>Workforce overview</h2>'+pagedTable("leader-absence",["Absent staff","Date"],data.absences.map(r=>[esc(staffName(r.staffId)),esc(r.date)]))+pagedTable("leader-workforce",["Class","Period","Original staff","Assigned staff","Status"],data.workforce.map(r=>[esc(r.code),esc(r.period),esc(staffName(r.originalStaffId)),esc(staffName(r.staffId)),esc(r.status)])));
  sections.timetable=()=>panel('<h2>Scoped timetable</h2>'+pagedTable("leader-timetable",["Class","Period","Time","Room","Assigned staff"],data.timetable.map(r=>[esc(r.code),esc(r.period),esc(r.start+"–"+r.end),esc(r.room),esc(staffName(r.staffId))])));
@@ -680,8 +772,12 @@ app.addEventListener("submit",async e=>{
  e.preventDefault();if(importBusy)return;const f=e.target,formId=f.getAttribute("id"),d=new FormData(f);
  try{
   if(session&&["imports","period-review","apply","activate","leadership-assignment","staff-absence","relief-assign","destination","login"].includes(formId))fail("Sign out before accessing administrator actions.");
-  if(session&&leaderMode&&schoolLeadershipAssignment(model,session)&&!["change","directory-search"].includes(formId))fail("Leadership review is read-only. Switch to your teaching workspace.");
-  if(formId==="imports"){
+  if(session&&leaderMode&&schoolLeadershipAssignment(model,session)&&!f.dataset.caseForm&&!["change","directory-search"].includes(formId))fail("Leadership review is read-only. Switch to your teaching workspace.");
+  if(f.dataset.caseForm){
+   if(!session&&!["support","student-actions"].includes(view))fail("Case management is unavailable here.");
+   const mode=session?(leaderMode&&schoolLeadershipAssignment(model,session)?"leadership":"teacher"):"admin";
+   persist(schoolUpdateCase(model,session,d.get("case"),f.dataset.caseForm,{ownerId:d.get("owner"),due:d.get("due"),note:d.get("note")},new Date(),mode));message("Case updated: "+f.dataset.caseForm+".");
+  }else if(formId==="imports"){
    importBusy=true;const submit=f.querySelector('button');submit.disabled=true;
    if(d.get("fictional")!=="on")fail("Confirm that all reports contain only fictional data.");
    const nextProfile=schoolProfile(f);const data={};for(const k of Object.keys(HEADERS)){const file=d.get(k);if(!file||file.size<1||file.size>IMPORT_LIMITS.fileBytes)fail("Choose all three reports (up to 12 MB each).");if(k==="students"&&/\.xlsx$/i.test(file.name))data[k]=await window.readFictionalSM110(file);else if(/\.csv$/i.test(file.name))data[k]=await file.text();else fail("Unsupported report type; choose SM110 XLSX and the two CSV exports.")}
@@ -697,13 +793,13 @@ app.addEventListener("submit",async e=>{
   else if(formId==="relief-assign"&&view==="workforce"&&!session){persist(schoolAssignRelief(model,d.get("lesson"),d.get("relief")));message("Relief teacher assigned.")}
   else if(formId==="destination"&&view==="movements"&&!session){persist(schoolChangeDestination(model,"add",d.get("name")));message("Destination added.")}
   else if(formId==="movement"&&session){persist(schoolIssueMovement(model,session,d.get("lesson"),d.get("student"),d.get("destination")));message("Pass issued.")}
-  else if(formId==="support"&&session){persist(schoolAddSupport(model,session,d.get("student"),d.get("kind"),d.get("note")));message("Support record saved.")}
+  else if(formId==="support"&&session){persist(d.get("kind")==="Referral"?schoolOpenReferral(model,session,d.get("student"),d.get("note"),d.get("priority"),d.get("due")):schoolAddSupport(model,session,d.get("student"),d.get("kind"),d.get("note")));message("Support record saved.")}
   else if(formId==="roll"){const u=model.staff.find(s=>s.id===session&&s.active&&s.changed),students=u&&roster(model,u.id,lessonKey);if(!students?.length)fail("No matched students in this class roll. Review the imported memberships.");const existing=!!model.attendance[lessonKey];if(existing&&correctingKey!==lessonKey)fail("This roll is already submitted. Choose Correct submitted roll.");const marks=Object.create(null);for(const s of students){const v=d.get(s.id);if(!["Present","Absent","Late"].includes(v))fail("Mark each fictional student before saving.");marks[s.id]=v}persist(schoolSaveAttendance(model,session,lessonKey,marks,d.get("reason")));correctingKey="";message(existing?"Attendance correction saved. Previous marks retained in history.":"Fictional attendance saved in this browser.")}
- }catch(err){message(err.message,true);if(["imports","roll","movement","support","staff-absence","relief-assign","leadership-assignment"].includes(formId)){showNotice();return}}
+ }catch(err){message(err.message,true);if(f.dataset.caseForm||["imports","roll","movement","support","staff-absence","relief-assign","leadership-assignment"].includes(formId)){showNotice();return}}
  finally{if(formId==="imports"){importBusy=false;const button=f.querySelector('button');if(button)button.disabled=false}}
  render();
 });
-app.addEventListener("change",e=>{if(e.target.id==="leadership-role"&&view==="leadership"&&!session){const staff=e.target.form.elements.staff.value;roleChoice=e.target.value;render();app.querySelector("#leadership-assignment").elements.staff.value=staff}if(e.target.id==="leader-day"&&session){leaderDate=e.target.value;directoryPages.clear();render()}if(e.target.id==="workforce-day"){workforceDate=e.target.value;workforceLesson="";directoryPages.clear();render()}if(e.target.id==="workforce-lesson"){workforceLesson=e.target.value;render()}if(e.target.id==="school-day"){selectedDate=e.target.value;directoryPages.delete("timetable");render()}if(e.target.id==="staff-day"&&session){staffDate=e.target.value;lessonKey="";correctingKey="";render()}if(e.target.id==="movement-lesson"&&session){lessonKey=e.target.value;staffDate=model.lessons.find(l=>l.key===lessonKey)?.date||staffDate;render()}if(e.target.id==="movement-day"){movementDate=e.target.value;render()}if(e.target.id==="movement-student"){movementStudent=e.target.value;render()}});
+app.addEventListener("change",e=>{if(e.target.form?.id==="support"&&e.target.name==="kind"){const fields=app.querySelector("#referral-fields");if(fields)fields.hidden=e.target.value!=="Referral"}if(e.target.id==="leadership-role"&&view==="leadership"&&!session){const staff=e.target.form.elements.staff.value;roleChoice=e.target.value;render();app.querySelector("#leadership-assignment").elements.staff.value=staff}if(e.target.id==="leader-day"&&session){leaderDate=e.target.value;directoryPages.clear();render()}if(e.target.id==="workforce-day"){workforceDate=e.target.value;workforceLesson="";directoryPages.clear();render()}if(e.target.id==="workforce-lesson"){workforceLesson=e.target.value;render()}if(e.target.id==="school-day"){selectedDate=e.target.value;directoryPages.delete("timetable");render()}if(e.target.id==="staff-day"&&session){staffDate=e.target.value;lessonKey="";correctingKey="";render()}if(e.target.id==="movement-lesson"&&session){lessonKey=e.target.value;staffDate=model.lessons.find(l=>l.key===lessonKey)?.date||staffDate;render()}if(e.target.id==="movement-day"){movementDate=e.target.value;render()}if(e.target.id==="movement-student"){movementStudent=e.target.value;render()}});
 // Refresh read-only connected views when another window publishes or writes a record.
 window.addEventListener("storage",event=>{if(event.key!==KEY&&event.key!==null)return;if(session&&leaderMode&&schoolLeadershipAssignment(model,session)){try{
  const old=model,oldStaff=old.staff.find(s=>s.id===session);storedRaw=localStorage.getItem(KEY);model=decodeSchool(storedRaw);const staff=model?.staff.find(s=>s.id===session);
