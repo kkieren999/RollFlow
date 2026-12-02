@@ -2326,8 +2326,8 @@ function rfConnectedSchoolUnavailable(){return '<section class="v31-panel"><h2>I
 function rfImportedAdminContent(page){
  if(!rfHasConnectedFictionalSchool())return null;
  if(page==='oneschool')return rfConnectedSchoolFrame('wizard');
- const view=({'accounts':'staff','roles':'staff','data':'wizard'})[page]||page;
- if(['wizard','dashboard','staff','students','classes','master','timetable','attendance','movements','student-actions','workforce','leadership','alerts'].includes(view))return rfConnectedSchoolFrame(view);
+ const view=({'accounts':'staff','roles':'permissions','data':'wizard'})[page]||page;
+ if(['wizard','dashboard','staff','students','classes','master','timetable','attendance','movements','student-actions','workforce','leadership','alerts','permissions'].includes(view))return rfConnectedSchoolFrame(view);
  return rfConnectedSchoolUnavailable();
 }
 function rfConnectedSchoolFrame(view='wizard'){
