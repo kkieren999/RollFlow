@@ -37,7 +37,7 @@ jobs:
           test "$(cat training/SOURCE_COMMIT.txt)" = "$(git rev-parse origin/main)"
           python deployment/audit_parity.py ROLLFLOW-PARITY-AUDIT.json
           python -m unittest deployment.test_training deployment.test_windows_launchers deployment.test_installer deployment.test_release_readiness deployment.test_pilot_readiness deployment.test_qualify_release deployment.test_database_manager -v
-          node training/tests/teaching-permissions-logic.cjs
+          node deployment/test_rc2_teaching_permissions.cjs
           node training/tests/calendar-logic.cjs
           node training/tests/classroom-management-logic.cjs
           node training/tests/room-changes-logic.cjs
