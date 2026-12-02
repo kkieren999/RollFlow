@@ -683,7 +683,30 @@ function preparePublication(previous,draft,profile){
  }
  return next;
 }
-if(typeof module!=="undefined")module.exports={csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,schoolAbsence,schoolCover,schoolLessonOwner,schoolNeedsCover,schoolAvailableRelief,schoolRecordAbsence,schoolCancelAbsence,schoolAssignRelief,schoolCancelRelief,LEADERSHIP_ROLES,schoolLeadershipAssignment,schoolSetLeadership,schoolLeadershipScope,schoolLeadershipSnapshot,schoolCaseState,schoolCaseManager,schoolCaseCandidates,schoolCaseProjection,schoolOpenReferral,schoolUpdateCase,CASE_PRIORITIES,ALERT_RULES,schoolAlertSettings,schoolSetAlertSettings,schoolOperationalAlerts,schoolAcknowledgeAlert,DELEGATED_ACTIONS,schoolDelegations,schoolSetDelegation,schoolRevokeDelegation,schoolDelegatedContext,schoolCanDelegate,schoolDelegatedAction,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
+// A backup is a complete local snapshot. Reject malformed or truncated files before
+// touching the current school; publication/reimport is a different operation.
+function restoreSnapshot(raw){
+ if(typeof raw!=="string"||raw.length>20000000)fail("Choose a fictional RollFlow snapshot under 20 MB.");
+ let backup;try{backup=JSON.parse(raw)}catch{fail("Snapshot is not valid JSON.")}
+ const m=backup?.school,p=backup?.profile;
+ if(!m||!p||!m.schoolProfile||p.name!==m.schoolProfile.name||p.year!==m.schoolProfile.year||
+   typeof p.name!=="string"||!p.name.trim()||p.name.length>120||!Number.isInteger(p.year)||p.year<2000||p.year>2099||
+   m.version!==1||!["students","staff","classes","lessons","memberships"].every(k=>Array.isArray(m[k]))||
+   !m.attendance||typeof m.attendance!=="object"||Array.isArray(m.attendance))fail("Snapshot is missing a valid school profile or school records.");
+ if(m.students.length>IMPORT_LIMITS.students||m.lessons.length>IMPORT_LIMITS.timetable||m.memberships.length>IMPORT_LIMITS.memberships||m.staff.length>IMPORT_LIMITS.timetable||m.classes.length>IMPORT_LIMITS.timetable)fail("Snapshot exceeds the fictional school limits.");
+ const ids=new Set(),staff=new Set(),classes=new Set(),keys=new Set(),pairs=new Set();
+ const unique=(set,value)=>{if(typeof value!=="string"||!value||set.has(value))fail("Snapshot contains missing or duplicate record identities.");set.add(value)};
+ for(const s of m.students){if(!s||typeof s.first!=="string"||typeof s.last!=="string"||!Number.isInteger(s.year)||s.year<0||s.year>12)fail("Snapshot contains an invalid student.");unique(ids,s.id)}
+ for(const s of m.staff){if(!s||typeof s.first!=="string"||typeof s.last!=="string"||typeof s.active!=="boolean"||typeof s.changed!=="boolean")fail("Snapshot contains an invalid staff account.");unique(staff,s.id)}
+ for(const c of m.classes){if(!c||typeof c.subject!=="string"||!Number.isInteger(c.year)||c.year<0||c.year>12)fail("Snapshot contains an invalid class.");unique(classes,c.code)}
+ for(const l of m.lessons){if(!l||!classes.has(l.code)||typeof l.period!=="string"||!/^20\d{2}-\d{2}-\d{2}$/.test(l.date)||Number(l.date.slice(0,4))!==p.year||typeof l.start!=="string"||typeof l.end!=="string"||typeof l.staff!=="string"||typeof l.room!=="string"||l.key!==JSON.stringify([l.date,l.code,l.period,l.start,l.end,l.staff,l.room]))fail("Snapshot contains an invalid timetable lesson.");unique(keys,l.key)}
+ for(const r of m.memberships){if(!r||!ids.has(r.id)||!classes.has(r.code))fail("Snapshot contains an unmatched class membership.");unique(pairs,JSON.stringify([r.id,r.code]))}
+ const rosters=new Map();for(const r of m.memberships){if(!rosters.has(r.code))rosters.set(r.code,new Set());rosters.get(r.code).add(r.id)}
+ const lessons=new Map(m.lessons.map(l=>[l.key,l]));
+ for(const [key,marks] of Object.entries(m.attendance)){const l=lessons.get(key),expected=l&&rosters.get(l.code);if(!expected||!marks||typeof marks!=="object"||Array.isArray(marks)||Object.keys(marks).length!==expected.size||Object.entries(marks).some(([id,v])=>!expected.has(id)||!["Present","Absent","Late"].includes(v)))fail("Snapshot contains attendance that does not match its lesson roster.")}
+ return {profile:{name:p.name,year:p.year},school:m};
+}
+if(typeof module!=="undefined")module.exports={csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,restoreSnapshot,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,schoolAbsence,schoolCover,schoolLessonOwner,schoolNeedsCover,schoolAvailableRelief,schoolRecordAbsence,schoolCancelAbsence,schoolAssignRelief,schoolCancelRelief,LEADERSHIP_ROLES,schoolLeadershipAssignment,schoolSetLeadership,schoolLeadershipScope,schoolLeadershipSnapshot,schoolCaseState,schoolCaseManager,schoolCaseCandidates,schoolCaseProjection,schoolOpenReferral,schoolUpdateCase,CASE_PRIORITIES,ALERT_RULES,schoolAlertSettings,schoolSetAlertSettings,schoolOperationalAlerts,schoolAcknowledgeAlert,DELEGATED_ACTIONS,schoolDelegations,schoolSetDelegation,schoolRevokeDelegation,schoolDelegatedContext,schoolCanDelegate,schoolDelegatedAction,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
 if(typeof document==="undefined")return;
 const app=document.getElementById("app");
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -971,7 +994,8 @@ function render(){
  if(view!=="wizard"&&!model){app.innerHTML=alert+panel('<h2>No imported school</h2><p>Complete the School Setup Wizard first.</p><a href="./">Back to RollFlow</a>');return}
  if(view==="rehearsal"){app.innerHTML=alert+login;return}
  const footer=panel('<div class="actions"><button class="secondary" data-step="'+Math.max(0,step-1)+'" '+(!step?'disabled':'')+'>Previous step</button>'+(step===3&&model?'<button data-step="4" '+(!model.staff.some(s=>s.active)?'disabled':'')+'>Continue to staff rehearsal</button>':"")+'</div>');
- app.innerHTML=alert+wizardNav()+([imports,draft?periodReview(draft):model?periodReview(model):"",review||panel("<h2>School data published</h2>"+(model?metrics(model)+importWarnings(model):"")),directory,login][step]||"")+footer;
+ const recovery=step===0||step===3||step===4?panel('<h2>Restore fictional school snapshot</h2><p>Restoring replaces the current browser-local school and its history. Export the current snapshot first if you need to keep it.</p>'+(model?'<p><button type="button" class="secondary" data-act="backup">Export current fictional snapshot</button></p>':'')+'<form id="restore"><label>RollFlow JSON snapshot<input type="file" name="snapshot" accept=".json,application/json" required></label><label><input type="checkbox" name="confirm" required> I confirm this file contains only fictional data and replaces the current school.</label><button type="submit">Restore snapshot</button></form>'):"";
+ app.innerHTML=alert+wizardNav()+([imports,draft?periodReview(draft):model?periodReview(model):"",review||panel("<h2>School data published</h2>"+(model?metrics(model)+importWarnings(model):"")),directory,login][step]||"")+recovery+footer;
 }
 function download(k){const blob=new Blob([SAMPLE[k]],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="fictional-"+k+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 app.addEventListener("click",e=>{
@@ -1016,7 +1040,7 @@ app.addEventListener("submit",async e=>{
  e.preventDefault();if(importBusy)return;const f=e.target,formId=f.getAttribute("id"),d=new FormData(f);
  try{
   if(session&&delegationMode&&!f.dataset.delegatedForm)fail("Use the selected delegated workspace or return to your normal workspace.");
-  if(session&&["imports","period-review","apply","activate","leadership-assignment","staff-absence","relief-assign","destination","login","alert-settings","delegation-config"].includes(formId))fail("Sign out before accessing administrator actions.");
+  if(session&&["imports","restore","period-review","apply","activate","leadership-assignment","staff-absence","relief-assign","destination","login","alert-settings","delegation-config"].includes(formId))fail("Sign out before accessing administrator actions.");
   if(session&&leaderMode&&schoolLeadershipAssignment(model,session)&&!f.dataset.caseForm&&!f.dataset.delegatedForm&&!["change","directory-search"].includes(formId))fail("Leadership review is read-only. Switch to your teaching workspace.");
   if(formId==="delegation-config"&&view==="permissions"&&!session){persist(schoolSetDelegation(model,null,{id:d.get("id"),staffId:d.get("staff"),role:d.get("role"),scope:d.get("scope"),start:d.get("start"),end:d.get("end"),grants:d.getAll("grant")}));permissionDraft=null;message("Delegated assignment saved.")}
   else if(f.dataset.delegatedForm&&session&&delegationMode){const fields=Object.fromEntries(d);fields.marks=Object.fromEntries([...d].filter(([k])=>k.startsWith("mark:")).map(([k,v])=>[k.slice(5),v]));persist(schoolDelegatedAction(model,session,delegationId,f.dataset.delegatedForm,fields));message("Delegated action recorded.")}
@@ -1025,6 +1049,11 @@ app.addEventListener("submit",async e=>{
    if(!session&&!["support","student-actions"].includes(view))fail("Case management is unavailable here.");
    const mode=session?(leaderMode&&schoolLeadershipAssignment(model,session)?"leadership":"teacher"):"admin";
    persist(schoolUpdateCase(model,session,d.get("case"),f.dataset.caseForm,{ownerId:d.get("owner"),due:d.get("due"),note:d.get("note")},new Date(),mode));message("Case updated: "+f.dataset.caseForm+".");
+  }else if(formId==="restore"&&view==="wizard"&&!session){
+   if(d.get("confirm")!=="on")fail("Confirm that this fictional snapshot replaces the current school.");
+   const file=d.get("snapshot");if(!file||!file.size||file.size>20000000||!/\.json$/i.test(file.name))fail("Choose a fictional RollFlow JSON snapshot under 20 MB.");
+   const restored=restoreSnapshot(await file.text());persist(restored.school);
+   profile=restored.profile;draft=null;periodReviewed=false;directoryPages.clear();step=model.staff.some(s=>s.active)?4:3;message("Fictional school snapshot restored. Its previous records and history are available in this browser.");
   }else if(formId==="imports"){
    importBusy=true;const submit=f.querySelector('button');submit.disabled=true;
    if(d.get("fictional")!=="on")fail("Confirm that all reports contain only fictional data.");
@@ -1043,7 +1072,7 @@ app.addEventListener("submit",async e=>{
   else if(formId==="movement"&&session){persist(schoolIssueMovement(model,session,d.get("lesson"),d.get("student"),d.get("destination")));message("Pass issued.")}
   else if(formId==="support"&&session){persist(d.get("kind")==="Referral"?schoolOpenReferral(model,session,d.get("student"),d.get("note"),d.get("priority"),d.get("due")):schoolAddSupport(model,session,d.get("student"),d.get("kind"),d.get("note")));message("Support record saved.")}
   else if(formId==="roll"){const u=model.staff.find(s=>s.id===session&&s.active&&s.changed),students=u&&roster(model,u.id,lessonKey);if(!students?.length)fail("No matched students in this class roll. Review the imported memberships.");const existing=!!model.attendance[lessonKey];if(existing&&correctingKey!==lessonKey)fail("This roll is already submitted. Choose Correct submitted roll.");const marks=Object.create(null);for(const s of students){const v=d.get(s.id);if(!["Present","Absent","Late"].includes(v))fail("Mark each fictional student before saving.");marks[s.id]=v}persist(schoolSaveAttendance(model,session,lessonKey,marks,d.get("reason")));correctingKey="";message(existing?"Attendance correction saved. Previous marks retained in history.":"Fictional attendance saved in this browser.")}
- }catch(err){message(err.message,true);if(f.dataset.delegatedForm||f.dataset.caseForm||["delegation-config","alert-settings","imports","roll","movement","support","staff-absence","relief-assign","leadership-assignment"].includes(formId)){showNotice();return}}
+ }catch(err){message(err.message,true);if(f.dataset.delegatedForm||f.dataset.caseForm||["delegation-config","alert-settings","imports","restore","roll","movement","support","staff-absence","relief-assign","leadership-assignment"].includes(formId)){showNotice();return}}
  finally{if(formId==="imports"){importBusy=false;const button=f.querySelector('button');if(button)button.disabled=false}}
  render();
 });

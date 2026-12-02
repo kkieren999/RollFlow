@@ -455,6 +455,27 @@ const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
   assert.equal(await caseOwner.locator('[data-delegated-form="attendance.correct"]').count(),0);
   assert.equal(await roleContext.locator("option").count(),1);
   }
+  // An exported fictional snapshot can recover a new browser profile; malformed
+  // input must leave the existing snapshot intact.
+  const backupSchool=await main.evaluate(()=>JSON.parse(localStorage.getItem("rollflow_fictional_school_sandbox_v1")));
+  const recoveryContext=await browser.newContext(),recovery=await recoveryContext.newPage();
+  recovery.on("pageerror",e=>errors.push(e.message));
+  await recovery.goto("http://127.0.0.1:"+server.address().port+"/school-sandbox.html");
+  const restoreForm=recovery.locator('#restore');
+  await restoreForm.locator('[name="snapshot"]').setInputFiles({name:'fictional-backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({profile:backupSchool.schoolProfile,school:backupSchool}))});
+  await restoreForm.locator('[name="confirm"]').check();
+  await restoreForm.getByRole('button',{name:'Restore snapshot'}).click();
+  assert.match(await recovery.locator('#notice').innerText(),/snapshot restored/);
+  assert.deepEqual(await recovery.evaluate(()=>JSON.parse(localStorage.getItem('rollflow_fictional_school_sandbox_v1'))),backupSchool);
+  await recovery.reload();
+  assert.match(await recovery.locator('#app').innerText(),/Fictional school/);
+  const baseline=await recovery.evaluate(()=>localStorage.getItem('rollflow_fictional_school_sandbox_v1'));
+  await recovery.locator('#restore [name="snapshot"]').setInputFiles({name:'broken.json',mimeType:'application/json',buffer:Buffer.from('{')});
+  await recovery.locator('#restore [name="confirm"]').check();
+  await recovery.locator('#restore button').click();
+  assert.match(await recovery.locator('#notice').innerText(),/not valid JSON/);
+  assert.equal(await recovery.evaluate(()=>localStorage.getItem('rollflow_fictional_school_sandbox_v1')),baseline);
+  await recoveryContext.close();
   await reporter.close();await caseOwner.close();
   await mainContext.close();
   assert.deepEqual(errors,[]);console.log("Browser upload, bulk activation, password-change rehearsal, scoped roll and persistence passed.");

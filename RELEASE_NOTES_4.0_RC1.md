@@ -26,6 +26,7 @@ This branch contains the stacked P0–P3.5 implementation. Earlier drafts #74–
 - Reject malformed stored delegation dates and inconsistent administrator/staff case projection contexts.
 - Reuse the selected delegated scope during rendering to avoid repeatedly rebuilding cohort relationships for each lesson.
 - Add release version 4.0.0-rc.1 and a review-only artifact gate using the same public bundle preparation as the future main-only publishing workflow.
+- Final acceptance found that exported fictional JSON snapshots had no restore route. The wizard now restores a validated complete snapshot with explicit replacement confirmation; invalid files and storage failures leave the existing school intact. The current snapshot can be exported before replacement.
 
 Audit scope: selected static code review and regression assertions, not an independent penetration test. The new delegation checks restrict the selected role and scope at mutation time; they do not secure direct administrator sandbox views or the browser's local storage. Primary leadership permissions are independent of additional delegated grants. No server-side authentication or immutable audit. No real student or staff data.
 
@@ -45,7 +46,7 @@ Required before release approval:
 
 - Browser-local storage; no secure authentication, real RBAC, cross-device sync or server-side audit. Local time and records can be changed by the browser operator.
 - Imported and legacy Rivergum training environments remain separate. Unsupported imported modules do not silently use legacy data.
-- The parser accepts up to 50,000 timetable rows; browser quota may be lower. Native SM110 primary-school compatibility is not fully verified.
+- The parser accepts up to 50,000 timetable rows; browser quota may be lower. A 50,000-row fictional Node benchmark serialized to approximately 9.9 MB, which is not proof of browser publication. Native SM110 primary-school compatibility is not fully verified.
 - Relief availability does not cover external commitments, duties, qualifications, part-day absences or external hires.
 - Additional delegated roles do not confer case ownership or additional-role alerts; primary role permissions are unchanged. HOD scope is an imported subject, not a faculty mapping.
 - Alerts are active-condition projections, not background monitoring, push notifications or a durable incident-resolution log.
@@ -54,4 +55,4 @@ Required before release approval:
 
 ## Rollback and review
 
-Download the fictional snapshot before replacing or clearing local data. Review the artifact in an isolated browser profile with fictional reports. If approved and subsequently deployed, retain the pre-release main commit and use a reviewed revert/redeployment rather than deleting browser storage. Restoring application code is not a guaranteed reverse migration of browser-local records. No merge, release tag or deployment is performed by this draft.
+Download the fictional snapshot before replacing or clearing local data. The setup wizard can restore its complete JSON snapshot into a compatible browser profile after validation, subject to browser storage quota. Review the artifact in an isolated browser profile with fictional reports. If approved and subsequently deployed, retain the pre-release main commit and use a reviewed revert/redeployment rather than deleting browser storage. Restoring application code is not a guaranteed reverse migration of browser-local records. No merge, release tag or deployment is performed by this draft.
