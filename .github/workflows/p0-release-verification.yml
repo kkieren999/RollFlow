@@ -2,7 +2,7 @@ name: P0 release verification (no deployment)
 
 on:
   pull_request:
-    branches: [main, 'release/p0-consolidation', 'feature/p1-reliability-usability']
+    branches: [main, 'release/p0-consolidation', 'feature/p1-reliability-usability', 'feature/p2-interface-polish']
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'index.html'
