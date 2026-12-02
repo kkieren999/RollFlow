@@ -1,0 +1,91 @@
+name: RollFlow 4.0 RC2 verification (no deployment)
+
+on:
+  pull_request:
+    branches: [main, 'release/p0-consolidation', 'feature/p1-reliability-usability', 'feature/p2-interface-polish', 'feature/p31-relief-workforce', 'feature/p32-leadership-dashboards', 'feature/p33-student-support', 'feature/p34-operational-alerts']
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'index.html'
+      - 'school-sandbox.html'
+      - 'school-sandbox.js'
+      - 'sm110-reader.js'
+      - 'styles/**'
+      - 'tests/**'
+      - '.github/workflows/p0-release-verification.yml'
+      - '.github/workflows/publish-pages.yml'
+      - 'design-system.html'
+      - 'setup-preview.html'
+      - 'RELEASE_NOTES_4.0_RC1.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: p0-verification-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Consolidated RC2 regression suites
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check source syntax
+        run: |
+          node --check school-sandbox.js
+          node --check sm110-reader.js
+          node -e 'const fs=require("node:fs"),vm=require("node:vm");new vm.Script(fs.readFileSync("index.html","utf8").match(/<script>([\s\S]*?)<\/script>/)[1])'
+      - name: Install pinned browser test dependency
+        if: matrix.suite != 'school-model' && matrix.suite != 'package-preview'
+        run: npm install --no-save --no-audit --no-fund playwright-core@1.56.1
+      - name: Generate fictional import fixtures
+        if: matrix.suite == 'imported-browser'
+        run: python3 tests/make-sm110-fixture.py "$RUNNER_TEMP/sm110-fixtures"
+      - name: Run regression suite
+        env:
+          SUITE: ${{ matrix.suite }}
+          RF_SM110_FIXTURES: ${{ runner.temp }}/sm110-fixtures
+        run: |
+          case "$SUITE" in
+            school-model) node tests/school-sandbox.cjs ;;
+            imported-browser) node tests/school-sandbox-browser.cjs ;;
+            browser-capacity) node tests/rc1-browser-capacity.cjs ;;
+            public-login) node tests/pages-demo-login-smoke.cjs ;;
+            shared-workspace) node tests/shared-workspace-browser.cjs ;;
+            package-preview) python3 tests/prepare-pages.py ;;
+            *) exit 1 ;;
+          esac
+      - name: Upload review-only static bundle
+        if: matrix.suite == 'package-preview'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rollflow-4.0-rc2-review
+          path: _site/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload responsive review screenshots
+        if: matrix.suite == 'imported-browser'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rollflow-4.0-rc2-screenshots
+          path: rc1-screenshots/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload measured browser capacity
+        if: matrix.suite == 'browser-capacity'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rollflow-4.0-rc2-browser-capacity
+          path: rc1-screenshots/browser-capacity.json
+          if-no-files-found: error
+          retention-days: 14
