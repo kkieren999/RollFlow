@@ -171,12 +171,12 @@ function schoolLessonOwner(model,lesson,index=schoolIndex(model)){
  const receipt=model.attendance[lesson.key]&&model.attendanceReceipts?.[lesson.key];
  if(receipt)return index.staff.has(receipt.staffId)?receipt.staffId:"";
  const cover=schoolCover(model,lesson.key,index);
- if(cover)return cover.reliefId;
+ if(cover)return index.staff.get(cover.reliefId)?.active?cover.reliefId:"";
  if(model.attendance[lesson.key]&&index.staff.has(lesson.staff))return lesson.staff;
- return index.staff.has(lesson.staff)&&!schoolAbsence(model,lesson.staff,lesson.date,index)?lesson.staff:"";
+ return index.staff.get(lesson.staff)?.active&&!schoolAbsence(model,lesson.staff,lesson.date,index)?lesson.staff:"";
 }
 function schoolNeedsCover(model,lesson,index=schoolIndex(model)){
- return !model.attendance[lesson.key]&&(!index.staff.has(lesson.staff)||!!schoolAbsence(model,lesson.staff,lesson.date,index));
+ return !model.attendance[lesson.key]&&(!index.staff.get(lesson.staff)?.active||!!schoolAbsence(model,lesson.staff,lesson.date,index));
 }
 function schoolAvailableRelief(model,key,index=schoolIndex(model)){
  const lesson=index.lessons.get(key);
@@ -248,6 +248,7 @@ function schoolGrantDate(value){
 }
 function schoolDelegationValid(model,a,index=schoolIndex(model)){
  if(!a||!index.staff.get(a.staffId)?.active||!Object.hasOwn(LEADERSHIP_ROLES,a.role)||!Array.isArray(a.grants))return false;
+ try{schoolGrantDate(a.start);if(a.end!==""){schoolGrantDate(a.end);if(a.end<a.start)return false}}catch{return false}
  const def=LEADERSHIP_ROLES[a.role];
  return (def.scope!=="subject"||model.classes.some(c=>c.subject===a.subject))&&(def.scope!=="year"||Number.isInteger(a.year)&&model.students.some(s=>s.year===a.year))&&a.grants.every(g=>Object.hasOwn(DELEGATED_ACTIONS,g)&&DELEGATED_ACTIONS[g].roles.includes(a.role));
 }
@@ -290,7 +291,10 @@ function schoolDelegatedContext(model,actor,id,now=new Date(),index=schoolIndex(
  const scope=schoolLeadershipScope(roleView,actor,index);return scope?{assignment:a,scope,roleView}:null;
 }
 function schoolCanDelegate(model,actor,id,action,target,now=new Date(),index=schoolIndex(model)){
- const ctx=schoolDelegatedContext(model,actor,id,now,index);if(!ctx||!ctx.assignment.grants.includes(action))return false;
+ return schoolContextAllows(model,schoolDelegatedContext(model,actor,id,now,index),action,target,index);
+}
+function schoolContextAllows(model,ctx,action,target,index){
+ if(!ctx||!ctx.assignment.grants.includes(action))return false;
  const scope=ctx.scope;
  if(action==="attendance.correct"||action==="workforce.cover")return scope.lessonKeys.has(target)&&index.lessons.has(target);
  if(action==="workforce.absence")return LEADERSHIP_ROLES[ctx.assignment.role].scope==="school"&&index.staff.has(target);
@@ -519,7 +523,8 @@ function schoolAcknowledgeAlert(model,actor,mode,id,signature,now=new Date()){
 function schoolCaseState(r){
  return r.kind==="Referral"?(r.caseStatus||(r.status==="Complete"?"Resolved":"Referred")):null;
 }
-function schoolCaseProjection(model,actor,mode="teacher",index=schoolIndex(model)){
+function schoolCaseProjection(model,actor,mode=actor===null?"admin":"teacher",index=schoolIndex(model)){
+ if((actor===null)!==(mode==="admin"))return [];
  const teacherScope=mode==="teacher"&&actor!==null?schoolStaffScope(model,actor,index):null;
  const leadership=mode==="leadership"&&actor!==null?schoolLeadershipScope(model,actor,index):null;
  return (model.support||[]).filter(r=>index.students.has(r.studentId)&&(actor===null||mode==="teacher"&&teacherScope?.students.has(r.studentId)&&r.staffId===actor||mode==="leadership"&&leadership?.sections.has("support")&&leadership.students.has(r.studentId))).map(r=>{
@@ -581,7 +586,7 @@ function schoolCompleteSupport(model,staffId,id){
 }
 function roster(model,staffId,key){
  const index=schoolIndex(model),l=index.lessons.get(key);
- if(!l||schoolLessonOwner(model,l,index)!==staffId)return null;
+ if(!l||!index.staff.get(staffId)?.active||schoolLessonOwner(model,l,index)!==staffId)return null;
  return index.byClass.get(l.code)||[];
 }
 // Attendance belongs to a dated lesson, not just a class. Never discard old rolls on reimport.
@@ -603,7 +608,7 @@ function schoolSaveAttendance(model,staffId,key,marks,reason="",now=new Date()){
   if(ids.every(id=>prior[id]===marks[id]))fail("No attendance changes to correct.");
   corrections.push({lessonKey:key,schoolProfile:model.schoolProfile||null,staffId,at:now.toISOString(),reason,before:{...prior},after:{...marks}});
  }
- return {...model,attendance:{...model.attendance,[key]:{...marks}},attendanceReceipts:{...model.attendanceReceipts,[key]:{staffId,at:now.toISOString(),relief:staffId!==lesson.staff}},attendanceCorrections:corrections};
+ return {...model,attendance:{...model.attendance,[key]:{...marks}},attendanceReceipts:prior?(model.attendanceReceipts||{}):{...model.attendanceReceipts,[key]:{staffId,at:now.toISOString(),relief:staffId!==lesson.staff}},attendanceCorrections:corrections};
 }
 function preparePublication(previous,draft,profile){
  validateAcademicYear(draft,profile.year);
@@ -698,7 +703,7 @@ function applyTheme(){
 document.getElementById("school-theme")?.addEventListener("click",()=>{dark=!dark;try{localStorage.setItem(KEY+"_theme",dark?"dark":"light")}catch{}applyTheme()});
 applyTheme();
 const buildId=document.querySelector('meta[name="rollflow-build"]')?.content||"development";
-const buildLabel=/^[0-9a-f]{40}$/i.test(buildId)?"Build "+buildId.slice(0,12):"Development build";
+const buildLabel="4.0 RC1 · "+(/^[0-9a-f]{40}$/i.test(buildId)?"Build "+buildId.slice(0,12):"Development build");
 document.getElementById("school-build-label").textContent=buildLabel;
 const profileKey=KEY+"_profile";
 let profile={name:"Fictional school",year:Number(schoolToday().slice(0,4))},step=0,selectedDate="",periodReviewed=false;
@@ -869,7 +874,7 @@ function delegatedPanel(m,u,index){
  const heading=panel('<div class="workspace-heading"><div><span class="eyebrow">IMPORTED SCHOOL · DELEGATED WORKSPACE</span><h1>Delegated management</h1><p>'+esc(u.first+" "+u.last)+'</p></div><div class="actions"><button type="button" class="secondary" data-act="exit-delegated">Return to normal workspace</button><button type="button" class="secondary" data-act="signout">Sign out</button></div></div>'+(!ctx?'<p>No currently active additional role assignments.</p>':'<label>Active role context<select id="delegation-context">'+assignments.map(a=>opt(a.id,delegationLabel(a),delegationId)).join("")+'</select></label><p>Expires: '+esc(ctx.assignment.end||"No expiry")+' · '+esc(ctx.assignment.grants.map(g=>DELEGATED_ACTIONS[g].label).join("; ")||"Read-only access")+'</p><p class="muted">Only the selected role is used. Grants do not combine across role scopes.</p>'));
  if(!ctx)return heading;
  const dates=[...index.byDate.keys()].sort();if(!dates.includes(delegationDay))delegationDay=dates.find(d=>d>=today)||dates.at(-1)||today;
- const data=schoolLeadershipSnapshot(ctx.roleView,u.id,delegationDay,index,today),can=(g,t)=>schoolCanDelegate(m,u.id,delegationId,g,t,now,index),scoped=(index.byDate.get(delegationDay)||[]).filter(l=>ctx.scope.lessonKeys.has(l.key)),name=id=>{const p=index.students.get(id)||index.staff.get(id);return p?p.first+" "+p.last:id||"Unassigned"};
+ const data=schoolLeadershipSnapshot(ctx.roleView,u.id,delegationDay,index,today),can=(g,t)=>schoolContextAllows(m,ctx,g,t,index),scoped=(index.byDate.get(delegationDay)||[]).filter(l=>ctx.scope.lessonKeys.has(l.key)),name=id=>{const p=index.students.get(id)||index.staff.get(id);return p?p.first+" "+p.last:id||"Unassigned"};
  const form=(action,body,label)=>'<form data-delegated-form="'+action+'">'+body+'<button>'+label+'</button></form>';
  const select=(label,key,options,id="")=>'<label>'+label+'<select name="'+key+'" '+(id?'id="'+id+'"':"")+' required>'+options+'</select></label>';
  const note=label=>'<label>'+label+'<textarea name="reason" required maxlength="500"></textarea></label>';
