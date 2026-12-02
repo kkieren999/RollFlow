@@ -32,7 +32,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [school-model, imported-browser, public-login, shared-workspace, package-preview]
+        suite: [school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,6 +57,7 @@ jobs:
           case "$SUITE" in
             school-model) node tests/school-sandbox.cjs ;;
             imported-browser) node tests/school-sandbox-browser.cjs ;;
+            browser-capacity) node tests/rc1-browser-capacity.cjs ;;
             public-login) node tests/pages-demo-login-smoke.cjs ;;
             shared-workspace) node tests/shared-workspace-browser.cjs ;;
             package-preview) python3 tests/prepare-pages.py ;;
@@ -77,5 +78,13 @@ jobs:
         with:
           name: rollflow-4.0-rc1-screenshots
           path: rc1-screenshots/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload measured browser capacity
+        if: matrix.suite == 'browser-capacity'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rollflow-4.0-rc1-browser-capacity
+          path: rc1-screenshots/browser-capacity.json
           if-no-files-found: error
           retention-days: 14
