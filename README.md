@@ -1,5 +1,11 @@
 # RollFlow — Teacher Edition
 
+## P2 — Imported workspace presentation
+
+The public login distinguishes the published fictional school from the legacy Rivergum training identities. Imported administrator pages show the published school name and pass the selected theme to embedded views. The imported staff workspace includes a selected-day summary, roll states, clear lesson context, accessible navigation and responsive light/dark styling. The standalone sandbox saves only its local theme preference; no additional data is sent off-device. Production Pages packaging stamps the full source Git SHA in the two HTML entry points; the visible build label shows the first 12 characters. Unpackaged source is explicitly labelled Development build. This is a build identifier, not a formal version release or evidence of deployment.
+
+Browser assertions cover imported school branding, build label, keyboard semantics, touch-sized navigation and viewport geometry at 390, 820 and 1440 CSS pixels. Visual review and CI verification remain required before release. Legacy and imported workspaces still have different feature coverage.
+
 ## P1 — Imported-school reliability and usability
 
 Academic-year validation requires all dated timetable lessons to belong to the selected calendar year (2000–2099). The built-in example always uses 2026. The CSV directory accepts Prep–Year 12; the native SM110 reader's original workbook-specific constraints still apply. Timetable parsing accepts up to 50,000 records, with unchanged 2,500 student, 75,000 membership and 12 MB input-file limits. Browser storage capacity is a separate constraint; an oversized snapshot can still fail to save safely. The regression fixture processes 20,003 lessons, not a complete 50,000-row browser publication benchmark.
