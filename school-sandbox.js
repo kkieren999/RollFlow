@@ -361,6 +361,67 @@ function caseDeadline(value,now){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v+"T00:00:00Z"))||new Date(v+"T00:00:00Z").toISOString().slice(0,10)!==v||v<schoolToday(now))fail("Choose a valid follow-up date on or after today.");
  return v;
 }
+// Operational alerts are derived from current records, never a duplicate source of truth.
+const ALERT_RULES=Object.freeze({rollMinutes:{label:"Attendance grace (minutes after lesson start)",min:0,max:180,default:15},coverMinutes:{label:"Uncovered lesson warning (minutes before start)",min:0,max:1440,default:60},movementMinutes:{label:"Open movement warning (minutes)",min:1,max:240,default:15},referralHours:{label:"Unassigned referral warning (hours)",min:0,max:168,default:24},lookbackDays:{label:"Attendance and cover lookback (calendar days)",min:0,max:30,default:7}});
+function schoolAlertSettings(model){
+ return Object.fromEntries(Object.entries(ALERT_RULES).map(([k,r])=>{const v=model.alertSettings?.[k];return [k,Number.isInteger(v)&&v>=r.min&&v<=r.max?v:r.default]}));
+}
+function schoolSetAlertSettings(model,actor,values){
+ if(actor!==null)fail("Only the fictional administrator can configure alert thresholds.");
+ const next={};
+ for(const [k,r] of Object.entries(ALERT_RULES)){
+  const v=values[k],n=Number(v);
+  if(v===null||v===undefined||String(v).trim()===""||!Number.isInteger(n)||n<r.min||n>r.max)fail(r.label+" must be between "+r.min+" and "+r.max+".");
+  next[k]=n;
+ }
+ return {...model,alertSettings:next};
+}
+function schoolOperationalAlerts(model,actor=null,mode=actor===null?"admin":"teacher",now=new Date(),index=schoolIndex(model)){
+ const today=schoolToday(now),settings=schoolAlertSettings(model),stamp=now.getTime(),earliest=new Date(Date.parse(today+"T00:00:00Z")-settings.lookbackDays*86400000).toISOString().slice(0,10);
+ const admin=actor===null&&mode==="admin",teacher=!admin&&mode==="teacher"&&actor!==null?schoolStaffScope(model,actor,index):null,leader=!admin&&mode==="leadership"&&actor!==null?schoolLeadershipScope(model,actor,index):null;
+ if(!admin&&!teacher&&!leader)return [];
+ const has=section=>admin||!!leader?.sections.has(section);
+ const lessons=teacher?new Set(teacher.lessons.map(l=>l.key)):leader?.lessonKeys;
+ const rows=[],add=(type,sourceId,signature,severity,title,detail,section)=>rows.push({id:JSON.stringify([type,sourceId]),signature:JSON.stringify(signature),type,severity,title,detail,section});
+ const name=id=>{const p=index.students.get(id);return p?p.first+" "+p.last:id};
+ for(const [date,day] of index.byDate){
+  if(date<earliest||date>schoolToday(new Date(stamp+settings.coverMinutes*60000)))continue;
+  for(const l of day){
+   if(!admin&&!lessons?.has(l.key))continue;
+   const start=Date.parse(l.date+"T"+l.start+":00+10:00");
+   if(!Number.isFinite(start))continue;
+   const owner=schoolLessonOwner(model,l,index);
+   if((has("attendance")||teacher)&&!model.attendance[l.key]&&owner&&stamp>=start+settings.rollMinutes*60000)
+    add("attendance",l.key,[owner,settings.rollMinutes],"Warning","Outstanding attendance roll",l.date+" · "+l.period+" · "+l.code,"attendance");
+   if(has("workforce")&&schoolNeedsCover(model,l,index)&&!schoolCover(model,l.key,index)&&stamp>=start-settings.coverMinutes*60000)
+    add("workforce",l.key,[l.staff,settings.coverMinutes],"Urgent","Lesson requires cover",l.date+" · "+l.period+" · "+l.code,"workforce");
+  }
+ }
+ if(has("movements")||teacher)for(const m of model.movements||[]){
+  if(m.returnedAt||!index.students.has(m.studentId)||!admin&&!(teacher?m.staffId===actor&&teacher.students.has(m.studentId):leader.students.has(m.studentId)))continue;
+  const departed=Date.parse(m.departedAt);
+  if(Number.isFinite(departed)&&stamp>=departed+settings.movementMinutes*60000)add("movement",m.id,[m.departedAt,settings.movementMinutes],"Warning","Student movement overdue",name(m.studentId)+" · "+m.destination+" · "+m.date,"movements");
+ }
+ if(has("support")||teacher){
+  for(const c of schoolCaseProjection(model,actor,mode,index)){
+   if(!c.caseStatus||c.caseStatus==="Resolved")continue;
+   const detail=name(c.studentId)+" · "+c.caseStatus;
+   if(c.priority==="Urgent"||c.caseStatus==="Escalated")add("case-urgent",c.id,[c.priority,c.caseStatus,c.ownerId],"Urgent","Urgent student support case",detail,"support");
+   if(c.due&&c.due<today)add("case-overdue",c.id,[c.due,c.ownerId],"Warning","Overdue support follow-up",detail+" · Due "+c.due,"support");
+   if(!c.ownerId&&Number.isFinite(Date.parse(c.at))&&stamp>=Date.parse(c.at)+settings.referralHours*3600000)add("case-unassigned",c.id,[c.at,settings.referralHours],"Warning","Unassigned referral",detail,"support");
+  }
+ }
+ const acks=new Map((model.alertAcknowledgements||[]).filter(a=>a.actor===actor&&a.mode===mode).map(a=>[a.id,a]));
+ return rows.map(r=>{const a=acks.get(r.id);return {...r,acknowledgedAt:a?.signature===r.signature?a.at:null}}).sort((a,b)=>(a.severity==="Urgent"?0:1)-(b.severity==="Urgent"?0:1)||Number(!!a.acknowledgedAt)-Number(!!b.acknowledgedAt)||a.id.localeCompare(b.id));
+}
+function schoolAcknowledgeAlert(model,actor,mode,id,signature,now=new Date()){
+ const r=schoolOperationalAlerts(model,actor,mode,now).find(a=>a.id===id&&a.signature===signature);
+ if(!r)fail("Alert is no longer active or is outside your workspace scope.");
+ if(r.acknowledgedAt)fail("Alert is already acknowledged in this workspace.");
+ const entry={actor,mode,id,signature,at:now.toISOString()};
+ // Keep only the latest acknowledgement for each actor/workspace/condition.
+ return {...model,alertAcknowledgements:[...(model.alertAcknowledgements||[]).filter(a=>!(a.actor===actor&&a.mode===mode&&a.id===id)),entry]};
+}
 function schoolCaseState(r){
  return r.kind==="Referral"?(r.caseStatus||(r.status==="Complete"?"Resolved":"Referred")):null;
 }
@@ -453,7 +514,7 @@ function schoolSaveAttendance(model,staffId,key,marks,reason="",now=new Date()){
 function preparePublication(previous,draft,profile){
  validateAcademicYear(draft,profile.year);
  const {excluded,...reviewed}=draft;
- const next={...reviewed,schoolProfile:{...profile},attendance:{},archivedAttendance:[...(previous?.archivedAttendance||[])],movements:[],support:[],destinations:[...DEFAULT_DESTINATIONS],archivedOperations:[...(previous?.archivedOperations||[])],attendanceCorrections:[...(previous?.attendanceCorrections||[])],attendanceReceipts:{},absences:[],reliefAssignments:[],leadership:[],leadershipHistory:[...(previous?.leadershipHistory||[])]};
+ const next={...reviewed,schoolProfile:{...profile},attendance:{},archivedAttendance:[...(previous?.archivedAttendance||[])],movements:[],support:[],destinations:[...DEFAULT_DESTINATIONS],archivedOperations:[...(previous?.archivedOperations||[])],attendanceCorrections:[...(previous?.attendanceCorrections||[])],attendanceReceipts:{},absences:[],reliefAssignments:[],leadership:[],leadershipHistory:[...(previous?.leadershipHistory||[])],alertSettings:schoolAlertSettings({}),alertAcknowledgements:[]};
  if(!previous)return next;
  const oldProfile=previous.schoolProfile;
  const sameSchool=!!oldProfile&&oldProfile.year===profile.year&&String(oldProfile.name).trim().toLowerCase()===String(profile.name).trim().toLowerCase();
@@ -464,8 +525,11 @@ function preparePublication(previous,draft,profile){
  const sameStaff=id=>sameIdentity(index.staff.get(id),oldIndex.staff.get(id));
  if(sameSchool){
   next.destinations=[...schoolDestinations(previous)];
+  next.alertSettings=schoolAlertSettings(previous);
   next.staff=next.staff.map(s=>{const old=oldIndex.staff.get(s.id);return old&&old.first===s.first&&old.last===s.last?{...s,active:old.active,changed:old.changed}:s});
  }
+ // A publication can change the meaning of an alert even when IDs match. Archive old acknowledgements rather than hiding new conditions.
+ for(const record of previous.alertAcknowledgements||[])next.archivedOperations.push({kind:"alert-acknowledgement",schoolProfile:oldProfile||null,record});
  // Carry leadership only for the same school, matching staff and a still-valid scope.
  for(const a of previous.leadership||[]){
   const proposed={...next,leadership:[a]};
@@ -517,7 +581,7 @@ function preparePublication(previous,draft,profile){
  }
  return next;
 }
-if(typeof module!=="undefined")module.exports={csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,schoolAbsence,schoolCover,schoolLessonOwner,schoolNeedsCover,schoolAvailableRelief,schoolRecordAbsence,schoolCancelAbsence,schoolAssignRelief,schoolCancelRelief,LEADERSHIP_ROLES,schoolLeadershipAssignment,schoolSetLeadership,schoolLeadershipScope,schoolLeadershipSnapshot,schoolCaseState,schoolCaseManager,schoolCaseCandidates,schoolCaseProjection,schoolOpenReferral,schoolUpdateCase,CASE_PRIORITIES,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
+if(typeof module!=="undefined")module.exports={csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,schoolAbsence,schoolCover,schoolLessonOwner,schoolNeedsCover,schoolAvailableRelief,schoolRecordAbsence,schoolCancelAbsence,schoolAssignRelief,schoolCancelRelief,LEADERSHIP_ROLES,schoolLeadershipAssignment,schoolSetLeadership,schoolLeadershipScope,schoolLeadershipSnapshot,schoolCaseState,schoolCaseManager,schoolCaseCandidates,schoolCaseProjection,schoolOpenReferral,schoolUpdateCase,CASE_PRIORITIES,ALERT_RULES,schoolAlertSettings,schoolSetAlertSettings,schoolOperationalAlerts,schoolAcknowledgeAlert,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
 if(typeof document==="undefined")return;
 const app=document.getElementById("app");
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
