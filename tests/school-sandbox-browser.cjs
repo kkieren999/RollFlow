@@ -389,6 +389,7 @@ const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
   await caseOwner.getByRole("button",{name:"Refresh alerts"}).click();
   await leaderAlert.getByRole("button",{name:"Acknowledge",exact:true}).waitFor();
   await outstanding.getByRole("button",{name:"Acknowledge",exact:true}).click();
+  await caseOwner.getByRole("button",{name:"Refresh alerts"}).click();
   await caseOwner.getByRole("button",{name:"My teaching workspace"}).click();
   await caseOwner.locator('[data-staff-page="alerts"]').click();
   await caseOwner.getByRole("row").filter({hasText:"Outstanding attendance roll"}).getByRole("button",{name:"Acknowledge",exact:true}).waitFor();
