@@ -649,6 +649,8 @@ function download(k){const blob=new Blob([SAMPLE[k]],{type:"text/csv;charset=utf
 app.addEventListener("click",e=>{
  const btn=e.target.closest("button");if(!btn||importBusy)return;
  try{
+  if(session&&leaderMode&&schoolLeadershipAssignment(model,session)&&!btn.dataset.leaderPage&&!btn.dataset.pageId&&!["teacher-mode","signout"].includes(btn.dataset.act)&&btn.type!=="submit")return;
+  if(session&&["sample","discard","activate-all","backup","reset"].includes(btn.dataset.act))fail("Sign out before accessing administrator actions.");
   if(btn.dataset.step!==undefined){const n=Number(btn.dataset.step);if(Number.isInteger(n)&&n>=0&&n<=4&&(!(n===1)||draft||model)&&(!(n===2)||periodReviewed||(model&&!draft))&&(n<3||model&&!draft)){step=n;directoryPages.clear();message("");render()}return}
   if(btn.dataset.download){download(btn.dataset.download);return}
   if(btn.dataset.lesson){correctingKey="";lessonKey=btn.dataset.lesson;message("");render();return}
@@ -665,8 +667,8 @@ app.addEventListener("click",e=>{
    case "discard":draft=null;if(model?.schoolProfile)profile={...model.schoolProfile};periodReviewed=false;step=0;message("Preview discarded.");break;
    case "activate-all":if(!confirm("Activate all inactive fictional staff using the public demo password?"))return;persist(activate(model,model.staff.filter(s=>!s.active).map(s=>s.id)));message("Fictional accounts activated.");break;
    case "correct-roll":if(session&&model.attendance[lessonKey]){correctingKey=lessonKey;message("")}break;
-   case "teacher-mode":if(session){leaderMode=false;staffPage="schedule";directoryPages.clear();message("")}break;
-   case "leader-mode":if(session&&schoolLeadershipAssignment(model,session)){leaderMode=true;leaderPage="overview";directoryPages.clear();message("")}break;
+   case "teacher-mode":if(session){checkCurrent();leaderMode=false;staffPage="schedule";directoryPages.clear();message("")}break;
+   case "leader-mode":if(session&&schoolLeadershipAssignment(model,session)){checkCurrent();leaderMode=true;leaderPage="overview";directoryPages.clear();message("")}break;
    case "signout":leaderMode=true;leaderPage="overview";leaderDate="";session=null;lessonKey="";correctingKey="";staffDate="";movementStudent="";movementDate="";directoryPages.clear();staffPage="schedule";directoryQuery="";message("Signed out of simulated staff identity.");break;
    case "backup":{const blob=new Blob([JSON.stringify({profile,school:model},null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="rollflow-fictional-school.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return}
    case "reset":if(!confirm("Clear only this fictional sandbox?"))return;checkCurrent();localStorage.removeItem(KEY);storedRaw=null;model=null;draft=null;step=0;periodReviewed=false;message("Sandbox cleared.");break;
@@ -677,6 +679,8 @@ app.addEventListener("click",e=>{
 app.addEventListener("submit",async e=>{
  e.preventDefault();if(importBusy)return;const f=e.target,formId=f.getAttribute("id"),d=new FormData(f);
  try{
+  if(session&&["imports","period-review","apply","activate","leadership-assignment","staff-absence","relief-assign","destination","login"].includes(formId))fail("Sign out before accessing administrator actions.");
+  if(session&&leaderMode&&schoolLeadershipAssignment(model,session)&&!["change","directory-search"].includes(formId))fail("Leadership review is read-only. Switch to your teaching workspace.");
   if(formId==="imports"){
    importBusy=true;const submit=f.querySelector('button');submit.disabled=true;
    if(d.get("fictional")!=="on")fail("Confirm that all reports contain only fictional data.");
@@ -701,6 +705,9 @@ app.addEventListener("submit",async e=>{
 });
 app.addEventListener("change",e=>{if(e.target.id==="leadership-role"&&view==="leadership"&&!session){const staff=e.target.form.elements.staff.value;roleChoice=e.target.value;render();app.querySelector("#leadership-assignment").elements.staff.value=staff}if(e.target.id==="leader-day"&&session){leaderDate=e.target.value;directoryPages.clear();render()}if(e.target.id==="workforce-day"){workforceDate=e.target.value;workforceLesson="";directoryPages.clear();render()}if(e.target.id==="workforce-lesson"){workforceLesson=e.target.value;render()}if(e.target.id==="school-day"){selectedDate=e.target.value;directoryPages.delete("timetable");render()}if(e.target.id==="staff-day"&&session){staffDate=e.target.value;lessonKey="";correctingKey="";render()}if(e.target.id==="movement-lesson"&&session){lessonKey=e.target.value;staffDate=model.lessons.find(l=>l.key===lessonKey)?.date||staffDate;render()}if(e.target.id==="movement-day"){movementDate=e.target.value;render()}if(e.target.id==="movement-student"){movementStudent=e.target.value;render()}});
 // Refresh read-only connected views when another window publishes or writes a record.
-window.addEventListener("storage",event=>{if(event.key!==KEY&&event.key!==null)return;if(session&&leaderMode&&schoolLeadershipAssignment(model,session)){try{storedRaw=localStorage.getItem(KEY);model=decodeSchool(storedRaw);if(!model||!schoolLeadershipAssignment(model,session)){session=null;message("Leadership access changed. Sign in again.",true)}else{message("Leadership dashboard refreshed.");}render()}catch{session=null;model=null;message("Reload the workspace.",true);render()}return}if(importBusy||draft||session||["wizard","rehearsal","staff","movements","student-actions","support","workforce","leadership"].includes(view)){message("School data changed in another window. Reload before saving to avoid overwriting it.",true);showNotice();return}try{storedRaw=localStorage.getItem(KEY);model=decodeSchool(storedRaw);if(model?.schoolProfile)profile={...model.schoolProfile};message("");render()}catch{message("Unable to refresh school data. Reload this page.",true);showNotice()}});
+window.addEventListener("storage",event=>{if(event.key!==KEY&&event.key!==null)return;if(session&&leaderMode&&schoolLeadershipAssignment(model,session)){try{
+ const old=model,oldStaff=old.staff.find(s=>s.id===session);storedRaw=localStorage.getItem(KEY);model=decodeSchool(storedRaw);const staff=model?.staff.find(s=>s.id===session);
+ if(!model||!staff?.changed||staff.first!==oldStaff?.first||staff.last!==oldStaff?.last||model.schoolProfile?.name!==old.schoolProfile?.name||model.schoolProfile?.year!==old.schoolProfile?.year||!schoolLeadershipAssignment(model,session)){session=null;leaderPage="overview";leaderDate="";directoryQuery="";directoryPages.clear();message("Leadership access changed. Sign in again.",true)}else{message("Leadership dashboard refreshed.");}render()
+ }catch{session=null;model=null;message("Reload the workspace.",true);render()}return}if(importBusy||draft||session||["wizard","rehearsal","staff","movements","student-actions","support","workforce","leadership"].includes(view)){message("School data changed in another window. Reload before saving to avoid overwriting it.",true);showNotice();return}try{storedRaw=localStorage.getItem(KEY);model=decodeSchool(storedRaw);if(model?.schoolProfile)profile={...model.schoolProfile};message("");render()}catch{message("Unable to refresh school data. Reload this page.",true);showNotice()}});
 render();
 })();
