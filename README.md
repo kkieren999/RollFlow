@@ -1,5 +1,11 @@
 # RollFlow — Teacher Edition
 
+## P3.2 — Imported leadership dashboards
+
+The administrator can assign one additional leadership role to an active imported staff identity under System → Leadership Assignments. Principal and Deputy Principal see school-wide attendance, student directory, support status, movements, timetable and workforce. Head of Department sees an explicitly selected imported subject's classes, enrolled students, attendance and workforce/timetable; no faculty mapping is inferred. Year Level Coordinator sees students of the selected enrolment year and their classes, attendance, movements and support status; mixed-year attendance totals include only marks belonging to that year. Business Manager sees workforce and timetable only. Administration Officer sees school-wide directory, attendance, movements, timetable and workforce, but not support. Support summaries omit note text for all leaders. Leadership sections are read-only and separate from the staff member's existing teaching permissions.
+
+Role assignments and changes are recorded in the published fictional snapshot. Same-school reimports retain compatible staff assignments and valid scopes; incompatible assignments are archived. Read-only leader windows refresh after storage changes; revoked assignments or replaced identities require sign-in again. The model is a client-side fictional rehearsal, not production-grade access control: the browser-local snapshot and direct administrator sandbox views are not secured. Multiple leadership roles, explicit faculty mappings, write delegation and protected backend authentication remain later work.
+
 ## P3.1 — Imported relief and workforce management
 
 In the published fictional school administrator workspace, Operations → Relief & Workforce opens a date-specific workforce overview. Record a full-day absence for an active staff member, review pending lessons needing cover (including lessons with missing staff identities), and assign an active imported staff member without an overlapping teaching or relief allocation. Availability is based on the imported teaching timetable only; duty rosters, qualifications, external relief booking, part-day absences and other commitments must be checked separately. A candidate who has not completed simulated first sign-in must do so before taking a roll.
