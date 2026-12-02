@@ -1,5 +1,13 @@
 # RollFlow — Teacher Edition
 
+## P3.1 — Imported relief and workforce management
+
+In the published fictional school administrator workspace, Operations → Relief & Workforce opens a date-specific workforce overview. Record a full-day absence for an active staff member, review pending lessons needing cover (including lessons with missing staff identities), and assign an active imported staff member without an overlapping teaching or relief allocation. Availability is based on the imported teaching timetable only; duty rosters, qualifications, external relief booking, part-day absences and other commitments must be checked separately. A candidate who has not completed simulated first sign-in must do so before taking a roll.
+
+Coverage is an overlay on the existing lesson, not a new lesson or a timetable rewrite. The relief teacher's schedule, roster and attendance/movement permissions follow the active assignment. Submitted attendance is recorded against the original lesson key with the actual staff ID, timestamp and relief flag. A submitted roll or movement history prevents cancellation of its cover; historical days are read-only for absence/allocation changes. Cancel unused cover before restoring an absent staff member. Cancelled records remain in the snapshot history. Compatible same-school reimports preserve workforce overlays only when the entire affected day and involved staff identities match; otherwise those overlays are archived. Compatible attendance retains the actual recording staff identity even when a workforce overlay is archived.
+
+This is a browser-local fictional school rehearsal, not a production workforce allocation or authorisation system. Scope checks are client-side and not secure authentication. Legacy Rivergum identities remain separate. Full workflow parity and staff delegation remain later work.
+
 ## P2 — Imported workspace presentation
 
 The public login distinguishes the published fictional school from the legacy Rivergum training identities. Imported administrator pages show the published school name and pass the selected theme to embedded views. The imported staff workspace includes a selected-day summary, roll states, clear lesson context, accessible navigation and responsive light/dark styling. The standalone sandbox saves only its local theme preference; no additional data is sent off-device. Production Pages packaging stamps the full source Git SHA in the two HTML entry points; the visible build label shows the first 12 characters. Unpackaged source is explicitly labelled Development build. This is a build identifier, not a formal version release or evidence of deployment.
