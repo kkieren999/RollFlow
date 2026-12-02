@@ -296,7 +296,7 @@ function schoolLeadershipSnapshot(model,id,date=schoolToday(),index=schoolIndex(
   }
   attendance.push({key:l.key,code:l.code,period:l.period,status:marks?"Submitted":date>today?"Future":"Not submitted",...counts});
  }
- const support=has("support")?(model.support||[]).filter(r=>scope.students.has(r.studentId)).map(r=>({studentId:r.studentId,kind:r.kind,status:r.status,at:r.at})):[];
+ const support=has("support")?(model.support||[]).filter(r=>scope.students.has(r.studentId)).map(r=>({studentId:r.studentId,kind:r.kind,status:r.status,at:r.at,caseStatus:schoolCaseState(r),priority:r.priority||null,due:r.due||""})):[];
  const movements=has("movements")?(model.movements||[]).filter(r=>r.date===date&&scope.students.has(r.studentId)).map(r=>({studentId:r.studentId,destination:r.destination,departedAt:r.departedAt,returnedAt:r.returnedAt})):[];
  const workforce=has("workforce")?day.map(l=>({key:l.key,code:l.code,period:l.period,originalStaffId:l.staff,staffId:schoolLessonOwner(model,l,index),status:schoolCover(model,l.key,index)?"Covered":schoolNeedsCover(model,l,index)?"Cover required":"Allocated"})):[];
  const absences=has("workforce")?(model.absences||[]).filter(a=>a.date===date&&!a.cancelledAt&&scope.staffIds.has(a.staffId)).map(a=>({staffId:a.staffId,date:a.date})):[];
@@ -340,6 +340,75 @@ function schoolReturnMovement(model,staffId,id,now=new Date()){
  if(now.toISOString()<row.departedAt)fail("Return time cannot precede departure.");
  return {...model,movements:model.movements.map(m=>m.id===id?{...m,returnedAt:now.toISOString()}:m)};
 }
+// Cases extend the existing support records; legacy observations retain their original identity.
+const CASE_PRIORITIES=["Routine","Priority","Urgent"];
+function schoolCaseManager(model,id,studentId,index=schoolIndex(model)){
+ if(id===null)return index.students.has(studentId);
+ const scope=schoolLeadershipScope(model,id,index);
+ return !!scope&&scope.sections.has("support")&&scope.students.has(studentId);
+}
+function schoolCaseCandidates(model,studentId,index=schoolIndex(model)){
+ return model.staff.filter(s=>schoolCaseManager(model,s.id,studentId,index));
+}
+function caseText(value,label,max=500){
+ const v=String(value??"").trim();if(!v||v.length>max)fail(label+" must contain 1–"+max+" characters.");return v;
+}
+function caseDeadline(value,now){
+ const v=String(value??"");
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v+"T00:00:00Z"))||new Date(v+"T00:00:00Z").toISOString().slice(0,10)!==v||v<schoolToday(now))fail("Choose a valid follow-up date on or after today.");
+ return v;
+}
+function schoolCaseState(r){
+ return r.kind==="Referral"?(r.caseStatus||(r.status==="Complete"?"Resolved":"Referred")):null;
+}
+function schoolCaseProjection(model,actor,mode="teacher",index=schoolIndex(model)){
+ const teacherScope=mode==="teacher"&&actor!==null?schoolStaffScope(model,actor,index):null;
+ const leadership=mode==="leadership"&&actor!==null?schoolLeadershipScope(model,actor,index):null;
+ return (model.support||[]).filter(r=>index.students.has(r.studentId)&&(actor===null||mode==="teacher"&&teacherScope?.students.has(r.studentId)&&r.staffId===actor||mode==="leadership"&&leadership?.sections.has("support")&&leadership.students.has(r.studentId))).map(r=>{
+  const state=schoolCaseState(r),manager=actor===null||mode==="leadership"&&schoolCaseManager(model,actor,r.studentId,index),owner=manager&&r.ownerId===actor&&actor!==null;
+  const mayRead=actor===null||mode==="teacher"||owner;
+  const active=state&&state!=="Resolved",validOwner=r.ownerId&&schoolCaseManager(model,r.ownerId,r.studentId,index);
+  const canWork=!!active&&(actor===null||owner);
+  const canAssign=!!active&&(actor===null||manager&&["principal","deputy"].includes(leadership?.assignment.role));
+  const summary={id:r.id,studentId:r.studentId,kind:r.kind,status:r.status,at:r.at,caseStatus:state,priority:state?r.priority||"Routine":null,ownerId:validOwner?r.ownerId:null,due:r.due||"",canAssign,canWork,canEscalate:!!active&&(canWork||mode==="teacher"&&r.staffId===actor),canComplete:!state&&r.status==="Open"&&(actor===null||mode==="teacher")};
+  if(mayRead){summary.note=r.note;summary.history=actor===null||owner?(r.history||[]):[]}
+  return summary;
+ });
+}
+function schoolOpenReferral(model,staffId,studentId,note,priority,due,now=new Date()){
+ if(!CASE_PRIORITIES.includes(priority))fail("Choose a referral priority.");
+ const deadline=caseDeadline(due,now),next=schoolAddSupport(model,staffId,studentId,"Referral",note,now);
+ const r=next.support.at(-1);
+ return {...next,support:[...next.support.slice(0,-1),{...r,caseStatus:"Referred",priority,due:deadline,ownerId:null,history:[{action:"Referred",actor:staffId,at:now.toISOString()}]}]};
+}
+function schoolUpdateCase(model,actor,id,action,fields={},now=new Date(),mode=actor===null?"admin":"leadership"){
+ const r=(model.support||[]).find(x=>x.id===id),state=r&&schoolCaseState(r);
+ if(!r||!state||state==="Resolved")fail("Choose an unresolved referral.");
+ const access=schoolCaseProjection(model,actor,mode).find(x=>x.id===id);
+ if(!access)fail("This case is outside your support scope.");
+ let change={},event={action,actor,at:now.toISOString()};
+ if(action==="Assign"){
+  if(!access.canAssign)fail("Case assignment is not permitted for this identity.");
+  if(!fields.ownerId||!schoolCaseManager(model,fields.ownerId,r.studentId))fail("Choose an eligible scoped leadership owner.");
+  change={ownerId:fields.ownerId,caseStatus:state==="Escalated"?"Escalated":"Assigned",due:caseDeadline(fields.due||r.due,now)};
+  event={...event,ownerId:change.ownerId,due:change.due,previousOwnerId:r.ownerId||null};
+ }else if(action==="Intervention"){
+  if(!access.canWork||!r.ownerId)fail("Assign an owner before recording an intervention.");
+  change={caseStatus:state==="Escalated"?"Escalated":"In progress"};event.note=caseText(fields.note,"Intervention");
+ }else if(action==="Escalate"){
+  if(!access.canEscalate)fail("Escalation is not permitted for this identity.");
+  if(state==="Escalated")fail("This case is already escalated.");
+  change={caseStatus:"Escalated",priority:"Urgent"};event.note=caseText(fields.note,"Escalation reason");
+ }else if(action==="Resolve"){
+  if(!access.canWork||!r.ownerId)fail("Only the assigned owner or administrator can resolve an owned case.");
+  if(!(r.history||[]).some(h=>h.action==="Intervention"))fail("Record an intervention before resolving this case.");
+  change={caseStatus:"Resolved",status:"Complete",resolvedAt:now.toISOString()};event.note=caseText(fields.note,"Resolution outcome");
+ }else if(action==="Follow-up"){
+  if(!access.canWork||!r.ownerId)fail("Assign an owner before scheduling a follow-up.");
+  change={due:caseDeadline(fields.due,now)};event.due=change.due;event.note=caseText(fields.note,"Follow-up plan");
+ }else fail("Unsupported case action.");
+ return {...model,support:model.support.map(x=>x.id===id?{...x,...change,history:[...(x.history||[]),event]}:x)};
+}
 function schoolAddSupport(model,staffId,studentId,kind,note,now=new Date()){
  if(!schoolStaffScope(model,staffId).students.has(studentId))fail("Select an assigned fictional student.");
  note=String(note||"").trim();
@@ -349,7 +418,7 @@ function schoolAddSupport(model,staffId,studentId,kind,note,now=new Date()){
 }
 function schoolCompleteSupport(model,staffId,id){
  const record=(model.support||[]).find(r=>r.id===id);
- if(!record||record.status!=="Open"||staffId!==null&&(record.staffId!==staffId||!schoolStaffScope(model,staffId).students.has(record.studentId)))fail("This record cannot be completed by this identity.");
+ if(!record||record.kind==="Referral"||record.status!=="Open"||staffId!==null&&(record.staffId!==staffId||!schoolStaffScope(model,staffId).students.has(record.studentId)))fail("This record cannot be completed by this identity.");
  return {...model,support:model.support.map(r=>r.id===id?{...r,status:"Complete"}:r)};
 }
 function roster(model,staffId,key){
@@ -423,7 +492,11 @@ function preparePublication(previous,draft,profile){
   else next.archivedOperations.push({kind:"movement",schoolProfile:oldProfile||null,record:m});
  }
  for(const r of previous.support||[]){
-  if(sameSchool&&sameStudent(r.studentId)&&sameStaff(r.staffId))next.support.push(r);
+  if(sameSchool&&sameStudent(r.studentId)&&sameStaff(r.staffId)){
+   // Historical authors and events remain intact; an invalid current owner is explicitly released.
+   const ownerValid=!r.ownerId||sameStaff(r.ownerId)&&schoolCaseManager(next,r.ownerId,r.studentId);
+   next.support.push(ownerValid?r:{...r,ownerId:null,caseStatus:schoolCaseState(r)==="Resolved"?"Resolved":schoolCaseState(r)==="Escalated"?"Escalated":"Referred",history:[...(r.history||[]),{action:"Owner released on reimport",actor:null,previousOwnerId:r.ownerId,at:new Date().toISOString()}]});
+  }
   else next.archivedOperations.push({kind:"support",schoolProfile:oldProfile||null,record:r});
  }
  const oldRosters=new Map(),newRosters=new Map();
@@ -441,7 +514,7 @@ function preparePublication(previous,draft,profile){
  }
  return next;
 }
-if(typeof module!=="undefined")module.exports={csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,schoolAbsence,schoolCover,schoolLessonOwner,schoolNeedsCover,schoolAvailableRelief,schoolRecordAbsence,schoolCancelAbsence,schoolAssignRelief,schoolCancelRelief,LEADERSHIP_ROLES,schoolLeadershipAssignment,schoolSetLeadership,schoolLeadershipScope,schoolLeadershipSnapshot,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
+if(typeof module!=="undefined")module.exports={csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,schoolAbsence,schoolCover,schoolLessonOwner,schoolNeedsCover,schoolAvailableRelief,schoolRecordAbsence,schoolCancelAbsence,schoolAssignRelief,schoolCancelRelief,LEADERSHIP_ROLES,schoolLeadershipAssignment,schoolSetLeadership,schoolLeadershipScope,schoolLeadershipSnapshot,schoolCaseState,schoolCaseManager,schoolCaseCandidates,schoolCaseProjection,schoolOpenReferral,schoolUpdateCase,CASE_PRIORITIES,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
 if(typeof document==="undefined")return;
 const app=document.getElementById("app");
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
