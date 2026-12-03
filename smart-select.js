@@ -64,7 +64,7 @@
     const wrapper = element('div', 'rf-smart-select'); wrapper.dataset.smartKind = kind;
     const field = element('div', 'rf-smart-field');
     const input = element('input', 'rf-smart-input');
-    Object.assign(input, {type:'text', id, autocomplete:'off', spellcheck:false, placeholder:'Search ' + prompts[kind] + '…'});
+    Object.assign(input, {type:'text', id, autocomplete:'off', spellcheck:false, placeholder:select.dataset.smartPlaceholder || 'Search ' + prompts[kind] + '…'});
     input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list');
     input.setAttribute('aria-expanded', 'false'); input.setAttribute('aria-controls', id + '-list');
     input.setAttribute('aria-label', label);

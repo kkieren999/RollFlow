@@ -10,6 +10,7 @@ on:
       - 'school-sandbox.js'
       - 'sm110-reader.js'
       - 'smart-select.js'
+      - 'admin-dashboard.js'
       - 'styles/**'
       - 'tests/**'
       - '.github/workflows/p0-release-verification.yml'
@@ -34,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select]
+        suite: [school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -45,6 +46,7 @@ jobs:
           node --check school-sandbox.js
           node --check sm110-reader.js
           node --check smart-select.js
+          node --check admin-dashboard.js
           node -e 'const fs=require("node:fs"),vm=require("node:vm");new vm.Script(fs.readFileSync("index.html","utf8").match(/<script>([\s\S]*?)<\/script>/)[1])'
       - name: Install pinned browser test dependency
         if: matrix.suite != 'school-model' && matrix.suite != 'package-preview'
@@ -65,6 +67,7 @@ jobs:
             shared-workspace) node tests/shared-workspace-browser.cjs ;;
             package-preview) python3 tests/prepare-pages.py ;;
             smart-select) python3 tests/prepare-pages.py && RF_PUBLIC_ROOT=_site RF_EXPECT_SHA="$GITHUB_SHA" RF_SMART_SCREENSHOTS=smart-select-screenshots node tests/smart-select-browser.cjs ;;
+            admin-dashboard) node tests/admin-dashboard.cjs && python3 tests/prepare-pages.py && RF_PUBLIC_ROOT=_site RF_EXPECT_SHA="$GITHUB_SHA" RF_DASH_SCREENSHOTS=admin-dashboard-screenshots node tests/admin-dashboard-browser.cjs ;;
             *) exit 1 ;;
           esac
       - name: Upload review-only static bundle
@@ -98,5 +101,14 @@ jobs:
         with:
           name: rollflow-smart-select-screenshots
           path: smart-select-screenshots/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload Admin dashboard visual review
+        if: matrix.suite == 'admin-dashboard' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rollflow-admin-dashboard-screenshots
+          path: admin-dashboard-screenshots/
           if-no-files-found: warn
           retention-days: 14
