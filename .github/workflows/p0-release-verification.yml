@@ -12,6 +12,7 @@ on:
       - 'smart-select.js'
       - 'admin-dashboard.js'
       - 'staff-finder.js'
+      - 'workspace-navigation.js'
       - 'styles/**'
       - 'tests/**'
       - '.github/workflows/p0-release-verification.yml'
@@ -36,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard, staff-finder, student-finder]
+        suite: [workspace-navigation, school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard, staff-finder, student-finder]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,9 +50,10 @@ jobs:
           node --check smart-select.js
           node --check admin-dashboard.js
           node --check staff-finder.js
+          node --check workspace-navigation.js
           node -e 'const fs=require("node:fs"),vm=require("node:vm");new vm.Script(fs.readFileSync("index.html","utf8").match(/<script>([\s\S]*?)<\/script>/)[1])'
       - name: Install pinned browser test dependency
-        if: matrix.suite != 'school-model' && matrix.suite != 'package-preview'
+        if: matrix.suite != 'school-model' && matrix.suite != 'package-preview' && matrix.suite != 'workspace-navigation'
         run: npm install --no-save --no-audit --no-fund playwright-core@1.56.1
       - name: Generate fictional import fixtures
         if: matrix.suite == 'imported-browser'
@@ -62,6 +64,7 @@ jobs:
           RF_SM110_FIXTURES: ${{ runner.temp }}/sm110-fixtures
         run: |
           case "$SUITE" in
+            workspace-navigation) node tests/workspace-navigation.cjs ;;
             school-model) node tests/school-sandbox.cjs ;;
             imported-browser) node tests/school-sandbox-browser.cjs ;;
             browser-capacity) node tests/rc1-browser-capacity.cjs ;;
