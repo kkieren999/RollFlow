@@ -18,6 +18,8 @@ on:
       - 'school-workspaces.js'
       - 'student-services.js'
       - 'operations-workspaces.js'
+      - 'system-workspaces.js'
+      - 'tests/phase5*.cjs'
       - 'tests/phase4*.cjs'
       - 'tests/phase3*.cjs'
       - 'tests/phase2*.cjs'
@@ -77,11 +79,13 @@ jobs:
           node --check school-workspaces.js
           node --check student-services.js
           node --check operations-workspaces.js
+          node --check system-workspaces.js
           node tests/workspace-navigation.cjs
           node tests/workspace-ui.cjs
           node tests/phase2.cjs
           node tests/phase3.cjs
           node tests/phase4.cjs
+          node tests/phase5.cjs
           node tests/school-sandbox.cjs
           node tests/admin-dashboard.cjs
           node tests/staff-finder.cjs
@@ -95,6 +99,7 @@ jobs:
           node tests/phase2-browser.cjs
           node tests/phase3-browser.cjs
           node tests/phase4-browser.cjs
+          node tests/phase5-browser.cjs
           node tests/imported-personal-browser.cjs
           node tests/room-changes-logic.cjs
           node tests/access-invalidation-browser.cjs

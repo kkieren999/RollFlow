@@ -17,6 +17,8 @@ on:
       - 'school-workspaces.js'
       - 'student-services.js'
       - 'operations-workspaces.js'
+      - 'system-workspaces.js'
+      - 'tests/phase5*.cjs'
       - 'tests/phase4*.cjs'
       - 'tests/phase3*.cjs'
       - 'tests/phase2*.cjs'
@@ -45,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [phase4, phase3, phase2, workspace-ui, access-invalidation, imported-personal, workspace-navigation, school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard, staff-finder, student-finder]
+        suite: [phase5, phase4, phase3, phase2, workspace-ui, access-invalidation, imported-personal, workspace-navigation, school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard, staff-finder, student-finder]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -63,6 +65,7 @@ jobs:
           node --check school-workspaces.js
           node --check student-services.js
           node --check operations-workspaces.js
+          node --check system-workspaces.js
           node -e 'const fs=require("node:fs"),vm=require("node:vm");new vm.Script(fs.readFileSync("index.html","utf8").match(/<script>([\s\S]*?)<\/script>/)[1])'
       - name: Install pinned browser test dependency
         if: matrix.suite != 'school-model' && matrix.suite != 'package-preview' && matrix.suite != 'workspace-navigation'
@@ -76,6 +79,7 @@ jobs:
           RF_SM110_FIXTURES: ${{ runner.temp }}/sm110-fixtures
         run: |
           case "$SUITE" in
+            phase5) node tests/phase5.cjs && RF_PHASE5_SCREENSHOTS=phase5-screenshots node tests/phase5-browser.cjs ;;
             phase4) node tests/phase4.cjs && RF_PHASE4_SCREENSHOTS=phase4-screenshots node tests/phase4-browser.cjs ;;
             phase3) node tests/phase3.cjs && RF_PHASE3_SCREENSHOTS=phase3-screenshots node tests/phase3-browser.cjs ;;
             phase2) node tests/phase2.cjs && RF_PHASE2_SCREENSHOTS=phase2-screenshots node tests/phase2-browser.cjs ;;
@@ -216,5 +220,14 @@ jobs:
         with:
           name: rollflow-phase4-screenshots
           path: phase4-screenshots/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload Phase 5 system workspace review
+        if: always() && matrix.suite == 'phase5'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rollflow-phase5-screenshots
+          path: phase5-screenshots/
           if-no-files-found: warn
           retention-days: 14
