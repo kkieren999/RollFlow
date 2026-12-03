@@ -261,7 +261,7 @@
  .roll-heading .period{font-size:10px}
 }
 </style>
-<link rel="stylesheet" href="styles/admin-dashboard.css?v=command-centre-1"><script src="admin-dashboard.js?v=command-centre-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=student-finder-1"><script src="workspace-ui.js?v=phase1-1"></script><script src="school-workspaces.js?v=phase2-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=phase2-1"><script src="staff-finder.js?v=phase2-1"></script><script src="school-sandbox.js?v=phase2-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=phase2-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=search-first-2"><script defer src="smart-select.js?v=search-first-2"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=phase1-1">
+<link rel="stylesheet" href="styles/admin-dashboard.css?v=command-centre-1"><script src="admin-dashboard.js?v=command-centre-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=student-finder-1"><script src="workspace-ui.js?v=phase1-1"></script><script src="school-workspaces.js?v=phase2-labels-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=phase2-1"><script src="staff-finder.js?v=phase2-1"></script><script src="school-sandbox.js?v=phase2-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=phase2-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=search-first-2"><script defer src="smart-select.js?v=search-first-2"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=phase1-1">
 </head>
 <body><div id="app"></div>
 <script>
@@ -5319,7 +5319,8 @@ function rfP2LegacyContext(master=false){
  if(master){for(const id of new Set(lessons.map(l=>l.staffId)))if(!staff.some(p=>p.id===id))staff.push({id,name:planTeacherName(id)})}
  const canAttendance=admin||rfuCan('attendance'),attendance=canAttendance?{students:{},classes:{}}:null;
  if(attendance){const attIds=new Set(rfuStudents('attendance').map(p=>p.id)),attCodes=new Set(rfuClasses('attendance').map(c=>c.code)),attStudents=studentRows.filter(p=>admin||attIds.has(p.id)),attClasses=classRows.filter(c=>admin||attCodes.has(c.code)),codes=new Set(attClasses.map(c=>c.code)),sem=rfStudentSemester(today),data=rfAdminAttendanceAggregate(rfAttendanceSources(codes),attStudents,attClasses,planning.enrolments,sem.start,today);for(const r of data.students)attendance.students[r.student.id]={P:r.P,A:r.A,L:r.L};for(const r of data.classes||[])attendance.classes[r.klass.code]={P:r.P,A:r.A,L:r.L}}
- return {mode:'demo',school:'Rivergum State High School',today,scopeLabel:master?'School-wide timetable':'Current responsibility only',canClasses:admin||rfuCan('classes'),canStudents:admin||rfuCan('students'),canStaff:admin||rfuCan('staff'),classes,people,staff,lessons,attendance};
+ const staffNames=[...new Set(classes.flatMap(c=>c.staffIds))].map(id=>({id,name:planTeacherName(id)}));
+ return {mode:'demo',school:'Rivergum State High School',today,staffNames,scopeLabel:master?'School-wide timetable':'Current responsibility only',canClasses:admin||rfuCan('classes'),canStudents:admin||rfuCan('students'),canStaff:admin||rfuCan('staff'),classes,people,staff,lessons,attendance};
 }
 function rfP2Directory(kind){
  const ctx=rfP2LegacyContext();if(kind==='classes')return rfP2ClassContent(ctx);

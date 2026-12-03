@@ -31,3 +31,7 @@ const admin=project(base,{mode:'admin',actor:null}),state=ui.classState();assert
 const t=ui.timetableState(DAY);t.room='DEMO-R1';assert(ui.timetableMatches(admin,t).every(l=>l.room==='DEMO-R1'));t.date='2026-12-02';assert.equal(ui.timetableMatches(admin,t).length,0);assert.match(ui.timetableRender(admin,t),/No scheduled lessons/);
 const x={...admin,school:'<script>unsafe</script>'};assert(!ui.classRender(x,ui.classState()).includes('<script>'));assert(!ui.timetableRender(x,ui.timetableState(DAY)).includes('<script>'));
 console.log('PASS Phase 2 read-only projections: six leadership roles, teacher/relief ownership, independent delegation, expiry/revocation, private-field exclusion, search/filter/date and escaping contracts.');
+
+const labels={...admin,staff:[],staffNames:[{id:'QA-ALLOCATED',name:'Fictional Allocated Teacher'}],classes:[{code:'QA-CLASS',name:'Fictional class',subject:'English',year:7,staffIds:['QA-ALLOCATED'],studentIds:[]}]};
+const labelState={...ui.classState(),selected:'QA-CLASS'};assert.match(ui.classRender(labels,labelState),/Fictional Allocated Teacher/);
+assert.equal(ui.finderProjection('staff',{...labels,people:labels.staff}).entries.length,0,'Allocated class labels cannot grant a staff directory');
