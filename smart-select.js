@@ -8,7 +8,7 @@
   const instances = new WeakMap();
   const prompts = {
     staff: 'name or staff code', student: 'name or student ID',
-    class: 'class code or subject', room: 'room code', lesson: 'class or period',
+    class: 'class code or subject', room: 'rooms', lesson: 'class or period',
     subject: 'subject', group: 'home group', destination: 'destination',
     date: 'school date', record: 'name or reference'
   };
@@ -17,6 +17,29 @@
   const LIMIT = 50;
   let sequence = 0, active = null;
   const element = (tag, className) => Object.assign(document.createElement(tag), {className});
+
+  // Vector icons inherit the workspace colour and stay decorative to assistive
+  // technology; accessible button/input names describe the actual actions.
+  const svgNS = 'http://www.w3.org/2000/svg';
+  function icon(kind, className = '') {
+    const svg = document.createElementNS(svgNS, 'svg');
+    const attributes = {viewBox:'0 0 24 24', width:'18', height:'18', fill:'none',
+      stroke:'currentColor', 'stroke-width':'1.8', 'stroke-linecap':'round',
+      'stroke-linejoin':'round', 'aria-hidden':'true', focusable:'false',
+      class:'rf-smart-icon' + (className ? ' ' + className : '')};
+    for (const [name,value] of Object.entries(attributes)) svg.setAttribute(name,value);
+    const shape = (tag, attrs) => {
+      const node = document.createElementNS(svgNS, tag);
+      for (const [name,value] of Object.entries(attrs)) node.setAttribute(name,value);
+      svg.append(node);
+    };
+    if (kind === 'search') {
+      shape('circle', {cx:'10.8', cy:'10.8', r:'6.3'});
+      shape('path', {d:'m15.4 15.4 4.4 4.4'});
+    } else if (kind === 'chevron') shape('path', {d:'m6.5 9.5 5.5 5.5 5.5-5.5'});
+    else if (kind === 'clear') shape('path', {d:'m7 7 10 10M17 7 7 17'});
+    return svg;
+  }
 
   function labelFor(select) {
     const explicit = select.getAttribute('aria-label');
@@ -47,9 +70,10 @@
     input.setAttribute('aria-label', label);
     input.setAttribute('aria-describedby', id + '-error');
     const clear = element('button', 'rf-smart-clear');
-    clear.type = 'button'; clear.textContent = '×'; clear.setAttribute('aria-label', 'Clear ' + label.toLowerCase()); clear.hidden = true;
+    clear.type = 'button'; clear.append(icon('clear')); clear.setAttribute('aria-label', 'Clear ' + label.toLowerCase()); clear.hidden = true;
     const toggle = element('button', 'rf-smart-toggle');
-    toggle.type = 'button'; toggle.textContent = '⌄'; toggle.setAttribute('aria-label', 'Show ' + label.toLowerCase() + ' options');
+    toggle.type = 'button'; toggle.append(icon('chevron')); toggle.setAttribute('aria-label', 'Show ' + label.toLowerCase() + ' options');
+    toggle.setAttribute('aria-expanded','false'); toggle.setAttribute('aria-controls',id + '-list');
     toggle.tabIndex = -1;
     const popup = element('div', 'rf-smart-popup'); popup.hidden = true;
     const topLayer = typeof popup.showPopover === 'function';
@@ -59,7 +83,7 @@
     list.setAttribute('aria-label', label + ' suggestions');
     const live = element('div', 'rf-smart-sr'); live.setAttribute('role', 'status'); live.setAttribute('aria-live','polite');
     const error = element('div', 'rf-smart-error'); error.id = id + '-error'; error.hidden = true; error.setAttribute('role', 'alert');
-    popup.append(status, list); field.append(input, clear, toggle); wrapper.append(field, popup, live, error);
+    popup.append(status, list); field.append(input, icon('search','rf-smart-search-icon'), clear, toggle); wrapper.append(field, popup, live, error);
     select.before(wrapper); wrapper.append(select);
     select.classList.add('rf-smart-native'); select.tabIndex = -1; select.setAttribute('aria-hidden','true');
     // Retarget both implicit and explicit labels to the actual keyboard control.
@@ -115,9 +139,14 @@
       list.style.maxHeight = Math.max(42, Math.min(290, available - status.offsetHeight - 3)) + 'px';
       popup.style.top = up ? Math.max(topSafe, rect.top - 4 - popup.offsetHeight) + 'px' : (rect.bottom + 4) + 'px';
     }
+    function setExpanded(expanded) {
+      input.setAttribute('aria-expanded', String(expanded));
+      toggle.setAttribute('aria-expanded', String(expanded));
+      toggle.setAttribute('aria-label', (expanded ? 'Hide ' : 'Show ') + label.toLowerCase() + ' options');
+    }
     function close() {
       if (open && topLayer && popup.matches(':popover-open')) popup.hidePopover();
-      open = false; popup.hidden = true; input.setAttribute('aria-expanded','false');
+      open = false; popup.hidden = true; setExpanded(false);
       input.removeAttribute('aria-activedescendant'); highlighted = -1; pointerInPopup = false;
       if (active === api) active = null;
       live.textContent = ''; sync();
@@ -166,7 +195,7 @@
       if (disabled() || open) return;
       if (active && active !== api) active.close();
       open = true; active = api; query = ''; popup.hidden = false;
-      input.setAttribute('aria-expanded','true');
+      setExpanded(true);
       if (topLayer) popup.showPopover();
       rebuild(); draw();
     }

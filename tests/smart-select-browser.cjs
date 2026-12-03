@@ -24,11 +24,34 @@ const fixture = () => {
 const wrapper = native => native.locator('..');
 const input = native => wrapper(native).getByRole('combobox');
 const rows = native => wrapper(native).getByRole('option');
+// Check the search-first composition itself, not just its native backing value.
+async function assertSearchFirst(native, expanded) {
+  const state=await wrapper(native).evaluate(w=>{
+    const i=w.querySelector('.rf-smart-input'),search=w.querySelector('.rf-smart-search-icon'),
+      clear=w.querySelector('.rf-smart-clear'),toggle=w.querySelector('.rf-smart-toggle'),chevron=toggle?.querySelector('svg');
+    const icons=[search,clear?.querySelector('svg'),chevron];
+    if(!i||!clear||!toggle||icons.some(el=>!el))return {missing:true};
+    const r=i.getBoundingClientRect(),s=search.getBoundingClientRect(),t=toggle.getBoundingClientRect(),c=clear.getBoundingClientRect(),style=getComputedStyle(i);
+    const last=clear.hidden?t:c;
+    return {vectors:icons.every(el=>el.namespaceURI==='http://www.w3.org/2000/svg'&&el.getAttribute('aria-hidden')==='true'&&el.getAttribute('focusable')==='false'&&el.getAttribute('stroke')==='currentColor'),
+      magnifier:!!search.querySelector('circle')&&getComputedStyle(search).pointerEvents==='none',
+      glyphless:toggle.textContent.trim()===''&&clear.textContent.trim()==='',
+      leadingSpace:s.left>=r.left&&s.right<=r.left+parseFloat(style.paddingLeft)-2,
+      trailingSpace:last.left>=r.right-parseFloat(style.paddingRight)-1&&t.right<=r.right,
+      buttonsSeparate:clear.hidden||c.right<=t.left+1, hitTarget:t.width>=30&&t.height>=30,
+      inputExpanded:i.getAttribute('aria-expanded'),toggleExpanded:toggle.getAttribute('aria-expanded'),
+      linked:toggle.getAttribute('aria-controls')===i.getAttribute('aria-controls')};
+  });
+  assert(!state.missing&&state.vectors&&state.magnifier&&state.glyphless&&state.leadingSpace&&state.trailingSpace&&state.buttonsSeparate&&state.hitTarget&&state.linked,'Search-first icon geometry and semantics: '+JSON.stringify(state));
+  assert.equal(state.inputExpanded,String(expanded));assert.equal(state.toggleExpanded,String(expanded));
+}
 async function search(native, query) {
   await input(native).waitFor({state:'visible'});
+  if(await input(native).getAttribute('aria-expanded')!=='true')await input(native).click();
   await input(native).fill(query);
   await wrapper(native).locator('.rf-smart-popup').waitFor({state:'visible'});
   assert.equal(await input(native).getAttribute('aria-expanded'),'true');
+  await assertSearchFirst(native,true);
 }
 async function pick(native, query, expected, keyboard=false) {
   await search(native,query);
@@ -72,6 +95,20 @@ async function contract(page,url){
   });
   const native=page.locator('#qa-entity'),form=page.locator('#qa-smart-form');
   await input(native).waitFor();
+  await assertSearchFirst(native,false);
+  // Toggle is a real hit target; it has a rotation in normal motion and
+  // no animation when the user requests reduced motion.
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  const chevron=wrapper(native).locator('.rf-smart-toggle svg');
+  assert.equal(await chevron.evaluate(el=>getComputedStyle(el).transitionDuration),'0.14s');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  assert.equal(await chevron.evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
+  await wrapper(native).getByRole('button',{name:'Show staff member options'}).click();
+  await assertSearchFirst(native,true);
+  assert.equal(await chevron.evaluate(el=>getComputedStyle(el).transform),'matrix(-1, 0, 0, -1, 0, 0)');
+  await wrapper(native).getByRole('button',{name:'Hide staff member options'}).click();
+  await assertSearchFirst(native,false);
+  assert.equal(await chevron.evaluate(el=>getComputedStyle(el).transform),'none');
   assert.equal(await page.getByLabel('Staff member',{exact:true}).count(),1,'Visible labelled control; native select excluded from accessible tree');
   assert.equal(await form.locator('select[name=year]').getAttribute('aria-hidden'),null);
   await search(native,'');
@@ -79,7 +116,7 @@ async function contract(page,url){
   await search(native,'disabled');assert.equal(await rows(native).count(),0);assert.match(await wrapper(native).locator('.rf-smart-status').innerText(),/No matching results/);
   await input(native).press('Escape');assert.equal(await native.inputValue(),'');
   await search(native,'zoe adams');assert.equal(await rows(native).count(),1);await input(native).press('Enter');
-  assert.equal(await native.inputValue(),'A');assert.equal(await form.getAttribute('data-changed'),'A');
+  assert.equal(await native.inputValue(),'A');assert.equal(await form.getAttribute('data-changed'),'A');await assertSearchFirst(native,false);
   await form.getByRole('button',{name:'QA submit'}).click();assert.equal(await form.getAttribute('data-submitted'),'A');
   await wrapper(native).getByRole('button',{name:'Clear staff member'}).click();assert.equal(await native.inputValue(),'');
   await input(native).fill('not a valid record');await input(native).press('Tab');await form.getByRole('button',{name:'QA submit'}).click();
@@ -93,6 +130,19 @@ async function contract(page,url){
   await form.evaluate(f=>f.remove());
   console.log('PASS: Smart Select keyboard, diacritics, accessibility labels, disabled/hidden options, no-match, clear, invalid submit, native value/events, reset and dynamic refresh.');
 }
+async function gallery(page,url){
+  await page.goto(url+'design-system.html');
+  const staff=page.locator('#example-staff');await input(staff).waitFor();
+  await assertSearchFirst(staff,false);
+  assert.equal(await page.locator('.gallery-grid select:not([data-smart-select])').count(),1,'Short example list stays native');
+  await page.locator('#theme').click();assert.equal(await page.locator('body').getAttribute('data-theme'),'Dark');
+  await search(staff,'Taylor');await geometry(staff);assert.match(await rows(staff).innerText(),/Fictional Taylor Example/);
+  await capture(page,'11-design-system-dark');await rows(staff).click();assert.equal(await staff.inputValue(),'QA-T03');
+  await page.locator('#open').click();const room=page.locator('#room');await pick(room,'B08','B08');
+  await page.locator('#confirm').click();assert.match(await page.locator('#feedback').innerText(),/Example only/);
+  await page.locator('#cancel').click();
+  console.log('PASS: search-first icons, accessible toggle, reduced motion, native short example, design system room and staff preview.');
+}
 async function imported(browser,url,watch){
   const ctx=await browser.newContext({viewport:{width:1440,height:1000},hasTouch:true});
   const page=await ctx.newPage();watch(page);
@@ -103,6 +153,7 @@ async function imported(browser,url,watch){
     const frame=page.frameLocator('iframe[title="Imported leadership"]');
     const form=frame.locator('#leadership-assignment'),staff=form.locator('select[name=staff]'),role=form.locator('select[name=role]');
     await input(staff).waitFor();assert.equal(await input(staff).getAttribute('placeholder'),'Search name or staff code…');
+    await assertSearchFirst(staff,false);await capture(page,'00-leadership-search-first-closed');
     assert.equal(await role.getAttribute('data-smart-select'),null,'Leadership role stays native');
     await search(staff,'');
     assert.deepEqual(await rows(staff).locator('.rf-smart-name').allTextContents(),['Fictional Avery Nguyen','Fictional Jordan Example','Fictional Morgan Patel','Fictional Taylor Example']);
@@ -211,8 +262,13 @@ async function demo(browser,url,watch){
     for(const [asset,mime] of [['smart-select.js',/javascript/],['styles/smart-select.css',/text\/css/],['styles/rollflow-design.css',/text\/css/],['school-sandbox.js',/javascript/]]){
       const response=await page.request.get(url+asset);assert.equal(response.status(),200,asset);assert.match(response.headers()['content-type'],mime);assert(!(await response.text()).trim().startsWith('<'),`HTML served for ${asset}`);
     }
+    for(const file of ['', 'school-sandbox.html','design-system.html']){
+      await page.goto(url+file);
+      const assetRefs=await page.locator('script[src*="smart-select.js"],link[href*="smart-select.css"]').evaluateAll(xs=>xs.map(x=>x.getAttribute('src')||x.getAttribute('href')));
+      assert.deepEqual(assetRefs,['styles/smart-select.css?v=search-first-1','smart-select.js?v=search-first-1'],file+' revisioned assets');
+    }
     if(process.env.RF_EXPECT_SHA)for(const file of ['', 'school-sandbox.html']){await page.goto(url+file);assert.equal(await page.locator('meta[name=rollflow-build]').getAttribute('content'),process.env.RF_EXPECT_SHA)}
-    await contract(page,url);await page.close();await imported(browser,url,watch);await demo(browser,url,watch);
+    await contract(page,url);await gallery(page,url);await page.close();await imported(browser,url,watch);await demo(browser,url,watch);
     assert.deepEqual(errors,[],'Unexpected browser errors or invalid assets');console.log('PASS: all Smart Select browser scenarios and project-subpath assets; zero browser errors.');
   }finally{await browser?.close();local?.server.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
