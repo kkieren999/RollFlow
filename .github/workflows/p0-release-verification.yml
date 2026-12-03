@@ -12,6 +12,7 @@ on:
       - 'smart-select.js'
       - 'admin-dashboard.js'
       - 'staff-finder.js'
+      - 'workspace-navigation.js'
       - 'styles/**'
       - 'tests/**'
       - '.github/workflows/p0-release-verification.yml'
@@ -36,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard, staff-finder, student-finder]
+        suite: [workspace-navigation, school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard, staff-finder, student-finder]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -49,9 +50,10 @@ jobs:
           node --check smart-select.js
           node --check admin-dashboard.js
           node --check staff-finder.js
+          node --check workspace-navigation.js
           node -e 'const fs=require("node:fs"),vm=require("node:vm");new vm.Script(fs.readFileSync("index.html","utf8").match(/<script>([\s\S]*?)<\/script>/)[1])'
       - name: Install pinned browser test dependency
-        if: matrix.suite != 'school-model' && matrix.suite != 'package-preview'
+        if: matrix.suite != 'school-model' && matrix.suite != 'package-preview' && matrix.suite != 'workspace-navigation'
         run: npm install --no-save --no-audit --no-fund playwright-core@1.56.1
       - name: Generate fictional import fixtures
         if: matrix.suite == 'imported-browser'
@@ -62,11 +64,12 @@ jobs:
           RF_SM110_FIXTURES: ${{ runner.temp }}/sm110-fixtures
         run: |
           case "$SUITE" in
+            workspace-navigation) node tests/workspace-navigation.cjs ;;
             school-model) node tests/school-sandbox.cjs ;;
             imported-browser) node tests/school-sandbox-browser.cjs ;;
             browser-capacity) node tests/rc1-browser-capacity.cjs ;;
             public-login) node tests/pages-demo-login-smoke.cjs ;;
-            shared-workspace) node tests/shared-workspace-browser.cjs ;;
+            shared-workspace) RF_UI_SCREENSHOTS=workspace-navigation-screenshots node tests/shared-workspace-browser.cjs ;;
             package-preview) python3 tests/prepare-pages.py ;;
             smart-select) python3 tests/prepare-pages.py && RF_PUBLIC_ROOT=_site RF_EXPECT_SHA="$GITHUB_SHA" RF_SMART_SCREENSHOTS=smart-select-screenshots node tests/smart-select-browser.cjs ;;
             admin-dashboard) node tests/admin-dashboard.cjs && python3 tests/prepare-pages.py && RF_PUBLIC_ROOT=_site RF_EXPECT_SHA="$GITHUB_SHA" RF_DASH_SCREENSHOTS=admin-dashboard-screenshots node tests/admin-dashboard-browser.cjs ;;
@@ -132,5 +135,14 @@ jobs:
         with:
           name: rollflow-student-finder-screenshots
           path: student-finder-screenshots/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload unified navigation visual review
+        if: matrix.suite == 'shared-workspace' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rollflow-workspace-navigation-screenshots
+          path: workspace-navigation-screenshots/
           if-no-files-found: warn
           retention-days: 14

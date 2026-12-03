@@ -4,6 +4,8 @@
 
 See [RC2 release notes](RELEASE_NOTES_4.0_RC2.md) and the [RC1 baseline](RELEASE_NOTES_4.0_RC1.md). This consolidated candidate is for fictional use only. The RC2 verification workflow builds a review-only static artifact without deploying. Production Pages publication still requires the main-only workflow; do not merge before explicit deployment approval.
 
+Platform modernisation phases, current permission inventory and continuation checklist: [PLATFORM_MODERNISATION.md](PLATFORM_MODERNISATION.md).
+
 ## P3.5 — Additional scoped roles and delegated permissions
 
 In the imported administrator workspace, System → Roles & Permissions manages additional leadership role assignments for active imported staff. Each assignment has a role, an explicit subject or year scope where applicable, a Brisbane start date, an optional inclusive expiry date, and independently selected management permissions within a fixed role ceiling. No selected management grants means read-only. Assignments may be edited or revoked; overlapping assignments for the same role and scope are rejected. Staff who have completed first sign-in can enter Delegated workspaces and switch among their currently active assignments. Grants and scopes never combine across selected roles. The existing primary leadership assignment and teaching workspace remain independent and retain their prior behavior.

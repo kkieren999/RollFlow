@@ -12,5 +12,6 @@
   "admin-dashboard.js",
   "styles/admin-dashboard.css",
   "staff-finder.js",
+  "workspace-navigation.js",
   "styles/staff-finder.css"
 ]

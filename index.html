@@ -261,7 +261,7 @@
  .roll-heading .period{font-size:10px}
 }
 </style>
-<link rel="stylesheet" href="styles/admin-dashboard.css?v=command-centre-1"><script src="admin-dashboard.js?v=command-centre-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=student-finder-1"><script src="staff-finder.js?v=student-finder-1"></script><script src="school-sandbox.js?v=student-finder-1" data-rollflow-model-only></script><link rel="stylesheet" href="styles/smart-select.css?v=search-first-2"><script defer src="smart-select.js?v=search-first-2"></script></head>
+<link rel="stylesheet" href="styles/admin-dashboard.css?v=command-centre-1"><script src="admin-dashboard.js?v=command-centre-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=student-finder-1"><script src="staff-finder.js?v=student-finder-1"></script><script src="school-sandbox.js?v=student-finder-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=phase1-foundation-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=search-first-2"><script defer src="smart-select.js?v=search-first-2"></script></head>
 <body><div id="app"></div>
 <script>
 (function(){
@@ -2598,7 +2598,7 @@ function adminDemoPage(){
  return rfuSharedShell('admin','Workspace Administrator','WA','Administrator',title,esc(rfSchoolContext('admin'))+' · '+(subtitles[adminPage]||'School administration'),nav,utilities,(adminMessage?'<p class="v31-message" role="status">'+esc(adminMessage)+'</p>':'')+demoAdminContent());
 }
 
-function rfOpenAdminPage(page){rfAdminImportDraft=null;rfAdminStaffProfile='';if(!rfVisibleAdminSections().some(([,items])=>items.some(([id])=>id===page)))return false;rfDashboardRoute=null;adminPage=page;if(page==='staff')rfStaffState=window.RollFlowStaffFinder.state();adminEdit=null;planMode='list';planId='';periodRemovePending='';if(adminPage==='oneschool')osReviewId='';if(adminPage==='attendance')rfAdminAttendanceDay='';if(adminPage==='timetable')osTab=polishTab(polishPrefs.tab||'overview');if(adminPage==='master'){rfAdminMasterMode='tiles';rfMasterReset();osSetView(false);osResetFilters();osWide=false;if(osPublished())osDate=osDefaultDate(osPublished())}if(adminPage==='students'){studentAdminMode='list';studentAdminId=null;rfAdminBrowseStudents=false;rfStudentState=window.RollFlowStudentFinder.state()}if(adminPage==='classes')rfAdminBrowseClasses=false;return true}
+function rfOpenAdminPage(page){page=window.RollFlowWorkspaceNavigation.routeForTarget(page,rfHasConnectedFictionalSchool()?'imported-admin':'admin',rfVisibleAdminSections().flatMap(([,items])=>items.map(([id])=>id)));if(!page)return false;rfAdminImportDraft=null;rfAdminStaffProfile='';if(!rfVisibleAdminSections().some(([,items])=>items.some(([id])=>id===page)))return false;rfDashboardRoute=null;adminPage=page;if(page==='staff')rfStaffState=window.RollFlowStaffFinder.state();adminEdit=null;planMode='list';planId='';periodRemovePending='';if(adminPage==='oneschool')osReviewId='';if(adminPage==='attendance')rfAdminAttendanceDay='';if(adminPage==='timetable')osTab=polishTab(polishPrefs.tab||'overview');if(adminPage==='master'){rfAdminMasterMode='tiles';rfMasterReset();osSetView(false);osResetFilters();osWide=false;if(osPublished())osDate=osDefaultDate(osPublished())}if(adminPage==='students'){studentAdminMode='list';studentAdminId=null;rfAdminBrowseStudents=false;rfStudentState=window.RollFlowStudentFinder.state()}if(adminPage==='classes')rfAdminBrowseClasses=false;return true}
 document.addEventListener('click',e=>{
  if(demoRole!=='admin')return;
  const el=e.target.closest('[data-admin-page],[data-admin-edit],[data-admin-cancel],[data-admin-toggle]');if(!el)return;
@@ -3892,7 +3892,7 @@ document.addEventListener('click',e=>{
  if(demoRole==='admin'&&account&&adminPage==='accounts'){e.preventDefault();e.stopImmediatePropagation();rfuEditAccount=account.dataset.rfuAccount;render();return}
  if(demoRole==='teacher'&&page&&['observations','referrals'].includes(page.dataset.rfuPage)&&rfuCan(page.dataset.rfuPage)){e.preventDefault();e.stopImmediatePropagation();rfuTeacherExtra=true;rfuPage=page.dataset.rfuPage;rfuQuery='';rfuMessage='';render();return}
  if(demoRole!=='staff'&&!(demoRole==='teacher'&&rfuTeacherExtra))return;
- if(page){e.preventDefault();e.stopImmediatePropagation();const id=page.dataset.rfuPage;if(['calendar','supervision'].includes(id)||id!=='dashboard'&&!rfuCan(id))return;if(id==='classroom-management'&&rfuPage!==id){rfModuleStudentId='';rfClassroomActionId='';rfModuleFilters.query=''}rfuPage=id;rfuQuery='';rfuMessage='';if(id==='master')rfMasterReset();render();return}
+ if(page){e.preventDefault();e.stopImmediatePropagation();const id=window.RollFlowWorkspaceNavigation.routeForTarget(page.dataset.rfuPage,'staff',RFU_MODULES.filter(m=>!['calendar','supervision'].includes(m[0])&&rfuCan(m[0])).map(m=>m[0]));if(!id||['calendar','supervision'].includes(id)||id!=='dashboard'&&!rfuCan(id))return;if(id==='classroom-management'&&rfuPage!==id){rfModuleStudentId='';rfClassroomActionId='';rfModuleFilters.query=''}rfuPage=id;rfuQuery='';rfuMessage='';if(id==='master')rfMasterReset();render();return}
  if(theme){e.preventDefault();e.stopImmediatePropagation();rfAdminDark=!rfAdminDark;try{localStorage.setItem('rollflow_admin_theme',rfAdminDark?'dark':'light')}catch{}render();return}
  if(change){e.preventDefault();e.stopImmediatePropagation();const rows=rfuRecords(),r=rows.find(r=>r.id===change.dataset.rfuChange&&r.module===rfuPage);if(!r||!rfuCanChange(rfuPage,r))return;const status=rfuPage==='approvals'?(rfuRecordAllowed(rfuPage,r,rfuActor,['approve'])?'Approved':'Reviewed'):rfuPage==='relief'?'Allocated':rfuPage==='referrals'?'Reviewed':'Complete';if(rfuWrite(RFU_DATA_KEY,rows.map(x=>x.id===r.id?{...x,status}:x))){rfuAudit('Updated '+rfuPage,r.id);rfuMessage='Demo record updated.'}render()}
 },true);
@@ -3915,7 +3915,14 @@ const rfuStyle=document.createElement('style');rfuStyle.textContent="\n.rfu-logi
 
 const rfuBeforeRender=render;
 const rfuBeforeNav=nav;
-nav=function(page){rfuTeacherExtra=false;rfuBeforeNav(page)};
+nav=function(page){
+ const navigation=window.RollFlowWorkspaceNavigation;
+ if(navigation.resolveRoute(page,'teacher')){
+  const allowed=[...navPrimary.map(row=>row[0]),...rfModuleDefs.filter(row=>rfModuleVisible(row[0])).map(row=>row[0])];
+  const target=navigation.routeForTarget(page,'teacher',allowed);if(!target)return;page=target;
+ }
+ rfuTeacherExtra=false;rfuBeforeNav(page)
+};
 function rfuTeacherButtons(active=''){return '<div class="nav-group-label">SUPPORT &amp; DUTIES</div>'+RFU_MODULES.filter(m=>['observations','referrals'].includes(m[0])&&rfuCan(m[0])).map(([id,label,icon])=>'<button type="button" class="nav-item '+(id===active?'active':'')+'" data-rfu-page="'+id+'" '+(id===active?'aria-current="page"':'')+'><span class="nav-icon">'+navSvg(icon)+'</span><span class="nav-text">'+esc(label)+'</span></button>').join('')}
 render=function(){
  if(demoRole==='teacher'&&rfuTeacherExtra&&['observations','referrals'].includes(rfuPage)&&rfuCan(rfuPage)){
@@ -3960,71 +3967,7 @@ document.head.appendChild(rfCompactStyle);
 // Each group has a preferred landing route and optional companion routes.
 // Only buttons supplied by the existing permission-filtered renderer are used.
 function rfCompactGroups(kind,ids,roles=[]){
- const has=id=>ids.includes(id),group=(section,label,...routes)=>({section,label,routes});
- let defs;
- if(kind==='teacher'){
-  defs=[
-   group('TEACHING','Daily Schedule','timetable'),
-   group('TEACHING','Master Timetable','master'),
-   group('TEACHING','Class Finder','finder'),
-   group('TEACHING','Classroom Management','classroom-management'),
-   group('TEACHING','Student Search','search'),
-   group('TEACHING','Attendance Overview','attendance-overview'),
-   group('STUDENT MANAGEMENT','Student Movements','movements'),
-   group('STUDENT MANAGEMENT','Student Support','student-support','observations','referrals','follow-ups')
-  ];
- }else if(kind==='admin'){
-  defs=[
-   group('SCHOOL MANAGEMENT','Dashboard','dashboard'),
-    group('TEACHING','Daily Schedule','teaching-schedule'),group('TEACHING','My Teaching Classes','teaching-classes'),group('TEACHING','Classroom Management','teaching-classroom'),
-   group('SCHOOL MANAGEMENT','Staff Management','staff'),
-   group('SCHOOL MANAGEMENT','Student Management','students','student-actions'),
-   group('SCHOOL MANAGEMENT','Timetable Management','timetable','master','classes'),
-   group('OPERATIONS','Attendance Overview','attendance'),
-   group('OPERATIONS','Operational Alerts','alerts'),
-   group('OPERATIONS','Relief & Workforce','workforce'),
-   group('OPERATIONS','Student Movements','movements'),
-   group('SYSTEM','Account Management','accounts',...(rfHasConnectedFictionalSchool()?[]:['roles'])),
-   ...(rfHasConnectedFictionalSchool()?[group('SYSTEM','Roles & Permissions','roles')]:[]),
-   group('SYSTEM','Leadership Assignments','leadership'),
-   group('SYSTEM','Audit & Activity','security','audit'),
-   group('SYSTEM','OneSchool Import Centre','oneschool','data'),
-   group('SYSTEM','Settings','teacher-modules')
-  ];
- }else{
-  const leader=roles.some(r=>['principal','deputy','ylc','office'].includes(r));
-  const faculty=roles.includes('hod')&&!roles.some(r=>['principal','deputy','business','office'].includes(r));
-  const schedule=has('schedule'),workforce=has('workforce'),master=has('master');
-  const approvalInSchedule=schedule&&!has('attendance');
-  defs=[
-   ...(schedule?[group('WORKSPACE','Daily Schedule','schedule','dashboard',...(approvalInSchedule?['approvals']:[]))]:[group('WORKSPACE','Dashboard','dashboard')]),
-   group('WORKSPACE','Master Timetable','master',...(leader&&master?['classes']:[]),...(faculty&&master?['staff']:[])),
-   ...(!leader||!master?[group('WORKSPACE','Class Finder','classes')]:[]),
-   group('WORKSPACE','Student Search','students'),
-   ...(!faculty||!master?[group('WORKSPACE','Staff Directory','staff')]:[]),
-   group('STUDENT MANAGEMENT',has('attendance')?'Attendance Overview':'Attendance Review','attendance',...(!approvalInSchedule?['approvals']:[])),
-   group('STUDENT MANAGEMENT','Student Movements','movements'),
-   group('STUDENT MANAGEMENT','Classroom Management','classroom-management'),
-   group('STUDENT MANAGEMENT','Student Support','observations','tasks','referrals','followups'),
-   group('OPERATIONS','Workforce Allocations','workforce','availability'),
-   group('OPERATIONS','Relief Management','relief'),
-   group('REPORTING','Reports','reports','department','yearlevel'),
-   group('SYSTEM','Account Management','accounts'),
-   group('SYSTEM','Security Audit','security'),
-   group('SYSTEM','Timetable Management','timetable'),
-   group('SYSTEM','OneSchool Imports','imports'),
-   group('SYSTEM','Settings','settings')
-  ];
- }
- const seen=new Set(),result=[];
- for(const g of defs){
-  const routes=g.routes.filter(id=>has(id)&&!seen.has(id));
-  routes.forEach(id=>seen.add(id));
-  if(routes.length)result.push({...g,routes});
- }
- // Future modules and unusual role combinations must not lose any authorised route.
- for(const id of ids)if(!seen.has(id)&&!['calendar','school-calendar','supervision','seating-plans','class-lists'].includes(id)&&!(kind==='teacher'&&id==='alerts'))result.push(group('OTHER',null,id));
- return result;
+ return window.RollFlowWorkspaceNavigation.groupsForRoutes(kind==='admin'&&rfHasConnectedFictionalSchool()?'imported-admin':kind,ids);
 }
 function rfCompactNavigation(){
  const side=app.querySelector('.permanent-sidebar'),primary=side?.querySelector('.nav-primary'),utility=side?.querySelector('.nav-utility'),content=side?.nextElementSibling;
@@ -4044,11 +3987,11 @@ function rfCompactNavigation(){
  for(const g of groups){
   if(section!==g.section){section=g.section;primary.append(heading(section))}
   const selected=g.routes.includes(active);
-  primary.append(copy(g.routes[0],g.label,selected));
+  const button=copy(g.routes[0],g.label,selected);button.dataset.rfModule=g.moduleId;primary.append(button);
  }
  const current=groups.find(g=>g.routes.includes(active));
  if(current&&current.routes.length>1){
-  const bar=document.createElement('nav');bar.className='rf-compact-tabs';bar.setAttribute('aria-label',(current.label||'Workspace')+' sections');
+  const bar=document.createElement('nav');bar.className='rf-compact-tabs';bar.dataset.rfModule=current.moduleId;bar.setAttribute('aria-label',(current.label||'Workspace')+' sections');
   for(const id of current.routes){
    const b=copy(id,name(byId.get(id)),id===active);
    b.className='rf-compact-tab';b.textContent=name(byId.get(id));bar.append(b);

@@ -149,6 +149,10 @@ const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
   assert.match(await staffPage.locator("#school-build-label").innerText(),/Development build|Build [0-9a-f]{12}/);
   assert.match(await staffPage.locator(".workspace-metrics").innerText(),/Scheduled lessons.*Submitted rolls.*Ready to mark/s);
   assert.equal(await staffPage.locator('[data-staff-page="schedule"]').getAttribute("aria-current"),"page");
+  assert.equal(await staffPage.locator('[data-staff-page="students"]').innerText(),"Student Management");
+  assert.equal(await staffPage.locator('[data-staff-page="alerts"]').innerText(),"Alerts & Notices");
+  assert.equal(await staffPage.locator('[data-staff-page="students"]').getAttribute("data-rf-module"),"student-management");
+
   for(const width of [390,820,1440]){
     await staffPage.setViewportSize({width,height:900});
     const geometry=await staffPage.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,nav:[...document.querySelectorAll(".workspace-nav button")].map(x=>x.getBoundingClientRect().height)}));
