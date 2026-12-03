@@ -13,7 +13,7 @@ This checklist is the hand-off record for the phased platform work. The first fo
 - [x] Phase 1: share presentation components across data modes; retain Smart Select, dialogs, status tokens and dashboard/profile patterns; add persistent desktop sidebar collapse and responsive component coverage.
 - [x] Phase 2: extend Staff Management, Student Management and Class Management to all authorised accounts; deliver Daily Schedule and Master Timetable parity.
 - [x] Phase 3: unify Attendance, Student Movements, Classroom Management and Student Support.
-- [ ] Phase 4: role-specific dashboards, Relief & Workforce, Alerts & Notices and Reports & Analytics.
+- [x] Phase 4: role-specific dashboards, Relief & Workforce, Alerts & Notices and Reports & Analytics.
 - [ ] Phase 5: administration/system workspace integration and imported-school gaps.
 - [ ] Phase 6: account-by-account, responsive, dark-mode, accessibility, performance and release review.
 
@@ -136,4 +136,4 @@ Alerts & Notices combines current operational alerts with dated fictional notice
 
 Reports & Analytics provides scoped attendance, student attendance, workforce and support summaries with filtered CSV downloads. Imported department and year reports use the selected subject/cohort, including mixed-year class mark filtering. Business reports contain operational figures only. Reports exclude private notes, case histories and correction reasons; no submitted marks displays “Not recorded”. Training attendance includes explicitly fictional history and local submissions. Imported student attendance uses the selected report date; class/workforce reports include all imported dates and support explicit date filtering.
 
-Verification adds `tests/phase4.cjs` and `tests/phase4-browser.cjs` to both release gates. Coverage includes 13 training identities, six imported primary roles, a separate delegated context, recipient-only notices, persistent acknowledgements, reports and CSV, keyboard tabs, responsive themes, and the existing regression suites. Release verification is pending.
+Verification adds `tests/phase4.cjs` and `tests/phase4-browser.cjs` to both release gates. Coverage includes 13 training identities, six imported primary roles, a separate delegated context, recipient-only notices, persistent acknowledgements, reports and CSV, keyboard tabs, responsive themes, and the existing regression suites. Final test and publication results are recorded in [PR #103](https://github.com/kkieren999/RollFlow/pull/103). Phase 4 implementation is complete, subject to those release gates. Phase 5 follows with administration/system workspace integration and imported-school gaps.
