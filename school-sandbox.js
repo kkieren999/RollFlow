@@ -899,7 +899,8 @@ function schoolWorkspaceProjection(model,{actor=null,mode="teacher",delegationId
   for(const [collection,target] of [[attendance.students,id],[attendance.classes,l.code]]){collection[target]??={P:0,A:0,L:0};collection[target][key]++}
  }
  const options={actor,mode,delegationId},canMove=canStudents&&(admin||mode==='teacher'||scope.sections.has('movements')),canSupport=canStudents&&(admin||mode==='teacher'||scope.sections.has('support'));
- const ctx={mode:"imported",school:model.schoolProfile?.name||"Fictional school",today,scopeLabel:admin?"School-wide imported timetable":mode==="teacher"?"Your allocated teaching and relief lessons":"Current responsibility only",canStudents,canStaff,canClasses,attendance,people:students,staff,classes,lessons,
+ const attentionCodes=canAttendance?[...new Set(lessons.filter(l=>!model.attendance[l.id]&&(l.date<today||l.date===today&&now.getTime()>=Date.parse(l.date+'T'+l.start+':00+10:00')+schoolAlertSettings(model).rollMinutes*60000)).map(l=>l.code))]:undefined;
+ const ctx={attentionCodes,mode:"imported",school:model.schoolProfile?.name||"Fictional school",today,scopeLabel:admin?"School-wide imported timetable":mode==="teacher"?"Your allocated teaching and relief lessons":"Current responsibility only",canStudents,canStaff,canClasses,attendance,people:students,staff,classes,lessons,
  profileTabs:{staff:canStaff?['workforce']:[],students:[...(canMove?['movements']:[]),...(canSupport?['support']:[]),'history']}};
  ctx.profileExtras=(kind,id,day,week)=>{
   if(kind==='staff'){
@@ -1782,7 +1783,7 @@ window.addEventListener("storage",event=>{if(event.key!==KEY&&event.key!==null)r
 /* Shared Phase 2 workspaces always re-project the currently selected context. */
 const schoolP2=window.RollFlowSchoolWorkspaces;
 let schoolP2Classes=schoolP2.restoreClassFilters(params.get('filters')),schoolP2Master=schoolP2.timetableState(routeDate||schoolToday()),schoolP2Schedule=schoolP2.timetableState(schoolToday()),schoolP2DelegatedPage='',schoolP2Stamp='';
-if(!params.get('filters'))schoolP2Classes.query=routeQuery;if(view==='classes'&&model?.classes.some(c=>c.code===routeQuery))schoolP2Classes.selected=routeQuery;schoolP2Master.query=routeQuery;
+if(!params.get('filters'))schoolP2Classes.query=routeQuery;if(view==='classes'&&params.get('record')===routeQuery&&model?.classes.some(c=>c.code===routeQuery))schoolP2Classes.selected=routeQuery;schoolP2Master.query=routeQuery;
 function schoolP2Context(){return model?schoolWorkspaceProjection(model,{actor:session||null,mode:!session?'admin':delegationMode?'delegated':leaderMode&&schoolLeadershipAssignment(model,session)?'leadership':'teacher',delegationId}):null}
 function schoolP2Page(){return !session?view:delegationMode?schoolP2DelegatedPage:leaderMode&&schoolLeadershipAssignment(model,session)?leaderPage:staffPage}
 function schoolP2Directory(kind){
@@ -1793,7 +1794,7 @@ function schoolP2Directory(kind){
 }
 function schoolP2ClassContent(){const ctx=schoolP2Context();return ctx?.canClasses?schoolP2.classRender(ctx,schoolP2Classes):panel('<h2>Access unavailable</h2>')}
 function schoolP2MasterContent(){const ctx=schoolP2Context();return ctx?.canClasses?schoolP2.timetableRender({...ctx,title:'Master Timetable',tableView:true},schoolP2Master).replace('data-rfw-filter="date"','id="school-day" data-rfw-filter="date"'):panel('<h2>Access unavailable</h2>')}
-function schoolP2AdminNavigate(view,target){const q=new URLSearchParams({view,query:target,theme:dark?'dark':'light'});if(params.get('embedded')==='1')q.set('embedded','1');location.assign('school-sandbox.html?'+q.toString())}
+function schoolP2AdminNavigate(view,target){const q=new URLSearchParams({view,query:target,theme:dark?'dark':'light',...(view==='classes'?{record:target}:{})});if(params.get('embedded')==='1')q.set('embedded','1');location.assign('school-sandbox.html?'+q.toString())}
 function schoolP2Navigate(action,target){
  const ctx=schoolP2Context();if(!ctx)return;
  if(action==='class'&&ctx.canClasses&&ctx.classes.some(c=>c.code===target)){schoolP2Classes.selected=target;schoolP2Classes.tab='overview';if(!session){schoolP2AdminNavigate('classes',target);return}else if(delegationMode)schoolP2DelegatedPage='classes';else if(leaderMode&&schoolLeadershipAssignment(model,session))leaderPage='classes';else staffPage='classes';}
@@ -2022,17 +2023,17 @@ renderWorkspace=function(){
 
 let schoolPeopleReturn=null;
 function schoolPeopleOpenService(action,target,ctx){
- const student=['student-movements','student-support'].includes(action),kind=action==='student-movements'?'movements':action==='student-support'?'support':['classroom-records','class-seating'].includes(action)?'classroom':'';
+ const student=['student-movements','student-support','student-attendance'].includes(action),kind=action==='student-attendance'?'attendance':action==='class-attendance'?'attendance':action==='student-movements'?'movements':action==='student-support'?'support':['classroom-records','class-seating'].includes(action)?'classroom':'';
  if(!kind||student&&!ctx.people.some(p=>p.id===target)||!student&&!ctx.classes.some(c=>c.code===target))return false;
  const vm=schoolServiceProjection(model,kind,schoolP3Options());if(!vm||action==='class-seating'&&!vm.seating?.classes.some(c=>c.code===target))return false;
  const page=kind==='classroom'?'classroom-management':kind;
- if(!session){const q=new URLSearchParams({view:page,query:target,tab:action==='class-seating'?'seating':student?kind==='movements'?'history':'referrals':'records',back:student?'students':'classes',record:target,...(!student?{filters:JSON.stringify(schoolP2Classes)}:{})});if(params.get('embedded')==='1')q.set('embedded','1');location.assign('school-sandbox.html?'+q);return true}
+ if(!session){const q=new URLSearchParams({view:page,query:target,tab:action==='class-seating'?'seating':student?kind==='attendance'?'students':kind==='movements'?'history':'referrals':kind==='attendance'?'daily':'records',back:student?'students':'classes',record:target,...(!student?{filters:JSON.stringify(schoolP2Classes)}:{})});if(params.get('embedded')==='1')q.set('embedded','1');location.assign('school-sandbox.html?'+q);return true}
  schoolPeopleReturn={stamp:JSON.stringify([session,leaderMode,delegationMode,delegationId]),page:schoolP2Page(),student};
- const st=schoolP3State(kind);st.tab=action==='class-seating'?'seating':student?kind==='movements'?'history':'referrals':'records';st.query=target;st.date='';st.status='';st.recordFilter=action==='class-seating'?null:{column:student?0:2,value:student?ctx.people.find(p=>p.id===target).name+' · '+target:target,label:target};if(action==='class-seating')st.classCode=target;
+ const st=schoolP3State(kind);st.tab=action==='class-seating'?'seating':student?kind==='attendance'?'students':kind==='movements'?'history':'referrals':kind==='attendance'?'daily':'records';st.query=target;st.date='';st.status='';st.recordFilter=action==='class-seating'?null:{column:student?0:kind==='attendance'?1:2,value:student?ctx.people.find(p=>p.id===target).name+' · '+target:target,label:target};if(action==='class-seating')st.classCode=target;
  if(delegationMode)schoolP2DelegatedPage=page;else if(leaderMode&&schoolLeadershipAssignment(model,session))leaderPage=page;else staffPage=page;render();return true;
 }
 const schoolPeopleOldWorkspace=renderWorkspace;
-renderWorkspace=function(){schoolPeopleOldWorkspace();const stamp=JSON.stringify([session,leaderMode,delegationMode,delegationId]);if(schoolPeopleReturn?.stamp!==stamp)schoolPeopleReturn=null;if(!session&&schoolP3Kind()&&['students','classes'].includes(params.get('back'))&&routeQuery)app.querySelector('.rf-service-workspace')?.insertAdjacentHTML('afterbegin','<a class="rfsf-button" href="school-sandbox.html?'+esc(new URLSearchParams({view:params.get('back'),query:routeQuery,...(params.get('filters')?{filters:params.get('filters')}:{}),...(params.get('embedded')==='1'?{embedded:'1'}:{})}).toString())+'">Back to '+(params.get('back')==='students'?'student':'class')+' profile</a>');if(schoolPeopleReturn&&schoolP3Kind())app.querySelector('.rf-service-workspace')?.insertAdjacentHTML('afterbegin','<button type="button" class="rfsf-button" data-people-return>Back to '+(schoolPeopleReturn.student?'student':'class')+' profile</button>')};
+renderWorkspace=function(){schoolPeopleOldWorkspace();const stamp=JSON.stringify([session,leaderMode,delegationMode,delegationId]);if(schoolPeopleReturn?.stamp!==stamp)schoolPeopleReturn=null;if(!session&&schoolP3Kind()&&['students','classes'].includes(params.get('back'))&&routeQuery)app.querySelector('.rf-service-workspace')?.insertAdjacentHTML('afterbegin','<a class="rfsf-button" href="school-sandbox.html?'+esc(new URLSearchParams({view:params.get('back'),query:routeQuery,record:routeQuery,...(params.get('filters')?{filters:params.get('filters')}:{}),...(params.get('embedded')==='1'?{embedded:'1'}:{})}).toString())+'">Back to '+(params.get('back')==='students'?'student':'class')+' profile</a>');if(schoolPeopleReturn&&schoolP3Kind())app.querySelector('.rf-service-workspace')?.insertAdjacentHTML('afterbegin','<button type="button" class="rfsf-button" data-people-return>Back to '+(schoolPeopleReturn.student?'student':'class')+' profile</button>')};
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-people-return]');if(!b||!schoolPeopleReturn)return;e.preventDefault();e.stopImmediatePropagation();const back=schoolPeopleReturn;schoolPeopleReturn=null;if(back.stamp!==JSON.stringify([session,leaderMode,delegationMode,delegationId]))return;if(delegationMode)schoolP2DelegatedPage=back.page;else if(leaderMode&&schoolLeadershipAssignment(model,session))leaderPage=back.page;else staffPage=back.page;render()},true);
 window.RollFlowWorkspaceUI.connectNavigationFocus(window,'.workspace-nav button,[data-act=teacher-mode],[data-act=leader-mode],[data-act=enter-delegated],[data-act=exit-delegated]');
 render();
