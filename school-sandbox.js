@@ -1298,7 +1298,7 @@ app.addEventListener("click",e=>{
  try{
   if(btn.dataset.act==="enter-delegated"&&session){checkCurrent();delegationMode=true;delegationId="";delegationDay="";directoryPages.clear();message("");render();return}
   if(btn.dataset.act==="exit-delegated"&&session){checkCurrent();delegationMode=false;directoryPages.clear();message("");render();return}
-  if(delegationMode&&session&&!btn.dataset.pageId&&btn.dataset.act!=="signout"&&btn.type!=="submit")return;
+  if(delegationMode&&session){if(btn.dataset.pageId){directoryPages.set(btn.dataset.pageId,Number(btn.dataset.pageNumber));render()}return;}
   if(view==="permissions"&&!session&&btn.dataset.editDelegation){permissionDraft=(model.delegations||[]).find(a=>a.id===btn.dataset.editDelegation&&!a.revokedAt)||null;render();return}
   if(view==="permissions"&&!session&&btn.dataset.revokeDelegation){persist(schoolRevokeDelegation(model,null,btn.dataset.revokeDelegation));permissionDraft=null;message("Delegated assignment revoked.");render();return}
   if(view==="permissions"&&!session&&btn.dataset.act==="clear-delegation"){permissionDraft=null;render();return}
@@ -1337,6 +1337,16 @@ app.addEventListener("submit",async e=>{
   if(session&&delegationMode&&!f.dataset.delegatedForm)fail("Use the selected delegated workspace or return to your normal workspace.");
   if(session&&["imports","restore","period-review","apply","activate","leadership-assignment","staff-absence","relief-assign","destination","login","alert-settings","delegation-config"].includes(formId))fail("Sign out before accessing administrator actions.");
   if(session&&leaderMode&&schoolLeadershipAssignment(model,session)&&!f.dataset.caseForm&&!f.dataset.delegatedForm&&!["change","directory-search"].includes(formId))fail("Leadership review is read-only. Switch to your teaching workspace.");
+  if(session){
+   checkCurrent();
+   const staff=model?.staff.find(s=>s.id===session&&s.active),leadership=leaderMode&&schoolLeadershipAssignment(model,session);
+   const allowed=staff&&!staff.changed?formId==="change":!schoolPersonalPage&&(
+    delegationMode?!!f.dataset.delegatedForm:
+    leadership?(!!f.dataset.caseForm||formId==="directory-search"):
+    !!f.dataset.caseForm||["directory-search","movement","support","roll"].includes(formId)
+   );
+   if(!allowed)fail("This form is not available in the current workspace.");
+  }
   if(formId==="delegation-config"&&view==="permissions"&&!session){persist(schoolSetDelegation(model,null,{id:d.get("id"),staffId:d.get("staff"),role:d.get("role"),scope:d.get("scope"),start:d.get("start"),end:d.get("end"),grants:d.getAll("grant")}));permissionDraft=null;message("Delegated assignment saved.")}
   else if(f.dataset.delegatedForm&&session&&delegationMode){const fields=Object.fromEntries(d);fields.marks=Object.fromEntries([...d].filter(([k])=>k.startsWith("mark:")).map(([k,v])=>[k.slice(5),v]));persist(schoolDelegatedAction(model,session,delegationId,f.dataset.delegatedForm,fields));message("Delegated action recorded.")}
   else if(formId==="alert-settings"&&view==="alerts"&&!session){persist(schoolSetAlertSettings(model,null,Object.fromEntries(d)));message("Alert thresholds saved.");}
@@ -1385,6 +1395,45 @@ app.addEventListener("change",e=>{if(e.target.id==="delegation-role"&&view==="pe
 // Refresh only the alerts view (no editable roll or case draft) on demand or on a storage event.
 function inAlertView(){if(delegationMode)return false;return session?(leaderMode&&schoolLeadershipAssignment(model,session)?leaderPage==="alerts":staffPage==="alerts"):view==="alerts"}
 function refreshAlertView(){if(!inAlertView())return;try{const old=model,oldStaff=old?.staff.find(s=>s.id===session);const raw=localStorage.getItem(KEY),next=decodeSchool(raw),staff=next?.staff.find(s=>s.id===session);if(session&&(!next||!staff?.active||!staff.changed||staff.first!==oldStaff?.first||staff.last!==oldStaff?.last||next.schoolProfile?.name!==old.schoolProfile?.name||next.schoolProfile?.year!==old.schoolProfile?.year||leaderMode&&schoolLeadershipAssignment(old,session)&&!schoolLeadershipAssignment(next,session))){session=null;message("Workspace access changed. Sign in again.",true)}else message("Alerts refreshed.");storedRaw=raw;model=next;if(model?.schoolProfile)profile={...model.schoolProfile};render()}catch{message("Unable to refresh alerts. Reload this page.",true);showNotice()}}
+// Access changes invalidate selected records and editable forms. Ordinary
+// operational writes retain the existing stale-snapshot protection.
+let schoolAuthorityStamp="",schoolTimedAuthorityStamp="";
+function schoolAuthoritySignature(m,id){
+ if(!m||!id)return "";
+ const index=schoolIndex(m),staff=index.staff.get(id),scope=schoolStaffScope(m,id,index);
+ return JSON.stringify([m.schoolProfile,staff&&[staff.id,staff.first,staff.last,staff.active,staff.changed],
+  schoolLeadershipAssignment(m,id,index),schoolDelegations(m,id,new Date(),index),
+  scope.lessons.map(l=>[l.key,l.staff,...(index.byClass.get(l.code)||[]).map(p=>p.id)])]);
+}
+function schoolClearAccessSelections(){
+ schoolPersonalPage="";lessonKey="";correctingKey="";movementStudent="";directoryQuery="";directoryExact="";
+ leaderPage="overview";delegationId="";delegationRoll="";delegationCover="";delegationCase="";directoryPages.clear();
+ Object.assign(staffFinderState,window.RollFlowStaffFinder.state());Object.assign(studentFinderState,window.RollFlowStudentFinder.state());staffFinderVM=null;studentFinderVM=null;
+}
+const schoolRenderWithAuthority=render;
+render=function(){schoolRenderWithAuthority();schoolAuthorityStamp=schoolAuthoritySignature(model,session);schoolTimedAuthorityStamp=JSON.stringify(session?schoolDelegations(model,session):[])};
+window.addEventListener("storage",event=>{
+ if(!session||event.key!==KEY&&event.key!==null)return;
+ try{
+  const raw=localStorage.getItem(KEY),next=decodeSchool(raw);
+  if(schoolAuthoritySignature(next,session)===schoolAuthorityStamp)return;
+  const prior=model,oldStaff=prior?.staff.find(s=>s.id===session),staff=next?.staff.find(s=>s.id===session);
+  storedRaw=raw;model=next;schoolClearAccessSelections();
+  if(!staff?.active||!staff.changed||staff.first!==oldStaff?.first||staff.last!==oldStaff?.last||next.schoolProfile?.name!==prior.schoolProfile?.name||next.schoolProfile?.year!==prior.schoolProfile?.year)
+   schoolEndSession("Workspace access changed. Sign in again.",true);
+  else if(schoolLeadershipAssignment(prior,session)&&!schoolLeadershipAssignment(next,session))schoolEndSession("Leadership access changed. Sign in again.",true);
+  else message("Workspace permissions changed. Review the current authorised records.");
+  render();event.stopImmediatePropagation();
+ }catch{schoolEndSession("Workspace access changed. Reload before signing in.",true);model=null;render();event.stopImmediatePropagation()}
+});
+function schoolCheckTimedAccess(){
+ if(!session||schoolTimedAuthorityStamp===JSON.stringify(schoolDelegations(model,session)))return;
+ schoolClearAccessSelections();message("Temporary access changed. Review your current responsibilities.",true);render();
+}
+setInterval(schoolCheckTimedAccess,1000);
+window.addEventListener("focus",schoolCheckTimedAccess);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)schoolCheckTimedAccess()});
+
 // Refresh read-only connected views when another window publishes or writes a record.
 window.addEventListener("storage",event=>{if(event.key!==KEY&&event.key!==null)return;if(session&&schoolPersonalPage){try{const identity=schoolPersonalIdentity;storedRaw=localStorage.getItem(KEY);model=decodeSchool(storedRaw);const staff=model?.staff.find(s=>s.id===session&&s.active&&s.changed);if(!staff||schoolPersonalKey(staff)!==identity)schoolEndSession("Workspace identity changed. Sign in again.");else{delegationRoll="";delegationCover="";delegationCase="";message("Workspace responsibilities refreshed.")}render()}catch{schoolEndSession("Reload the workspace before signing in.");model=null;render()}return}if(session&&delegationMode){try{const old=model,prior=old?.staff.find(s=>s.id===session),raw=localStorage.getItem(KEY),next=decodeSchool(raw),staff=next?.staff.find(s=>s.id===session);if(!staff?.active||!staff.changed||staff.first!==prior?.first||staff.last!==prior?.last||next.schoolProfile?.name!==old.schoolProfile?.name||next.schoolProfile?.year!==old.schoolProfile?.year){session=null;delegationMode=false}storedRaw=raw;model=next;message("Delegated permissions refreshed; review any unsaved inputs.");render()}catch{session=null;delegationMode=false;model=null;render()}return}if(inAlertView()){refreshAlertView();return}if(session&&leaderMode&&schoolLeadershipAssignment(model,session)){try{
  const old=model,oldStaff=old.staff.find(s=>s.id===session);storedRaw=localStorage.getItem(KEY);model=decodeSchool(storedRaw);const staff=model?.staff.find(s=>s.id===session);

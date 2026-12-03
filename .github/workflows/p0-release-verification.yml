@@ -37,7 +37,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [imported-personal, workspace-navigation, school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard, staff-finder, student-finder]
+        suite: [access-invalidation, imported-personal, workspace-navigation, school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard, staff-finder, student-finder]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -64,6 +64,7 @@ jobs:
           RF_SM110_FIXTURES: ${{ runner.temp }}/sm110-fixtures
         run: |
           case "$SUITE" in
+            access-invalidation) RF_ACCESS_SCREENSHOTS=access-invalidation-screenshots node tests/access-invalidation-browser.cjs ;;
             imported-personal) RF_PERSONAL_SCREENSHOTS=imported-personal-screenshots node tests/imported-personal-browser.cjs ;;
             workspace-navigation) node tests/workspace-navigation.cjs ;;
             school-model) node tests/school-sandbox.cjs ;;
@@ -154,5 +155,14 @@ jobs:
         with:
           name: rollflow-imported-personal-screenshots
           path: imported-personal-screenshots/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload access invalidation diagnostics
+        if: matrix.suite == 'access-invalidation' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rollflow-access-invalidation-screenshots
+          path: access-invalidation-screenshots/
           if-no-files-found: warn
           retention-days: 14

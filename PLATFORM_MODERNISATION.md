@@ -9,7 +9,7 @@ This checklist is the hand-off record for the phased platform work. The first fo
 - [x] Phase 1: add automated registry and alias checks to pull request and release verification.
 - [x] Phase 1: connect registry-aware menu labels and groups to legacy menus and imported teacher/leadership navigation, using existing allowed routes. Full workspace parity remains in later phases.
 - [x] Phase 1: add imported staff My Profile, My Preferences, Help & Support and Sign out across teaching, primary leadership and delegated workspaces. Personal settings are scoped to school and identity; profile editing remains unavailable.
-- [ ] Phase 1: add route-handler access checks for every canonical destination and account-switch state.
+- [x] Phase 1: review existing canonical session routes, form/action contexts and account-switch invalidation; add checks for stale selections, expiry and cross-tab access changes. Public browser-local administrator entry points remain a documented demonstration limitation.
 - [ ] Phase 2: extend Staff Management, Student Management and Class Management to all authorised accounts; deliver Daily Schedule and Master Timetable parity.
 - [ ] Phase 3: unify Attendance, Student Movements, Classroom Management and Student Support.
 - [ ] Phase 4: role-specific dashboards, Relief & Workforce, Alerts & Notices and Reports & Analytics.
@@ -71,3 +71,14 @@ Phase 1 registry and navigation integration merged in [PR #94](https://github.co
 The header account menu provides a read-only own profile, active responsibilities, personal theme/density/reduced-animation preferences and contextual help. It preserves the selected responsibility when returning to work. Personal settings use their own school/identity key; they do not alter the published snapshot. Sign-out clears selected records, dates, finder state and delegated form targets. The existing admin embedded views remain administrator workflows rather than staff sessions.
 
 Regression coverage: `tests/imported-personal-browser.cjs` exercises profile privacy, preference persistence and isolation, context preservation, responsive light/dark menus and storage-based identity revocation. The existing imported browser suite uses the new account menu to sign out. Verification and release status will be recorded in the increment's PR.
+
+
+## Route and access invalidation review
+
+- Canonical navigation resolves only through the current workspace's allowed route IDs. Imported staff routes and primary leadership sections retain existing record scopes. Staff exports are limited to existing supported actions; template download handlers provide fictional templates.
+- Existing imported administrator form deny lists are retained. A positive session/context allow list also rejects forms outside teaching, primary leadership, delegated or personal tools. Delegated button handling cannot fall through to ordinary staff mutations merely because a button is marked as a submit control.
+- Imported account deactivation, identity replacement, primary leadership loss and roster/allocation scope changes clear selected records and stale forms. Changes to operational records alone keep the existing stale-write protection. Delegation expiry re-evaluates the active context without waiting for navigation.
+- Legacy account restrictions/scope changes and expiry clear profiles and contextual state. Inactive legacy staff receive no role-module grants; teaching authority remains separately checked.
+- Regression coverage: `tests/access-invalidation-browser.cjs` uses fictional data to exercise crafted routes/forms, selected-context isolation, cross-tab teaching revocation, legacy selected-profile invalidation, inactive grants and time expiry.
+
+These controls apply to demonstration session handlers. Direct unauthenticated imported administrator pages and browser-local storage are still not protected by backend authentication. This review does not turn the public demonstration into secure production RBAC.
