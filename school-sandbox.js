@@ -958,7 +958,7 @@ function schoolServiceProjection(model,kind,{actor=null,mode='admin',delegationI
  const row=(id,date,status,cells,actions=[])=>({id,date,status,cells,search:[...cells,id],actions});
  const lessons=model.lessons.filter(l=>keys.has(l.key)),allowedStudents=l=>(index.byClass.get(l.code)||[]).filter(p=>ids.has(p.id));
  if(kind==='attendance'){
-  const rolls=lessons.map(l=>{const marks=model.attendance[l.key],counts={Present:0,Absent:0,Late:0};if(marks)for(const p of allowedStudents(l))if(Object.hasOwn(counts,marks[p.id]))counts[marks[p.id]]++;const status=marks?'Submitted':l.date>today?'Future':'Not submitted';const actions=[];
+  const rolls=lessons.map(l=>{const marks=model.attendance[l.key],counts={Present:0,Absent:0,Late:0};if(marks)for(const p of allowedStudents(l))if(Object.hasOwn(counts,marks[p.id]))counts[marks[p.id]]++;const status=marks?'Submitted':l.date>today?'Future':l.date===today&&now.getTime()<Date.parse(l.date+'T'+l.start+':00+10:00')+schoolAlertSettings(model).rollMinutes*60000?'Pending':'Not submitted';const actions=[];
    if(mode==='teacher'&&schoolLessonOwner(model,l,index)===actor)actions.push(act('open-roll',l.key,'Open roll'));
    if(marks&&l.date<=today&&(admin||mode==='delegated'&&schoolCanDelegate(model,actor,delegationId,'attendance.correct',l.key,now,index)))actions.push(act('correct',l.key,'Correct submitted roll'));
    return row(l.key,l.date,status,[l.date,l.code,l.period,status,counts.Present,counts.Late,counts.Absent],actions);

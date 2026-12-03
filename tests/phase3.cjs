@@ -47,3 +47,5 @@ assert.equal(repeat.classroomRecords.length,school.classroomRecords.length);asse
 const replacement=model.preparePublication(school,model.build(model.SAMPLE),{...school.schoolProfile,name:'Different fictional school'});assert.equal(replacement.classroomRecords.length,0);assert(replacement.archivedOperations.some(r=>r.kind==='classroomRecords'));assert(replacement.archivedOperations.some(r=>r.kind==='seatingPlans'));
 assert.match(UI.csv(['Name'],[['=FORMULA()']]),/'=FORMULA/);assert.equal(UI.matching({rows:[{cells:['Ávery','Late'],date:DAY,status:'Late'}]},{query:'avery',date:DAY,status:'Late'}).length,1);
 console.log('PASS Phase 3 model/privacy/draft/correction/seating/task, independent role, mixed-cohort, restore/reimport, CSV and filtering checks.');
+
+const early=model.schoolServiceProjection({...fixture(),attendance:{},attendanceReceipts:{}},'attendance',own,new Date(DAY+'T07:00:00+10:00'));assert.equal(early.views.missing.rows.length,0,'Lessons before the attendance grace window are pending, not missing');
