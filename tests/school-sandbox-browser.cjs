@@ -1,6 +1,11 @@
 const {chromium}=require("playwright-core");
 const assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
+async function signOut(page){
+ const menu=page.locator('#school-account');
+ if(await menu.count())await menu.locator('summary').click();
+ await page.getByRole("button",{name:"Sign out",exact:true}).click();
+}
 (async()=>{
  const root=path.join(__dirname,"..");
  const {server}=await require("./public-server.cjs").startPublicServer();let browser;
@@ -41,7 +46,7 @@ const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
   assert.equal(await page.locator("#roll").count(),0);
   assert(await page.getByRole("button",{name:"Future lesson",exact:true}).isDisabled());
   await page.clock.setFixedTime(new Date("2026-12-02T03:00:00Z"));
-  await page.getByRole("button",{name:"Sign out"}).click();
+  await signOut(page);
   await page.locator('#login select').selectOption("DEMO-T001");await page.locator('#login button:not([type=button])').click();
   await page.locator('#roll select').first().selectOption("Present");
   await page.locator('#roll button').click();
@@ -50,7 +55,7 @@ const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
   await page.locator('#roll select').last().selectOption("Absent");await page.locator('#roll button').click();
   assert.equal(await page.locator('#roll tbody tr').count(),2);
   assert(!(await page.locator('#roll').innerText()).includes("Riley"));
-  await page.getByRole("button",{name:"Sign out"}).click();await page.reload();
+  await signOut(page);await page.reload();
   await page.locator('#login select').selectOption("DEMO-T001");await page.locator('#login button:not([type=button])').click();
   assert.equal(await page.locator('#roll select').first().inputValue(),"Present");
   assert.equal(await page.locator('#roll select').last().inputValue(),"Absent");
@@ -63,10 +68,10 @@ const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
   assert(await page.locator("#roll select").first().isDisabled());
   const correction=await page.evaluate(()=>JSON.parse(localStorage.getItem("rollflow_fictional_school_sandbox_v1")).attendanceCorrections[0]);
   assert.equal(correction.before["DEMO-S001"],"Present");assert.equal(correction.after["DEMO-S001"],"Late");
-  await page.getByRole("button",{name:"Sign out"}).click();
+  await signOut(page);
   await page.locator('#login select[name="staff_id"]').selectOption("DEMO-T002");await page.locator('#login input[name="password"]').fill(DEMO_PASSWORD);await page.locator('#login button:not([type=button])').click();
   await page.locator("#change").waitFor({state:"visible"});
-  await page.getByRole("button",{name:"Sign out"}).click();
+  await signOut(page);
   await page.locator('.wizard-nav [data-step="0"]').click();
   await page.locator('input[name="school_name"]').fill('Example replacement school');
   await page.getByRole("button",{name:"Load complete example school"}).click();
@@ -292,7 +297,7 @@ const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
     await leader.getByRole("heading",{name:"My timetable",exact:true}).waitFor();
     await leader.getByRole("button",{name:"Leadership dashboard"}).click();
     await leader.getByRole("heading",{name:title+" dashboard",exact:true}).waitFor();
-    if(role!=="office")await leader.getByRole("button",{name:"Sign out"}).click();
+    if(role!=="office")await signOut(leader);
   }
   // Revoking the active role refreshes the other window and signs the leader out.
   await assignRole("teacher");

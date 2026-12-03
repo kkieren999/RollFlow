@@ -8,7 +8,7 @@ This checklist is the hand-off record for the phased platform work. The first fo
 - [x] Phase 1: add canonical module IDs, menu groups, tab definitions, legacy aliases, supported data modes and a dual-gate visibility helper.
 - [x] Phase 1: add automated registry and alias checks to pull request and release verification.
 - [x] Phase 1: connect registry-aware menu labels and groups to legacy menus and imported teacher/leadership navigation, using existing allowed routes. Full workspace parity remains in later phases.
-- [ ] Phase 1: review and complete imported personal profile, preferences, help and sign-out parity; legacy compact account tools already exist.
+- [x] Phase 1: add imported staff My Profile, My Preferences, Help & Support and Sign out across teaching, primary leadership and delegated workspaces. Personal settings are scoped to school and identity; profile editing remains unavailable.
 - [ ] Phase 1: add route-handler access checks for every canonical destination and account-switch state.
 - [ ] Phase 2: extend Staff Management, Student Management and Class Management to all authorised accounts; deliver Daily Schedule and Master Timetable parity.
 - [ ] Phase 3: unify Attendance, Student Movements, Classroom Management and Student Support.
@@ -64,3 +64,10 @@ Phase 1 registry and navigation integration merged in [PR #94](https://github.co
 - [Pages publication run 26](https://github.com/kkieren999/RollFlow/actions/runs/47043506070) succeeded after its required regression checks.
 - Live verification confirmed the exact build stamp and matching registry asset, administrator sign-in, independent Class Management and Master Timetable destinations, sign-out/account switching, and scoped Business Manager workforce navigation.
 - No complete workspace redesign phase is claimed. Next: imported personal-account menu parity, full direct-route/access invalidation review, and remaining shared workspace components. Existing data and action checks remain the authority.
+
+
+## Imported personal tools increment
+
+The header account menu provides a read-only own profile, active responsibilities, personal theme/density/reduced-animation preferences and contextual help. It preserves the selected responsibility when returning to work. Personal settings use their own school/identity key; they do not alter the published snapshot. Sign-out clears selected records, dates, finder state and delegated form targets. The existing admin embedded views remain administrator workflows rather than staff sessions.
+
+Regression coverage: `tests/imported-personal-browser.cjs` exercises profile privacy, preference persistence and isolation, context preservation, responsive light/dark menus and storage-based identity revocation. The existing imported browser suite uses the new account menu to sign out. Verification and release status will be recorded in the increment's PR.

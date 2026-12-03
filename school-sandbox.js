@@ -902,7 +902,7 @@ function applyTheme(){
  document.documentElement.dataset.theme=dark?"dark":"light";
  const b=document.getElementById("school-theme");if(b){b.textContent=dark?"Light mode":"Dark mode";b.setAttribute("aria-pressed",String(dark))}
 }
-document.getElementById("school-theme")?.addEventListener("click",()=>{dark=!dark;try{localStorage.setItem(KEY+"_theme",dark?"dark":"light")}catch{}applyTheme()});
+document.getElementById("school-theme")?.addEventListener("click",()=>{const next=!dark;if(session){if(!schoolSavePersonal({theme:next?"dark":"light"}))return;dark=next;applyTheme();if(schoolPersonalPage)render()}else{dark=next;schoolGuestDark=next;try{localStorage.setItem(KEY+"_theme",dark?"dark":"light")}catch{}applyTheme()}});
 applyTheme();
 const buildId=document.querySelector('meta[name="rollflow-build"]')?.content||"development";
 const buildLabel="4.0 RC2 · "+(/^[0-9a-f]{40}$/i.test(buildId)?"Build "+buildId.slice(0,12):"Development build");
@@ -1148,7 +1148,75 @@ function importedDirectory(m,kind){
  }
  return panel('<h1>'+esc(profile.name)+' · School overview</h1>'+metrics(m)+importWarnings(m)+'<p>'+m.staff.filter(s=>s.active).length+' active staff · '+Object.keys(m.attendance).length+' submitted fictional rolls</p><p>Use the School Setup Wizard to review or replace this local school.</p>');
 }
+// Personal presentation settings never write the published school snapshot.
+let schoolPersonalPage="",schoolPersonalIdentity="";
+let schoolGuestDark=dark;
+function schoolPersonalKey(u){return KEY+"_personal_v1_"+JSON.stringify([model.schoolProfile?.name||profile.name,model.schoolProfile?.year||profile.year,u.id,u.first,u.last])}
+function schoolPersonalPreferences(u){
+ let saved={};try{saved=JSON.parse(localStorage.getItem(schoolPersonalKey(u))||"{}")}catch{}
+ return {theme:["light","dark"].includes(saved?.theme)?saved.theme:(schoolGuestDark?"dark":"light"),density:saved?.density==="compact"?"compact":"comfortable",motion:saved?.motion===true};
+}
+function schoolSavePersonal(values){
+ const u=model?.staff.find(s=>s.id===session&&s.active&&s.changed);if(!u)return false;
+ try{checkCurrent();localStorage.setItem(schoolPersonalKey(u),JSON.stringify({...schoolPersonalPreferences(u),...values}));return true}
+ catch(err){message("Personal preferences could not be saved. "+err.message,true);showNotice();return false}
+}
+function schoolEndSession(text="Signed out of simulated staff identity.",error=false){
+ session=null;schoolPersonalPage="";schoolPersonalIdentity="";
+ delegationMode=false;delegationId="";delegationDay="";delegationRoll="";delegationCover="";delegationCase="";permissionDraft=null;
+ leaderMode=true;leaderPage="overview";leaderDate="";staffPage="schedule";staffDate="";lessonKey="";correctingKey="";
+ movementStudent="";movementDate="";workforceDate="";workforceLesson="";directoryQuery="";directoryExact="";alertFilter="all";directoryPages.clear();
+ Object.assign(staffFinderState,window.RollFlowStaffFinder.state());Object.assign(studentFinderState,window.RollFlowStudentFinder.state());staffFinderVM=null;studentFinderVM=null;
+ dark=schoolGuestDark;applyTheme();message(text,error);
+}
+function schoolPersonalContent(u,index){
+ const back='<button type="button" class="secondary" data-school-personal="back">Back to workspace</button>';
+ if(schoolPersonalPage==="profile"){
+  const primary=schoolLeadershipAssignment(model,u.id,index),assignments=schoolDelegations(model,u.id,new Date(),index),teaching=schoolStaffScope(model,u.id,index);
+  const scope=a=>a.subject||(a.year!==undefined?schoolYearLabel(a.year):"Whole school");
+  return panel('<h1>My Profile</h1>'+back+'<dl class="school-profile"><dt>Name</dt><dd>'+esc(u.first+" "+u.last)+'</dd><dt>Staff ID</dt><dd>'+esc(u.id)+'</dd>'+(u.staffCode?'<dt>Staff code</dt><dd>'+esc(u.staffCode)+'</dd>':'')+'<dt>School</dt><dd>'+esc(model.schoolProfile?.name||profile.name)+'</dd><dt>Leadership responsibility</dt><dd>'+esc(primary?LEADERSHIP_ROLES[primary.role].label+" · "+scope(primary):"No primary leadership assignment")+'</dd><dt>Teaching responsibilities</dt><dd>'+esc(teaching.lessons.length?"Allocated teaching or relief lessons are available through My teaching workspace.":"No current imported teaching allocations.")+'</dd></dl><p class="muted">Teaching and roll submission follow actual dated allocations and existing validation. Leadership and delegated roles do not grant teaching authority. Profile editing is not supported for imported staff.</p><h2>Active delegated responsibilities</h2>'+(assignments.length?'<ul>'+assignments.map(a=>'<li>'+esc(delegationLabel(a))+' · '+esc(a.start)+" to "+esc(a.end||"no expiry")+'</li>').join("")+'</ul>':'<p>No active additional assignments.</p>')+'<p class="muted">Delegated permissions apply only in the selected responsibility context. They never combine across assignments.</p>');
+ }
+ if(schoolPersonalPage==="preferences"){
+  const prefs=schoolPersonalPreferences(u);
+  return panel('<h1>My Preferences</h1>'+back+'<p>Personal display choices for this imported identity in this browser. School settings and records are not changed.</p><div class="school-personal-settings"><label>Colour theme<select data-school-preference="theme"><option value="light" '+(prefs.theme==="light"?'selected':'')+'>Light</option><option value="dark" '+(prefs.theme==="dark"?'selected':'')+'>Dark</option></select></label><label>Display density<select data-school-preference="density"><option value="comfortable" '+(prefs.density==="comfortable"?'selected':'')+'>Comfortable</option><option value="compact" '+(prefs.density==="compact"?'selected':'')+'>Compact</option></select></label><label><input type="checkbox" data-school-preference="motion" '+(prefs.motion?'checked':'')+'> Reduce animation</label></div>');
+ }
+ const routes=delegationMode?[]:leaderMode&&schoolLeadershipAssignment(model,u.id,index)?["overview","alerts",...LEADERSHIP_ROLES[schoolLeadershipAssignment(model,u.id,index).role].sections]:schoolStaffPages;
+ const context=leaderMode&&schoolLeadershipAssignment(model,u.id,index)?"imported-leader":"imported-teacher";
+ return panel('<h1>Help &amp; Support</h1>'+back+'<p>Use the workspace buttons to review authorised information. My teaching workspace opens personal lesson allocations; leadership and delegated workspaces retain their own record scopes.</p><h2>Available in this workspace</h2>'+(delegationMode?'<p>Use the active role context selector to choose one current delegated responsibility. Only that context\'s permitted actions and records are available.</p>':'<ul>'+window.RollFlowWorkspaceNavigation.groupsForRoutes(context,routes).map(g=>'<li>'+esc(g.label)+'</li>').join("")+'</ul>')+'<h2>Common tasks</h2><ul><li>Choose a school day in Daily Schedule, open an allocated lesson and complete its roll. Future lessons cannot be submitted.</li><li>Search within authorised students; switching responsibility changes the visible scope.</li><li>Use the account menu for personal display preferences or Sign out.</li></ul><h2>Fictional demonstration</h2><p>Use fictional information only. Public demo credentials simulate identity; they are not production authentication. Records stay in this browser and do not synchronise across devices. Ask your workspace administrator about assignments and unavailable actions. No external support or ticketing service is connected.</p>');
+}
 function render(){
+ const u=model?.staff.find(s=>s.id===session&&s.active&&s.changed);
+ if(schoolPersonalIdentity&&(!u||schoolPersonalIdentity!==schoolPersonalKey(u)))schoolEndSession(!session&&notice?notice:"Workspace identity changed. Sign in again.",!session?bad:true);
+ const active=model?.staff.find(s=>s.id===session&&s.active&&s.changed);
+ document.getElementById("school-account")?.remove();
+ if(active){
+  schoolPersonalIdentity=schoolPersonalKey(active);const prefs=schoolPersonalPreferences(active);dark=prefs.theme==="dark";applyTheme();
+  document.documentElement.dataset.density=prefs.density;document.documentElement.dataset.reduceMotion=String(prefs.motion);
+  const menu=document.createElement("details");menu.id="school-account";menu.className="school-account";
+  menu.innerHTML='<summary aria-label="Account menu">'+esc(active.first+" "+active.last)+'</summary><div class="school-account-panel">'+[["profile","My Profile"],["preferences","My Preferences"],["help","Help & Support"],["signout","Sign out"]].map(([id,label])=>'<button type="button" data-school-personal="'+id+'">'+esc(label)+'</button>').join("")+'</div>';
+  document.querySelector(".school-header-actions").append(menu);
+ }else{document.documentElement.removeAttribute("data-density");document.documentElement.removeAttribute("data-reduce-motion")}
+ if(active&&schoolPersonalPage){document.getElementById("school-brand-name").textContent=model.schoolProfile?.name||profile.name;document.title="RollFlow · "+active.first+" "+active.last;app.innerHTML=(notice?'<p id="notice" role="'+(bad?'alert':'status')+'" class="'+(bad?'error':'success')+'">'+esc(notice)+'</p>':"")+schoolPersonalContent(active,schoolIndex(model));return}
+ renderWorkspace();
+ if(active)app.querySelectorAll('[data-act="signout"]').forEach(b=>b.remove());
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-school-personal]");
+ if(!b){if(!e.target.closest("#school-account"))document.getElementById("school-account")?.removeAttribute("open");return}
+ e.preventDefault();e.stopImmediatePropagation();if(!session)return;
+ if(b.dataset.schoolPersonal==="signout"){schoolEndSession();render();return}
+ try{checkCurrent();const page=b.dataset.schoolPersonal;if(!["back","profile","preferences","help"].includes(page))return;schoolPersonalPage=page==="back"?"":page;message("");render();app.querySelector("h1")?.setAttribute("tabindex","-1");app.querySelector("h1")?.focus()}catch(err){message(err.message,true);showNotice()}
+},true);
+document.addEventListener("change",e=>{
+ const input=e.target,key=input.dataset.schoolPreference;if(!key)return;
+ e.stopImmediatePropagation();if(!session||schoolPersonalPage!=="preferences")return;
+ const value=key==="motion"?input.checked:input.value;
+ if(key==="theme"&&!["light","dark"].includes(value)||key==="density"&&!["compact","comfortable"].includes(value)||!["theme","density","motion"].includes(key))return;
+ if(schoolSavePersonal({[key]:value})){message("Personal preferences saved.");render();document.querySelector('[data-school-preference="'+key+'"]').focus()}
+},true);
+document.addEventListener("keydown",e=>{const menu=document.getElementById("school-account");if(e.key==="Escape"&&menu?.open){menu.open=false;menu.querySelector("summary").focus()}});
+
+function renderWorkspace(){
  const school=model?.schoolProfile?.name||profile.name;
  document.getElementById("school-brand-name").textContent=school;
  document.title="RollFlow · "+school;
@@ -1256,7 +1324,7 @@ app.addEventListener("click",e=>{
    case "correct-roll":if(session&&model.attendance[lessonKey]){correctingKey=lessonKey;message("")}break;
    case "teacher-mode":if(session){checkCurrent();leaderMode=false;staffPage="schedule";directoryPages.clear();message("")}break;
    case "leader-mode":if(session&&schoolLeadershipAssignment(model,session)){checkCurrent();leaderMode=true;leaderPage="overview";directoryPages.clear();message("")}break;
-   case "signout":delegationMode=false;delegationId="";alertFilter="all";leaderMode=true;leaderPage="overview";leaderDate="";session=null;lessonKey="";correctingKey="";staffDate="";movementStudent="";movementDate="";directoryPages.clear();staffPage="schedule";directoryQuery="";message("Signed out of simulated staff identity.");break;
+   case "signout":schoolEndSession();break;
    case "backup":{const blob=new Blob([JSON.stringify({profile,school:model},null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="rollflow-fictional-school.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return}
    case "reset":if(!confirm("Clear only this fictional sandbox?"))return;checkCurrent();localStorage.removeItem(KEY);storedRaw=null;model=null;draft=null;step=0;periodReviewed=false;message("Sandbox cleared.");break;
    default:return;
@@ -1318,7 +1386,7 @@ app.addEventListener("change",e=>{if(e.target.id==="delegation-role"&&view==="pe
 function inAlertView(){if(delegationMode)return false;return session?(leaderMode&&schoolLeadershipAssignment(model,session)?leaderPage==="alerts":staffPage==="alerts"):view==="alerts"}
 function refreshAlertView(){if(!inAlertView())return;try{const old=model,oldStaff=old?.staff.find(s=>s.id===session);const raw=localStorage.getItem(KEY),next=decodeSchool(raw),staff=next?.staff.find(s=>s.id===session);if(session&&(!next||!staff?.active||!staff.changed||staff.first!==oldStaff?.first||staff.last!==oldStaff?.last||next.schoolProfile?.name!==old.schoolProfile?.name||next.schoolProfile?.year!==old.schoolProfile?.year||leaderMode&&schoolLeadershipAssignment(old,session)&&!schoolLeadershipAssignment(next,session))){session=null;message("Workspace access changed. Sign in again.",true)}else message("Alerts refreshed.");storedRaw=raw;model=next;if(model?.schoolProfile)profile={...model.schoolProfile};render()}catch{message("Unable to refresh alerts. Reload this page.",true);showNotice()}}
 // Refresh read-only connected views when another window publishes or writes a record.
-window.addEventListener("storage",event=>{if(event.key!==KEY&&event.key!==null)return;if(session&&delegationMode){try{const old=model,prior=old?.staff.find(s=>s.id===session),raw=localStorage.getItem(KEY),next=decodeSchool(raw),staff=next?.staff.find(s=>s.id===session);if(!staff?.active||!staff.changed||staff.first!==prior?.first||staff.last!==prior?.last||next.schoolProfile?.name!==old.schoolProfile?.name||next.schoolProfile?.year!==old.schoolProfile?.year){session=null;delegationMode=false}storedRaw=raw;model=next;message("Delegated permissions refreshed; review any unsaved inputs.");render()}catch{session=null;delegationMode=false;model=null;render()}return}if(inAlertView()){refreshAlertView();return}if(session&&leaderMode&&schoolLeadershipAssignment(model,session)){try{
+window.addEventListener("storage",event=>{if(event.key!==KEY&&event.key!==null)return;if(session&&schoolPersonalPage){try{const identity=schoolPersonalIdentity;storedRaw=localStorage.getItem(KEY);model=decodeSchool(storedRaw);const staff=model?.staff.find(s=>s.id===session&&s.active&&s.changed);if(!staff||schoolPersonalKey(staff)!==identity)schoolEndSession("Workspace identity changed. Sign in again.");else{delegationRoll="";delegationCover="";delegationCase="";message("Workspace responsibilities refreshed.")}render()}catch{schoolEndSession("Reload the workspace before signing in.");model=null;render()}return}if(session&&delegationMode){try{const old=model,prior=old?.staff.find(s=>s.id===session),raw=localStorage.getItem(KEY),next=decodeSchool(raw),staff=next?.staff.find(s=>s.id===session);if(!staff?.active||!staff.changed||staff.first!==prior?.first||staff.last!==prior?.last||next.schoolProfile?.name!==old.schoolProfile?.name||next.schoolProfile?.year!==old.schoolProfile?.year){session=null;delegationMode=false}storedRaw=raw;model=next;message("Delegated permissions refreshed; review any unsaved inputs.");render()}catch{session=null;delegationMode=false;model=null;render()}return}if(inAlertView()){refreshAlertView();return}if(session&&leaderMode&&schoolLeadershipAssignment(model,session)){try{
  const old=model,oldStaff=old.staff.find(s=>s.id===session);storedRaw=localStorage.getItem(KEY);model=decodeSchool(storedRaw);const staff=model?.staff.find(s=>s.id===session);
  if(!model||!staff?.changed||staff.first!==oldStaff?.first||staff.last!==oldStaff?.last||model.schoolProfile?.name!==old.schoolProfile?.name||model.schoolProfile?.year!==old.schoolProfile?.year||!schoolLeadershipAssignment(model,session)){session=null;leaderPage="overview";leaderDate="";directoryQuery="";directoryPages.clear();message("Leadership access changed. Sign in again.",true)}else{message("Leadership dashboard refreshed.");}render()
  }catch{session=null;model=null;message("Reload the workspace.",true);render()}return}if(importBusy||draft||session||["wizard","rehearsal","accounts","movements","student-actions","support","workforce","leadership","permissions"].includes(view)){message("School data changed in another window. Reload before saving to avoid overwriting it.",true);showNotice();return}try{storedRaw=localStorage.getItem(KEY);model=decodeSchool(storedRaw);if(model?.schoolProfile)profile={...model.schoolProfile};message("");render()}catch{message("Unable to refresh school data. Reload this page.",true);showNotice()}});
