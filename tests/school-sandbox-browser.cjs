@@ -125,7 +125,7 @@ const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
   await main.locator('.nav-primary [data-admin-page="staff"]').click();
   await main.locator(".rf-staff-finder").getByRole("heading",{name:"Staff Management",exact:true}).waitFor();
   await main.locator('.nav-primary [data-admin-page="students"]').click();
-  await main.frameLocator('iframe[title="Imported students"]').getByRole("heading",{name:"Student Management",exact:true}).waitFor();
+  await main.locator('.rf-student-finder').getByRole("heading",{name:"Student Management",exact:true}).waitFor();
   await main.locator('.nav-primary [data-admin-page="timetable"]').click();
   await main.frameLocator('iframe[title="Imported timetable"]').getByRole("heading",{name:"Timetable Management",exact:true}).waitFor();
   // P0.4: staff and administrator work from the same published school snapshot.
