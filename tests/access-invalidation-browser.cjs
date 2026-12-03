@@ -35,7 +35,7 @@ async function run(){
   await page.clock.setFixedTime(new Date('2026-12-03T02:00:00Z'));await page.locator('.nav-primary [data-rfu-page=students]').waitFor({state:'detached'});
   cfg.expires='';await other.evaluate(({key,value})=>localStorage.setItem(key,JSON.stringify(value)),{key:accountKey,value:{hod:cfg}});await page.locator('.nav-primary [data-rfu-page=students]').waitFor();
   await other.evaluate(()=>localStorage.setItem('rollflow_admin_staff_preview_v31',JSON.stringify({staff:[{id:'QA-HOD',username:'hod',first:'Fictional',last:'HOD',active:false,faculty:'Mathematics',role:'Other'}],audit:[]})));
-  await page.locator('.nav-primary [data-rfu-page=students]').waitFor({state:'detached'});assert.equal(await page.locator('.nav-primary button').count(),0);await capture('legacy-access-revoked');
+  await page.locator('.nav-primary [data-rfu-page=students]').waitFor({state:'detached'});assert.equal(await page.locator('.nav-primary button').count(),0);assert.equal(await page.locator('.rf-room-notices').count(),0,'Inactive account cannot view room notices');await capture('legacy-access-revoked');
   assert.deepEqual(errors,[]);console.log('PASS forged routes/forms, selected-context isolation, open-view revocation, inactive grants and timed expiry');
  }catch(err){console.error('Access invalidation failed at '+stage);await capture('failure');throw err}
  finally{if(context)await context.close();if(browser)await browser.close();server.closeAllConnections?.();await new Promise(r=>server.close(r))}

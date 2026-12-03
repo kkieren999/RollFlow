@@ -4821,7 +4821,7 @@ function rfRoomDateForDay(day){const t=brisbaneToday(),m=dateOffset(t,-((new Dat
 function rfRoomStore(){const r=rfuRead('rollflow_room_changes_v1',[]);return Array.isArray(r)?r:[]}
 function rfRoomActive(code,date,period,rows=rfRoomStore()){return rows.find(r=>r.status==='Active'&&r.code===code&&r.date===date&&r.period===rfRoomPeriod(period))}
 function rfRoomEffective(code,date,period,original){return rfRoomActive(code,date,period)?.room||original}
-function rfRoomStaff(){return !!rfuIdentity(rfuActor)&&['teacher','staff','admin'].includes(demoRole)&&(!rfuConfig(rfuActor).expires||rfuConfig(rfuActor).expires>=brisbaneToday())}
+function rfRoomStaff(){return !previewStaff.some(p=>p.username===rfuActor&&!p.active)&&!!rfuIdentity(rfuActor)&&['teacher','staff','admin'].includes(demoRole)&&(!rfuConfig(rfuActor).expires||rfuConfig(rfuActor).expires>=brisbaneToday())}
 function rfRoomAdmin(){return rfRoomStaff()&&(demoRole==='admin'||rfuConfig(rfuActor).roles.some(r=>['deputy','office','business','principal'].includes(r)))}
 function rfRoomSlots(date){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||sarahSchoolStatus(date))return [];
@@ -4946,12 +4946,13 @@ function rfRoomDialog(code='',date=brisbaneToday(),period=''){
  }
  paint(code,date,period);dialog.addEventListener('close',()=>dialog.remove());dialog.showModal();
 }
-function rfRoomVisible(row){return rfRoomAdmin()||row.recipients?.includes(rfuActor)||row.actor===rfuActor}
+function rfRoomVisible(row){return rfRoomStaff()&&(rfRoomAdmin()||row.recipients?.includes(rfuActor)||row.actor===rfuActor)}
 function rfRoomNoticeGroups(rows){
  const groups=new Map();for(const r of rows){const key=r.batchId||r.id;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(r)}
  return [...groups.entries()].map(([id,items])=>({id,items:items.sort((a,b)=>a.date.localeCompare(b.date)||rfRoomPeriodOrder(a.period).localeCompare(rfRoomPeriodOrder(b.period))),unread:items.some(r=>!r.readBy?.includes(rfuActor))})).sort((a,b)=>b.items[0].at.localeCompare(a.items[0].at));
 }
 function rfRoomNoticePanel(){
+ if(!rfRoomStaff())return '';
  const groups=rfRoomNoticeGroups(rfRoomStore().filter(rfRoomVisible)),unread=groups.filter(g=>g.unread),visible=groups.slice(0,20);
  const cards=visible.map(g=>{
   const items=g.items,r=items[0],last=items.at(-1),active=items.filter(x=>x.status==='Active'),rooms=[...new Set(items.map(x=>x.room))],from=[...new Set(items.map(x=>x.previous))],many=items.length>1,summary=from.length===1&&rooms.length===1?from[0]+' → '+rooms[0]:rooms.length===1?'Room '+rooms[0]:'Multiple replacement rooms',canGroup=active.length>1&&active.every(rfRoomCanUndo)&&rfRoomStore().filter(x=>x.status==='Active'&&(x.batchId||x.id)===g.id).length===active.length;

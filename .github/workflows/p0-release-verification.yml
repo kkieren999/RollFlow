@@ -64,7 +64,7 @@ jobs:
           RF_SM110_FIXTURES: ${{ runner.temp }}/sm110-fixtures
         run: |
           case "$SUITE" in
-            access-invalidation) RF_ACCESS_SCREENSHOTS=access-invalidation-screenshots node tests/access-invalidation-browser.cjs ;;
+            access-invalidation) node tests/room-changes-logic.cjs && RF_ACCESS_SCREENSHOTS=access-invalidation-screenshots node tests/access-invalidation-browser.cjs ;;
             imported-personal) RF_PERSONAL_SCREENSHOTS=imported-personal-screenshots node tests/imported-personal-browser.cjs ;;
             workspace-navigation) node tests/workspace-navigation.cjs ;;
             school-model) node tests/school-sandbox.cjs ;;
