@@ -15,7 +15,7 @@ async function run(){
   school=model.schoolSetDelegation(school,null,{staffId:'DEMO-T001',role:'hod',scope:'English',start:'2026-12-01',end:'2026-12-04',grants:[]},new Date(NOW));
   const raw=model.encodeSchool(school);
   await page.goto(url+'school-sandbox.html?view=rehearsal');await page.evaluate(({KEY,raw})=>localStorage.setItem(KEY,raw),{KEY,raw});await page.reload();
-  const login=async id=>{await page.locator('#login select').selectOption(id);await page.locator('#login button').click();await page.locator('#school-account summary').waitFor()};
+  const login=async id=>{await page.locator('#login select').selectOption(id);await page.locator('#login button:not([type=button])').click();await page.locator('#school-account summary').waitFor()};
   const open=async id=>{await page.locator('#school-account summary').click();await page.locator('[data-school-personal="'+id+'"]').click()};
   stage='profile and leadership context';await login('DEMO-T001');await open('profile');
   assert.match(await page.locator('#app').innerText(),/My Profile.*DEMO-T001.*Principal/s);

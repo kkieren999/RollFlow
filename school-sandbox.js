@@ -1161,13 +1161,13 @@ function schoolSavePersonal(values){
  try{checkCurrent();localStorage.setItem(schoolPersonalKey(u),JSON.stringify({...schoolPersonalPreferences(u),...values}));return true}
  catch(err){message("Personal preferences could not be saved. "+err.message,true);showNotice();return false}
 }
-function schoolEndSession(text="Signed out of simulated staff identity."){
+function schoolEndSession(text="Signed out of simulated staff identity.",error=false){
  session=null;schoolPersonalPage="";schoolPersonalIdentity="";
  delegationMode=false;delegationId="";delegationDay="";delegationRoll="";delegationCover="";delegationCase="";permissionDraft=null;
  leaderMode=true;leaderPage="overview";leaderDate="";staffPage="schedule";staffDate="";lessonKey="";correctingKey="";
  movementStudent="";movementDate="";workforceDate="";workforceLesson="";directoryQuery="";directoryExact="";alertFilter="all";directoryPages.clear();
  Object.assign(staffFinderState,window.RollFlowStaffFinder.state());Object.assign(studentFinderState,window.RollFlowStudentFinder.state());staffFinderVM=null;studentFinderVM=null;
- dark=schoolGuestDark;applyTheme();message(text);
+ dark=schoolGuestDark;applyTheme();message(text,error);
 }
 function schoolPersonalContent(u,index){
  const back='<button type="button" class="secondary" data-school-personal="back">Back to workspace</button>';
@@ -1186,7 +1186,7 @@ function schoolPersonalContent(u,index){
 }
 function render(){
  const u=model?.staff.find(s=>s.id===session&&s.active&&s.changed);
- if(schoolPersonalIdentity&&(!u||schoolPersonalIdentity!==schoolPersonalKey(u)))schoolEndSession("Workspace identity changed. Sign in again.");
+ if(schoolPersonalIdentity&&(!u||schoolPersonalIdentity!==schoolPersonalKey(u)))schoolEndSession(!session&&notice?notice:"Workspace identity changed. Sign in again.",!session?bad:true);
  const active=model?.staff.find(s=>s.id===session&&s.active&&s.changed);
  document.getElementById("school-account")?.remove();
  if(active){
