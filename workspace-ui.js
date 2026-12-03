@@ -22,7 +22,7 @@ function dateRange({day='',week=false}={}){
 // A route render replaces its trigger. Keep keyboard users at the destination.
 function connectNavigationFocus(win,selector){
  const onClick=e=>{const trigger=e.target.closest?.(selector);if(e.detail!==0||!trigger||trigger.disabled)return;
-  win.requestAnimationFrame(()=>win.requestAnimationFrame(()=>{const doc=win.document,heading=['.page-bar h1','#app [data-service-kind] .rf-service-heading h2','#app .rf-staff-finder h2','#app h1'].map(s=>doc.querySelector(s)).find(Boolean);if(!heading||!heading.getClientRects().length)return;heading.tabIndex=-1;heading.focus({preventScroll:true})}));
+  win.requestAnimationFrame(()=>win.requestAnimationFrame(()=>{const doc=win.document,heading=['.page-bar h1','#app [data-service-kind] .rf-service-heading h2','#app .rf-staff-finder h2','#app h1'].map(s=>doc.querySelector(s)).find(el=>el&&el.getClientRects().length);if(!heading)return;heading.tabIndex=-1;heading.focus({preventScroll:true})}));
  };
  win.addEventListener('click',onClick,true);return ()=>win.removeEventListener('click',onClick,true);
 }

@@ -18,6 +18,7 @@ This review closes the six-phase platform modernisation for the public browser-l
 ## Corrections from this review
 
 - Keyboard navigation no longer loses focus when a route replaces its trigger. It focuses the current page/service/finder heading after pending render updates finish.
+- Older attendance and finder table headers now explicitly identify their column scope.
 - Teacher Dashboard no longer displays a historical-date input that did not control its current summary. Daily Schedule retains its date navigation.
 - Imported dashboard metric labels explicitly refer to the selected day.
 - Publication uses the same full parallel verification workflow as PR review and cannot deploy unless all suites pass. A separate stamped-bundle/subpath smoke check runs immediately before deployment. This retains the previous checks and adds browser capacity to publication gating.
