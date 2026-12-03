@@ -1,0 +1,5336 @@
+{
+  "baseline": "5359c84a05731609a0c0c534932f54e14b71abfd",
+  "source": "docs/ORIGINAL_MODERNISATION_BRIEF.md",
+  "status_policy": "Complete requires code, test and review evidence. Verify is not Complete. Conditional unsupported features require an original-brief condition and source-model justification.",
+  "requirements": [
+    {
+      "id": "1.001",
+      "section": "1",
+      "context": "RollFlow \u2014 Complete Platform Modernisation / Unified Navigation, Workspaces and Role-Based Permissions / 1. Project instructions",
+      "requirement": "Modernise the entire RollFlow platform across all menu tabs, account types and school workspaces.",
+      "status": "Verify"
+    },
+    {
+      "id": "1.002",
+      "section": "1",
+      "context": "RollFlow \u2014 Complete Platform Modernisation / Unified Navigation, Workspaces and Role-Based Permissions / 1. Project instructions",
+      "requirement": "**GitHub repository:** https://github.com/kkieren999/RollFlow",
+      "status": "Verify"
+    },
+    {
+      "id": "1.003",
+      "section": "1",
+      "context": "RollFlow \u2014 Complete Platform Modernisation / Unified Navigation, Workspaces and Role-Based Permissions / 1. Project instructions",
+      "requirement": "**Existing design references:**\n- Admin Command Centre\n- Staff Management redesign, PR #92\n- Student Management redesign, PR #93",
+      "status": "Verify"
+    },
+    {
+      "id": "1.004",
+      "section": "1",
+      "context": "RollFlow \u2014 Complete Platform Modernisation / Unified Navigation, Workspaces and Role-Based Permissions / 1. Project instructions",
+      "requirement": "Use these existing implementations as the foundation for the new platform. Do not unnecessarily rebuild functionality that is already working.",
+      "status": "Verify"
+    },
+    {
+      "id": "1.005",
+      "section": "1",
+      "context": "RollFlow \u2014 Complete Platform Modernisation / Unified Navigation, Workspaces and Role-Based Permissions / 1. Project instructions",
+      "requirement": "The objective is to transform RollFlow into a cohesive, professional, modern school management platform suitable for teaching staff, support staff, school leadership and administration.",
+      "status": "Verify"
+    },
+    {
+      "id": "1.006",
+      "section": "1",
+      "context": "RollFlow \u2014 Complete Platform Modernisation / Unified Navigation, Workspaces and Role-Based Permissions / 1. Project instructions",
+      "requirement": "This is an implementation task, not just a design proposal. Inspect the repository, implement the changes, test them, create pull requests and deploy verified releases.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.001",
+      "section": "2",
+      "context": "2. Platform-wide design requirements",
+      "requirement": "Every workspace must follow the same visual and interaction standards.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.002",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Visual design",
+      "requirement": "- Clean, professional school administration interface.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.003",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Visual design",
+      "requirement": "- Retain the existing RollFlow branding and green accent colour.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.004",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Visual design",
+      "requirement": "- Consistent page headings, typography, spacing, cards, tables and controls.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.005",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Visual design",
+      "requirement": "- Consistent light and dark modes.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.006",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Visual design",
+      "requirement": "- Responsive desktop, laptop, tablet and mobile layouts.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.007",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Visual design",
+      "requirement": "- Compact, collapsible desktop sidebar and mobile navigation.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.008",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Visual design",
+      "requirement": "- Clear selected menu and active tab indicators.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.009",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Visual design",
+      "requirement": "- Accessible keyboard navigation and visible focus indicators.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.010",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Visual design",
+      "requirement": "- Useful icons accompanied by descriptive labels.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.011",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Visual design",
+      "requirement": "- Avoid unnecessarily large banners, excessive whitespace and decorative elements.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.012",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Visual design",
+      "requirement": "- Use compact information-dense layouts where appropriate.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.013",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Standard workspace layout",
+      "requirement": "Each major workspace should generally contain:",
+      "status": "Verify"
+    },
+    {
+      "id": "2.014",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Standard workspace layout",
+      "requirement": "1. Page heading and description.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.015",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Standard workspace layout",
+      "requirement": "2. Relevant primary action buttons.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.016",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Standard workspace layout",
+      "requirement": "3. Summary statistics where meaningful.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.017",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Standard workspace layout",
+      "requirement": "4. Search, filters or date controls.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.018",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Standard workspace layout",
+      "requirement": "5. Internal navigation tabs.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.019",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Standard workspace layout",
+      "requirement": "6. Main content area.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.020",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Standard workspace layout",
+      "requirement": "7. Contextual detail panels or profiles.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.021",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Standard workspace layout",
+      "requirement": "8. Appropriate empty, loading, error and restricted-access states.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.022",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Standard workspace layout",
+      "requirement": "Do not force irrelevant elements onto pages that do not need them.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.023",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Search and information presentation",
+      "requirement": "Use the search-first design established in Staff Management and Student Management.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.024",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Search and information presentation",
+      "requirement": "- Do not automatically display entire staff or student directories.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.025",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Search and information presentation",
+      "requirement": "- Allow deliberate browsing through summary counts or browse buttons.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.026",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Search and information presentation",
+      "requirement": "- Provide searchable and appropriately filtered results.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.027",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Search and information presentation",
+      "requirement": "- Offer list and table views where useful.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.028",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Search and information presentation",
+      "requirement": "- Preserve search terms and filters when returning from profiles.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.029",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Search and information presentation",
+      "requirement": "- Support keyboard navigation and touch interactions.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.030",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Search and information presentation",
+      "requirement": "- Use pagination or progressive loading for large datasets.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.031",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Navigation behaviour",
+      "requirement": "- Each major menu must have a consistent purpose.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.032",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Navigation behaviour",
+      "requirement": "- Use internal tabs instead of creating unnecessary sidebar destinations.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.033",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Navigation behaviour",
+      "requirement": "- Support deep links between related workspaces.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.034",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Navigation behaviour",
+      "requirement": "- Preserve useful filters and selected dates when navigating.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.035",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Navigation behaviour",
+      "requirement": "- Use consistent back-navigation behaviour.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.036",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Navigation behaviour",
+      "requirement": "- Hide destinations that the account is not authorised to access.",
+      "status": "Verify"
+    },
+    {
+      "id": "2.037",
+      "section": "2",
+      "context": "2. Platform-wide design requirements / Navigation behaviour",
+      "requirement": "- Do not display non-functional placeholder menus as completed features.",
+      "status": "Verify"
+    },
+    {
+      "id": "3.001",
+      "section": "3",
+      "context": "3. Unified master navigation",
+      "requirement": "Establish the following canonical menu architecture.",
+      "status": "Verify"
+    },
+    {
+      "id": "3.002",
+      "section": "3",
+      "context": "3. Unified master navigation",
+      "requirement": "| Workspace | Dashboard |",
+      "status": "Verify"
+    },
+    {
+      "id": "3.003",
+      "section": "3",
+      "context": "3. Unified master navigation",
+      "requirement": "| Workspace | Daily Schedule |",
+      "status": "Verify"
+    },
+    {
+      "id": "3.004",
+      "section": "3",
+      "context": "3. Unified master navigation",
+      "requirement": "| Workspace | Master Timetable |",
+      "status": "Verify"
+    },
+    {
+      "id": "3.005",
+      "section": "3",
+      "context": "3. Unified master navigation",
+      "requirement": "| School Management | Staff Management |",
+      "status": "Verify"
+    },
+    {
+      "id": "3.006",
+      "section": "3",
+      "context": "3. Unified master navigation",
+      "requirement": "| School Management | Student Management |",
+      "status": "Verify"
+    },
+    {
+      "id": "3.007",
+      "section": "3",
+      "context": "3. Unified master navigation",
+      "requirement": "| School Management | Class Management |",
+      "status": "Verify"
+    },
+    {
+      "id": "3.008",
+      "section": "3",
+      "context": "3. Unified master navigation",
+      "requirement": "| School Management | Timetable Management |",
+      "status": "Verify"
+    },
+    {
+      "id": "3.009",
+      "section": "3",
+      "context": "3. Unified master navigation",
+      "requirement": "| Student Services | Attendance |",
+      "status": "Verify"
+    },
+    {
+      "id": "3.010",
+      "section": "3",
+      "context": "3. Unified master navigation",
+      "requirement": "| Student Services | Student Movements |",
+      "status": "Verify"
+    },
+    {
+      "id": "3.011",
+      "section": "3",
+      "context": "3. Unified master navigation",
+      "requirement": "| Student Services | Classroom Management |",
+      "status": "Verify"
+    },
+    {
+      "id": "3.012",
+      "section": "3",
+      "context": "3. Unified master navigation",
+      "requirement": "| Student Services | Student Support |",
+      "status": "Verify"
+    },
+    {
+      "id": "3.013",
+      "section": "3",
+      "context": "3. Unified master navigation",
+      "requirement": "| Operations | Relief & Workforce |",
+      "status": "Verify"
+    },
+    {
+      "id": "3.014",
+      "section": "3",
+      "context": "3. Unified master navigation",
+      "requirement": "| Operations | Alerts & Notices |",
+      "status": "Verify"
+    },
+    {
+      "id": "3.015",
+      "section": "3",
+      "context": "3. Unified master navigation",
+      "requirement": "| Operations | Reports & Analytics |",
+      "status": "Verify"
+    },
+    {
+      "id": "3.016",
+      "section": "3",
+      "context": "3. Unified master navigation",
+      "requirement": "| System | Account Management |",
+      "status": "Verify"
+    },
+    {
+      "id": "3.017",
+      "section": "3",
+      "context": "3. Unified master navigation",
+      "requirement": "| System | Roles & Permissions |",
+      "status": "Verify"
+    },
+    {
+      "id": "3.018",
+      "section": "3",
+      "context": "3. Unified master navigation",
+      "requirement": "| System | Leadership Assignments |",
+      "status": "Verify"
+    },
+    {
+      "id": "3.019",
+      "section": "3",
+      "context": "3. Unified master navigation",
+      "requirement": "| System | Audit & Activity |",
+      "status": "Verify"
+    },
+    {
+      "id": "3.020",
+      "section": "3",
+      "context": "3. Unified master navigation",
+      "requirement": "| System | OneSchool Import Centre |",
+      "status": "Verify"
+    },
+    {
+      "id": "3.021",
+      "section": "3",
+      "context": "3. Unified master navigation",
+      "requirement": "| System | Settings |",
+      "status": "Verify"
+    },
+    {
+      "id": "3.022",
+      "section": "3",
+      "context": "3. Unified master navigation",
+      "requirement": "Place My Profile, My Preferences, Help & Support and Sign out inside the personal account menu.",
+      "status": "Verify"
+    },
+    {
+      "id": "3.023",
+      "section": "3",
+      "context": "3. Unified master navigation",
+      "requirement": "The master navigation defines all possible destinations. It must not expose every menu to every account.",
+      "status": "Verify"
+    },
+    {
+      "id": "3.024",
+      "section": "3",
+      "context": "3. Unified master navigation",
+      "requirement": "Teacher accounts may continue to open Daily Schedule as their default landing page.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.1.001",
+      "section": "4.1",
+      "context": "4. Individual menu development specifications / 4.1 Dashboard",
+      "requirement": "**Purpose:** Provide a role-specific command centre showing the information and actions most relevant to the current user.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.1.002",
+      "section": "4.1",
+      "context": "4. Individual menu development specifications / 4.1 Dashboard / Proposed layout",
+      "requirement": "- Current date and school information.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.1.003",
+      "section": "4.1",
+      "context": "4. Individual menu development specifications / 4.1 Dashboard / Proposed layout",
+      "requirement": "- Relevant summary statistics.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.1.004",
+      "section": "4.1",
+      "context": "4. Individual menu development specifications / 4.1 Dashboard / Proposed layout",
+      "requirement": "- Today's priorities.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.1.005",
+      "section": "4.1",
+      "context": "4. Individual menu development specifications / 4.1 Dashboard / Proposed layout",
+      "requirement": "- Outstanding actions.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.1.006",
+      "section": "4.1",
+      "context": "4. Individual menu development specifications / 4.1 Dashboard / Proposed layout",
+      "requirement": "- Upcoming lessons, events or duties.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.1.007",
+      "section": "4.1",
+      "context": "4. Individual menu development specifications / 4.1 Dashboard / Proposed layout",
+      "requirement": "- Relevant alerts.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.1.008",
+      "section": "4.1",
+      "context": "4. Individual menu development specifications / 4.1 Dashboard / Proposed layout",
+      "requirement": "- Quick access to commonly used workspaces.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.1.009",
+      "section": "4.1",
+      "context": "4. Individual menu development specifications / 4.1 Dashboard / Proposed layout",
+      "requirement": "- Search across authorised records.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.1.010",
+      "section": "4.1",
+      "context": "4. Individual menu development specifications / 4.1 Dashboard / Account differences",
+      "requirement": "- Administrator: school-wide operational command centre.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.1.011",
+      "section": "4.1",
+      "context": "4. Individual menu development specifications / 4.1 Dashboard / Account differences",
+      "requirement": "- Principal and Deputy: attendance, workforce, support and school priorities.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.1.012",
+      "section": "4.1",
+      "context": "4. Individual menu development specifications / 4.1 Dashboard / Account differences",
+      "requirement": "- HOD: department attendance, staffing and outstanding actions.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.1.013",
+      "section": "4.1",
+      "context": "4. Individual menu development specifications / 4.1 Dashboard / Account differences",
+      "requirement": "- YLC: year-level attendance, student wellbeing and support priorities.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.1.014",
+      "section": "4.1",
+      "context": "4. Individual menu development specifications / 4.1 Dashboard / Account differences",
+      "requirement": "- Teacher: today's lessons, outstanding rolls, duties and follow-ups.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.1.015",
+      "section": "4.1",
+      "context": "4. Individual menu development specifications / 4.1 Dashboard / Account differences",
+      "requirement": "- Support staff: assigned tasks, observations and referrals.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.1.016",
+      "section": "4.1",
+      "context": "4. Individual menu development specifications / 4.1 Dashboard / Account differences",
+      "requirement": "- Business Manager: staffing, absences and relief requirements.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.1.017",
+      "section": "4.1",
+      "context": "4. Individual menu development specifications / 4.1 Dashboard / Account differences",
+      "requirement": "- Guidance Officer: authorised caseload and outstanding referrals.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.1.018",
+      "section": "4.1",
+      "context": "4. Individual menu development specifications / 4.1 Dashboard / Account differences",
+      "requirement": "Retain the existing Admin Command Centre and extend its reusable components to other roles.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.1.019",
+      "section": "4.1",
+      "context": "4. Individual menu development specifications / 4.1 Dashboard / Account differences",
+      "requirement": "Every dashboard statistic must link to the appropriate filtered workspace where supported.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.2.001",
+      "section": "4.2",
+      "context": "4. Individual menu development specifications / 4.2 Daily Schedule",
+      "requirement": "**Purpose:** Provide a personal view of the user's school day and teaching responsibilities.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.2.002",
+      "section": "4.2",
+      "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Internal views",
+      "requirement": "- Today / selected day",
+      "status": "Verify"
+    },
+    {
+      "id": "4.2.003",
+      "section": "4.2",
+      "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Internal views",
+      "requirement": "- Weekly Schedule",
+      "status": "Verify"
+    },
+    {
+      "id": "4.2.004",
+      "section": "4.2",
+      "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Internal views",
+      "requirement": "- My Duties",
+      "status": "Verify"
+    },
+    {
+      "id": "4.2.005",
+      "section": "4.2",
+      "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Internal views",
+      "requirement": "- Outstanding Attendance, where authorised",
+      "status": "Verify"
+    },
+    {
+      "id": "4.2.006",
+      "section": "4.2",
+      "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
+      "requirement": "- Chronological lesson cards.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.2.007",
+      "section": "4.2",
+      "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
+      "requirement": "- Current and upcoming lesson indicators.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.2.008",
+      "section": "4.2",
+      "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
+      "requirement": "- Class name, code, room and lesson time.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.2.009",
+      "section": "4.2",
+      "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
+      "requirement": "- Student count where authorised.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.2.010",
+      "section": "4.2",
+      "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
+      "requirement": "- Attendance submission status.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.2.011",
+      "section": "4.2",
+      "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
+      "requirement": "- Relief and supervision allocations.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.2.012",
+      "section": "4.2",
+      "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
+      "requirement": "- Room changes.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.2.013",
+      "section": "4.2",
+      "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
+      "requirement": "- School events and scheduling exceptions.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.2.014",
+      "section": "4.2",
+      "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
+      "requirement": "- Previous day, next day and Today controls.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.2.015",
+      "section": "4.2",
+      "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
+      "requirement": "- Date picker.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.2.016",
+      "section": "4.2",
+      "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
+      "requirement": "- Expandable lesson details.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.2.017",
+      "section": "4.2",
+      "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Actions",
+      "requirement": "- Take attendance.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.2.018",
+      "section": "4.2",
+      "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Actions",
+      "requirement": "- Continue an unfinished roll.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.2.019",
+      "section": "4.2",
+      "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Actions",
+      "requirement": "- View class details.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.2.020",
+      "section": "4.2",
+      "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Actions",
+      "requirement": "- Open classroom management.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.2.021",
+      "section": "4.2",
+      "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Actions",
+      "requirement": "- Review assigned duties.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.2.022",
+      "section": "4.2",
+      "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Permissions",
+      "requirement": "Teaching authority must determine whether attendance can be submitted.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.2.023",
+      "section": "4.2",
+      "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Permissions",
+      "requirement": "Teacher aides may prepare drafts if permitted, but must not gain teaching authority merely through access to the schedule.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.2.024",
+      "section": "4.2",
+      "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Permissions",
+      "requirement": "Administrators and leadership staff with teaching responsibilities must be able to access their personal teaching schedule independently of their administrative role.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.3.001",
+      "section": "4.3",
+      "context": "4. Individual menu development specifications / 4.3 Master Timetable",
+      "requirement": "**Purpose:** Provide a consistent visual representation of the school timetable.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.3.002",
+      "section": "4.3",
+      "context": "4. Individual menu development specifications / 4.3 Master Timetable / Internal views",
+      "requirement": "- School Timetable",
+      "status": "Verify"
+    },
+    {
+      "id": "4.3.003",
+      "section": "4.3",
+      "context": "4. Individual menu development specifications / 4.3 Master Timetable / Internal views",
+      "requirement": "- Year Level",
+      "status": "Verify"
+    },
+    {
+      "id": "4.3.004",
+      "section": "4.3",
+      "context": "4. Individual menu development specifications / 4.3 Master Timetable / Internal views",
+      "requirement": "- Staff",
+      "status": "Verify"
+    },
+    {
+      "id": "4.3.005",
+      "section": "4.3",
+      "context": "4. Individual menu development specifications / 4.3 Master Timetable / Internal views",
+      "requirement": "- Classes",
+      "status": "Verify"
+    },
+    {
+      "id": "4.3.006",
+      "section": "4.3",
+      "context": "4. Individual menu development specifications / 4.3 Master Timetable / Internal views",
+      "requirement": "- Rooms",
+      "status": "Verify"
+    },
+    {
+      "id": "4.3.007",
+      "section": "4.3",
+      "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
+      "requirement": "- Day and week navigation.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.3.008",
+      "section": "4.3",
+      "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
+      "requirement": "- Year, faculty, class, staff and room filters.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.3.009",
+      "section": "4.3",
+      "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
+      "requirement": "- Compact and comfortable display modes.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.3.010",
+      "section": "4.3",
+      "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
+      "requirement": "- Current period highlighting.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.3.011",
+      "section": "4.3",
+      "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
+      "requirement": "- Search and highlight matching allocations.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.3.012",
+      "section": "4.3",
+      "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
+      "requirement": "- Expandable lesson information.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.3.013",
+      "section": "4.3",
+      "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
+      "requirement": "- Room and staffing conflict indicators.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.3.014",
+      "section": "4.3",
+      "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
+      "requirement": "- Relief and room-change indicators.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.3.015",
+      "section": "4.3",
+      "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
+      "requirement": "- Direct links to authorised class and staff profiles.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.3.016",
+      "section": "4.3",
+      "context": "4. Individual menu development specifications / 4.3 Master Timetable / Permissions",
+      "requirement": "The timetable must be a shared viewing interface.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.3.017",
+      "section": "4.3",
+      "context": "4. Individual menu development specifications / 4.3 Master Timetable / Permissions",
+      "requirement": "Administrators with timetable editing authority may access additional management actions. Other users should see only their authorised information.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.3.018",
+      "section": "4.3",
+      "context": "4. Individual menu development specifications / 4.3 Master Timetable / Permissions",
+      "requirement": "Keep timetable editing within Timetable Management rather than overloading the viewing workspace.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.3.019",
+      "section": "4.3",
+      "context": "4. Individual menu development specifications / 4.3 Master Timetable / Permissions",
+      "requirement": "Preserve existing timetable functionality and imported timetable accuracy.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.001",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management",
+      "requirement": "**Purpose:** Provide one consistent staff finder and staff profile workspace across authorised account types.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.002",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management",
+      "requirement": "Build on the existing Staff Management redesign.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.003",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Search and filters",
+      "requirement": "- Staff name.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.004",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Search and filters",
+      "requirement": "- Preferred name where available.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.005",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Search and filters",
+      "requirement": "- Staff ID.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.006",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Search and filters",
+      "requirement": "- Faculty.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.007",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Search and filters",
+      "requirement": "- Role.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.008",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Search and filters",
+      "requirement": "- Employment or account status.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.009",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Search and filters",
+      "requirement": "- Teaching responsibility.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.010",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Profile tabs",
+      "requirement": "1. Overview",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.011",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Profile tabs",
+      "requirement": "2. Timetable",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.012",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Profile tabs",
+      "requirement": "3. Classes",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.013",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Profile tabs",
+      "requirement": "4. Responsibilities",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.014",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Profile tabs",
+      "requirement": "5. Workforce",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.015",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Profile tabs",
+      "requirement": "6. Account",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.016",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Enhancements",
+      "requirement": "- Extend the same search-first interface to non-administrative staff directory users.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.017",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Enhancements",
+      "requirement": "- Provide relevant attendance, timetable and workforce links.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.018",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Enhancements",
+      "requirement": "- Show leadership responsibilities.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.019",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Enhancements",
+      "requirement": "- Make staff availability visible only to authorised accounts.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.020",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Enhancements",
+      "requirement": "- Keep account information and activation controls protected.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.021",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Permissions",
+      "requirement": "- Administrator: maintain records and access authorised account actions.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.022",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Permissions",
+      "requirement": "- Principal / Deputy: school-wide authorised staff review.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.023",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Permissions",
+      "requirement": "- HOD: assigned faculty staff.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.024",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Permissions",
+      "requirement": "- Business Manager / Administration Officer: operational staff information.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.025",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Permissions",
+      "requirement": "- Other users: only existing authorised directory information.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.026",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Permissions",
+      "requirement": "Do not expose confidential employment details, security information or account controls to ordinary directory users.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.4.027",
+      "section": "4.4",
+      "context": "4. Individual menu development specifications / 4.4 Staff Management / Permissions",
+      "requirement": "Staff Management should replace the separate Staff Directory interface without expanding existing access.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.001",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management",
+      "requirement": "**Purpose:** Provide a single, comprehensive student finder and profile interface.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.002",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management",
+      "requirement": "Build on the existing Student Management redesign in PR #93.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.003",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Search and filters",
+      "requirement": "- Student name.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.004",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Search and filters",
+      "requirement": "- Preferred name.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.005",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Search and filters",
+      "requirement": "- Student ID.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.006",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Search and filters",
+      "requirement": "- Year level.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.007",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Search and filters",
+      "requirement": "- Home group.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.008",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Search and filters",
+      "requirement": "- Class.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.009",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Search and filters",
+      "requirement": "- Enrolment status.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.010",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Profile tabs",
+      "requirement": "1. Overview",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.011",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Profile tabs",
+      "requirement": "2. Attendance",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.012",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Profile tabs",
+      "requirement": "3. Timetable",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.013",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Profile tabs",
+      "requirement": "4. Classes & Enrolments",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.014",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Profile tabs",
+      "requirement": "5. Movements",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.015",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Profile tabs",
+      "requirement": "6. Support & Actions",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.016",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Profile tabs",
+      "requirement": "7. Activity History",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.017",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Enhancements",
+      "requirement": "- Extend the shared Student Finder to teacher, leadership and support accounts.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.018",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Enhancements",
+      "requirement": "- Display only authorised student records.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.019",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Enhancements",
+      "requirement": "- Add contextual links to attendance, classes, movements and support.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.020",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Enhancements",
+      "requirement": "- Preserve search and filters when returning from profiles.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.021",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Enhancements",
+      "requirement": "- Use deliberately selected students rather than automatically exposing full directories.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.022",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Permissions",
+      "requirement": "- Administrator: authorised student administration and record editing.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.023",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Permissions",
+      "requirement": "- Principal / Deputy: school-wide authorised review.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.024",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Permissions",
+      "requirement": "- HOD: faculty-related student information.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.025",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Permissions",
+      "requirement": "- YLC: assigned year level.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.026",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Permissions",
+      "requirement": "- Teacher: existing authorised student directory information and teaching-related actions.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.027",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Permissions",
+      "requirement": "- Learning Support Teacher / Aide: assigned students.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.028",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Permissions",
+      "requirement": "- Guidance Officer: referred students.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.029",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Permissions",
+      "requirement": "- Relief Teacher: authorised students within allocated classes.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.030",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Permissions",
+      "requirement": "Restrict individual profile tabs, fields and actions where required.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.031",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Permissions",
+      "requirement": "Do not expose confidential support notes, account details or unrestricted history merely because a user can find a student.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.032",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Permissions",
+      "requirement": "Do not invent unavailable enrolment status, attendance history or imported data.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.5.033",
+      "section": "4.5",
+      "context": "4. Individual menu development specifications / 4.5 Student Management / Permissions",
+      "requirement": "Replace the separate Student Search interface with this shared workspace.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.001",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management",
+      "requirement": "**Purpose:** Provide a modern class finder and class profile interface.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.002",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management",
+      "requirement": "Merge the current Class Finder and Class Management concepts.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.003",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Landing page",
+      "requirement": "Summary cards:",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.004",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Landing page",
+      "requirement": "- My Classes",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.005",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Landing page",
+      "requirement": "- Accessible Classes",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.006",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Landing page",
+      "requirement": "- Active Classes",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.007",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Landing page",
+      "requirement": "- Classes Requiring Attention, where meaningful",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.008",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Search and filters",
+      "requirement": "- Class name or code.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.009",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Search and filters",
+      "requirement": "- Year level.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.010",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Search and filters",
+      "requirement": "- Subject.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.011",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Search and filters",
+      "requirement": "- Faculty.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.012",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Search and filters",
+      "requirement": "- Teacher.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.013",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Search and filters",
+      "requirement": "- Room.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.014",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Search and filters",
+      "requirement": "- Day or period.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.015",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Search and filters",
+      "requirement": "- Active status.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.016",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Class profile tabs",
+      "requirement": "1. Overview",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.017",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Class profile tabs",
+      "requirement": "2. Students",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.018",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Class profile tabs",
+      "requirement": "3. Attendance",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.019",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Class profile tabs",
+      "requirement": "4. Timetable",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.020",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Class profile tabs",
+      "requirement": "5. Classroom Management",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.021",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Class profile tabs",
+      "requirement": "6. Seating Plan",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.022",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Class profile tabs",
+      "requirement": "7. Enrolments",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.023",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Features",
+      "requirement": "- Class roster with optional student portraits.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.024",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Features",
+      "requirement": "- Student count and attendance summary.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.025",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Features",
+      "requirement": "- Current teaching staff.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.026",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Features",
+      "requirement": "- Weekly class timetable.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.027",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Features",
+      "requirement": "- Class list and print view.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.028",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Features",
+      "requirement": "- Seating plan where supported.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.029",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Features",
+      "requirement": "- Recent classroom actions.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.030",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Features",
+      "requirement": "- Links to authorised student profiles.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.031",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Permissions",
+      "requirement": "Administrators can manage classes and enrolments where supported.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.032",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Permissions",
+      "requirement": "Teachers can access class information and perform authorised teaching actions.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.033",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Permissions",
+      "requirement": "Leadership staff review classes within their assigned scope.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.034",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Permissions",
+      "requirement": "Aides and relief teachers only receive their authorised class access and actions.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.6.035",
+      "section": "4.6",
+      "context": "4. Individual menu development specifications / 4.6 Class Management / Permissions",
+      "requirement": "Do not grant roll-submission access merely because a class can be viewed.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.7.001",
+      "section": "4.7",
+      "context": "4. Individual menu development specifications / 4.7 Timetable Management",
+      "requirement": "**Purpose:** Provide the administrative tools required to construct, maintain and publish school timetables.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.7.002",
+      "section": "4.7",
+      "context": "4. Individual menu development specifications / 4.7 Timetable Management / Internal tabs",
+      "requirement": "1. Overview",
+      "status": "Verify"
+    },
+    {
+      "id": "4.7.003",
+      "section": "4.7",
+      "context": "4. Individual menu development specifications / 4.7 Timetable Management / Internal tabs",
+      "requirement": "2. Lesson Allocations",
+      "status": "Verify"
+    },
+    {
+      "id": "4.7.004",
+      "section": "4.7",
+      "context": "4. Individual menu development specifications / 4.7 Timetable Management / Internal tabs",
+      "requirement": "3. School Periods",
+      "status": "Verify"
+    },
+    {
+      "id": "4.7.005",
+      "section": "4.7",
+      "context": "4. Individual menu development specifications / 4.7 Timetable Management / Internal tabs",
+      "requirement": "4. Rooms",
+      "status": "Verify"
+    },
+    {
+      "id": "4.7.006",
+      "section": "4.7",
+      "context": "4. Individual menu development specifications / 4.7 Timetable Management / Internal tabs",
+      "requirement": "5. Scheduling Exceptions",
+      "status": "Verify"
+    },
+    {
+      "id": "4.7.007",
+      "section": "4.7",
+      "context": "4. Individual menu development specifications / 4.7 Timetable Management / Internal tabs",
+      "requirement": "6. Conflicts",
+      "status": "Verify"
+    },
+    {
+      "id": "4.7.008",
+      "section": "4.7",
+      "context": "4. Individual menu development specifications / 4.7 Timetable Management / Internal tabs",
+      "requirement": "7. Timetable Versions",
+      "status": "Verify"
+    },
+    {
+      "id": "4.7.009",
+      "section": "4.7",
+      "context": "4. Individual menu development specifications / 4.7 Timetable Management / Features",
+      "requirement": "- Create and edit supported lesson allocations.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.7.010",
+      "section": "4.7",
+      "context": "4. Individual menu development specifications / 4.7 Timetable Management / Features",
+      "requirement": "- Manage periods and bell times.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.7.011",
+      "section": "4.7",
+      "context": "4. Individual menu development specifications / 4.7 Timetable Management / Features",
+      "requirement": "- Manage rooms and availability.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.7.012",
+      "section": "4.7",
+      "context": "4. Individual menu development specifications / 4.7 Timetable Management / Features",
+      "requirement": "- Review room and staff conflicts.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.7.013",
+      "section": "4.7",
+      "context": "4. Individual menu development specifications / 4.7 Timetable Management / Features",
+      "requirement": "- Manage school events and scheduling exceptions.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.7.014",
+      "section": "4.7",
+      "context": "4. Individual menu development specifications / 4.7 Timetable Management / Features",
+      "requirement": "- Review active and historical timetable versions.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.7.015",
+      "section": "4.7",
+      "context": "4. Individual menu development specifications / 4.7 Timetable Management / Features",
+      "requirement": "- Validate timetable changes.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.7.016",
+      "section": "4.7",
+      "context": "4. Individual menu development specifications / 4.7 Timetable Management / Features",
+      "requirement": "- Preview changes before publication.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.7.017",
+      "section": "4.7",
+      "context": "4. Individual menu development specifications / 4.7 Timetable Management / Permissions",
+      "requirement": "Restrict management actions to authorised administrators or explicitly delegated staff.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.7.018",
+      "section": "4.7",
+      "context": "4. Individual menu development specifications / 4.7 Timetable Management / Permissions",
+      "requirement": "Imported timetable data must not silently become editable if the existing model only supports imported snapshots.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.7.019",
+      "section": "4.7",
+      "context": "4. Individual menu development specifications / 4.7 Timetable Management / Permissions",
+      "requirement": "Clearly distinguish manual planning data from published imported timetable data.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.7.020",
+      "section": "4.7",
+      "context": "4. Individual menu development specifications / 4.7 Timetable Management / Permissions",
+      "requirement": "Use the OneSchool Import Centre for ingestion and Timetable Management for supported planning and operational changes.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.001",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance",
+      "requirement": "**Purpose:** Consolidate Attendance Overview and Attendance Review into a unified attendance workspace.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.002",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Internal tabs",
+      "requirement": "1. Overview",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.003",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Internal tabs",
+      "requirement": "2. Daily Attendance",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.004",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Internal tabs",
+      "requirement": "3. Class Attendance",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.005",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Internal tabs",
+      "requirement": "4. Student Attendance",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.006",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Internal tabs",
+      "requirement": "5. Missing Rolls",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.007",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Internal tabs",
+      "requirement": "6. Drafts & Approvals",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.008",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Internal tabs",
+      "requirement": "7. Trends",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.009",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Summary cards",
+      "requirement": "- Attendance percentage.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.010",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Summary cards",
+      "requirement": "- Present.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.011",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Summary cards",
+      "requirement": "- Absent.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.012",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Summary cards",
+      "requirement": "- Late.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.013",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Summary cards",
+      "requirement": "- Rolls submitted.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.014",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Summary cards",
+      "requirement": "- Rolls outstanding.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.015",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Summary cards",
+      "requirement": "- Drafts awaiting review.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.016",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Features",
+      "requirement": "- Date, year, faculty, class and student filters.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.017",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Features",
+      "requirement": "- Daily and historical attendance.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.018",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Features",
+      "requirement": "- Attendance trends.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.019",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Features",
+      "requirement": "- Students below a configurable attendance threshold.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.020",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Features",
+      "requirement": "- Drill-down from statistics to underlying records.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.021",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Features",
+      "requirement": "- Review outstanding or incomplete rolls.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.022",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Features",
+      "requirement": "- Draft attendance workflows.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.023",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Features",
+      "requirement": "- Authorised corrections with recorded reasons.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.024",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Permissions",
+      "requirement": "- Teacher: submit and review authorised teaching rolls.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.025",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Permissions",
+      "requirement": "- Aide: prepare drafts where permitted.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.026",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Permissions",
+      "requirement": "- Leadership: review authorised records and approve where permitted.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.027",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Permissions",
+      "requirement": "- Administration: school-wide monitoring and authorised corrections.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.028",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Permissions",
+      "requirement": "- HOD / YLC: scoped attendance review.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.029",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Permissions",
+      "requirement": "Calculate percentages from actual eligible attendance records. Do not count missing rolls as absences.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.8.030",
+      "section": "4.8",
+      "context": "4. Individual menu development specifications / 4.8 Attendance / Permissions",
+      "requirement": "Preserve existing attendance submission protections and historical records.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.9.001",
+      "section": "4.9",
+      "context": "4. Individual menu development specifications / 4.9 Student Movements",
+      "requirement": "**Purpose:** Provide one unified interface for student passes and movements around the school.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.9.002",
+      "section": "4.9",
+      "context": "4. Individual menu development specifications / 4.9 Student Movements / Internal tabs",
+      "requirement": "1. Overview",
+      "status": "Verify"
+    },
+    {
+      "id": "4.9.003",
+      "section": "4.9",
+      "context": "4. Individual menu development specifications / 4.9 Student Movements / Internal tabs",
+      "requirement": "2. Active Passes",
+      "status": "Verify"
+    },
+    {
+      "id": "4.9.004",
+      "section": "4.9",
+      "context": "4. Individual menu development specifications / 4.9 Student Movements / Internal tabs",
+      "requirement": "3. Create Pass",
+      "status": "Verify"
+    },
+    {
+      "id": "4.9.005",
+      "section": "4.9",
+      "context": "4. Individual menu development specifications / 4.9 Student Movements / Internal tabs",
+      "requirement": "4. Movement History",
+      "status": "Verify"
+    },
+    {
+      "id": "4.9.006",
+      "section": "4.9",
+      "context": "4. Individual menu development specifications / 4.9 Student Movements / Internal tabs",
+      "requirement": "5. Destinations",
+      "status": "Verify"
+    },
+    {
+      "id": "4.9.007",
+      "section": "4.9",
+      "context": "4. Individual menu development specifications / 4.9 Student Movements / Internal tabs",
+      "requirement": "6. Exceptions",
+      "status": "Verify"
+    },
+    {
+      "id": "4.9.008",
+      "section": "4.9",
+      "context": "4. Individual menu development specifications / 4.9 Student Movements / Features",
+      "requirement": "- Active student passes.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.9.009",
+      "section": "4.9",
+      "context": "4. Individual menu development specifications / 4.9 Student Movements / Features",
+      "requirement": "- Time elapsed since departure.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.9.010",
+      "section": "4.9",
+      "context": "4. Individual menu development specifications / 4.9 Student Movements / Features",
+      "requirement": "- Student, class, destination and issuing staff.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.9.011",
+      "section": "4.9",
+      "context": "4. Individual menu development specifications / 4.9 Student Movements / Features",
+      "requirement": "- Expected return where supported.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.9.012",
+      "section": "4.9",
+      "context": "4. Individual menu development specifications / 4.9 Student Movements / Features",
+      "requirement": "- Mark student returned.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.9.013",
+      "section": "4.9",
+      "context": "4. Individual menu development specifications / 4.9 Student Movements / Features",
+      "requirement": "- Overdue pass indicators.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.9.014",
+      "section": "4.9",
+      "context": "4. Individual menu development specifications / 4.9 Student Movements / Features",
+      "requirement": "- Student movement history.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.9.015",
+      "section": "4.9",
+      "context": "4. Individual menu development specifications / 4.9 Student Movements / Features",
+      "requirement": "- Date and destination filters.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.9.016",
+      "section": "4.9",
+      "context": "4. Individual menu development specifications / 4.9 Student Movements / Features",
+      "requirement": "- Search by student.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.9.017",
+      "section": "4.9",
+      "context": "4. Individual menu development specifications / 4.9 Student Movements / Features",
+      "requirement": "- Links to student profiles.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.9.018",
+      "section": "4.9",
+      "context": "4. Individual menu development specifications / 4.9 Student Movements / Permissions",
+      "requirement": "Teachers can issue and return passes within existing authority.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.9.019",
+      "section": "4.9",
+      "context": "4. Individual menu development specifications / 4.9 Student Movements / Permissions",
+      "requirement": "Leadership can review relevant movements within scope.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.9.020",
+      "section": "4.9",
+      "context": "4. Individual menu development specifications / 4.9 Student Movements / Permissions",
+      "requirement": "Administrators can manage destinations and school-wide records.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.9.021",
+      "section": "4.9",
+      "context": "4. Individual menu development specifications / 4.9 Student Movements / Permissions",
+      "requirement": "A user may only close or modify movements where authorised.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.9.022",
+      "section": "4.9",
+      "context": "4. Individual menu development specifications / 4.9 Student Movements / Permissions",
+      "requirement": "Preserve historical destination names when destinations are renamed or removed.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.001",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management",
+      "requirement": "**Purpose:** Provide teachers and authorised staff with a central classroom management workspace.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.002",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management / Internal tabs",
+      "requirement": "1. Overview",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.003",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management / Internal tabs",
+      "requirement": "2. My Classes",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.004",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management / Internal tabs",
+      "requirement": "3. Classroom Actions",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.005",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management / Internal tabs",
+      "requirement": "4. Behaviour Records",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.006",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management / Internal tabs",
+      "requirement": "5. Seating Plans",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.007",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management / Internal tabs",
+      "requirement": "6. Class Lists",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.008",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management / Features",
+      "requirement": "- Select a class or student.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.009",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management / Features",
+      "requirement": "- Access frequently used classroom actions.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.010",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management / Features",
+      "requirement": "- Record behaviour or classroom incidents.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.011",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management / Features",
+      "requirement": "- Record positive acknowledgements where configured.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.012",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management / Features",
+      "requirement": "- Record responses.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.013",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management / Features",
+      "requirement": "- Create follow-up actions.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.014",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management / Features",
+      "requirement": "- Refer eligible concerns to Student Support.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.015",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management / Features",
+      "requirement": "- Review relevant previous classroom actions.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.016",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management / Features",
+      "requirement": "- View or manage supported seating plans.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.017",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management / Features",
+      "requirement": "- Display printable class lists.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.018",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management / Design",
+      "requirement": "Optimise for fast use during lessons.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.019",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management / Design",
+      "requirement": "Avoid requiring excessive navigation or typing for routine actions.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.020",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management / Design",
+      "requirement": "Use the same classroom action components from student profiles and class profiles.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.021",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management / Permissions",
+      "requirement": "The administrator configures available action types and response choices.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.022",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management / Permissions",
+      "requirement": "Teachers and other authorised staff record actions within their scope.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.023",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management / Permissions",
+      "requirement": "Leadership reviews permitted records.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.024",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management / Permissions",
+      "requirement": "Keep sensitive support cases separate from ordinary classroom activity.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.10.025",
+      "section": "4.10",
+      "context": "4. Individual menu development specifications / 4.10 Classroom Management / Permissions",
+      "requirement": "Do not fabricate functionality where existing seating plan or class list support is incomplete.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.001",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support",
+      "requirement": "**Purpose:** Consolidate learning observations, student referrals, support tasks and follow-ups.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.002",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Internal tabs",
+      "requirement": "1. Overview",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.003",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Internal tabs",
+      "requirement": "2. My Caseload",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.004",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Internal tabs",
+      "requirement": "3. Observations",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.005",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Internal tabs",
+      "requirement": "4. Referrals",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.006",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Internal tabs",
+      "requirement": "5. Support Tasks",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.007",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Internal tabs",
+      "requirement": "6. Follow-ups",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.008",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Internal tabs",
+      "requirement": "7. Resolved Cases",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.009",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Summary cards",
+      "requirement": "- Open referrals.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.010",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Summary cards",
+      "requirement": "- Assigned cases.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.011",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Summary cards",
+      "requirement": "- Outstanding follow-ups.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.012",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Summary cards",
+      "requirement": "- Overdue tasks.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.013",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Summary cards",
+      "requirement": "- Recently resolved cases.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.014",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Features",
+      "requirement": "- Search and filter authorised students and cases.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.015",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Features",
+      "requirement": "- Assign case owners where authorised.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.016",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Features",
+      "requirement": "- Record observations.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.017",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Features",
+      "requirement": "- Submit referrals.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.018",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Features",
+      "requirement": "- Review referrals.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.019",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Features",
+      "requirement": "- Track task status and due dates.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.020",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Features",
+      "requirement": "- Maintain case activity history.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.021",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Features",
+      "requirement": "- Link authorised cases to student profiles.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.022",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Features",
+      "requirement": "- Clearly distinguish classroom actions from confidential support records.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.023",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Permissions",
+      "requirement": "Teachers can submit referrals and manage their own authorised follow-ups.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.024",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Permissions",
+      "requirement": "Aides can complete assigned tasks and record permitted observations.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.025",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Permissions",
+      "requirement": "Learning Support Teachers manage assigned support work.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.026",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Permissions",
+      "requirement": "Guidance Officers manage authorised referrals and caseloads.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.027",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Permissions",
+      "requirement": "Leadership reviews or allocates cases within existing authority.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.028",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Permissions",
+      "requirement": "Administrators can configure action options and manage eligible operational queues.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.11.029",
+      "section": "4.11",
+      "context": "4. Individual menu development specifications / 4.11 Student Support / Permissions",
+      "requirement": "Confidential notes and case details must be protected by record-level permissions. They must not leak through search results, dashboard cards or student profile summaries.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.001",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce",
+      "requirement": "**Purpose:** Consolidate workforce allocations, relief management, staff availability and duty allocations.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.002",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Internal tabs",
+      "requirement": "1. Overview",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.003",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Internal tabs",
+      "requirement": "2. Staff Availability",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.004",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Internal tabs",
+      "requirement": "3. Staff Absences",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.005",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Internal tabs",
+      "requirement": "4. Relief Allocations",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.006",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Internal tabs",
+      "requirement": "5. Uncovered Lessons",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.007",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Internal tabs",
+      "requirement": "6. Supervision Duties",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.008",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Internal tabs",
+      "requirement": "7. Allocation History",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.009",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Features",
+      "requirement": "- Daily staffing overview.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.010",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Features",
+      "requirement": "- Staff absence management.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.011",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Features",
+      "requirement": "- Lessons requiring cover.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.012",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Features",
+      "requirement": "- Eligible relief staff.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.013",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Features",
+      "requirement": "- Staff workload indicators.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.014",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Features",
+      "requirement": "- Available teaching periods.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.015",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Features",
+      "requirement": "- Assign or cancel cover.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.016",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Features",
+      "requirement": "- Supervision and duty management.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.017",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Features",
+      "requirement": "- Allocation conflict detection.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.018",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Features",
+      "requirement": "- Links to staff profiles and daily schedules.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.019",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Permissions",
+      "requirement": "- Principal: eligible review and approval.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.020",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Permissions",
+      "requirement": "- Deputy: eligible operational management.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.021",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Permissions",
+      "requirement": "- Business Manager: authorised workforce management.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.022",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Permissions",
+      "requirement": "- Administration Officer: authorised staffing coordination.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.023",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Permissions",
+      "requirement": "- HOD: faculty-related review and delegated actions where granted.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.024",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Permissions",
+      "requirement": "- Teacher: personal allocations through Daily Schedule.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.025",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Permissions",
+      "requirement": "Only authorised staff may receive teaching or supervision allocations.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.12.026",
+      "section": "4.12",
+      "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Permissions",
+      "requirement": "Preserve existing conflict detection, eligibility checks and historical records.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.13.001",
+      "section": "4.13",
+      "context": "4. Individual menu development specifications / 4.13 Alerts & Notices",
+      "requirement": "**Purpose:** Provide a central notification and operational alert workspace.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.13.002",
+      "section": "4.13",
+      "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Internal tabs",
+      "requirement": "1. All Alerts",
+      "status": "Verify"
+    },
+    {
+      "id": "4.13.003",
+      "section": "4.13",
+      "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Internal tabs",
+      "requirement": "2. Requires Action",
+      "status": "Verify"
+    },
+    {
+      "id": "4.13.004",
+      "section": "4.13",
+      "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Internal tabs",
+      "requirement": "3. Notices",
+      "status": "Verify"
+    },
+    {
+      "id": "4.13.005",
+      "section": "4.13",
+      "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Internal tabs",
+      "requirement": "4. Acknowledged",
+      "status": "Verify"
+    },
+    {
+      "id": "4.13.006",
+      "section": "4.13",
+      "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Alert categories",
+      "requirement": "- Attendance.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.13.007",
+      "section": "4.13",
+      "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Alert categories",
+      "requirement": "- Workforce.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.13.008",
+      "section": "4.13",
+      "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Alert categories",
+      "requirement": "- Relief.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.13.009",
+      "section": "4.13",
+      "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Alert categories",
+      "requirement": "- Timetable.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.13.010",
+      "section": "4.13",
+      "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Alert categories",
+      "requirement": "- Student movements.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.13.011",
+      "section": "4.13",
+      "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Alert categories",
+      "requirement": "- Support follow-ups.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.13.012",
+      "section": "4.13",
+      "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Alert categories",
+      "requirement": "- School notices.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.13.013",
+      "section": "4.13",
+      "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Alert categories",
+      "requirement": "- System notifications.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.13.014",
+      "section": "4.13",
+      "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Features",
+      "requirement": "- Unread count.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.13.015",
+      "section": "4.13",
+      "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Features",
+      "requirement": "- Severity and category indicators.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.13.016",
+      "section": "4.13",
+      "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Features",
+      "requirement": "- Date and category filters.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.13.017",
+      "section": "4.13",
+      "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Features",
+      "requirement": "- Acknowledge alerts.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.13.018",
+      "section": "4.13",
+      "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Features",
+      "requirement": "- Deep links to relevant workspaces.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.13.019",
+      "section": "4.13",
+      "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Features",
+      "requirement": "- Clear action required descriptions.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.13.020",
+      "section": "4.13",
+      "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Features",
+      "requirement": "- Header notification bell.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.13.021",
+      "section": "4.13",
+      "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Permissions",
+      "requirement": "Alerts must be generated and displayed only for the user's authorised scope.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.13.022",
+      "section": "4.13",
+      "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Permissions",
+      "requirement": "Acknowledging an alert must not falsely mark the underlying issue as resolved.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.13.023",
+      "section": "4.13",
+      "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Permissions",
+      "requirement": "Do not create fictitious live notifications or imply email/SMS delivery where no integration exists.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.13.024",
+      "section": "4.13",
+      "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Permissions",
+      "requirement": "Reuse existing operational alert logic.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.14.001",
+      "section": "4.14",
+      "context": "4. Individual menu development specifications / 4.14 Reports & Analytics",
+      "requirement": "**Purpose:** Provide actionable reporting within each user's authorised scope.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.14.002",
+      "section": "4.14",
+      "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Internal tabs",
+      "requirement": "1. Overview",
+      "status": "Verify"
+    },
+    {
+      "id": "4.14.003",
+      "section": "4.14",
+      "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Internal tabs",
+      "requirement": "2. Attendance",
+      "status": "Verify"
+    },
+    {
+      "id": "4.14.004",
+      "section": "4.14",
+      "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Internal tabs",
+      "requirement": "3. Students",
+      "status": "Verify"
+    },
+    {
+      "id": "4.14.005",
+      "section": "4.14",
+      "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Internal tabs",
+      "requirement": "4. Workforce",
+      "status": "Verify"
+    },
+    {
+      "id": "4.14.006",
+      "section": "4.14",
+      "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Internal tabs",
+      "requirement": "5. Student Support",
+      "status": "Verify"
+    },
+    {
+      "id": "4.14.007",
+      "section": "4.14",
+      "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Internal tabs",
+      "requirement": "6. Department Reports",
+      "status": "Verify"
+    },
+    {
+      "id": "4.14.008",
+      "section": "4.14",
+      "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Internal tabs",
+      "requirement": "7. Year Level Reports",
+      "status": "Verify"
+    },
+    {
+      "id": "4.14.009",
+      "section": "4.14",
+      "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Internal tabs",
+      "requirement": "Only display tabs for which the user has access.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.14.010",
+      "section": "4.14",
+      "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Features",
+      "requirement": "- Date range selection.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.14.011",
+      "section": "4.14",
+      "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Features",
+      "requirement": "- Appropriate school, faculty and year filters.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.14.012",
+      "section": "4.14",
+      "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Features",
+      "requirement": "- Summary statistics.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.14.013",
+      "section": "4.14",
+      "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Features",
+      "requirement": "- Trends over time.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.14.014",
+      "section": "4.14",
+      "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Features",
+      "requirement": "- Comparison charts.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.14.015",
+      "section": "4.14",
+      "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Features",
+      "requirement": "- Drill-down to authorised records.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.14.016",
+      "section": "4.14",
+      "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Features",
+      "requirement": "- Print-friendly reports.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.14.017",
+      "section": "4.14",
+      "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Features",
+      "requirement": "- CSV export only where authorised and supported.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.14.018",
+      "section": "4.14",
+      "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Account differences",
+      "requirement": "Administrators and leadership receive relevant school-level reports.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.14.019",
+      "section": "4.14",
+      "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Account differences",
+      "requirement": "HODs receive faculty reports.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.14.020",
+      "section": "4.14",
+      "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Account differences",
+      "requirement": "YLCs receive year-level reports.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.14.021",
+      "section": "4.14",
+      "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Account differences",
+      "requirement": "Business Managers receive workforce and operational reporting.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.14.022",
+      "section": "4.14",
+      "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Account differences",
+      "requirement": "Teachers receive teaching-related reporting only when authorised.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.14.023",
+      "section": "4.14",
+      "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Account differences",
+      "requirement": "Do not expose sensitive individual information through aggregate reports or exports.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.14.024",
+      "section": "4.14",
+      "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Account differences",
+      "requirement": "Do not display invented statistics where historical data is unavailable.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.15.001",
+      "section": "4.15",
+      "context": "4. Individual menu development specifications / 4.15 Account Management",
+      "requirement": "**Purpose:** Manage staff access to RollFlow, distinct from their employment information.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.15.002",
+      "section": "4.15",
+      "context": "4. Individual menu development specifications / 4.15 Account Management / Internal tabs",
+      "requirement": "1. Accounts",
+      "status": "Verify"
+    },
+    {
+      "id": "4.15.003",
+      "section": "4.15",
+      "context": "4. Individual menu development specifications / 4.15 Account Management / Internal tabs",
+      "requirement": "2. Pending Activation",
+      "status": "Verify"
+    },
+    {
+      "id": "4.15.004",
+      "section": "4.15",
+      "context": "4. Individual menu development specifications / 4.15 Account Management / Internal tabs",
+      "requirement": "3. Active Accounts",
+      "status": "Verify"
+    },
+    {
+      "id": "4.15.005",
+      "section": "4.15",
+      "context": "4. Individual menu development specifications / 4.15 Account Management / Internal tabs",
+      "requirement": "4. Restricted or Expired Accounts",
+      "status": "Verify"
+    },
+    {
+      "id": "4.15.006",
+      "section": "4.15",
+      "context": "4. Individual menu development specifications / 4.15 Account Management / Features",
+      "requirement": "- Search by name, username or staff ID.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.15.007",
+      "section": "4.15",
+      "context": "4. Individual menu development specifications / 4.15 Account Management / Features",
+      "requirement": "- Filter account status and assigned role.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.15.008",
+      "section": "4.15",
+      "context": "4. Individual menu development specifications / 4.15 Account Management / Features",
+      "requirement": "- Activate eligible imported fictional accounts.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.15.009",
+      "section": "4.15",
+      "context": "4. Individual menu development specifications / 4.15 Account Management / Features",
+      "requirement": "- Review assigned roles.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.15.010",
+      "section": "4.15",
+      "context": "4. Individual menu development specifications / 4.15 Account Management / Features",
+      "requirement": "- Configure teaching responsibilities.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.15.011",
+      "section": "4.15",
+      "context": "4. Individual menu development specifications / 4.15 Account Management / Features",
+      "requirement": "- Apply module restrictions.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.15.012",
+      "section": "4.15",
+      "context": "4. Individual menu development specifications / 4.15 Account Management / Features",
+      "requirement": "- Configure supported access expiry dates.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.15.013",
+      "section": "4.15",
+      "context": "4. Individual menu development specifications / 4.15 Account Management / Features",
+      "requirement": "- Review available account activity.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.15.014",
+      "section": "4.15",
+      "context": "4. Individual menu development specifications / 4.15 Account Management / Permissions",
+      "requirement": "Restrict account administration to authorised administrators.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.15.015",
+      "section": "4.15",
+      "context": "4. Individual menu development specifications / 4.15 Account Management / Permissions",
+      "requirement": "Separate employment records from authentication and role configuration.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.15.016",
+      "section": "4.15",
+      "context": "4. Individual menu development specifications / 4.15 Account Management / Permissions",
+      "requirement": "Do not claim that the existing demonstration login is production-grade authentication.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.15.017",
+      "section": "4.15",
+      "context": "4. Individual menu development specifications / 4.15 Account Management / Permissions",
+      "requirement": "Do not expose passwords, credentials or sensitive security information.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.16.001",
+      "section": "4.16",
+      "context": "4. Individual menu development specifications / 4.16 Roles & Permissions",
+      "requirement": "**Purpose:** Provide a clear and auditable interface for assigning access.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.16.002",
+      "section": "4.16",
+      "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Internal tabs",
+      "requirement": "1. Role Templates",
+      "status": "Verify"
+    },
+    {
+      "id": "4.16.003",
+      "section": "4.16",
+      "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Internal tabs",
+      "requirement": "2. Permission Matrix",
+      "status": "Verify"
+    },
+    {
+      "id": "4.16.004",
+      "section": "4.16",
+      "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Internal tabs",
+      "requirement": "3. Delegated Permissions",
+      "status": "Verify"
+    },
+    {
+      "id": "4.16.005",
+      "section": "4.16",
+      "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Internal tabs",
+      "requirement": "4. Temporary Access",
+      "status": "Verify"
+    },
+    {
+      "id": "4.16.006",
+      "section": "4.16",
+      "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Internal tabs",
+      "requirement": "5. Access Preview",
+      "status": "Verify"
+    },
+    {
+      "id": "4.16.007",
+      "section": "4.16",
+      "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Features",
+      "requirement": "- Display existing role templates.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.16.008",
+      "section": "4.16",
+      "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Features",
+      "requirement": "- Show authorised modules.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.16.009",
+      "section": "4.16",
+      "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Features",
+      "requirement": "- Show data scope.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.16.010",
+      "section": "4.16",
+      "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Features",
+      "requirement": "- Show permitted actions.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.16.011",
+      "section": "4.16",
+      "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Features",
+      "requirement": "- Assign supported delegated permissions.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.16.012",
+      "section": "4.16",
+      "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Features",
+      "requirement": "- Configure access start and expiry dates.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.16.013",
+      "section": "4.16",
+      "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Features",
+      "requirement": "- Review and revoke temporary access.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.16.014",
+      "section": "4.16",
+      "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Features",
+      "requirement": "- Preview the expected navigation and permitted actions for a selected role.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.16.015",
+      "section": "4.16",
+      "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Permission model",
+      "requirement": "Every permission must distinguish:",
+      "status": "Verify"
+    },
+    {
+      "id": "4.16.016",
+      "section": "4.16",
+      "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Permission model",
+      "requirement": "- Module access.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.16.017",
+      "section": "4.16",
+      "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Permission model",
+      "requirement": "- Record-level scope.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.16.018",
+      "section": "4.16",
+      "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Permission model",
+      "requirement": "- Field-level visibility.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.16.019",
+      "section": "4.16",
+      "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Permission model",
+      "requirement": "- Permitted action.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.16.020",
+      "section": "4.16",
+      "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Permission model",
+      "requirement": "- Teaching authority.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.16.021",
+      "section": "4.16",
+      "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Permission model",
+      "requirement": "- Expiry or temporary delegation.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.16.022",
+      "section": "4.16",
+      "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Permission model",
+      "requirement": "Role templates must not silently grant more access than the existing model.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.16.023",
+      "section": "4.16",
+      "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Permission model",
+      "requirement": "Do not merge separate imported-school delegated contexts into unrestricted school-wide authority.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.16.024",
+      "section": "4.16",
+      "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Permission model",
+      "requirement": "A hidden button is not sufficient permission enforcement. The corresponding read, write and navigation handlers must also enforce scope.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.17.001",
+      "section": "4.17",
+      "context": "4. Individual menu development specifications / 4.17 Leadership Assignments",
+      "requirement": "**Purpose:** Manage school leadership responsibilities independently of teaching responsibilities.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.17.002",
+      "section": "4.17",
+      "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Internal tabs",
+      "requirement": "1. Overview",
+      "status": "Verify"
+    },
+    {
+      "id": "4.17.003",
+      "section": "4.17",
+      "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Internal tabs",
+      "requirement": "2. School Leadership",
+      "status": "Verify"
+    },
+    {
+      "id": "4.17.004",
+      "section": "4.17",
+      "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Internal tabs",
+      "requirement": "3. Departments",
+      "status": "Verify"
+    },
+    {
+      "id": "4.17.005",
+      "section": "4.17",
+      "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Internal tabs",
+      "requirement": "4. Year Levels",
+      "status": "Verify"
+    },
+    {
+      "id": "4.17.006",
+      "section": "4.17",
+      "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Internal tabs",
+      "requirement": "5. Assignment History",
+      "status": "Verify"
+    },
+    {
+      "id": "4.17.007",
+      "section": "4.17",
+      "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Features",
+      "requirement": "- Assign Principal and Deputy roles.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.17.008",
+      "section": "4.17",
+      "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Features",
+      "requirement": "- Assign HOD responsibilities by faculty or subject.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.17.009",
+      "section": "4.17",
+      "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Features",
+      "requirement": "- Assign YLC responsibilities by year level.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.17.010",
+      "section": "4.17",
+      "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Features",
+      "requirement": "- Configure supported operational leadership responsibilities.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.17.011",
+      "section": "4.17",
+      "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Features",
+      "requirement": "- Review active assignments.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.17.012",
+      "section": "4.17",
+      "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Features",
+      "requirement": "- Edit or remove assignments.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.17.013",
+      "section": "4.17",
+      "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Features",
+      "requirement": "- Identify assignment gaps or conflicts.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.17.014",
+      "section": "4.17",
+      "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Permissions",
+      "requirement": "Only authorised administrators may create or modify assignments.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.17.015",
+      "section": "4.17",
+      "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Permissions",
+      "requirement": "Leadership assignments determine review scope but must not automatically grant teaching authority or unrestricted administrative editing.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.17.016",
+      "section": "4.17",
+      "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Permissions",
+      "requirement": "Preserve the existing imported-school leadership model.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.17.017",
+      "section": "4.17",
+      "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Permissions",
+      "requirement": "Provide a clear workspace or responsibility switcher for staff with multiple responsibilities.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.18.001",
+      "section": "4.18",
+      "context": "4. Individual menu development specifications / 4.18 Audit & Activity",
+      "requirement": "**Purpose:** Provide transparent review of recorded administrative and operational changes.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.18.002",
+      "section": "4.18",
+      "context": "4. Individual menu development specifications / 4.18 Audit & Activity / Internal tabs",
+      "requirement": "1. Activity History",
+      "status": "Verify"
+    },
+    {
+      "id": "4.18.003",
+      "section": "4.18",
+      "context": "4. Individual menu development specifications / 4.18 Audit & Activity / Internal tabs",
+      "requirement": "2. Account Changes",
+      "status": "Verify"
+    },
+    {
+      "id": "4.18.004",
+      "section": "4.18",
+      "context": "4. Individual menu development specifications / 4.18 Audit & Activity / Internal tabs",
+      "requirement": "3. Permission Changes",
+      "status": "Verify"
+    },
+    {
+      "id": "4.18.005",
+      "section": "4.18",
+      "context": "4. Individual menu development specifications / 4.18 Audit & Activity / Internal tabs",
+      "requirement": "4. Attendance Corrections",
+      "status": "Verify"
+    },
+    {
+      "id": "4.18.006",
+      "section": "4.18",
+      "context": "4. Individual menu development specifications / 4.18 Audit & Activity / Internal tabs",
+      "requirement": "5. Imports & Publications",
+      "status": "Verify"
+    },
+    {
+      "id": "4.18.007",
+      "section": "4.18",
+      "context": "4. Individual menu development specifications / 4.18 Audit & Activity / Internal tabs",
+      "requirement": "6. Operational Changes",
+      "status": "Verify"
+    },
+    {
+      "id": "4.18.008",
+      "section": "4.18",
+      "context": "4. Individual menu development specifications / 4.18 Audit & Activity / Features",
+      "requirement": "- Filter by date, user, action and record type.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.18.009",
+      "section": "4.18",
+      "context": "4. Individual menu development specifications / 4.18 Audit & Activity / Features",
+      "requirement": "- Search activity records.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.18.010",
+      "section": "4.18",
+      "context": "4. Individual menu development specifications / 4.18 Audit & Activity / Features",
+      "requirement": "- Display actor, timestamp, action and affected record.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.18.011",
+      "section": "4.18",
+      "context": "4. Individual menu development specifications / 4.18 Audit & Activity / Features",
+      "requirement": "- Link to authorised related records.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.18.012",
+      "section": "4.18",
+      "context": "4. Individual menu development specifications / 4.18 Audit & Activity / Features",
+      "requirement": "- Distinguish successful changes from rejected or unavailable operations where records exist.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.18.013",
+      "section": "4.18",
+      "context": "4. Individual menu development specifications / 4.18 Audit & Activity / Requirements",
+      "requirement": "Connect this workspace to supported imported-school and legacy activity records.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.18.014",
+      "section": "4.18",
+      "context": "4. Individual menu development specifications / 4.18 Audit & Activity / Requirements",
+      "requirement": "Do not combine separate school datasets.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.18.015",
+      "section": "4.18",
+      "context": "4. Individual menu development specifications / 4.18 Audit & Activity / Requirements",
+      "requirement": "Do not fabricate historic audit events.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.18.016",
+      "section": "4.18",
+      "context": "4. Individual menu development specifications / 4.18 Audit & Activity / Requirements",
+      "requirement": "Clearly identify unavailable activity sources.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.18.017",
+      "section": "4.18",
+      "context": "4. Individual menu development specifications / 4.18 Audit & Activity / Requirements",
+      "requirement": "The current browser-local activity history is not a tamper-proof production audit system. Label it accurately.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.19.001",
+      "section": "4.19",
+      "context": "4. Individual menu development specifications / 4.19 OneSchool Import Centre",
+      "requirement": "**Purpose:** Provide a reliable, clearly structured school data import workflow.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.19.002",
+      "section": "4.19",
+      "context": "4. Individual menu development specifications / 4.19 OneSchool Import Centre / Internal tabs",
+      "requirement": "1. Setup Wizard",
+      "status": "Verify"
+    },
+    {
+      "id": "4.19.003",
+      "section": "4.19",
+      "context": "4. Individual menu development specifications / 4.19 OneSchool Import Centre / Internal tabs",
+      "requirement": "2. Import Reports",
+      "status": "Verify"
+    },
+    {
+      "id": "4.19.004",
+      "section": "4.19",
+      "context": "4. Individual menu development specifications / 4.19 OneSchool Import Centre / Internal tabs",
+      "requirement": "3. Validation",
+      "status": "Verify"
+    },
+    {
+      "id": "4.19.005",
+      "section": "4.19",
+      "context": "4. Individual menu development specifications / 4.19 OneSchool Import Centre / Internal tabs",
+      "requirement": "4. Published Data",
+      "status": "Verify"
+    },
+    {
+      "id": "4.19.006",
+      "section": "4.19",
+      "context": "4. Individual menu development specifications / 4.19 OneSchool Import Centre / Internal tabs",
+      "requirement": "5. Import History",
+      "status": "Verify"
+    },
+    {
+      "id": "4.19.007",
+      "section": "4.19",
+      "context": "4. Individual menu development specifications / 4.19 OneSchool Import Centre / Features",
+      "requirement": "- Existing essential OneSchool report ingestion.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.19.008",
+      "section": "4.19",
+      "context": "4. Individual menu development specifications / 4.19 OneSchool Import Centre / Features",
+      "requirement": "- Report identification and validation.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.19.009",
+      "section": "4.19",
+      "context": "4. Individual menu development specifications / 4.19 OneSchool Import Centre / Features",
+      "requirement": "- Preview imported students, staff, classes and timetable data.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.19.010",
+      "section": "4.19",
+      "context": "4. Individual menu development specifications / 4.19 OneSchool Import Centre / Features",
+      "requirement": "- Missing information warnings.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.19.011",
+      "section": "4.19",
+      "context": "4. Individual menu development specifications / 4.19 OneSchool Import Centre / Features",
+      "requirement": "- Duplicate detection.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.19.012",
+      "section": "4.19",
+      "context": "4. Individual menu development specifications / 4.19 OneSchool Import Centre / Features",
+      "requirement": "- Import summaries.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.19.013",
+      "section": "4.19",
+      "context": "4. Individual menu development specifications / 4.19 OneSchool Import Centre / Features",
+      "requirement": "- Review before publication.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.19.014",
+      "section": "4.19",
+      "context": "4. Individual menu development specifications / 4.19 OneSchool Import Centre / Features",
+      "requirement": "- Clearly identify the currently published dataset.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.19.015",
+      "section": "4.19",
+      "context": "4. Individual menu development specifications / 4.19 OneSchool Import Centre / Features",
+      "requirement": "- Preserve supported historical versions.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.19.016",
+      "section": "4.19",
+      "context": "4. Individual menu development specifications / 4.19 OneSchool Import Centre / Design",
+      "requirement": "Use a clear step-by-step import workflow.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.19.017",
+      "section": "4.19",
+      "context": "4. Individual menu development specifications / 4.19 OneSchool Import Centre / Design",
+      "requirement": "Show meaningful progress and validation information.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.19.018",
+      "section": "4.19",
+      "context": "4. Individual menu development specifications / 4.19 OneSchool Import Centre / Design",
+      "requirement": "Do not require users to re-enter information already available in validated reports.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.19.019",
+      "section": "4.19",
+      "context": "4. Individual menu development specifications / 4.19 OneSchool Import Centre / Safety",
+      "requirement": "RollFlow currently uses fictional school data. Preserve all warnings against entering real school credentials or confidential records into the public demonstration platform.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.19.020",
+      "section": "4.19",
+      "context": "4. Individual menu development specifications / 4.19 OneSchool Import Centre / Safety",
+      "requirement": "Never silently overwrite existing records.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.19.021",
+      "section": "4.19",
+      "context": "4. Individual menu development specifications / 4.19 OneSchool Import Centre / Safety",
+      "requirement": "Do not modify the existing import parser unnecessarily.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.20.001",
+      "section": "4.20",
+      "context": "4. Individual menu development specifications / 4.20 Settings",
+      "requirement": "**Purpose:** Centralise school-wide configuration and supported application settings.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.20.002",
+      "section": "4.20",
+      "context": "4. Individual menu development specifications / 4.20 Settings / Internal tabs",
+      "requirement": "1. School Profile",
+      "status": "Verify"
+    },
+    {
+      "id": "4.20.003",
+      "section": "4.20",
+      "context": "4. Individual menu development specifications / 4.20 Settings / Internal tabs",
+      "requirement": "2. Appearance & Branding",
+      "status": "Verify"
+    },
+    {
+      "id": "4.20.004",
+      "section": "4.20",
+      "context": "4. Individual menu development specifications / 4.20 Settings / Internal tabs",
+      "requirement": "3. Teaching Modules",
+      "status": "Verify"
+    },
+    {
+      "id": "4.20.005",
+      "section": "4.20",
+      "context": "4. Individual menu development specifications / 4.20 Settings / Internal tabs",
+      "requirement": "4. Attendance Settings",
+      "status": "Verify"
+    },
+    {
+      "id": "4.20.006",
+      "section": "4.20",
+      "context": "4. Individual menu development specifications / 4.20 Settings / Internal tabs",
+      "requirement": "5. Student Action Configuration",
+      "status": "Verify"
+    },
+    {
+      "id": "4.20.007",
+      "section": "4.20",
+      "context": "4. Individual menu development specifications / 4.20 Settings / Internal tabs",
+      "requirement": "6. Movement Destinations",
+      "status": "Verify"
+    },
+    {
+      "id": "4.20.008",
+      "section": "4.20",
+      "context": "4. Individual menu development specifications / 4.20 Settings / Internal tabs",
+      "requirement": "7. Scheduling Settings",
+      "status": "Verify"
+    },
+    {
+      "id": "4.20.009",
+      "section": "4.20",
+      "context": "4. Individual menu development specifications / 4.20 Settings / Internal tabs",
+      "requirement": "8. Data & System Information",
+      "status": "Verify"
+    },
+    {
+      "id": "4.20.010",
+      "section": "4.20",
+      "context": "4. Individual menu development specifications / 4.20 Settings / Features",
+      "requirement": "- School name and supported school details.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.20.011",
+      "section": "4.20",
+      "context": "4. Individual menu development specifications / 4.20 Settings / Features",
+      "requirement": "- Branding and colour settings where supported.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.20.012",
+      "section": "4.20",
+      "context": "4. Individual menu development specifications / 4.20 Settings / Features",
+      "requirement": "- Teacher module visibility.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.20.013",
+      "section": "4.20",
+      "context": "4. Individual menu development specifications / 4.20 Settings / Features",
+      "requirement": "- Supported attendance thresholds.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.20.014",
+      "section": "4.20",
+      "context": "4. Individual menu development specifications / 4.20 Settings / Features",
+      "requirement": "- Classroom action types and responses.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.20.015",
+      "section": "4.20",
+      "context": "4. Individual menu development specifications / 4.20 Settings / Features",
+      "requirement": "- Movement destination configuration.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.20.016",
+      "section": "4.20",
+      "context": "4. Individual menu development specifications / 4.20 Settings / Features",
+      "requirement": "- Scheduling preferences.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.20.017",
+      "section": "4.20",
+      "context": "4. Individual menu development specifications / 4.20 Settings / Features",
+      "requirement": "- Application version and data source information.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.20.018",
+      "section": "4.20",
+      "context": "4. Individual menu development specifications / 4.20 Settings / Requirements",
+      "requirement": "Separate school-wide settings from personal preferences.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.20.019",
+      "section": "4.20",
+      "context": "4. Individual menu development specifications / 4.20 Settings / Requirements",
+      "requirement": "Reuse existing configuration logic rather than creating duplicate settings stores.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.20.020",
+      "section": "4.20",
+      "context": "4. Individual menu development specifications / 4.20 Settings / Requirements",
+      "requirement": "Where a setting is also accessible from its operational workspace, both entry points must use the same source of truth.",
+      "status": "Verify"
+    },
+    {
+      "id": "4.20.021",
+      "section": "4.20",
+      "context": "4. Individual menu development specifications / 4.20 Settings / Requirements",
+      "requirement": "Complete imported-school settings integration where supported. Otherwise hide or clearly mark unavailable functionality.",
+      "status": "Verify"
+    },
+    {
+      "id": "5.001",
+      "section": "5",
+      "context": "5. Personal account menu / My Profile",
+      "requirement": "Provide consistent personal information, assigned roles, leadership responsibilities, teaching authority and available profile editing.",
+      "status": "Verify"
+    },
+    {
+      "id": "5.002",
+      "section": "5",
+      "context": "5. Personal account menu / My Preferences",
+      "requirement": "Provide supported personal preferences, including:",
+      "status": "Verify"
+    },
+    {
+      "id": "5.003",
+      "section": "5",
+      "context": "5. Personal account menu / My Preferences",
+      "requirement": "- Light and dark mode.",
+      "status": "Verify"
+    },
+    {
+      "id": "5.004",
+      "section": "5",
+      "context": "5. Personal account menu / My Preferences",
+      "requirement": "- Portrait visibility.",
+      "status": "Verify"
+    },
+    {
+      "id": "5.005",
+      "section": "5",
+      "context": "5. Personal account menu / My Preferences",
+      "requirement": "- List or grid preferences.",
+      "status": "Verify"
+    },
+    {
+      "id": "5.006",
+      "section": "5",
+      "context": "5. Personal account menu / My Preferences",
+      "requirement": "- Compact or comfortable display.",
+      "status": "Verify"
+    },
+    {
+      "id": "5.007",
+      "section": "5",
+      "context": "5. Personal account menu / My Preferences",
+      "requirement": "- Default landing page, if implemented.",
+      "status": "Verify"
+    },
+    {
+      "id": "5.008",
+      "section": "5",
+      "context": "5. Personal account menu / My Preferences",
+      "requirement": "- Accessibility and display options.",
+      "status": "Verify"
+    },
+    {
+      "id": "5.009",
+      "section": "5",
+      "context": "5. Personal account menu / My Preferences",
+      "requirement": "Personal preferences must not modify school-wide settings.",
+      "status": "Verify"
+    },
+    {
+      "id": "5.010",
+      "section": "5",
+      "context": "5. Personal account menu / Help & Support",
+      "requirement": "Provide role-specific guidance explaining available workspaces and common tasks.",
+      "status": "Verify"
+    },
+    {
+      "id": "5.011",
+      "section": "5",
+      "context": "5. Personal account menu / Help & Support",
+      "requirement": "Include information about fictional data, account permissions and known application limitations.",
+      "status": "Verify"
+    },
+    {
+      "id": "5.012",
+      "section": "5",
+      "context": "5. Personal account menu / Help & Support",
+      "requirement": "Do not imply external support or ticketing services exist unless implemented.",
+      "status": "Verify"
+    },
+    {
+      "id": "5.013",
+      "section": "5",
+      "context": "5. Personal account menu / Sign out",
+      "requirement": "End the session reliably and clear transient user-specific state.",
+      "status": "Verify"
+    },
+    {
+      "id": "5.014",
+      "section": "5",
+      "context": "5. Personal account menu / Sign out",
+      "requirement": "Ensure that switching accounts cannot display the previous user's selected student, staff profile, confidential records or restricted workspace.",
+      "status": "Verify"
+    },
+    {
+      "id": "6.001",
+      "section": "6",
+      "context": "6. Account types and permission architecture",
+      "requirement": "Preserve support for all existing account types.",
+      "status": "Verify"
+    },
+    {
+      "id": "6.002",
+      "section": "6",
+      "context": "6. Account types and permission architecture",
+      "requirement": "| System Administrator | System configuration and authorised school management |",
+      "status": "Verify"
+    },
+    {
+      "id": "6.003",
+      "section": "6",
+      "context": "6. Account types and permission architecture",
+      "requirement": "| Principal | School-wide leadership and authorised approvals |",
+      "status": "Verify"
+    },
+    {
+      "id": "6.004",
+      "section": "6",
+      "context": "6. Account types and permission architecture",
+      "requirement": "| Deputy Principal | School-wide operational and student oversight |",
+      "status": "Verify"
+    },
+    {
+      "id": "6.005",
+      "section": "6",
+      "context": "6. Account types and permission architecture",
+      "requirement": "| Head of Department | Assigned faculty or subject |",
+      "status": "Verify"
+    },
+    {
+      "id": "6.006",
+      "section": "6",
+      "context": "6. Account types and permission architecture",
+      "requirement": "| Year Level Coordinator | Assigned year level |",
+      "status": "Verify"
+    },
+    {
+      "id": "6.007",
+      "section": "6",
+      "context": "6. Account types and permission architecture",
+      "requirement": "| Business Manager | School workforce and operational functions |",
+      "status": "Verify"
+    },
+    {
+      "id": "6.008",
+      "section": "6",
+      "context": "6. Account types and permission architecture",
+      "requirement": "| Administration Officer | Authorised administrative functions |",
+      "status": "Verify"
+    },
+    {
+      "id": "6.009",
+      "section": "6",
+      "context": "6. Account types and permission architecture",
+      "requirement": "| Teacher | Teaching responsibilities and authorised school information |",
+      "status": "Verify"
+    },
+    {
+      "id": "6.010",
+      "section": "6",
+      "context": "6. Account types and permission architecture",
+      "requirement": "| Learning Support Teacher | Assigned teaching and student support |",
+      "status": "Verify"
+    },
+    {
+      "id": "6.011",
+      "section": "6",
+      "context": "6. Account types and permission architecture",
+      "requirement": "| Teacher Aide | Assigned classroom support and permitted drafts |",
+      "status": "Verify"
+    },
+    {
+      "id": "6.012",
+      "section": "6",
+      "context": "6. Account types and permission architecture",
+      "requirement": "| Relief Teacher | Temporary authorised teaching allocations |",
+      "status": "Verify"
+    },
+    {
+      "id": "6.013",
+      "section": "6",
+      "context": "6. Account types and permission architecture",
+      "requirement": "| Guidance Officer | Referred students and authorised casework |",
+      "status": "Verify"
+    },
+    {
+      "id": "6.014",
+      "section": "6",
+      "context": "6. Account types and permission architecture / Mandatory permission rules",
+      "requirement": "- Use one shared interface for each functional workspace.",
+      "status": "Verify"
+    },
+    {
+      "id": "6.015",
+      "section": "6",
+      "context": "6. Account types and permission architecture / Mandatory permission rules",
+      "requirement": "- Filter data and actions according to the authenticated user's authority.",
+      "status": "Verify"
+    },
+    {
+      "id": "6.016",
+      "section": "6",
+      "context": "6. Account types and permission architecture / Mandatory permission rules",
+      "requirement": "- Preserve existing record scopes.",
+      "status": "Verify"
+    },
+    {
+      "id": "6.017",
+      "section": "6",
+      "context": "6. Account types and permission architecture / Mandatory permission rules",
+      "requirement": "- Do not grant new access simply because menus are consolidated.",
+      "status": "Verify"
+    },
+    {
+      "id": "6.018",
+      "section": "6",
+      "context": "6. Account types and permission architecture / Mandatory permission rules",
+      "requirement": "- Keep teaching authority independent of job title.",
+      "status": "Verify"
+    },
+    {
+      "id": "6.019",
+      "section": "6",
+      "context": "6. Account types and permission architecture / Mandatory permission rules",
+      "requirement": "- Preserve temporary access restrictions and expiry.",
+      "status": "Verify"
+    },
+    {
+      "id": "6.020",
+      "section": "6",
+      "context": "6. Account types and permission architecture / Mandatory permission rules",
+      "requirement": "- Support multiple roles without unintended permission escalation.",
+      "status": "Verify"
+    },
+    {
+      "id": "6.021",
+      "section": "6",
+      "context": "6. Account types and permission architecture / Mandatory permission rules",
+      "requirement": "- Preserve separate delegated contexts where required.",
+      "status": "Verify"
+    },
+    {
+      "id": "6.022",
+      "section": "6",
+      "context": "6. Account types and permission architecture / Mandatory permission rules",
+      "requirement": "- Enforce permissions on direct navigation, search, profile tabs, exports and mutation handlers.",
+      "status": "Verify"
+    },
+    {
+      "id": "6.023",
+      "section": "6",
+      "context": "6. Account types and permission architecture / Mandatory permission rules",
+      "requirement": "- Prevent sensitive details from appearing in unauthorised summaries.",
+      "status": "Verify"
+    },
+    {
+      "id": "6.024",
+      "section": "6",
+      "context": "6. Account types and permission architecture / Mandatory permission rules",
+      "requirement": "- Recalculate or invalidate access when roles or permissions change.",
+      "status": "Verify"
+    },
+    {
+      "id": "6.025",
+      "section": "6",
+      "context": "6. Account types and permission architecture / Mandatory permission rules",
+      "requirement": "Before implementing navigation changes, create an explicit permission inventory from the current repository.",
+      "status": "Verify"
+    },
+    {
+      "id": "6.026",
+      "section": "6",
+      "context": "6. Account types and permission architecture / Mandatory permission rules",
+      "requirement": "Where an existing permission is unclear, retain the more restrictive behaviour until it can be verified.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.001",
+      "section": "7",
+      "context": "7. Unified architecture",
+      "requirement": "The current RollFlow application contains separate legacy training and imported-school workspace implementations.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.002",
+      "section": "7",
+      "context": "7. Unified architecture",
+      "requirement": "Modernise both using shared presentation components and compatible data adapters.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.003",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Shared navigation layer",
+      "requirement": "A central registry describing:",
+      "status": "Verify"
+    },
+    {
+      "id": "7.004",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Shared navigation layer",
+      "requirement": "- Stable module ID.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.005",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Shared navigation layer",
+      "requirement": "- Menu label.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.006",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Shared navigation layer",
+      "requirement": "- Icon.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.007",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Shared navigation layer",
+      "requirement": "- Navigation group.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.008",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Shared navigation layer",
+      "requirement": "- Available internal tabs.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.009",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Shared navigation layer",
+      "requirement": "- Required permissions.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.010",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Shared navigation layer",
+      "requirement": "- Supported data modes.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.011",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Shared navigation layer",
+      "requirement": "- Route aliases.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.012",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Shared permission layer",
+      "requirement": "Resolve the active user, role, scope, teaching authority and delegated context before displaying records or enabling actions.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.013",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Shared components",
+      "requirement": "- Search bars.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.014",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Shared components",
+      "requirement": "- Smart Select filters.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.015",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Shared components",
+      "requirement": "- Summary cards.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.016",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Shared components",
+      "requirement": "- Profile headers.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.017",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Shared components",
+      "requirement": "- Tab navigation.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.018",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Shared components",
+      "requirement": "- Tables and list views.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.019",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Shared components",
+      "requirement": "- Date and week selectors.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.020",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Shared components",
+      "requirement": "- Status indicators.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.021",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Shared components",
+      "requirement": "- Empty and error states.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.022",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Shared components",
+      "requirement": "- Confirmation dialogues.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.023",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Shared components",
+      "requirement": "- Responsive page layouts.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.024",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Data adapters",
+      "requirement": "Connect shared interfaces to the existing legacy and imported data models without mixing their records.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.025",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Data adapters",
+      "requirement": "Do not perform an uncontrolled database or storage migration.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.026",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Data adapters",
+      "requirement": "Preserve existing local storage formats and schema compatibility wherever practical.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.027",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Data adapters",
+      "requirement": "Any required migration must be explicitly documented, tested and reversible where possible.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.028",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Navigation compatibility",
+      "requirement": "Maintain old route aliases and existing dashboard deep links.",
+      "status": "Verify"
+    },
+    {
+      "id": "7.029",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Navigation compatibility",
+      "requirement": "Examples:",
+      "status": "Verify"
+    },
+    {
+      "id": "7.030",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Navigation compatibility",
+      "requirement": "- Student Search \u2192 Student Management",
+      "status": "Verify"
+    },
+    {
+      "id": "7.031",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Navigation compatibility",
+      "requirement": "- Staff Directory \u2192 Staff Management",
+      "status": "Verify"
+    },
+    {
+      "id": "7.032",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Navigation compatibility",
+      "requirement": "- Class Finder \u2192 Class Management",
+      "status": "Verify"
+    },
+    {
+      "id": "7.033",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Navigation compatibility",
+      "requirement": "- Attendance Overview / Attendance Review \u2192 Attendance",
+      "status": "Verify"
+    },
+    {
+      "id": "7.034",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Navigation compatibility",
+      "requirement": "- Learning Observations / Referrals / Follow-ups \u2192 Student Support",
+      "status": "Verify"
+    },
+    {
+      "id": "7.035",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Navigation compatibility",
+      "requirement": "- Staff Availability / Relief Management \u2192 Relief & Workforce",
+      "status": "Verify"
+    },
+    {
+      "id": "7.036",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Navigation compatibility",
+      "requirement": "- Department / Year Level Overview \u2192 Reports & Analytics",
+      "status": "Verify"
+    },
+    {
+      "id": "7.037",
+      "section": "7",
+      "context": "7. Unified architecture / Target structure / Navigation compatibility",
+      "requirement": "Retain the relevant internal tab and filter when redirecting an existing route.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.001",
+      "section": "8",
+      "context": "8. Implementation phases",
+      "requirement": "Do not attempt a complete rewrite in one enormous pull request.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.002",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 1 \u2014 Platform foundation",
+      "requirement": "- Inspect current routes, permission checks and data models.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.003",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 1 \u2014 Platform foundation",
+      "requirement": "- Establish the canonical navigation registry.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.004",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 1 \u2014 Platform foundation",
+      "requirement": "- Create shared design and workspace components.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.005",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 1 \u2014 Platform foundation",
+      "requirement": "- Implement route aliases.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.006",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 1 \u2014 Platform foundation",
+      "requirement": "- Standardise personal account menus.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.007",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 1 \u2014 Platform foundation",
+      "requirement": "- Introduce reusable role-aware navigation.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.008",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 1 \u2014 Platform foundation",
+      "requirement": "- Establish tests for access and navigation.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.009",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 2 \u2014 Core people and teaching workspaces",
+      "requirement": "- Staff Management across authorised accounts.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.010",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 2 \u2014 Core people and teaching workspaces",
+      "requirement": "- Student Management across authorised accounts.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.011",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 2 \u2014 Core people and teaching workspaces",
+      "requirement": "- Class Management.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.012",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 2 \u2014 Core people and teaching workspaces",
+      "requirement": "- Daily Schedule.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.013",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 2 \u2014 Core people and teaching workspaces",
+      "requirement": "- Master Timetable.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.014",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 2 \u2014 Core people and teaching workspaces",
+      "requirement": "Preserve and extend the successful Staff and Student Finder designs.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.015",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 3 \u2014 Student services",
+      "requirement": "- Attendance.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.016",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 3 \u2014 Student services",
+      "requirement": "- Student Movements.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.017",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 3 \u2014 Student services",
+      "requirement": "- Classroom Management.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.018",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 3 \u2014 Student services",
+      "requirement": "- Student Support.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.019",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 3 \u2014 Student services",
+      "requirement": "Unify overlapping workflows and ensure correct permission enforcement.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.020",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 4 \u2014 Operations and analytics",
+      "requirement": "- Dashboard for all account types.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.021",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 4 \u2014 Operations and analytics",
+      "requirement": "- Relief & Workforce.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.022",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 4 \u2014 Operations and analytics",
+      "requirement": "- Alerts & Notices.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.023",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 4 \u2014 Operations and analytics",
+      "requirement": "- Reports & Analytics.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.024",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 4 \u2014 Operations and analytics",
+      "requirement": "Connect dashboard statistics and alerts to their relevant workspaces.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.025",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 5 \u2014 Administration and system",
+      "requirement": "- Timetable Management.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.026",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 5 \u2014 Administration and system",
+      "requirement": "- Account Management.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.027",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 5 \u2014 Administration and system",
+      "requirement": "- Roles & Permissions.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.028",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 5 \u2014 Administration and system",
+      "requirement": "- Leadership Assignments.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.029",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 5 \u2014 Administration and system",
+      "requirement": "- Audit & Activity.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.030",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 5 \u2014 Administration and system",
+      "requirement": "- OneSchool Import Centre.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.031",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 5 \u2014 Administration and system",
+      "requirement": "- Settings.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.032",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 5 \u2014 Administration and system",
+      "requirement": "Address existing imported-school integration gaps.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.033",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 6 \u2014 Final platform consistency",
+      "requirement": "- Imported and legacy workspace consistency review.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.034",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 6 \u2014 Final platform consistency",
+      "requirement": "- Account-by-account testing.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.035",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 6 \u2014 Final platform consistency",
+      "requirement": "- Responsive visual review.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.036",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 6 \u2014 Final platform consistency",
+      "requirement": "- Dark mode review.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.037",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 6 \u2014 Final platform consistency",
+      "requirement": "- Accessibility review.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.038",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 6 \u2014 Final platform consistency",
+      "requirement": "- Performance review.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.039",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 6 \u2014 Final platform consistency",
+      "requirement": "- Full regression testing.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.040",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 6 \u2014 Final platform consistency",
+      "requirement": "- Production publication and live smoke tests.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.041",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 6 \u2014 Final platform consistency",
+      "requirement": "Each phase may be divided into smaller pull requests when necessary.",
+      "status": "Verify"
+    },
+    {
+      "id": "8.042",
+      "section": "8",
+      "context": "8. Implementation phases / Phase 6 \u2014 Final platform consistency",
+      "requirement": "Every pull request must leave the application functional.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.001",
+      "section": "9",
+      "context": "9. Testing and release requirements / Required testing",
+      "requirement": "For every redesigned workspace, verify:",
+      "status": "Verify"
+    },
+    {
+      "id": "9.002",
+      "section": "9",
+      "context": "9. Testing and release requirements / Required testing",
+      "requirement": "- Correct menu visibility for all applicable roles.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.003",
+      "section": "9",
+      "context": "9. Testing and release requirements / Required testing",
+      "requirement": "- Direct route access restrictions.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.004",
+      "section": "9",
+      "context": "9. Testing and release requirements / Required testing",
+      "requirement": "- Correct record scope.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.005",
+      "section": "9",
+      "context": "9. Testing and release requirements / Required testing",
+      "requirement": "- Read and write permission enforcement.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.006",
+      "section": "9",
+      "context": "9. Testing and release requirements / Required testing",
+      "requirement": "- Search and filtering.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.007",
+      "section": "9",
+      "context": "9. Testing and release requirements / Required testing",
+      "requirement": "- Profile and tab navigation.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.008",
+      "section": "9",
+      "context": "9. Testing and release requirements / Required testing",
+      "requirement": "- Form creation and editing.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.009",
+      "section": "9",
+      "context": "9. Testing and release requirements / Required testing",
+      "requirement": "- Data persistence.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.010",
+      "section": "9",
+      "context": "9. Testing and release requirements / Required testing",
+      "requirement": "- Deep links.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.011",
+      "section": "9",
+      "context": "9. Testing and release requirements / Required testing",
+      "requirement": "- Empty and unavailable data states.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.012",
+      "section": "9",
+      "context": "9. Testing and release requirements / Required testing",
+      "requirement": "- Account switching.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.013",
+      "section": "9",
+      "context": "9. Testing and release requirements / Required testing",
+      "requirement": "- Responsive layouts.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.014",
+      "section": "9",
+      "context": "9. Testing and release requirements / Required testing",
+      "requirement": "- Light and dark mode.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.015",
+      "section": "9",
+      "context": "9. Testing and release requirements / Required testing",
+      "requirement": "- Keyboard and touch interaction.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.016",
+      "section": "9",
+      "context": "9. Testing and release requirements / Required testing",
+      "requirement": "- Browser console errors.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.017",
+      "section": "9",
+      "context": "9. Testing and release requirements / Required testing",
+      "requirement": "- Existing functionality and regression compatibility.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.018",
+      "section": "9",
+      "context": "9. Testing and release requirements / Required testing",
+      "requirement": "Use generated fictional fixtures rather than real student information.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.019",
+      "section": "9",
+      "context": "9. Testing and release requirements / Required testing",
+      "requirement": "Test desktop, tablet and mobile layouts, including approximately 1440px, 820px and 390px widths.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.020",
+      "section": "9",
+      "context": "9. Testing and release requirements / Required testing",
+      "requirement": "Capture screenshots of completed workspaces.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.021",
+      "section": "9",
+      "context": "9. Testing and release requirements / Existing release checks",
+      "requirement": "Retain and run the existing relevant test suites, including:",
+      "status": "Verify"
+    },
+    {
+      "id": "9.022",
+      "section": "9",
+      "context": "9. Testing and release requirements / Existing release checks",
+      "requirement": "- School sandbox model and browser tests.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.023",
+      "section": "9",
+      "context": "9. Testing and release requirements / Existing release checks",
+      "requirement": "- Public Pages login smoke tests.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.024",
+      "section": "9",
+      "context": "9. Testing and release requirements / Existing release checks",
+      "requirement": "- Shared workspace browser tests.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.025",
+      "section": "9",
+      "context": "9. Testing and release requirements / Existing release checks",
+      "requirement": "- Smart Select browser tests.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.026",
+      "section": "9",
+      "context": "9. Testing and release requirements / Existing release checks",
+      "requirement": "- Admin dashboard tests.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.027",
+      "section": "9",
+      "context": "9. Testing and release requirements / Existing release checks",
+      "requirement": "- Staff Finder tests.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.028",
+      "section": "9",
+      "context": "9. Testing and release requirements / Existing release checks",
+      "requirement": "- Student Finder tests.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.029",
+      "section": "9",
+      "context": "9. Testing and release requirements / Existing release checks",
+      "requirement": "- Browser capacity tests.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.030",
+      "section": "9",
+      "context": "9. Testing and release requirements / Existing release checks",
+      "requirement": "- Static public bundle preparation.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.031",
+      "section": "9",
+      "context": "9. Testing and release requirements / Existing release checks",
+      "requirement": "Add new automated tests for the unified navigation, permission model and each newly implemented workspace.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.032",
+      "section": "9",
+      "context": "9. Testing and release requirements / Existing release checks",
+      "requirement": "Update the public asset allowlist, build scripts and publication workflow when new assets or test suites are introduced.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.033",
+      "section": "9",
+      "context": "9. Testing and release requirements / Test infrastructure",
+      "requirement": "Ensure browser tests:",
+      "status": "Verify"
+    },
+    {
+      "id": "9.034",
+      "section": "9",
+      "context": "9. Testing and release requirements / Test infrastructure",
+      "requirement": "- Close browser sessions correctly.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.035",
+      "section": "9",
+      "context": "9. Testing and release requirements / Test infrastructure",
+      "requirement": "- Close the actual local HTTP server.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.036",
+      "section": "9",
+      "context": "9. Testing and release requirements / Test infrastructure",
+      "requirement": "- Identify the failing test stage.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.037",
+      "section": "9",
+      "context": "9. Testing and release requirements / Test infrastructure",
+      "requirement": "- Preserve useful diagnostic information.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.038",
+      "section": "9",
+      "context": "9. Testing and release requirements / Test infrastructure",
+      "requirement": "- Terminate properly when tests fail.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.039",
+      "section": "9",
+      "context": "9. Testing and release requirements / Test infrastructure",
+      "requirement": "Do not repeat the previous test shutdown issue or the HTML form ID shadowing issue.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.040",
+      "section": "9",
+      "context": "9. Testing and release requirements / GitHub workflow",
+      "requirement": "- Work from the latest verified main branch.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.041",
+      "section": "9",
+      "context": "9. Testing and release requirements / GitHub workflow",
+      "requirement": "- Create feature branches.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.042",
+      "section": "9",
+      "context": "9. Testing and release requirements / GitHub workflow",
+      "requirement": "- Use descriptive commits.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.043",
+      "section": "9",
+      "context": "9. Testing and release requirements / GitHub workflow",
+      "requirement": "- Open pull requests with clear implementation summaries.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.044",
+      "section": "9",
+      "context": "9. Testing and release requirements / GitHub workflow",
+      "requirement": "- Fix test failures rather than bypassing checks.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.045",
+      "section": "9",
+      "context": "9. Testing and release requirements / GitHub workflow",
+      "requirement": "- Review screenshots before merging.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.046",
+      "section": "9",
+      "context": "9. Testing and release requirements / GitHub workflow",
+      "requirement": "- Merge only verified changes.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.047",
+      "section": "9",
+      "context": "9. Testing and release requirements / GitHub workflow",
+      "requirement": "- Confirm successful GitHub Pages publication.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.048",
+      "section": "9",
+      "context": "9. Testing and release requirements / GitHub workflow",
+      "requirement": "- Confirm the live website loads and the changed workflows operate correctly.",
+      "status": "Verify"
+    },
+    {
+      "id": "9.049",
+      "section": "9",
+      "context": "9. Testing and release requirements / GitHub workflow",
+      "requirement": "Never report a deployment as completed until its success has been verified.",
+      "status": "Verify"
+    },
+    {
+      "id": "10.001",
+      "section": "10",
+      "context": "10. Definition of completion",
+      "requirement": "A workspace is not complete merely because its visual design has changed.",
+      "status": "Verify"
+    },
+    {
+      "id": "10.002",
+      "section": "10",
+      "context": "10. Definition of completion",
+      "requirement": "Completion requires:",
+      "status": "Verify"
+    },
+    {
+      "id": "10.003",
+      "section": "10",
+      "context": "10. Definition of completion",
+      "requirement": "- Working functionality.",
+      "status": "Verify"
+    },
+    {
+      "id": "10.004",
+      "section": "10",
+      "context": "10. Definition of completion",
+      "requirement": "- Consistent shared design.",
+      "status": "Verify"
+    },
+    {
+      "id": "10.005",
+      "section": "10",
+      "context": "10. Definition of completion",
+      "requirement": "- Correct permissions.",
+      "status": "Verify"
+    },
+    {
+      "id": "10.006",
+      "section": "10",
+      "context": "10. Definition of completion",
+      "requirement": "- Correct data integration.",
+      "status": "Verify"
+    },
+    {
+      "id": "10.007",
+      "section": "10",
+      "context": "10. Definition of completion",
+      "requirement": "- Existing features preserved.",
+      "status": "Verify"
+    },
+    {
+      "id": "10.008",
+      "section": "10",
+      "context": "10. Definition of completion",
+      "requirement": "- Automated regression tests passing.",
+      "status": "Verify"
+    },
+    {
+      "id": "10.009",
+      "section": "10",
+      "context": "10. Definition of completion",
+      "requirement": "- Responsive visual review.",
+      "status": "Verify"
+    },
+    {
+      "id": "10.010",
+      "section": "10",
+      "context": "10. Definition of completion",
+      "requirement": "- No known serious browser errors.",
+      "status": "Verify"
+    },
+    {
+      "id": "10.011",
+      "section": "10",
+      "context": "10. Definition of completion",
+      "requirement": "- Successful deployment where applicable.",
+      "status": "Verify"
+    },
+    {
+      "id": "10.012",
+      "section": "10",
+      "context": "10. Definition of completion",
+      "requirement": "For every completed phase, report:",
+      "status": "Verify"
+    },
+    {
+      "id": "10.013",
+      "section": "10",
+      "context": "10. Definition of completion",
+      "requirement": "- Workspaces completed.",
+      "status": "Verify"
+    },
+    {
+      "id": "10.014",
+      "section": "10",
+      "context": "10. Definition of completion",
+      "requirement": "- Features implemented.",
+      "status": "Verify"
+    },
+    {
+      "id": "10.015",
+      "section": "10",
+      "context": "10. Definition of completion",
+      "requirement": "- Files changed.",
+      "status": "Verify"
+    },
+    {
+      "id": "10.016",
+      "section": "10",
+      "context": "10. Definition of completion",
+      "requirement": "- Pull request links.",
+      "status": "Verify"
+    },
+    {
+      "id": "10.017",
+      "section": "10",
+      "context": "10. Definition of completion",
+      "requirement": "- Test results.",
+      "status": "Verify"
+    },
+    {
+      "id": "10.018",
+      "section": "10",
+      "context": "10. Definition of completion",
+      "requirement": "- Deployment status.",
+      "status": "Verify"
+    },
+    {
+      "id": "10.019",
+      "section": "10",
+      "context": "10. Definition of completion",
+      "requirement": "- Known limitations.",
+      "status": "Verify"
+    },
+    {
+      "id": "10.020",
+      "section": "10",
+      "context": "10. Definition of completion",
+      "requirement": "- Remaining tasks.",
+      "status": "Verify"
+    },
+    {
+      "id": "10.021",
+      "section": "10",
+      "context": "10. Definition of completion",
+      "requirement": "Maintain a progress checklist in the repository so another development session can resume accurately.",
+      "status": "Verify"
+    },
+    {
+      "id": "10.022",
+      "section": "10",
+      "context": "Final instruction",
+      "requirement": "Proceed with implementation beginning at Phase 1.",
+      "status": "Verify"
+    },
+    {
+      "id": "10.023",
+      "section": "10",
+      "context": "Final instruction",
+      "requirement": "Use the existing Staff Management, Student Management and Admin Command Centre as design references.",
+      "status": "Verify"
+    },
+    {
+      "id": "10.024",
+      "section": "10",
+      "context": "Final instruction",
+      "requirement": "The final outcome should be a modern, unified, role-aware RollFlow platform in which each menu has a consistent purpose, while authorised information and actions change appropriately for each account type.",
+      "status": "Verify"
+    },
+    {
+      "id": "10.025",
+      "section": "10",
+      "context": "Final instruction",
+      "requirement": "Do not introduce unnecessary duplicate workspaces, bypass permissions or weaken release checks.",
+      "status": "Verify"
+    },
+    {
+      "id": "10.026",
+      "section": "10",
+      "context": "Final instruction",
+      "requirement": "Work incrementally, preserve existing functionality and document any unsupported features honestly.",
+      "status": "Verify"
+    }
+  ],
+  "defaults": {
+    "data_modes": [
+      "legacy",
+      "imported"
+    ],
+    "roles": "Existing authorised accounts, preserving source requirement conditions.",
+    "acceptance": "Link code, applicable role/data-mode test and review evidence before marking Complete."
+  },
+  "sections": {
+    "1": {
+      "heading": "1. Project instructions",
+      "increment": "R1",
+      "evidence_to_review": "PLATFORM_MODERNISATION.md; existing model/browser suites",
+      "note": "Verify this original requirement against implementation and applicable role/data modes."
+    },
+    "2": {
+      "heading": "2. Platform-wide design requirements",
+      "increment": "R1",
+      "evidence_to_review": "PLATFORM_MODERNISATION.md; existing model/browser suites",
+      "note": "Verify this original requirement against implementation and applicable role/data modes."
+    },
+    "3": {
+      "heading": "3. Unified master navigation",
+      "increment": "R1",
+      "evidence_to_review": "PLATFORM_MODERNISATION.md; existing model/browser suites",
+      "note": "Verify this original requirement against implementation and applicable role/data modes."
+    },
+    "4.1": {
+      "heading": "4.1 Dashboard",
+      "increment": "R5",
+      "evidence_to_review": "index.html: rfP4Projection; school-sandbox.js: schoolOperationsProjection",
+      "note": "Dashboard metrics and cross-record search remain partial."
+    },
+    "4.2": {
+      "heading": "4.2 Daily Schedule",
+      "increment": "R3",
+      "evidence_to_review": "index.html; school-sandbox.js: renderWorkspace",
+      "note": "Schedule parity requires acceptance review."
+    },
+    "4.3": {
+      "heading": "4.3 Master Timetable",
+      "increment": "R3",
+      "evidence_to_review": "school-workspaces.js: timetableRender",
+      "note": "Resource views, indicators and profile links remain partial."
+    },
+    "4.4": {
+      "heading": "4.4 Staff Management",
+      "increment": "R2",
+      "evidence_to_review": "staff-finder.js; school-workspaces.js: finderProjection; tests/people-completion*",
+      "note": "Supported shared profile extension is in this batch; conditional fields and cross-mode coverage require evidence."
+    },
+    "4.5": {
+      "heading": "4.5 Student Management",
+      "increment": "R2",
+      "evidence_to_review": "staff-finder.js; school-workspaces.js: finderProjection; tests/people-completion*",
+      "note": "Supported profile metadata and contextual links are in this batch; confidential fields remain restricted."
+    },
+    "4.6": {
+      "heading": "4.6 Class Management",
+      "increment": "R2",
+      "evidence_to_review": "school-workspaces.js: classRender/classMatches; tests/people-completion*",
+      "note": "Resource filters, browse counts, profile sections and scoped class-list exports are in this batch."
+    },
+    "4.7": {
+      "heading": "4.7 Timetable Management",
+      "increment": "R7",
+      "evidence_to_review": "system-workspaces.js; school-sandbox.js: schoolSystemProjection",
+      "note": "Supported planning/publication tools exist; full specification review remains."
+    },
+    "4.8": {
+      "heading": "4.8 Attendance",
+      "increment": "R4",
+      "evidence_to_review": "student-services.js; school-sandbox.js: schoolServiceProjection",
+      "note": "Richer filters, trends, configurable thresholds and drill-down require completion."
+    },
+    "4.9": {
+      "heading": "4.9 Student Movements",
+      "increment": "R4",
+      "evidence_to_review": "student-services.js; school-sandbox.js: schoolServiceProjection",
+      "note": "Destination filtering and live indicators need full acceptance review."
+    },
+    "4.10": {
+      "heading": "4.10 Classroom Management",
+      "increment": "R4",
+      "evidence_to_review": "student-services.js; school-sandbox.js: schoolServiceProjection",
+      "note": "Existing records/seating/class lists retained; action configuration and transitions require review."
+    },
+    "4.11": {
+      "heading": "4.11 Student Support",
+      "increment": "R4",
+      "evidence_to_review": "student-services.js; school-sandbox.js: schoolCaseProjection",
+      "note": "Case workflows exist; full link/filter/history acceptance remains."
+    },
+    "4.12": {
+      "heading": "4.12 Relief & Workforce",
+      "increment": "R5",
+      "evidence_to_review": "operations-workspaces.js; school-sandbox.js: schoolOperationsProjection",
+      "note": "Operational workflows exist; workload/availability parity remains."
+    },
+    "4.13": {
+      "heading": "4.13 Alerts & Notices",
+      "increment": "R5",
+      "evidence_to_review": "operations-workspaces.js; school-sandbox.js: schoolOperationAlerts",
+      "note": "Scoped alerts/notices exist; exact links/categories need acceptance review."
+    },
+    "4.14": {
+      "heading": "4.14 Reports & Analytics",
+      "increment": "R6",
+      "evidence_to_review": "index.html: rfP4Projection; school-sandbox.js: schoolOperationsProjection",
+      "note": "Date ranges, trends, comparison charts and drill-down remain incomplete."
+    },
+    "4.15": {
+      "heading": "4.15 Account Management",
+      "increment": "R7",
+      "evidence_to_review": "system-workspaces.js; school-sandbox.js: schoolSystemProjection",
+      "note": "Account lifecycle exists; remaining filters/configuration need audit."
+    },
+    "4.16": {
+      "heading": "4.16 Roles & Permissions",
+      "increment": "R7",
+      "evidence_to_review": "workspace-navigation.js; school-sandbox.js: schoolSystemProjection",
+      "note": "Independent scopes preserved; requested permission presentation requires final review."
+    },
+    "4.17": {
+      "heading": "4.17 Leadership Assignments",
+      "increment": "R7",
+      "evidence_to_review": "school-sandbox.js: schoolSetLeadership/schoolSystemProjection",
+      "note": "Working assignments exist; dedicated reviews/gap detection require review."
+    },
+    "4.18": {
+      "heading": "4.18 Audit & Activity",
+      "increment": "R7",
+      "evidence_to_review": "system-workspaces.js: auditViews",
+      "note": "Recorded history exists; explicit actor/action/type filters and links remain."
+    },
+    "4.19": {
+      "heading": "4.19 OneSchool Import Centre",
+      "increment": "R7",
+      "evidence_to_review": "school-sandbox.js: setup/publication workflows",
+      "note": "Existing parser and wizard retained; requirement-level acceptance remains."
+    },
+    "4.20": {
+      "heading": "4.20 Settings",
+      "increment": "R7",
+      "evidence_to_review": "school-sandbox.js: schoolSaveSystemSettings",
+      "note": "Existing supported settings retained; complete conditional settings mapping remains."
+    },
+    "5": {
+      "heading": "5. Personal account menu",
+      "increment": "R7",
+      "evidence_to_review": "PLATFORM_MODERNISATION.md; existing model/browser suites",
+      "note": "Verify this original requirement against implementation and applicable role/data modes."
+    },
+    "6": {
+      "heading": "6. Account types and permission architecture",
+      "increment": "R1",
+      "evidence_to_review": "PLATFORM_MODERNISATION.md; existing model/browser suites",
+      "note": "Verify this original requirement against implementation and applicable role/data modes."
+    },
+    "7": {
+      "heading": "7. Unified architecture",
+      "increment": "R1",
+      "evidence_to_review": "PLATFORM_MODERNISATION.md; existing model/browser suites",
+      "note": "Verify this original requirement against implementation and applicable role/data modes."
+    },
+    "8": {
+      "heading": "8. Implementation phases",
+      "increment": "R8",
+      "evidence_to_review": "PLATFORM_MODERNISATION.md; existing model/browser suites",
+      "note": "Verify this original requirement against implementation and applicable role/data modes."
+    },
+    "9": {
+      "heading": "9. Testing and release requirements",
+      "increment": "R8",
+      "evidence_to_review": "PLATFORM_MODERNISATION.md; existing model/browser suites",
+      "note": "Verify this original requirement against implementation and applicable role/data modes."
+    },
+    "10": {
+      "heading": "10. Definition of completion",
+      "increment": "R8",
+      "evidence_to_review": "PLATFORM_MODERNISATION.md; existing model/browser suites",
+      "note": "Verify this original requirement against implementation and applicable role/data modes."
+    }
+  }
+}

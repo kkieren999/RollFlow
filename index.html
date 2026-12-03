@@ -262,7 +262,7 @@
 }
 </style>
 <link rel="stylesheet" href="styles/admin-dashboard.css?v=command-centre-1"><script src="admin-dashboard.js?v=command-centre-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=student-finder-1"><script src="workspace-ui.js?v=phase6-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=phase4-1"></script>
-<script src="student-services.js?v=phase4-1"></script><link rel="stylesheet" href="styles/student-services.css?v=phase5-1"><script src="school-workspaces.js?v=phase2-labels-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=phase2-1"><script src="staff-finder.js?v=phase6-1"></script><script src="school-sandbox.js?v=phase6-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=phase5-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=search-first-2"><script defer src="smart-select.js?v=search-first-2"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=phase1-1">
+<script src="student-services.js?v=phase4-1"></script><link rel="stylesheet" href="styles/student-services.css?v=phase5-1"><script src="school-workspaces.js?v=people-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=people-1"><script src="staff-finder.js?v=people-1"></script><script src="school-sandbox.js?v=people-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=phase5-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=search-first-2"><script defer src="smart-select.js?v=search-first-2"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=phase1-1">
 </head>
 <body><div id="app"></div>
 <script>
@@ -2600,7 +2600,7 @@ function adminDemoPage(){
  return rfuSharedShell('admin','Workspace Administrator','WA','Administrator',title,esc(rfSchoolContext('admin'))+' · '+(subtitles[adminPage]||'School administration'),nav,utilities,(adminMessage?'<p class="v31-message" role="status">'+esc(adminMessage)+'</p>':'')+demoAdminContent());
 }
 
-function rfOpenAdminPage(page){page=window.RollFlowWorkspaceNavigation.routeForTarget(page,rfHasConnectedFictionalSchool()?'imported-admin':'admin',rfVisibleAdminSections().flatMap(([,items])=>items.map(([id])=>id)));if(!page)return false;rfAdminImportDraft=null;rfAdminStaffProfile='';if(!rfVisibleAdminSections().some(([,items])=>items.some(([id])=>id===page)))return false;rfDashboardRoute=null;adminPage=page;if(page==='staff')rfStaffState=window.RollFlowStaffFinder.state();adminEdit=null;planMode='list';planId='';periodRemovePending='';if(adminPage==='oneschool')osReviewId='';if(adminPage==='attendance')rfAdminAttendanceDay='';if(adminPage==='timetable')osTab=polishTab(polishPrefs.tab||'overview');if(adminPage==='master'){rfAdminMasterMode='tiles';rfMasterReset();osSetView(false);osResetFilters();osWide=false;if(osPublished())osDate=osDefaultDate(osPublished())}if(adminPage==='students'){studentAdminMode='list';studentAdminId=null;rfAdminBrowseStudents=false;rfStudentState=window.RollFlowStudentFinder.state()}if(adminPage==='classes')rfAdminBrowseClasses=false;return true}
+function rfOpenAdminPage(page){page=window.RollFlowWorkspaceNavigation.routeForTarget(page,rfHasConnectedFictionalSchool()?'imported-admin':'admin',rfVisibleAdminSections().flatMap(([,items])=>items.map(([id])=>id)));if(!page)return false;rfAdminImportDraft=null;rfAdminStaffProfile='';if(!rfVisibleAdminSections().some(([,items])=>items.some(([id])=>id===page)))return false;rfDashboardRoute=null;adminPage=page;adminEdit=null;planMode='list';planId='';periodRemovePending='';if(adminPage==='oneschool')osReviewId='';if(adminPage==='attendance')rfAdminAttendanceDay='';if(adminPage==='timetable')osTab=polishTab(polishPrefs.tab||'overview');if(adminPage==='master'){rfAdminMasterMode='tiles';rfMasterReset();osSetView(false);osResetFilters();osWide=false;if(osPublished())osDate=osDefaultDate(osPublished())}if(adminPage==='students'){studentAdminMode='list';studentAdminId=null;rfAdminBrowseStudents=false;}if(adminPage==='classes')rfAdminBrowseClasses=false;return true}
 document.addEventListener('click',e=>{
  if(demoRole!=='admin')return;
  const el=e.target.closest('[data-admin-page],[data-admin-edit],[data-admin-cancel],[data-admin-toggle]');if(!el)return;
@@ -5313,15 +5313,35 @@ function rfP2LegacyContext(master=false){
  const admin=demoRole==='admin',today=brisbaneToday(),studentRows=admin?previewStudents:rfuStudents('students'),staffRows=admin?previewStaff:rfuStaff('staff');
  const classRows=master&&rfuCan('master')||admin?planning.classes.filter(c=>c.active):rfuClasses('classes'),studentIds=new Set(studentRows.map(p=>p.id));
  const staff=staffRows.map(p=>({id:p.username||p.id,name:p.first+' '+p.last,code:p.id,username:p.username,groups:[p.faculty].filter(Boolean),roles:[p.role].filter(Boolean),status:p.active?'active':'inactive'}));
- const people=studentRows.map(p=>({id:p.id,name:p.first+' '+p.last,code:p.id,groups:[rfMasterYearLabel(String(p.year))],roles:[p.group].filter(Boolean),status:p.status||'active'}));
- const classes=classRows.map(c=>({code:c.code,name:c.name,subject:c.subject,year:c.year,isOwn:rfTeachingClassCodes(rfuActor).includes(c.code),staffIds:[...new Set([c.teacher,...planning.slots.filter(l=>l.active&&l.classCode===c.code).map(l=>l.teacher)].filter(Boolean))],studentIds:planning.enrolments.filter(e=>e.classCode===c.code&&e.start<=today&&(!e.end||e.end>=today)&&studentIds.has(e.studentId)).map(e=>e.studentId)}));
+ const people=studentRows.map(p=>({id:p.id,name:p.first+' '+p.last,preferred:p.preferred||'',code:p.id,groups:[rfMasterYearLabel(String(p.year))],roles:[p.group].filter(Boolean),status:p.status||'active'}));
+ const classes=classRows.map(c=>({code:c.code,name:c.name,subject:c.subject,year:c.year,isOwn:rfTeachingClassCodes(rfuActor).includes(c.code),status:c.active?'active':'inactive',staffIds:[...new Set([c.teacher,...planning.slots.filter(l=>l.active&&l.classCode===c.code).map(l=>l.teacher)].filter(Boolean))],studentIds:planning.enrolments.filter(e=>e.classCode===c.code&&e.start<=today&&(!e.end||e.end>=today)&&studentIds.has(e.studentId)).map(e=>e.studentId)}));
  const allowed=new Set(classes.map(c=>c.code)),selected=rfP2.validDate(rfP2Master.date)?rfP2Master.date:today;
  const lessons=rfP2.days(selected,true).flatMap(date=>rfRoomSlots(date).filter(l=>allowed.has(l.classCode)).map(l=>{const c=classRows.find(c=>c.code===l.classCode),p=planning.periods.find(p=>rfRoomPeriod(p.code)===rfRoomPeriod(l.period));return {id:JSON.stringify([date,l.classCode,l.period]),date,period:p?.label||l.period,start:p?.start||'',end:p?.end||'',code:l.classCode,year:c?.year,subject:c?.subject,room:rfRoomEffective(l.classCode,date,l.period,l.room),staffId:l.teacher,originalStaffId:l.teacher,status:'Allocated'}}));
  if(master){for(const id of new Set(lessons.map(l=>l.staffId)))if(!staff.some(p=>p.id===id))staff.push({id,name:planTeacherName(id)})}
  const canAttendance=admin||rfuCan('attendance'),attendance=canAttendance?{students:{},classes:{}}:null;
  if(attendance){const attIds=new Set(rfuStudents('attendance').map(p=>p.id)),attCodes=new Set(rfuClasses('attendance').map(c=>c.code)),attStudents=studentRows.filter(p=>admin||attIds.has(p.id)),attClasses=classRows.filter(c=>admin||attCodes.has(c.code)),codes=new Set(attClasses.map(c=>c.code)),sem=rfStudentSemester(today),data=rfAdminAttendanceAggregate(rfAttendanceSources(codes),attStudents,attClasses,planning.enrolments,sem.start,today);for(const r of data.students)attendance.students[r.student.id]={P:r.P,A:r.A,L:r.L};for(const r of data.classes||[])attendance.classes[r.klass.code]={P:r.P,A:r.A,L:r.L}}
  const staffNames=[...new Set(classes.flatMap(c=>c.staffIds))].map(id=>({id,name:planTeacherName(id)}));
- return {mode:'demo',school:'Rivergum State High School',today,staffNames,scopeLabel:master?'School-wide timetable':'Current responsibility only',canClasses:admin||rfuCan('classes'),canStudents:admin||rfuCan('students'),canStaff:admin||rfuCan('staff'),classes,people,staff,lessons,attendance};
+ const canMoves=admin||rfuCan('movements'),canSupport=admin||['observations','referrals','tasks','followups'].some(m=>rfuCan(m)),canWork=admin||['workforce','availability','relief','supervision'].some(m=>rfuCan(m));
+ const ctx={mode:'demo',school:'Rivergum State High School',today,staffNames,scopeLabel:master?'School-wide timetable':'Current responsibility only',canClasses:admin||rfuCan('classes'),canStudents:admin||rfuCan('students'),canStaff:admin||rfuCan('staff'),classes,people,staff,lessons,attendance,profileTabs:{staff:canWork?['workforce']:[],students:[...(canMoves?['movements']:[]),...(canSupport?['support']:[]),'history']}};
+ ctx.profileExtras=(kind,id,day,week)=>{
+  if(kind==='staff'){
+   if(!ctx.canStaff||!staff.some(p=>p.id===id)||!canWork)return {};
+   const days=new Set(rfP2.days(day||today,week)),items=['workforce','availability','relief','supervision'].filter(m=>admin||rfuCan(m)).flatMap(m=>(admin?rfuRecords().filter(r=>r.module===m):rfuRows(m))).filter(r=>r.owner===id&&days.has(r.date));
+   return {workforce:{description:'Authorised operational staffing records for the selected day/week.',sections:[{title:'Workforce allocations',rows:items.map(r=>({title:r.title,detail:r.date,meta:r.status})),empty:'No authorised staffing records for this selection.'}]}};
+  }
+  if(!ctx.canStudents||!people.some(p=>p.id===id))return {};
+  const key=(previewStudents.find(p=>p.id===id)?.first+' '+previewStudents.find(p=>p.id===id)?.last)+' · '+id;
+  const moves=canMoves?rfP3Projection('movements')?.views.history.rows.filter(r=>r.cells[0]===key)||[]:[];
+  const supportVM=canSupport?rfP3Projection('support'):null,records=[...new Map(Object.values(supportVM?.views||{}).flatMap(v=>v.rows).filter(r=>r.cells[0]===key).map(r=>[r.id,r])).values()];
+  const movementRows=moves.map(r=>({title:r.cells[2],detail:[r.date,r.cells[3],r.cells[4]].filter(Boolean).join(' · '),meta:r.status})),supportRows=records.map(r=>({title:r.cells[1],detail:r.date,meta:r.status}));
+  return {...(canMoves?{movements:{sections:[{title:'Movement history',rows:movementRows,empty:'No authorised movements.',action:{action:'student-movements',id,label:'Open student movements'}}]}}:{}),...(canSupport?{support:{description:'Authorised record titles and status only; private notes remain in case workflows.',sections:[{title:'Support & actions',rows:supportRows,empty:'No authorised support records.',action:{action:'student-support',id,label:'Open student support'}}]}}:{}),history:{description:'Recorded movement and support activity within your current authority. No directory change history is supplied by this view.',sections:[{title:'Recorded activity',rows:[...movementRows,...supportRows].sort((a,b)=>String(b.detail).localeCompare(String(a.detail))),empty:'No authorised activity records.'}]}};
+ };
+ ctx.classListIds=code=>{const vm=rfP3Projection('classroom');return vm?.views['class-lists'].rows.filter(r=>r.cells[0]===code).map(r=>r.cells[2])||null};
+ ctx.classSections=c=>{
+  const vm=rfP3Projection('classroom'),seat=vm?.seating?.classes.find(x=>x.code===c.code);
+  return {...(vm?{classroom:{label:'Classroom Management',headers:['Date','Student','Action','Status'],rows:vm.views.records.rows.filter(r=>r.cells[2]===c.code).map(r=>[r.cells[0],r.cells[1],r.cells[3],r.cells[4]]),actions:[{id:'classroom-records',label:'Open class classroom records'}]}}:{}),...(seat?{seating:{label:'Seating Plan',description:seat.plan?'Review the saved plan in the existing classroom workspace.':'Open the existing seating workspace for this authorised full roster.',actions:[{id:'class-seating',label:'Open seating plan'}]}}:{}),...(ctx.canStudents?{enrolments:{label:'Enrolments',description:'Current memberships within your authorised student scope.',headers:['Student','ID'],rows:people.filter(p=>c.studentIds.includes(p.id)).map(p=>[p.name,p.id]),actions:admin?[{id:'manage-class',label:'Manage class enrolments'}]:[]}}:{})};
+ };
+ return ctx;
 }
 function rfP2Directory(kind){
  const ctx=rfP2LegacyContext();if(kind==='classes')return rfP2ClassContent(ctx);
@@ -5339,6 +5359,7 @@ function rfP2LegacyAction(action,target){
  const ctx=rfP2LegacyContext();
  if(action==='class'&&ctx.canClasses&&ctx.classes.some(c=>c.code===target)){rfP2Classes.selected=target;rfP2Classes.tab='overview';rfP2LegacyTools=false;if(demoRole==='teacher')state.page='finder';else if(demoRole==='admin'){adminPage='classes';planMode='list'}else rfuPage='classes';}
  else if(action==='student'&&ctx.canStudents&&ctx.people.some(p=>p.id===target)){rfStudentState.selected=target;rfStudentState.tab='overview';if(demoRole==='teacher')state.page='search';else if(demoRole==='admin')adminPage='students';else rfuPage='students'}
+ else if(rfPeopleOpenService(action,target,ctx))return;
  else if(action==='teaching-tools'&&demoRole==='teacher'&&ctx.people.some(p=>p.id===target)&&getPerson(target)){state.drawer=target;drawDrawer();return}
  else if(action==='add-class'&&demoRole==='admin'){adminPage='classes';planMode='class';planId=''}
  else if(action==='manage-class'&&demoRole==='admin'&&ctx.classes.some(c=>c.code===target)){planId=target;planMode='detail'}
@@ -5372,7 +5393,7 @@ rfP2.connect(document,kind=>{
 document.addEventListener('click',e=>{
  const b=e.target.closest?.('[data-rf-p2-master]');if(!b||!rfMasterTilesVisible()||rfPersonalPage)return;e.preventDefault();e.stopImmediatePropagation();rfP2MasterBrowse=b.dataset.rfP2Master==='browse';render();
 },true);
-document.addEventListener('click',e=>{const b=e.target.closest?.('[data-nav],[data-rfu-page],[data-admin-page]');if(!b)return;const route=b.dataset.nav||b.dataset.rfuPage||b.dataset.adminPage;if(['search','students'].includes(route)){rfStudentState=window.RollFlowStudentFinder.state();rfStudentVM=null}if(route==='staff'){rfStaffState=window.RollFlowStaffFinder.state();rfStaffVM=null}if(['finder','classes'].includes(route)){rfP2Classes=rfP2.classState();rfP2LegacyTools=false}},true);
+// Finder state survives ordinary navigation; identity and authority invalidation use rfP2Reset below.
 function rfP2Reset(){rfP2Classes=rfP2.classState();rfP2Master=rfP2.timetableState(brisbaneToday());rfP2MasterBrowse=false;rfP2LegacyTools=false;rfStaffState=window.RollFlowStaffFinder.state();rfStudentState=window.RollFlowStudentFinder.state();rfStaffVM=null;rfStudentVM=null}
 const rfP2OldClearAccess=rfClearLegacyAccessState;rfClearLegacyAccessState=function(){rfP2Reset();rfP2OldClearAccess()};
 let rfP2ActorStamp='';const rfP2OldRender=render;
@@ -5579,6 +5600,19 @@ rfServices.connect(document,kind=>kind==='system-'+rfP5Kind()&&rfP5Stamp===demoR
 const rfP5OldRender=render;
 render=function(){const stamp=demoRole+':'+rfuActor+':'+rfLegacyAuthoritySignature();if(stamp!==rfP5Stamp){rfP5Stamp=stamp;rfP5States={};rfP5VM=null}rfP5OldRender();const kind=rfP5Kind(),main=app.querySelector('.rf-admin-main');if(!kind||!main||rfHasConnectedFictionalSchool())return;try{rfP5VM=rfP5Projection(kind);if(rfP5VM)rfServices.enhance(main,rfP5VM,rfP5States[kind]??=rfServices.state())}catch(err){rfP5VM=null;main.insertAdjacentHTML('afterbegin','<p role="alert">System review unavailable. '+esc(err.message)+'</p>')}};
 
+let rfPeopleReturn=null;
+function rfPeopleOpenService(action,target,ctx){
+ const student=['student-movements','student-support'].includes(action),kind=action==='student-movements'?'movements':action==='student-support'?'support':['classroom-records','class-seating'].includes(action)?'classroom':'';
+ if(!kind||student&&!ctx.people.some(p=>p.id===target)||!student&&!ctx.classes.some(c=>c.code===target))return false;
+ const vm=rfP3Projection(kind);if(!vm||action==='class-seating'&&!vm.seating?.classes.some(c=>c.code===target))return false;
+ const page=kind==='movements'?'movements':kind==='support'?(demoRole==='staff'?['referrals','observations','tasks','followups'].find(m=>rfuCan(m)):'student-support'):'classroom-management';if(!page)return false;
+ rfPeopleReturn={actor:demoRole+':'+rfuActor,student,page:demoRole==='teacher'?state.page:demoRole==='admin'?adminPage:rfuPage};
+ const st=rfP3State(kind);st.tab=action==='class-seating'?'seating':student?kind==='movements'?'history':Object.keys(vm.views).find(k=>k!=='caseload')||'caseload':'records';st.query=target;st.date='';st.status='';if(action==='class-seating')st.classCode=target;
+ if(demoRole==='teacher')state.page=page;else if(demoRole==='admin')adminPage=page;else rfuPage=page;render();return true;
+}
+const rfPeopleOldRender=render;
+render=function(){rfPeopleOldRender();if(rfPeopleReturn&&rfPeopleReturn.actor!==demoRole+':'+rfuActor)rfPeopleReturn=null;if(rfPeopleReturn&&rfP3Kind()&&!app.querySelector('[data-people-return]'))app.querySelector('.rf-service-workspace')?.insertAdjacentHTML('afterbegin','<button type="button" class="rfsf-button" data-people-return>Back to '+(rfPeopleReturn.student?'student':'class')+' profile</button>')};
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-people-return]');if(!b||!rfPeopleReturn)return;e.preventDefault();e.stopImmediatePropagation();const back=rfPeopleReturn;rfPeopleReturn=null;if(back.actor!==demoRole+':'+rfuActor)return;if(demoRole==='teacher')state.page=back.page;else if(demoRole==='admin')adminPage=back.page;else rfuPage=back.page;render()},true);
 window.RollFlowWorkspaceUI.connectNavigationFocus(window,'.nav-primary button,.rf-compact-tabs button,.brand-home');
 var rfPeriodReady=true;
 render();

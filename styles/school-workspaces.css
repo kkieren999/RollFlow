@@ -6,3 +6,5 @@
 @media(max-width:700px){.rfw-week{grid-template-columns:1fr;overflow:visible}.rfw-fields{grid-template-columns:1fr}.rfw-controls>button{min-height:44px}.rf-class-workspace .rfsf-tabs{flex-wrap:wrap}.rf-class-workspace .rfsf-panel,.rf-timetable-workspace-p2 .rfsf-panel{padding:14px}}
 
 .rfw-controls>.rfsf-button{min-height:40px;border:1px solid var(--rf-line,var(--rf-border,#dbe4e6));border-radius:6px;background:var(--rf-surface,#fff);color:var(--rf-ink,var(--rf-text,#243a48));font-weight:600;padding:8px 12px}
+
+@media print{body:has([data-rfw-profile]) :is(.sidebar,.nav-primary,.topbar,.workspace-nav,.rfsf-tabs,.rfw-controls,[data-rfw-back],.rfsf-foot){display:none!important}body:has([data-rfw-profile]) .rf-workspace-table{overflow:visible;max-height:none}body:has([data-rfw-profile]) .rf-class-workspace table{width:100%;min-width:0}body:has([data-rfw-profile]) .rfsf-panel{break-inside:avoid}}

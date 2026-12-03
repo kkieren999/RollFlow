@@ -22,7 +22,7 @@ const norm=v=>String(v??'').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLower
 function matches(vm,s){
  const tokens=norm(s.query).split(/\s+/).filter(Boolean);
  if(!tokens.length&&!s.faculty&&s.status==='all'&&!s.role)return [];
- return vm.entries.filter(p=>(!s.faculty||p.groups.includes(s.faculty))&&(s.status==='all'||p.status===s.status)&&(!s.role||p.roles.includes(s.role))&&tokens.every(t=>norm([p.name,p.code,p.id,p.username,...p.groups,...p.roles].join(' ')).includes(t))).sort((a,b)=>a.name.localeCompare(b.name,'en-AU',{sensitivity:'base'})||a.code.localeCompare(b.code));
+ return vm.entries.filter(p=>(!s.faculty||p.groups.includes(s.faculty))&&(s.status==='all'||p.status===s.status)&&(!s.role||p.roles.includes(s.role))&&tokens.every(t=>norm([p.name,p.preferred,p.code,p.id,p.username,...p.groups,...p.roles].join(' ')).includes(t))).sort((a,b)=>a.name.localeCompare(b.name,'en-AU',{sensitivity:'base'})||a.code.localeCompare(b.code));
 }
 const initials=p=>p.name.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase();
 function avatar(p,large=false){return '<span class="rfsf-avatar'+(large?' rfsf-avatar-lg':'')+'" aria-hidden="true">'+esc(initials(p))+'</span>'}

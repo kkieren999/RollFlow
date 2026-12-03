@@ -1,0 +1,60 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright-core');
+const M=require('../school-sandbox.js'),{fixture,KEY,DAY,NOW}=require('./admin-dashboard.cjs'),{startPublicServer}=require('./public-server.cjs');
+(async()=>{
+ const {server,url}=await startPublicServer();let browser,stage='launch';const errors=[],dir=process.env.RF_PHASE2_SCREENSHOTS;
+ const photo=async(p,name)=>{if(dir){fs.mkdirSync(dir,{recursive:true});await p.screenshot({path:path.join(dir,'people-'+name+'.png'),animations:'disabled'})}};
+ const monitor=p=>{p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(e.message))};
+ const fit=async p=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'No document overflow');
+ const reviewClass=async(p,label)=>{
+  await p.locator('[data-rfw-browse=all]').click();if(!await p.locator('[data-rfw-class]').count())return;
+  const code=await p.locator('[data-rfw-class]').first().getAttribute('data-rfw-class');
+  await p.locator('[data-rfw-query]').fill(code);await p.locator('[data-rfw-class]').first().click();
+  if(await p.getByRole('tab',{name:'Enrolments',exact:true}).count()){await p.getByRole('tab',{name:'Enrolments',exact:true}).click();assert(!await p.locator('#rfw-panel').innerText().then(s=>s.includes('confidential note')))}
+  if(await p.getByRole('tab',{name:'Classroom Management',exact:true}).count()){
+   await p.getByRole('tab',{name:'Classroom Management',exact:true}).click();await p.locator('[data-rfw-action=classroom-records]').click();
+   await p.locator('[data-service-kind=classroom]').waitFor();assert.equal(await p.locator('[data-service-filter=query]').inputValue(),code);
+   await p.locator('[data-people-return]').click();assert.equal(await p.locator('[data-rfw-profile]').getAttribute('data-rfw-profile'),code);
+  }
+  if(await p.getByRole('tab',{name:'Seating Plan',exact:true}).count()){
+   await p.getByRole('tab',{name:'Seating Plan',exact:true}).click();await p.locator('[data-rfw-action=class-seating]').click();await p.locator('[data-service-seat-class]').waitFor();assert.equal(await p.locator('[data-service-seat-class]').inputValue(),code);await p.locator('[data-people-return]').click();
+  }
+  if(await p.getByRole('tab',{name:'Students',exact:true}).count()){
+   await p.getByRole('tab',{name:'Students',exact:true}).click();
+   if(await p.locator('[data-rfw-download]').count()){
+    const download=p.waitForEvent('download');await p.locator('[data-rfw-download]').click();const d=await download;const csv=fs.readFileSync(await d.path(),'utf8');assert(csv.includes(code));assert(!csv.includes('confidential note'));
+   }
+  }
+  for(const width of [1440,820,390]){await p.setViewportSize({width,height:1000});await fit(p);if(['teacher','imported-teacher','imported-ylc'].includes(label))await photo(p,label+'-class-'+width)}
+  await p.setViewportSize({width:1440,height:1000});await p.locator('[data-rfw-back]').click();assert.equal(await p.locator('[data-rfw-query]').inputValue(),code);
+ };
+ const reviewStudent=async(p,label)=>{
+  await p.locator('[data-rfsf-summary=all]').click();if(!await p.locator('[data-rfsf-pick]').count())return;
+  const id=await p.locator('[data-rfsf-pick]').first().getAttribute('data-rfsf-pick');await p.locator('[data-rfsf-query]').fill(id);await p.locator('[data-rfsf-pick]').first().click();
+  await p.getByRole('tab',{name:'Activity History',exact:true}).click();assert(!await p.locator('#rfsf-tabpanel').innerText().then(t=>t.includes('confidential note')));
+  for(const [tab,action]of [['Movements','student-movements'],['Support & Actions','student-support']])if(await p.getByRole('tab',{name:tab,exact:true}).count()){
+   await p.getByRole('tab',{name:tab,exact:true}).click();const b=p.locator('[data-rfsf-action='+action+']');if(await b.count()){await b.click();await p.locator('[data-service-filter=query]').waitFor();assert.equal(await p.locator('[data-service-filter=query]').inputValue(),id);await p.locator('[data-people-return]').click();assert.equal(await p.locator('[data-rfsf-profile]').getAttribute('data-rfsf-profile'),id)}
+  }
+  await p.locator('[data-rfsf-back]').click();assert.equal(await p.locator('[data-rfsf-query]').inputValue(),id);await fit(p);
+ };
+ try{
+  browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+  for(const id of ['teacher','hod','ylc','business','office','aide','learning','relief','guidance']){
+   stage='training '+id;const c=await browser.newContext({viewport:{width:1440,height:1000}}),p=await c.newPage();monitor(p);await p.clock.setFixedTime(new Date(NOW));await p.goto(url);await p.locator('#demo-username').fill(id);await p.locator('#demo-password').fill(id);await p.locator('#demo-login-form button[type=submit]').click();
+   const attr=id==='teacher'?'data-nav':'data-rfu-page',nav=route=>p.locator('.nav-primary ['+attr+'='+route+']');
+   if(await nav(id==='teacher'?'search':'students').count()){await nav(id==='teacher'?'search':'students').click();await reviewStudent(p,id)}
+   if(await nav('staff').count()){await nav('staff').click();await p.locator('[data-rfsf-summary=active]').click();if(await p.locator('[data-rfsf-pick]').count()){await p.locator('[data-rfsf-pick]').first().click();assert.equal(await p.getByRole('tab',{name:'Account',exact:true}).count(),0);if(await p.getByRole('tab',{name:'Workforce',exact:true}).count())await p.getByRole('tab',{name:'Workforce',exact:true}).click()}}
+   const classes=nav(id==='teacher'?'finder':'classes');if(await classes.count()){await classes.click();await reviewClass(p,id)}await c.close();
+  }
+  for(const role of ['teacher','principal','deputy','hod','ylc','business','office']){
+   stage='imported '+role;let school=fixture();if(role!=='teacher')school=M.schoolSetLeadership(school,'DEMO-T001',role,role==='hod'?'English':role==='ylc'?'7':'',new Date(NOW));const c=await browser.newContext({viewport:{width:1440,height:1000}}),p=await c.newPage();monitor(p);await p.clock.setFixedTime(new Date(NOW));await p.goto(url+'school-sandbox.html?view=rehearsal');await p.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key:KEY,raw:M.encodeSchool(school)});await p.reload();await p.locator('#login select').selectOption('DEMO-T001');await p.locator('#login button:not([type=button])').click();
+   const raw=await p.evaluate(key=>localStorage.getItem(key),KEY),attr=role==='teacher'?'data-staff-page':'data-leader-page',nav=route=>p.locator('['+attr+'='+route+']');
+   if(await nav('students').count()){await nav('students').click();await reviewStudent(p,'imported-'+role)}
+   await nav('classes').click();await reviewClass(p,'imported-'+role);
+   assert.equal(await p.evaluate(key=>localStorage.getItem(key),KEY),raw,'Profiles and exports preserve imported records');await c.close();
+  }
+  stage='admin imported deep link';{
+   const c=await browser.newContext(),p=await c.newPage();monitor(p);await p.clock.setFixedTime(new Date(NOW));await p.goto(url+'school-sandbox.html?view=classes');await p.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key:KEY,raw:M.encodeSchool(fixture())});await p.goto(url+'school-sandbox.html?view=classes&query=DEMO-ENG7');await p.getByRole('tab',{name:'Seating Plan',exact:true}).click();await p.locator('[data-rfw-action=class-seating]').click();await p.locator('[data-service-seat-class]').waitFor();assert.equal(await p.locator('[data-service-seat-class]').inputValue(),'DEMO-ENG7');await p.getByRole('link',{name:'Back to class profile',exact:true}).click();assert.equal(await p.locator('[data-rfw-profile]').getAttribute('data-rfw-profile'),'DEMO-ENG7');await c.close();
+  }
+  assert.deepEqual(errors,[]);console.log('PASS people completion browser: scoped profiles, operational links/return, preserved filters, classroom/seating context, CSV, admin deep links and responsive layouts.');
+ }catch(e){console.error('People completion failed at',stage);throw e}finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
+})().catch(e=>{console.error(e.stack);process.exitCode=1});
