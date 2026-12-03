@@ -49,3 +49,7 @@ assert.match(UI.csv(['Name'],[['=FORMULA()']]),/'=FORMULA/);assert.equal(UI.matc
 console.log('PASS Phase 3 model/privacy/draft/correction/seating/task, independent role, mixed-cohort, restore/reimport, CSV and filtering checks.');
 
 const early=model.schoolServiceProjection({...fixture(),attendance:{},attendanceReceipts:{}},'attendance',own,new Date(DAY+'T07:00:00+10:00'));assert.equal(early.views.missing.rows.length,0,'Lessons before the attendance grace window are pending, not missing');
+
+const primaryDrafts=project(model.schoolSetLeadership(draftSchool,'DEMO-T003','principal','',now),'attendance',{actor:'DEMO-T003',mode:'leadership'});assert.equal(primaryDrafts.views.drafts,undefined,'A primary attendance-read responsibility cannot browse private drafts');
+
+const inactive={...fixture(),staff:fixture().staff.map(p=>p.id==='DEMO-T001'?{...p,active:false}:p)};assert.throws(()=>model.schoolClassroomRecord(inactive,'DEMO-T001',lesson.key,roster[0],'Behaviour concern','Inactive identity',now));assert.throws(()=>model.schoolSaveSeating(inactive,'DEMO-T001','DEMO-ENG7',roster,4,now));
