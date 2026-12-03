@@ -261,7 +261,7 @@
  .roll-heading .period{font-size:10px}
 }
 </style>
-<link rel="stylesheet" href="styles/admin-dashboard.css?v=command-centre-1"><script src="admin-dashboard.js?v=command-centre-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=student-finder-1"><script src="workspace-ui.js?v=phase1-1"></script><script src="school-workspaces.js?v=phase2-labels-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=phase2-1"><script src="staff-finder.js?v=phase2-1"></script><script src="school-sandbox.js?v=phase2-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=phase2-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=search-first-2"><script defer src="smart-select.js?v=search-first-2"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=phase1-1">
+<link rel="stylesheet" href="styles/admin-dashboard.css?v=command-centre-1"><script src="admin-dashboard.js?v=command-centre-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=student-finder-1"><script src="workspace-ui.js?v=phase1-1"></script><script src="student-services.js?v=phase3-1"></script><link rel="stylesheet" href="styles/student-services.css?v=phase3-1"><script src="school-workspaces.js?v=phase2-labels-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=phase2-1"><script src="staff-finder.js?v=phase2-1"></script><script src="school-sandbox.js?v=phase3-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=phase3-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=search-first-2"><script defer src="smart-select.js?v=search-first-2"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=phase1-1">
 </head>
 <body><div id="app"></div>
 <script>
@@ -2371,7 +2371,7 @@ function rfImportedAdminContent(page){
  if(page==='students')return rfStudentFinderContent();
  if(page==='oneschool')return rfConnectedSchoolFrame('wizard');
  const view=({'accounts':'accounts','roles':'permissions','data':'wizard'})[page]||page;
- if(['wizard','dashboard','staff','accounts','students','classes','master','timetable','attendance','movements','student-actions','workforce','leadership','alerts','permissions'].includes(view))return rfConnectedSchoolFrame(view);
+ if(['wizard','dashboard','staff','accounts','students','classes','master','timetable','attendance','movements','student-actions','classroom-management','workforce','leadership','alerts','permissions'].includes(view))return rfConnectedSchoolFrame(view);
  return rfConnectedSchoolUnavailable();
 }
 function rfConnectedSchoolFrame(view='wizard'){
@@ -2590,7 +2590,7 @@ function demoAdminContent(){
  return osDashboard();
 }
 function rfAdminTeachingPage(page){if(rfHasConnectedFictionalSchool())return '';const module=({'teaching-schedule':'schedule','teaching-classes':'classes','teaching-classroom':'classroom-management'})[page];return module&&rfTeachingMode(rfuActor)!=='none'&&rfuCan(module)?module:''}
-function rfVisibleAdminSections(){return adminSections.map(([group,items])=>[group,items.filter(([id])=>['workforce','leadership','alerts'].includes(id)?rfHasConnectedFictionalSchool():!id.startsWith('teaching-')||rfAdminTeachingPage(id))]).filter(([,items])=>items.length)}
+function rfVisibleAdminSections(){return adminSections.map(([group,items])=>[group,items.filter(([id])=>id==='student-support'?!rfHasConnectedFictionalSchool():['workforce','leadership','alerts','classroom-management'].includes(id)?rfHasConnectedFictionalSchool():!id.startsWith('teaching-')||rfAdminTeachingPage(id))]).filter(([,items])=>items.length)}
 function adminDemoPage(){
  const title=rfVisibleAdminSections().flatMap(x=>x[1]).find(x=>x[0]===adminPage)?.[1]||'Dashboard';
  const subtitles={dashboard:'School-wide overview',staff:'Manage staff records and teaching allocations',students:'Find and manage student records',classes:'Manage classes and enrolments',timetable:'Manage teaching allocations, bell times and rooms',master:'School-wide timetable',attendance:'School-wide attendance reporting · Local demo',movements:'Movement register and destination settings',workforce:'Staff absences and lesson cover',alerts:'School-wide operational alerts and thresholds','student-actions':'Classroom actions and support referrals','teacher-modules':'Teacher menu visibility and school calendar',roles:'Workspace roles and permissions',leadership:'Assign scoped imported leadership workspaces',data:'Manage local training records',oneschool:'Validate and publish school timetable imports',audit:'Local activity history'};
@@ -5376,6 +5376,89 @@ function rfP2Reset(){rfP2Classes=rfP2.classState();rfP2Master=rfP2.timetableStat
 const rfP2OldClearAccess=rfClearLegacyAccessState;rfClearLegacyAccessState=function(){rfP2Reset();rfP2OldClearAccess()};
 let rfP2ActorStamp='';const rfP2OldRender=render;
 render=function(){const stamp=demoRole+':'+rfuActor;if(stamp!==rfP2ActorStamp){rfP2ActorStamp=stamp;rfP2Reset()}rfP2OldRender()};
+
+/* Shared service summaries retain existing training authority and editors. */
+const rfServices=window.RollFlowStudentServices;
+let rfP3States={},rfP3VM=null,rfP3Actor='';
+function rfP3Kind(){if(rfPersonalPage)return '';const page=demoRole==='admin'?adminPage:demoRole==='staff'||rfuTeacherExtra?rfuPage:state.page;return ({attendance:'attendance','attendance-overview':'attendance',approvals:'attendance',movements:'movements','classroom-management':'classroom','teaching-classroom':'classroom','student-actions':'classroom','student-support':'support',observations:'support',referrals:'support',tasks:'support',followups:'support','follow-ups':'support'})[page]||''}
+function rfP3State(kind){return rfP3States[kind]??=rfServices.state()}
+function rfP3Projection(kind){
+ const admin=demoRole==='admin'&&!rfAdminTeachingPage(adminPage),today=brisbaneToday(),view=(label,headers,rows,actions=false)=>({label,headers,rows,actions}),row=(id,date,status,cells,actions=[])=>({id,date,status,cells,search:[...cells,id],actions}),action=(target,label='Open workflow')=>({id:'workflow',target,label});
+ const vm={kind,today,contextLabel:'Training school · '+(admin?'administrator':rfuRoleText()),views:{},metrics:[]};
+ const name=id=>rfuStudentName(id),classroom=kind==='classroom',permission=kind==='attendance'?'attendance':kind==='movements'?'movements':'classroom-management';
+ if(kind==='attendance'){
+  if(!admin&&!rfuCan('attendance')&&!rfuCan('approvals'))return null;
+  const classes=admin?planning.classes.filter(c=>c.active):rfuClasses('attendance'),students=admin?previewStudents:rfuStudents('attendance'),codes=new Set(classes.map(c=>c.code)),ids=new Set(students.map(p=>p.id)),sem=rfStudentSemester(today),sources=rfAttendanceSources(codes),d=rfAdminAttendanceAggregate(sources,students,classes,planning.enrolments,sem.start,today),seen=new Set(),rolls=[];
+  for(const source of rfRollSourceViews(sources))for(const [key,receipt] of Object.entries(source.submitted||{})){
+   const [date,code,period]=key.split('|');if(!codes.has(code)||seen.has(key)||date<sem.start||date>today)continue;seen.add(key);const counts={P:0,L:0,A:0};for(const [id,mark]of Object.entries(source.marks[key]||{}))if(ids.has(id)&&Object.hasOwn(counts,mark))counts[mark]++;
+   const acts=period&&rfTeachingCanRoll(rfuActor,code,date,period)?[{id:'open-roll',target:key,label:'Open roll'}]:[];
+   rolls.push(row(key,date,'Submitted',[date,code,period||'Historical roll','Submitted',counts.P,counts.L,counts.A],acts));
+  }
+  for(const date of rfP2.days(today,true))for(const l of rfRoomSlots(date).filter(l=>codes.has(l.classCode))){const key=rfRollKey(date,l.classCode,l.period);if(seen.has(key))continue;const bell=planning.periods.find(p=>rfRoomPeriod(p.code)===rfRoomPeriod(l.period)),status=date>today?'Future':date===today&&bell&&Date.now()<Date.parse(date+'T'+bell.start+':00+10:00')+15*60000?'Pending':'Not submitted';rolls.push(row(key,date,status,[date,l.classCode,l.period,status,0,0,0],rfTeachingCanRoll(rfuActor,l.classCode,date,l.period)?[{id:'open-roll',target:key,label:'Open roll'}]:[]))}
+  const pct=r=>r.total?((r.P+r.L)*100/r.total).toFixed(1)+'%':'Not recorded';
+  const drafts=(admin?rfuRecords().filter(r=>r.module==='approvals'):rfuRows('approvals')).map(r=>row('approvals:'+r.id,r.date,r.status,[r.date,r.title,r.classCode||'—',r.status],[action('approvals','Review assistance draft')]));
+  const corrections=demoRole==='teacher'?(workspace.audit||[]).filter(r=>r.type==='Student attendance corrected'&&r.by===workspace.profile.name&&[...codes].some(code=>r.details.includes('|'+code+'|')||r.details.includes('|'+code+' · '))).map((r,i)=>row(String(i),r.at.slice(0,10),'Corrected',[r.at,r.by,r.details])):[];
+  vm.views={daily:view('Class rolls',['Date','Class','Period','Status','Present','Late','Absent'],rolls,true),classes:view('Class attendance',['Class','Present','Late','Absent','Attendance'],d.classes.map(r=>row(r.klass.code,'','Submitted',[r.klass.code,r.P,r.L,r.A,pct(r)]))),students:view('Student attendance',['Student','Present','Late','Absent','Attendance'],d.students.map(r=>row(r.student.id,'','Submitted',[name(r.student.id)+' · '+r.student.id,r.P,r.L,r.A,pct(r)]))),missing:view('Missing rolls',['Date','Class','Period','Status','Present','Late','Absent'],rolls.filter(r=>r.status==='Not submitted'),true),drafts:view('Assistance drafts',['Date','Draft','Class','Review status'],drafts,true),corrections:view('Correction history',['Recorded','Actor','Correction'],corrections)};
+  vm.metrics=[['Submitted rolls',rolls.filter(r=>r.status==='Submitted').length],['Missing rolls',rolls.filter(r=>r.status==='Not submitted').length],['Assistance drafts',drafts.length],['Correction entries',corrections.length]];vm.workflowLabel='Mark & review';
+ }else if(kind==='movements'){
+  if(!admin&&!rfuCan('movements'))return null;
+  const ids=new Set((admin?previewStudents:rfuStudents('movements')).map(p=>p.id)),passes=rfAdminMovementRows().filter(r=>ids.has(r.studentId)),rows=passes.map(r=>row(r.id,r.date,r.sample||r.returnedAt?'Returned':'Out',[name(r.studentId)+' · '+r.studentId,r.date,r.destination,r.time||'—',r.returnedAt|| (r.sample?'Returned (sample)':'Currently out')],demoRole==='teacher'&&!r.sample&&!r.returnedAt?[action('movements','Open pass tools')]:[]));
+  vm.views={active:view('Active passes',['Student','Date','Destination','Departure','Return'],rows.filter(r=>r.status==='Out'),true),history:view('Movement history',['Student','Date','Destination','Departure','Return'],rows,true),destinations:view('Destinations',['Destination'],rfMovementDestinations.map(d=>row(d,'','Available',[d]))),exceptions:view('Exceptions',['Student','Date','Destination','Departure','Return'],rows.filter(r=>r.status==='Out'&&r.date<today),true)};
+  vm.metrics=[['Currently out',rows.filter(r=>r.status==='Out').length],['Returned',rows.filter(r=>r.status==='Returned').length],['Passes',rows.length],['Destinations',rfMovementDestinations.length]];vm.workflowLabel='Issue & return';
+ }else if(classroom){
+  if(!admin&&!rfClassroomAllowed())return null;
+  const classes=admin?planning.classes.filter(c=>c.active):rfuClasses('classroom-management'),people=admin?previewStudents.map(p=>({id:p.id,name:p.first+' '+p.last,year:p.year})):rfClassroomPeople(),ids=new Set(people.map(p=>p.id)),codes=new Set(classes.map(c=>c.code));
+  const records=rfStudentIncidents().filter(r=>!r.refer&&ids.has(r.studentId)&&(!r.classCode||codes.has(r.classCode))&&(admin||rfuRecordAllowed('classroom-management',{studentId:r.studentId,classCode:r.classCode,owner:r.recordedBy||rfuActor})));
+  vm.views.records=view('Classroom records',['Date','Student','Class','Action','Status','Note'],records.map(r=>row(r.id,r.date,r.resolved?'Complete':'Recorded',[r.date,name(r.studentId)+' · '+r.studentId,r.classCode||'—',r.actionName||r.type||'Classroom action',r.resolved?'Complete':'Recorded',admin||r.recordedBy===rfuActor?r.notes||'—':'Note restricted'])));
+  const full=code=>rfTeachingRoster(code,today),roster=code=>full(code).filter(p=>ids.has(p.id));
+  vm.views['class-lists']={...view('Class lists',['Class','Student','Student ID','Year'],classes.flatMap(c=>roster(c.code).map(p=>row(c.code+p.id,'','Current',[c.code,p.first+' '+p.last,p.id,p.year])))),download:true};
+  const saved=demoRole==='teacher'?rfModuleData().filter(r=>r.kind==='seats'):rfuRead('rollflow_service_seats_v1_'+rfuActor,[]);
+  vm.seating={minColumns:3,classes:classes.filter(c=>full(c.code).length&&roster(c.code).length===full(c.code).length).map(c=>({code:c.code,students:roster(c.code).map(p=>({id:p.id,name:p.first+' '+p.last})).sort((a,b)=>a.name.localeCompare(b.name)),plan:saved.find(r=>r.classCode===c.code)||null,canEdit:!admin&&rfClassroomAllowed()}))};
+  vm.metrics=[['Classes',classes.length],['Authorised students',ids.size],['Classroom records',records.length],['Saved plans',saved.length]];vm.workflowLabel='Record classroom action';
+ }else if(kind==='support'){
+  const modules=['observations','referrals','tasks','followups'].filter(m=>admin||rfuCan(m));if(!modules.length)return null;
+  const all=modules.flatMap(module=>(admin?rfuRecords().filter(r=>r.module===module):rfuRows(module)).map(r=>({...r,serviceModule:module})));
+  if(demoRole==='teacher')for(const r of rfModuleData().filter(r=>r.kind==='followup'&&rfuRecordAllowed('followups',{studentId:r.student,owner:rfuActor})))all.push({id:r.id,studentId:r.student,title:r.title,detail:r.notes,owner:rfuActor,date:r.due,status:r.done?'Complete':'Open',serviceModule:'followups'});
+  for(const r of rfStudentIncidents().filter(r=>r.refer&&(admin||rfuCan('referrals')&&rfuRecordAllowed('referrals',{studentId:r.studentId,classCode:r.classCode,owner:r.recordedBy||''}))))all.push({id:'incident:'+r.id,incidentId:r.id,studentId:r.studentId,title:(r.actionName||'Referral')+' · '+(r.type||''),detail:r.notes,owner:r.recordedBy,date:r.date,status:r.resolved?'Resolved':'Awaiting support',serviceModule:'referrals'});
+  const rows=all.map(r=>row(r.serviceModule+':'+r.id,r.date,r.status,[r.studentId?name(r.studentId)+' · '+r.studentId:'No student recorded',r.title,r.status,r.date||'Not scheduled',r.owner===rfuActor||admin?r.detail||'—':'Note restricted'],r.incidentId?(admin&&r.status!=='Resolved'?[{id:'resolve-referral',target:r.incidentId,label:'Mark resolved'}]:[]):[action(r.serviceModule)])),headers=['Student','Record','Status','Due date','Note'],active=r=>!['Complete','Reviewed','Resolved','Recorded','Approved'].includes(r.status),module=r=>all.find(x=>x.serviceModule+':'+x.id===r.id).serviceModule;
+  vm.views={caseload:view('My caseload',headers,rows.filter(r=>all.find(x=>x.serviceModule+':'+x.id===r.id).owner===rfuActor),true),observations:view('Observations',headers,rows.filter(r=>module(r)==='observations'),true),referrals:view('Referrals',headers,rows.filter(r=>module(r)==='referrals'),true),tasks:view('Support tasks',headers,rows.filter(r=>['tasks','followups'].includes(module(r))),true),followups:view('Due follow-ups',headers,rows.filter(r=>['followups','tasks'].includes(module(r))&&active(r)&&r.date&&r.date<=today),true),resolved:view('Completed & resolved',headers,rows.filter(r=>!active(r)),true)};
+  vm.metrics=[['Open records',rows.filter(active).length],['Referrals',vm.views.referrals.rows.length],['Due follow-ups',vm.views.followups.rows.length],['Resolved',vm.views.resolved.rows.length]];vm.workflowLabel='Case work';
+  if(!admin){if(!modules.includes('observations'))delete vm.views.observations;if(!modules.includes('referrals'))delete vm.views.referrals;if(!modules.some(m=>['tasks','followups'].includes(m))){delete vm.views.tasks;delete vm.views.followups}}
+ }else return null;
+ return vm;
+}
+function rfP3Action(action,target,fields){
+ const kind=rfP3Kind(),vm=rfP3Projection(kind);if(!vm)return;
+ if(action==='save-seats'){
+  const c=vm.seating?.classes.find(c=>c.code===target&&c.canEdit);if(!c||!Array.isArray(fields.order)||fields.order.length!==c.students.length||new Set(fields.order).size!==fields.order.length||fields.order.some(id=>!c.students.some(p=>p.id===id))||!Number.isInteger(fields.columns)||fields.columns<2||fields.columns>8)return;
+  const record={kind:'seats',classCode:target,order:fields.order.slice(),columns:fields.columns,updatedAt:new Date().toISOString()};
+  const ok=demoRole==='teacher'?rfSaveSeats(target,record.order,record.columns):rfuWrite('rollflow_service_seats_v1_'+rfuActor,[...rfuRead('rollflow_service_seats_v1_'+rfuActor,[]).filter(r=>r.classCode!==target),record]);
+  if(ok){showToast('Seating plan saved');render()}else showToast('Seating plan could not be saved. Your changes remain on screen.');
+ }else if(action==='open-roll'&&kind==='attendance'){
+  const [date,code,period]=target.split('|');if(rfTeachingCanRoll(rfuActor,code,date,period))rfTeachingOpenRoll(code,date,period);
+ }else if(action==='resolve-referral'&&demoRole==='admin'&&kind==='support'){
+  const r=rfStudentIncidents().find(r=>r.id===target&&r.refer&&!r.resolved);if(!r)return;
+  if(rfWriteStudentLocal(RF_STUDENT_INCIDENT_KEY,rfStudentIncidents().map(x=>x.id===target?{...x,resolved:true,resolvedAt:new Date().toISOString(),resolvedBy:rfuActor}:x))){render();showToast('Referral marked resolved')}
+ }else if(action==='workflow'){
+  if(kind==='support'&&['observations','referrals','tasks','followups'].includes(target)&&rfuCan(target)){
+   if(demoRole==='staff'){rfuPage=target;rfP3State(kind).tab='workflows';render();return}
+   if(demoRole==='teacher'&&target==='followups'){state.page='follow-ups';rfP3State(kind).tab='workflows';render();return}
+  }
+  rfP3State(kind).tab='workflows';render();
+ }
+}
+rfServices.connect(document,kind=>rfP3Actor===demoRole+':'+rfuActor+':'+rfLegacyAuthoritySignature()&&rfP3Kind()===kind&&rfP3VM?.kind===kind?{vm:rfP3VM,state:rfP3State(kind),action:rfP3Action}:null);
+const rfP3OldRender=render;
+render=function(){
+ const stamp=demoRole+':'+rfuActor+':'+rfLegacyAuthoritySignature();if(stamp!==rfP3Actor){rfP3Actor=stamp;rfP3States={};rfP3VM=null}
+ rfP3OldRender();const kind=rfP3Kind();if(!kind||demoRole==='admin'&&rfHasConnectedFictionalSchool())return;
+ const main=app.querySelector('.content-shell>main');if(!main)return;
+ try{rfP3VM=rfP3Projection(kind);if(rfP3VM)rfServices.enhance(main,rfP3VM,rfP3State(kind))}catch(err){rfP3VM=null;main.insertAdjacentHTML('afterbegin','<p role="alert">Service summary unavailable. Existing authorised workflows remain available.</p>')}
+};
+// The imported classroom review is separate from the existing support destination.
+adminSections.find(([label])=>label==='OPERATIONS')[1].push(['classroom-management','Classroom Management','clipboard-check'],['student-support','Student Support','users']);
+const rfP3OldAdminContent=demoAdminContent;
+demoAdminContent=function(){if(adminPage==='student-support'&&!rfHasConnectedFictionalSchool()){const rows=rfStudentIncidents().filter(r=>r.refer);return '<section class="v31-panel"><h2>Student support queue</h2><p>Review fictional classroom referrals. Existing record scopes and permissions remain in force.</p>'+rows.map(r=>rfAdminIncidentRow(r,true)).join('')+(!rows.length?'<p>No classroom referrals are recorded.</p>':'')+'</section>'}return rfP3OldAdminContent()};
 
 var rfPeriodReady=true;
 render();

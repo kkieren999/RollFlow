@@ -101,7 +101,7 @@
       'teaching-classes': 'class-management', timetable: 'timetable-management', attendance: 'attendance',
       movements: 'student-movements', 'student-actions': 'classroom-management',
       'teaching-classroom': 'classroom-management', alerts: 'alerts-notices', workforce: 'relief-workforce',
-      accounts: 'account-management', roles: 'roles-permissions', leadership: 'leadership-assignments',
+      'classroom-management': 'classroom-management', 'student-support': 'student-support', accounts: 'account-management', roles: 'roles-permissions', leadership: 'leadership-assignments',
       security: 'audit-activity', audit: 'audit-activity', oneschool: 'oneschool-import-centre',
       data: 'oneschool-import-centre', 'teacher-modules': 'settings'
     },
@@ -123,11 +123,11 @@
       imports: 'oneschool-import-centre', settings: 'settings'
     },
     'imported-teacher': {
-      schedule: 'daily-schedule', master: 'master-timetable', classes: 'class-management', students: 'student-management', movements: 'student-movements',
+      schedule: 'daily-schedule', master: 'master-timetable', classes: 'class-management', students: 'student-management', attendance: 'attendance', 'classroom-management': 'classroom-management', movements: 'student-movements',
       support: 'student-support', alerts: 'alerts-notices'
     },
     'imported-leader': {
-      overview: 'dashboard', timetable: 'master-timetable', classes: 'class-management', staff: 'staff-management', students: 'student-management',
+      overview: 'dashboard', timetable: 'master-timetable', 'classroom-management': 'classroom-management', classes: 'class-management', staff: 'staff-management', students: 'student-management',
       attendance: 'attendance', movements: 'student-movements', support: 'student-support',
       workforce: 'relief-workforce', alerts: 'alerts-notices'
     }

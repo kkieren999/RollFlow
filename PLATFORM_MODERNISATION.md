@@ -12,7 +12,7 @@ This checklist is the hand-off record for the phased platform work. The first fo
 - [x] Phase 1: review existing canonical session routes, form/action contexts and account-switch invalidation; add checks for stale selections, expiry and cross-tab access changes. Public browser-local administrator entry points remain a documented demonstration limitation.
 - [x] Phase 1: share presentation components across data modes; retain Smart Select, dialogs, status tokens and dashboard/profile patterns; add persistent desktop sidebar collapse and responsive component coverage.
 - [x] Phase 2: extend Staff Management, Student Management and Class Management to all authorised accounts; deliver Daily Schedule and Master Timetable parity.
-- [ ] Phase 3: unify Attendance, Student Movements, Classroom Management and Student Support.
+- [x] Phase 3: unify Attendance, Student Movements, Classroom Management and Student Support.
 - [ ] Phase 4: role-specific dashboards, Relief & Workforce, Alerts & Notices and Reports & Analytics.
 - [ ] Phase 5: administration/system workspace integration and imported-school gaps.
 - [ ] Phase 6: account-by-account, responsive, dark-mode, accessibility, performance and release review.
@@ -111,4 +111,17 @@ Both data modes provide the same day/week timetable browser with date navigation
 
 Verification: `tests/phase2.cjs` covers all six leadership roles, mixed-year cohorts, teaching and relief ownership, delegated isolation, revocation/expiry, field exclusions and presentation contracts. `tests/phase2-browser.cjs` exercises all 13 legacy identities, seven imported primary contexts, a delegated context, responsive light/dark views and read-only snapshot preservation. Existing regression suites remain required before publication. Final results and publication evidence are recorded in the Phase 2 PR.
 
-Phase 2 implementation is complete in [PR #100](https://github.com/kkieren999/RollFlow/pull/100), with publication gated on the full regression workflow. The next implementation phase is Phase 3: Attendance, Student Movements, Classroom Management and Student Support integration. This does not claim the final Phase 6 production-readiness audit or backend authentication.
+Phase 2 implementation is complete in [PR #100](https://github.com/kkieren999/RollFlow/pull/100), with publication gated on the full regression workflow. Phase 3 follows Phase 2 with Attendance, Student Movements, Classroom Management and Student Support integration (completion recorded below). This does not claim the final Phase 6 production-readiness audit or backend authentication.
+
+
+## Phase 3 implementation review
+
+Attendance, Student Movements, Classroom Management and Student Support use shared service tabs, scoped summaries, searchable/filterable histories, accessible tables and keyboard tab navigation across both data modes. Existing forms and action handlers remain available through Overview/current workflows. Class lists download only the currently authorised rows and neutralise spreadsheet formula prefixes.
+
+Imported Classroom Management adds allocation-checked classroom records, author/administrator note privacy, follow-up completion and saved per-teacher seating plans. Seating requires a full roster: mixed-year leadership contexts receive filtered class lists rather than another cohort's seating data. Imported attendance drafts are private to their author (administrator review excepted) and remain separate from submitted attendance; official submission clears the draft. Corrections require an administrator context or an explicit delegated correction grant and retain before/after history. Primary leadership titles remain read-only. Support follow-up tasks carry valid due dates and use existing completion/case-owner checks.
+
+Compatible classroom, seating and draft records survive same-school reimport. Changed identities, rosters or lessons archive incompatible records. Snapshot restore rejects malformed service records. Legacy views retain existing roll, pass, referral and classroom handlers; new service views use existing record scopes. Existing legacy class plans remain in the same per-teacher store, with separate identity keys for other authorised classroom roles.
+
+Regression coverage: `tests/phase3.cjs` exercises ownership, inactive/future/foreign-record rejection, drafts versus official marks, corrections, mixed cohorts, note exclusion, delegation revocation, seating validation, task deadlines, snapshot restore/reimport and CSV safety. `tests/phase3-browser.cjs` exercises imported recording, seating, tasks, pass returns, drafts/submission, administrator/delegated corrections and privacy, plus service review across all 13 training identities and responsive themes. Publication remains gated on the full regression workflows; the implementation PR records final results.
+
+Phase 3 implementation is complete in [PR #102](https://github.com/kkieren999/RollFlow/pull/102), subject to the full release checks recorded there. Private attendance drafts are hidden from primary/delegated read-only leadership, unsupported support tabs are omitted, and pending lessons remain outside the missing-roll count until the attendance grace window. The next implementation phase is Phase 4: role dashboards, Relief & Workforce, Alerts & Notices and Reports & Analytics. Public browser-local simulation limitations remain unchanged.
