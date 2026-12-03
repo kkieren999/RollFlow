@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{performance}=require('node:perf_hooks'),M=require('../school-sandbox.js'),{capacitySchool}=require('./phase6-fixture.cjs');
+const start=performance.now(),school=capacitySchool(),buildMs=performance.now()-start,now=new Date('2026-12-01T11:20:00+10:00'),admin={actor:null,mode:'admin'};
+assert.equal(school.lessons.length,50000);assert.equal(school.students.length,2000);assert.equal(school.staff.length,100);assert.equal(Object.keys(school.attendance).length,2000);
+const before=JSON.stringify(school),encoded=M.encodeSchool(school),roundtrip=M.decodeSchool(encoded);assert.deepEqual(roundtrip,school);
+const timings=[];const measure=(name,fn)=>{const t=performance.now(),vm=fn(),ms=performance.now()-t;assert(vm,name+' produces a projection');assert(ms<5000,name+' exceeded 5s representative read budget: '+ms.toFixed(1));timings.push({name,milliseconds:+ms.toFixed(1)});return vm};
+const dashboard=measure('dashboard',()=>M.schoolOperationsProjection(school,'dashboard',admin,now));assert(dashboard.metrics.some(([k,n])=>k==='Lessons on selected day'&&n===200));
+for(const kind of ['attendance','movements','classroom','support'])measure('service-'+kind,()=>M.schoolServiceProjection(school,kind,admin,now));
+for(const kind of ['reports','workforce','alerts'])measure('operations-'+kind,()=>M.schoolOperationsProjection(school,kind,admin,now));
+for(const kind of ['accounts','roles','audit','timetable','imports','settings'])measure('system-'+kind,()=>M.schoolSystemProjection(school,kind,admin,now));
+assert.equal(JSON.stringify(school),before,'All review projections leave source/operational data intact');
+const records={build:process.env.GITHUB_SHA||'development',dataset:{lessons:50000,students:2000,staff:100,classes:200,submittedRolls:2000},buildMilliseconds:+buildMs.toFixed(1),snapshotUtf8Bytes:Buffer.byteLength(encoded),snapshotUtf16Bytes:encoded.length*2,projectionBudgetMilliseconds:5000,timings};
+const folder=process.env.RF_PHASE6_DIR;if(folder){fs.mkdirSync(folder,{recursive:true});fs.writeFileSync(path.join(folder,'performance.json'),JSON.stringify(records,null,2))}console.log(JSON.stringify(records));
+// Independent contexts remain independent even when primary and extra responsibilities coexist.
+let scoped=M.schoolSetLeadership(school,'P6-T0','business','',now);scoped=M.schoolSetDelegation(scoped,null,{staffId:'P6-T0',role:'hod',scope:'Subject 2',start:'2026-12-01',end:'2026-12-01',grants:[]},now);const primary=M.schoolOperationsProjection(scoped,'reports',{actor:'P6-T0',mode:'leadership'},now),delegated=M.schoolOperationsProjection(scoped,'reports',{actor:'P6-T0',mode:'delegated',delegationId:scoped.delegations[0].id},now);assert(!primary.views.attendance);assert(delegated.views.attendance);assert(delegated.views.attendance.rows.every(r=>Number(r.cells[1].slice(4))%10===2));assert.equal(M.schoolSystemProjection(scoped,'accounts',{actor:'P6-T0',mode:'leadership'},now),null);
+console.log('PASS Phase 6 large-school read performance, round-trip storage, non-mutating projections and independent role scopes.');

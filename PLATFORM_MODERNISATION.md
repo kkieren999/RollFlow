@@ -15,7 +15,7 @@ This checklist is the hand-off record for the phased platform work. The first fo
 - [x] Phase 3: unify Attendance, Student Movements, Classroom Management and Student Support.
 - [x] Phase 4: role-specific dashboards, Relief & Workforce, Alerts & Notices and Reports & Analytics.
 - [x] Phase 5: administration/system workspace integration and imported-school gaps.
-- [ ] Phase 6: account-by-account, responsive, dark-mode, accessibility, performance and release review.
+- [x] Phase 6: account-by-account, responsive, dark-mode, accessibility, performance and release review.
 
 ## Current permission inventory (source: `index.html` and `school-sandbox.js`)
 
@@ -149,3 +149,9 @@ Imported publications now record source dataset counts and retained/archived rol
 Timetable Management reviews imported allocations, period times, rooms and up to 2,000 overlap pairs, and links to the actual source-publication workflow. Source changes use validated reimport rather than rewriting historical lesson identities. Legacy timetable versions and editing workflows remain available. Independent imported context previews describe each teaching, primary and delegated responsibility separately; no union grants are introduced.
 
 Verification: `tests/phase5.cjs` covers administrator-only reads/writes, lifecycle and operational retention, settings atomicity, history privacy, publication/restore/reimport compatibility and conflict bounds. `tests/phase5-browser.cjs` covers system routes, existing editors, snapshot recovery, cross-tab revocation, denied staff forms, CSV review, responsive themes and account navigation. Phase 5 implementation is complete in [PR #104](https://github.com/kkieren999/RollFlow/pull/104), subject to the full regression and publication gates recorded there. Phase 6 is the final account-by-account, responsive, accessibility, performance and release review.
+
+## Phase 6 final review
+
+The final cross-phase review is defined in [PHASE6_RELEASE_REVIEW.md](PHASE6_RELEASE_REVIEW.md). It covers all training identities, imported primary/delegated contexts, keyboard focus and semantic contracts, sampled contrast, responsive light/dark presentation, representative large-school read performance and exact public-bundle release verification. All prior regression suites remain required. Publication now reuses the complete parallel verification matrix and runs a final stamped-bundle/subpath smoke check before deployment.
+
+All six planned phases are implemented. The final review passed all 19 regression suites, with 380 targeted page checks and 1,953 contrast samples reporting no findings. Final merged-build publication and live verification are recorded in [PR #105](https://github.com/kkieren999/RollFlow/pull/105). It does not change the fictional browser-local operating boundary or claim production security/accessibility certification.

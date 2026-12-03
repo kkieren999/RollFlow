@@ -313,3 +313,7 @@ The public source manifest in `tests/public-assets.json` is shared by `tests/pre
 GITHUB_SHA=$(git rev-parse HEAD) python3 tests/prepare-pages.py
 RF_PUBLIC_ROOT=_site RF_EXPECT_SHA=$(git rev-parse HEAD) RF_SMART_SCREENSHOTS=smart-select-screenshots node tests/smart-select-browser.cjs
 ```
+
+## Final platform review
+
+The six-phase fictional workspace modernisation is tracked in [PLATFORM_MODERNISATION.md](PLATFORM_MODERNISATION.md). The final review scope, evidence and operating limits are in [PHASE6_RELEASE_REVIEW.md](PHASE6_RELEASE_REVIEW.md). Pull requests and public Pages publication use the same full verification matrix; deployment also checks the exact stamped bundle under the project URL subpath.
