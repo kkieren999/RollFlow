@@ -8,5 +8,7 @@
   "smart-select.js",
   "styles/rollflow-design.css",
   "styles/school-sandbox.css",
-  "styles/smart-select.css"
+  "styles/smart-select.css",
+  "admin-dashboard.js",
+  "styles/admin-dashboard.css"
 ]
