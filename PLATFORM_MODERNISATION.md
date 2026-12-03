@@ -11,7 +11,7 @@ This checklist is the hand-off record for the phased platform work. The first fo
 - [x] Phase 1: add imported staff My Profile, My Preferences, Help & Support and Sign out across teaching, primary leadership and delegated workspaces. Personal settings are scoped to school and identity; profile editing remains unavailable.
 - [x] Phase 1: review existing canonical session routes, form/action contexts and account-switch invalidation; add checks for stale selections, expiry and cross-tab access changes. Public browser-local administrator entry points remain a documented demonstration limitation.
 - [x] Phase 1: share presentation components across data modes; retain Smart Select, dialogs, status tokens and dashboard/profile patterns; add persistent desktop sidebar collapse and responsive component coverage.
-- [ ] Phase 2: extend Staff Management, Student Management and Class Management to all authorised accounts; deliver Daily Schedule and Master Timetable parity.
+- [x] Phase 2: extend Staff Management, Student Management and Class Management to all authorised accounts; deliver Daily Schedule and Master Timetable parity.
 - [ ] Phase 3: unify Attendance, Student Movements, Classroom Management and Student Support.
 - [ ] Phase 4: role-specific dashboards, Relief & Workforce, Alerts & Notices and Reports & Analytics.
 - [ ] Phase 5: administration/system workspace integration and imported-school gaps.
@@ -87,7 +87,7 @@ These controls apply to demonstration session handlers. Direct unauthenticated i
 
 ## Phase 1 completion review
 
-The foundation implementation is complete. Publication is gated by the full regression workflows; the completion PR records their final results and deployed build. The next implementation phase is Phase 2: authorised directory/class management and Daily Schedule/Master Timetable parity.
+The foundation implementation is complete. Publication is gated by the full regression workflows; the completion PR records their final results and deployed build. Phase 2 follows this foundation with authorised directory/class management and Daily Schedule/Master Timetable parity (completion recorded below).
 
 | Foundation requirement | Implementation and evidence |
 |---|---|
@@ -110,3 +110,5 @@ Both data modes provide the same day/week timetable browser with date navigation
 `schoolWorkspaceProjection` emits explicitly selected directory/lesson fields and scoped submitted-attendance counts. It excludes account administration fields, support notes, confidential case details and audit content. Student lists intersect the current cohort even in mixed-year classes. New views do not write operational data; existing attendance, teaching and administrative editors retain their action checks.
 
 Verification: `tests/phase2.cjs` covers all six leadership roles, mixed-year cohorts, teaching and relief ownership, delegated isolation, revocation/expiry, field exclusions and presentation contracts. `tests/phase2-browser.cjs` exercises all 13 legacy identities, seven imported primary contexts, a delegated context, responsive light/dark views and read-only snapshot preservation. Existing regression suites remain required before publication. Final results and publication evidence are recorded in the Phase 2 PR.
+
+Phase 2 implementation is complete in [PR #100](https://github.com/kkieren999/RollFlow/pull/100), with publication gated on the full regression workflow. The next implementation phase is Phase 3: Attendance, Student Movements, Classroom Management and Student Support integration. This does not claim the final Phase 6 production-readiness audit or backend authentication.

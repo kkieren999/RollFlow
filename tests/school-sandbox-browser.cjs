@@ -62,6 +62,7 @@ async function signOut(page){
   assert(!(await page.locator('#roll').innerText()).includes("Riley"));
   await signOut(page);await page.reload();
   await page.locator('#login select').selectOption("DEMO-T001");await page.locator('#login button:not([type=button])').click();
+  await page.locator('.rf-timetable-workspace-p2 [data-rfw-filter=date]').fill("2026-12-01");
   assert.equal(await page.locator('#roll select').first().inputValue(),"Present");
   assert.equal(await page.locator('#roll select').last().inputValue(),"Absent");
   assert(await page.locator("#roll select").first().isDisabled(),"Submitted attendance must be locked");

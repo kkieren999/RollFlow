@@ -1525,6 +1525,7 @@ renderWorkspace=function(){
  const head=app.querySelector('.workspace-heading')?.closest('.panel');if(!head)return;
  if(['students','classes','master'].includes(staffPage)){app.innerHTML=head.outerHTML+(staffPage==='students'?schoolP2Directory('students'):staffPage==='classes'?schoolP2ClassContent():schoolP2MasterContent());return}
  if(staffPage==='schedule'){
+  app.querySelector('#staff-day')?.closest('label')?.remove();
   schoolP2Schedule.date=staffDate||schoolToday();
   const html=schoolP2.timetableRender({...ctx,title:'Daily Schedule',lessonActions:l=>l.date<=schoolToday()&&l.staffId===session?[{id:'roll',label:'Open roll'}]:[]},schoolP2Schedule);
   head.insertAdjacentHTML('afterend',html);

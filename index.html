@@ -5370,6 +5370,7 @@ rfP2.connect(document,kind=>{
 document.addEventListener('click',e=>{
  const b=e.target.closest?.('[data-rf-p2-master]');if(!b||!rfMasterTilesVisible()||rfPersonalPage)return;e.preventDefault();e.stopImmediatePropagation();rfP2MasterBrowse=b.dataset.rfP2Master==='browse';render();
 },true);
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-nav],[data-rfu-page],[data-admin-page]');if(!b)return;const route=b.dataset.nav||b.dataset.rfuPage||b.dataset.adminPage;if(['search','students'].includes(route)){rfStudentState=window.RollFlowStudentFinder.state();rfStudentVM=null}if(route==='staff'){rfStaffState=window.RollFlowStaffFinder.state();rfStaffVM=null}if(['finder','classes'].includes(route)){rfP2Classes=rfP2.classState();rfP2LegacyTools=false}},true);
 function rfP2Reset(){rfP2Classes=rfP2.classState();rfP2Master=rfP2.timetableState(brisbaneToday());rfP2MasterBrowse=false;rfP2LegacyTools=false;rfStaffState=window.RollFlowStaffFinder.state();rfStudentState=window.RollFlowStudentFinder.state();rfStaffVM=null;rfStudentVM=null}
 const rfP2OldClearAccess=rfClearLegacyAccessState;rfClearLegacyAccessState=function(){rfP2Reset();rfP2OldClearAccess()};
 let rfP2ActorStamp='';const rfP2OldRender=render;
