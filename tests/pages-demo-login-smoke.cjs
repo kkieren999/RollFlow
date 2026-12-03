@@ -97,7 +97,7 @@ async function openRoute(page,attr,route){
  }
  if(teacher&&route==='alerts'){await page.locator('.rf-compact-header-action').click();return;}
  if(teacher&&route==='home')route='timetable';
- const parents=teacher?{'follow-ups':'student-support'}:{'student-actions':'students','master':'timetable','classes':'timetable','roles':'accounts','audit':'security','data':'oneschool'};
+ const parents=teacher?{'follow-ups':'student-support'}:{'student-actions':'student-actions','master':'timetable','classes':'timetable','roles':'accounts','audit':'security','data':'oneschool'};
  const primary=await page.locator('.nav-primary ['+attr+'="'+route+'"]').count()?route:parents[route]||route;
  const nav=page.locator('.nav-primary ['+attr+'="'+primary+'"]');
  if(!await nav.isVisible())await page.locator('[data-rf-portal-menu]').click();

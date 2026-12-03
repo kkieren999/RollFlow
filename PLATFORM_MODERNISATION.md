@@ -1,14 +1,14 @@
 # RollFlow platform modernisation
 
-This checklist is the hand-off record for the phased platform work. The first foundation change adds a canonical destination registry and records the current access model. It does not make unfinished menu items visible or create permissions.
+This checklist is the hand-off record for the phased platform work. The first foundation change adds a canonical destination registry and records the current access model. The menu adapter groups only routes supplied by the existing workspace renderers. Unfinished destinations and new permissions are not added.
 
 ## Progress
 
 - [x] Phase 1: inspect current routes, role grants, teaching authority, imported-school boundaries and build/test pipeline.
 - [x] Phase 1: add canonical module IDs, menu groups, tab definitions, legacy aliases, supported data modes and a dual-gate visibility helper.
 - [x] Phase 1: add automated registry and alias checks to pull request and release verification.
-- [ ] Phase 1: connect registry-aware, permission-filtered navigation to both legacy and imported workspaces.
-- [ ] Phase 1: consolidate personal profile, preferences, help and sign-out flows across workspaces.
+- [x] Phase 1: connect registry-aware menu labels and groups to legacy menus and imported teacher/leadership navigation, using existing allowed routes. Full workspace parity remains in later phases.
+- [ ] Phase 1: review and complete imported personal profile, preferences, help and sign-out parity; legacy compact account tools already exist.
 - [ ] Phase 1: add route-handler access checks for every canonical destination and account-switch state.
 - [ ] Phase 2: extend Staff Management, Student Management and Class Management to all authorised accounts; deliver Daily Schedule and Master Timetable parity.
 - [ ] Phase 3: unify Attendance, Student Movements, Classroom Management and Student Support.
@@ -50,9 +50,11 @@ Imported leadership and legacy training permissions are client-side rehearsals. 
 - `workspace-navigation.js` is descriptive metadata. It is not an authorization source.
 - `resolveRoute(route, context)` handles the conflicting old `timetable` route by requiring workspace context and preserves selected tabs for known legacy aliases.
 - `visibleModules(canAccess, isImplemented)` requires the caller to prove both implementation and access; the current registry marks no new destination as complete.
+- `groupsForRoutes(context, allowedRoutes)` determines canonical menu order, labels and grouping from existing allowed route IDs. Legacy handler attributes and companion tabs are retained. Imported teacher/leadership contexts receive their own scoped route lists; imported support maps to Student Support.
+- `routeForTarget()` accepts canonical destinations only when a corresponding route is in the current allowed list, and preserves explicit old workflow aliases. It does not create a universal grant or union delegated contexts.
 - Every menu integration must continue to check direct routes, record scopes, fields, actions, exports and mutations. Hidden navigation alone is insufficient.
 - Existing static bundle preparation uses `tests/public-assets.json`; keep new browser assets in that allowlist and update workflow paths/checks.
 
 ## Release record
 
-Phase 1 registry work is a reviewable foundation change. Run the targeted `node tests/workspace-navigation.cjs` check and the existing relevant regression suites before requesting merge. This phase does not authorize deployment; the repository requires separate deployment approval.
+Phase 1 registry and navigation integration is under review in PR #94. Targeted registry, imported-school model and teaching permission checks pass locally. CI must verify the updated browser suites and produce responsive screenshots before merge. No deployment has occurred. The original implementation request authorizes verified incremental releases; merge only after checks and screenshot review succeed.

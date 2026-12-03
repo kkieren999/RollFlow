@@ -92,12 +92,84 @@
     return module ? { moduleId: module.id, tab: resolved.tab || '', module } : null;
   }
 
+  // Route bindings are presentation adapters, not grants. Only routes supplied
+  // by the current workspace's permission-filtered renderer can be returned.
+  const bindings = {
+    admin: {
+      dashboard: 'dashboard', 'teaching-schedule': 'daily-schedule', master: 'master-timetable',
+      staff: 'staff-management', students: 'student-management', classes: 'class-management',
+      'teaching-classes': 'class-management', timetable: 'timetable-management', attendance: 'attendance',
+      movements: 'student-movements', 'student-actions': 'classroom-management',
+      'teaching-classroom': 'classroom-management', alerts: 'alerts-notices', workforce: 'relief-workforce',
+      accounts: 'account-management', roles: 'roles-permissions', leadership: 'leadership-assignments',
+      security: 'audit-activity', audit: 'audit-activity', oneschool: 'oneschool-import-centre',
+      data: 'oneschool-import-centre', 'teacher-modules': 'settings'
+    },
+    teacher: {
+      home: 'dashboard', timetable: 'daily-schedule', master: 'master-timetable', finder: 'class-management',
+      search: 'student-management', movements: 'student-movements', 'attendance-overview': 'attendance',
+      'classroom-management': 'classroom-management', 'student-support': 'student-support',
+      observations: 'student-support', referrals: 'student-support', 'follow-ups': 'student-support'
+    },
+    staff: {
+      dashboard: 'dashboard', schedule: 'daily-schedule', master: 'master-timetable',
+      classes: 'class-management', students: 'student-management', staff: 'staff-management',
+      attendance: 'attendance', approvals: 'attendance', movements: 'student-movements',
+      'classroom-management': 'classroom-management', observations: 'student-support',
+      tasks: 'student-support', referrals: 'student-support', followups: 'student-support',
+      workforce: 'relief-workforce', availability: 'relief-workforce', relief: 'relief-workforce',
+      reports: 'reports-analytics', department: 'reports-analytics', yearlevel: 'reports-analytics',
+      accounts: 'account-management', security: 'audit-activity', timetable: 'timetable-management',
+      imports: 'oneschool-import-centre', settings: 'settings'
+    },
+    'imported-teacher': {
+      schedule: 'daily-schedule', students: 'student-management', movements: 'student-movements',
+      support: 'student-support', alerts: 'alerts-notices'
+    },
+    'imported-leader': {
+      overview: 'dashboard', timetable: 'master-timetable', students: 'student-management',
+      attendance: 'attendance', movements: 'student-movements', support: 'student-support',
+      workforce: 'relief-workforce', alerts: 'alerts-notices'
+    }
+  };
+
+  bindings['imported-admin'] = { ...bindings.admin, 'student-actions': 'student-support' };
+
+  function groupsForRoutes(context, allowedRoutes) {
+    const binding = bindings[context];
+    if (!binding || !Array.isArray(allowedRoutes)) return [];
+    const allowed = new Set(allowedRoutes);
+    return modules.flatMap(item => {
+      const routes = Object.keys(binding).filter(route => binding[route] === item.id && allowed.has(route));
+      return routes.length ? [{ moduleId: item.id, section: item.group.toUpperCase(), label: item.label, icon: item.icon, routes }] : [];
+    });
+  }
+
+  function routeForTarget(target, context, allowedRoutes) {
+    if (!Array.isArray(allowedRoutes)) return null;
+    if (allowedRoutes.includes(target)) return target;
+    const resolved = resolveRoute(target, context);
+    if (!resolved) return null;
+    const groups = groupsForRoutes(context, allowedRoutes);
+    const group = groups.find(item => item.moduleId === resolved.moduleId);
+    if (!group) return null;
+    // Preserve an explicit old subroute before choosing the workspace landing.
+    const aliases = {
+      'attendance-review': ['approvals', 'attendance'],
+      'learning-observations': ['observations'], 'follow-ups': ['followups', 'follow-ups'],
+      'staff-availability': ['availability'], 'relief-management': ['relief', 'workforce'],
+      'department-overview': ['department'], 'year-level-overview': ['yearlevel']
+    };
+    const preferred = aliases[target];
+    return preferred ? preferred.find(route => group.routes.includes(route)) || null : group.routes[0];
+  }
+
   function visibleModules(canAccess, isImplemented) {
     if (typeof canAccess !== 'function' || typeof isImplemented !== 'function') return [];
     return modules.filter(item => isImplemented(item) && canAccess(item));
   }
 
-  const api = Object.freeze({ modules: Object.freeze(modules.map(Object.freeze)), resolveRoute, visibleModules });
+  const api = Object.freeze({ modules: Object.freeze(modules.map(Object.freeze)), resolveRoute, visibleModules, groupsForRoutes, routeForTarget });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.RollFlowWorkspaceNavigation = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

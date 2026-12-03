@@ -47,3 +47,29 @@ const displayed = navigation.visibleModules(
 assert.deepEqual(displayed.map(item => item.id), ['dashboard', 'student-management'], 'both implementation and permission gates are required');
 
 console.log(`PASS workspace registry: ${ids.length} canonical destinations, aliases and dual navigation gates`);
+
+// The adapter must neither invent routes nor fold independent people/timetable
+// workspaces together. Input lists simulate the existing permission decisions.
+const adminGroups = navigation.groupsForRoutes('admin', ['timetable','master','classes','students','roles','accounts','audit','security']);
+assert.deepEqual(adminGroups.map(g => g.moduleId), [
+  'master-timetable','student-management','class-management','timetable-management',
+  'account-management','roles-permissions','audit-activity'
+]);
+assert.deepEqual(adminGroups.find(g => g.moduleId === 'audit-activity').routes, ['security','audit']);
+const faculty = navigation.groupsForRoutes('staff', ['students','attendance','department','referrals','followups']);
+assert.deepEqual(faculty.flatMap(g => g.routes).sort(), ['attendance','department','followups','referrals','students']);
+assert.equal(faculty.find(g => g.moduleId === 'student-management').label, 'Student Management');
+assert.deepEqual(navigation.groupsForRoutes('staff', []), []);
+assert.deepEqual(navigation.groupsForRoutes('unknown', ['students']), []);
+assert.deepEqual(navigation.groupsForRoutes('staff', ['invented-route']), []);
+assert.equal(navigation.routeForTarget('student-management','staff',['students']), 'students');
+assert.equal(navigation.routeForTarget('student-search','staff',['students']), 'students');
+assert.equal(navigation.routeForTarget('student-management','staff',[]), null, 'revoked access has no route');
+assert.equal(navigation.routeForTarget('account-management','staff',['students']), null, 'canonical URL cannot expand access');
+assert.equal(navigation.routeForTarget('staff-availability','staff',['workforce','availability']), 'availability');
+assert.equal(navigation.routeForTarget('staff-availability','staff',['workforce']), null, 'alias cannot substitute an unrelated tab');
+assert.equal(navigation.routeForTarget('student-support','imported-teacher',['schedule','support']), 'support');
+assert.equal(navigation.routeForTarget('student-support','imported-leader',['overview','workforce']), null, 'imported leader scope stays separate');
+assert.equal(navigation.routeForTarget('master-timetable','admin',['master','timetable']), 'master');
+assert.equal(navigation.routeForTarget('timetable-management','admin',['master']), null, 'viewing timetable grants no editing route');
+console.log('PASS canonical menu adapters, scoped aliases, revoked access and imported context isolation');

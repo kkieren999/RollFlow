@@ -30,7 +30,7 @@ async function assertSearchFirstControls(page,stage){
  assert.deepEqual(errors,[],stage+' search-first controls');
 }
 const users=['admin','principal','deputy','hod','ylc','business','office','teacher','swilliams','learning','aide','relief','guidance'];
-const counts={admin:10,principal:11,deputy:11,hod:8,ylc:8,business:6,office:8,teacher:8,swilliams:8,learning:7,aide:5,relief:6,guidance:3};
+const counts={admin:14,principal:11,deputy:11,hod:10,ylc:10,business:5,office:8,teacher:8,swilliams:8,learning:8,aide:7,relief:6,guidance:3};
 async function run(){
  const {server,url}=await startPublicServer();
  let browser;
@@ -55,6 +55,17 @@ async function run(){
    await page.locator('.rf-compact-account summary').waitFor();
    assert.equal(await page.locator('.rf-training-notice').count(),0,'Persistent banner removed');
    assert.equal(await page.locator('.nav-primary button').count(),counts[id],id+' compact menu count');
+   const moduleIds=await page.locator('.nav-primary button').evaluateAll(bs=>bs.map(b=>b.dataset.rfModule));
+   assert.equal(new Set(moduleIds).size,moduleIds.length,id+' one destination per canonical workspace');
+   assert(moduleIds.every(Boolean),id+' all destinations use the canonical registry');
+   if(id==='admin'){
+    for(const module of ['master-timetable','class-management','timetable-management','account-management','roles-permissions'])
+     assert.equal(await page.locator('.nav-primary [data-rf-module="'+module+'"]').count(),1,'Independent '+module+' destination');
+    assert.equal(await page.locator('.nav-primary [data-admin-page="classes"]').innerText(),'Class Management');
+   }
+   if(['business','guidance','aide','relief'].includes(id))
+    assert.equal(await page.locator('.nav-primary [data-rf-module="account-management"]').count(),0,id+' restricted administration hidden');
+
    const classroom=['principal','deputy','hod','ylc','teacher','swilliams','learning','aide','relief'].includes(id);
    if(classroom) assert.equal(await page.locator('.nav-primary [data-nav="classroom-management"],.nav-primary [data-rfu-page="classroom-management"]').count(),1,id+' current classroom route');
    assert.equal(await page.locator('.nav-primary [data-nav="school-calendar"],.nav-primary [data-rfu-page="calendar"],.rf-compact-tabs [data-nav="school-calendar"],.rf-compact-tabs [data-rfu-page="calendar"]').count(),0,id+' calendar route removed');
@@ -68,6 +79,26 @@ async function run(){
     assert.equal(await page.locator('.page-bar h1').innerText(),label,id+' '+label);
     if(!teacher)assert(await page.locator('.rf-personal-main').isVisible(),id+' personal full page');
     await capture(page,id+'-desktop-'+label);
+   }
+   // Exercise handlers with canonical targets, including a forged restricted
+   // destination. Rendering a hidden button must not confer account access.
+   const canonicalAttr=teacher?'data-nav':id==='admin'?'data-admin-page':'data-rfu-page';
+   const injectTarget=async target=>{
+    await page.evaluate(({attr,target})=>{
+     const button=document.createElement('button');button.setAttribute(attr,target);button.textContent='Route check';
+     document.querySelector('#app').append(button);button.click();button.remove();
+    },{attr:canonicalAttr,target});
+   };
+   if(id==='admin'||teacher){
+    await injectTarget('student-management');
+    assert.equal(await page.locator('.nav-primary [data-rf-module="student-management"]').getAttribute('aria-current'),'page',id+' canonical student route');
+   }
+   if(id==='business'){
+    await injectTarget('relief-workforce');
+    assert.equal(await page.locator('.nav-primary [data-rf-module="relief-workforce"]').getAttribute('aria-current'),'page');
+    const before=await page.locator('.content-shell>main').innerText();
+    await injectTarget('account-management');
+    assert.equal(await page.locator('.content-shell>main').innerText(),before,'Restricted direct target rejected');
    }
    if(!teacher){
     const routes=await page.locator('.nav-primary button').evaluateAll((bs,a)=>bs.map(b=>b.getAttribute(a)).filter(Boolean),attr);
