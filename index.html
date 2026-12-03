@@ -261,8 +261,8 @@
  .roll-heading .period{font-size:10px}
 }
 </style>
-<link rel="stylesheet" href="styles/admin-dashboard.css?v=command-centre-1"><script src="admin-dashboard.js?v=command-centre-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=student-finder-1"><script src="workspace-ui.js?v=phase1-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=phase4-1"></script>
-<script src="student-services.js?v=phase4-1"></script><link rel="stylesheet" href="styles/student-services.css?v=phase5-1"><script src="school-workspaces.js?v=phase2-labels-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=phase2-1"><script src="staff-finder.js?v=phase2-1"></script><script src="school-sandbox.js?v=phase5-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=phase5-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=search-first-2"><script defer src="smart-select.js?v=search-first-2"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=phase1-1">
+<link rel="stylesheet" href="styles/admin-dashboard.css?v=command-centre-1"><script src="admin-dashboard.js?v=command-centre-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=student-finder-1"><script src="workspace-ui.js?v=phase6-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=phase4-1"></script>
+<script src="student-services.js?v=phase4-1"></script><link rel="stylesheet" href="styles/student-services.css?v=phase5-1"><script src="school-workspaces.js?v=phase2-labels-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=phase2-1"><script src="staff-finder.js?v=phase2-1"></script><script src="school-sandbox.js?v=phase6-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=phase5-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=search-first-2"><script defer src="smart-select.js?v=search-first-2"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=phase1-1">
 </head>
 <body><div id="app"></div>
 <script>
@@ -5536,7 +5536,7 @@ render=function(){
  const stamp=demoRole+':'+rfuActor+':'+rfLegacyAuthoritySignature();if(stamp!==rfP4Stamp){rfP4Stamp=stamp;rfP4States={};rfP4VM=null}
  rfP4OldRender();const kind=rfP4Kind();if(!kind||demoRole==='admin'&&rfHasConnectedFictionalSchool())return;
  const main=app.querySelector('main.main,.rf-admin-main');if(!main)return;
- if(kind==='dashboard'&&demoRole==='teacher'){const heading=app.querySelector('.page-bar h1');if(heading)heading.textContent='Dashboard'}
+ if(kind==='dashboard'&&demoRole==='teacher'){const heading=app.querySelector('.page-bar h1');if(heading)heading.textContent='Dashboard';app.querySelectorAll('.page-bar [data-date]').forEach(el=>el.closest('label')?.remove())}
  try{rfP4VM=rfP4Projection(kind);if(rfP4VM){if(kind==='alerts')main.innerHTML=rfP4Guide(kind);if(kind==='dashboard'&&demoRole==='teacher')main.innerHTML='<section class="v31-panel"><h2>My operational dashboard</h2><p>Review your current teaching and assigned support work. Open Daily Schedule for lessons, rolls and supervision duties.</p></section>';rfServices.enhance(main,rfP4VM,rfP4States[kind]??=rfServices.state())}}catch(err){rfP4VM=null;main.insertAdjacentHTML('afterbegin','<p role="alert">Operational summary unavailable. '+esc(err.message)+'</p>')}
 };
 
@@ -5579,6 +5579,7 @@ rfServices.connect(document,kind=>kind==='system-'+rfP5Kind()&&rfP5Stamp===demoR
 const rfP5OldRender=render;
 render=function(){const stamp=demoRole+':'+rfuActor+':'+rfLegacyAuthoritySignature();if(stamp!==rfP5Stamp){rfP5Stamp=stamp;rfP5States={};rfP5VM=null}rfP5OldRender();const kind=rfP5Kind(),main=app.querySelector('.rf-admin-main');if(!kind||!main||rfHasConnectedFictionalSchool())return;try{rfP5VM=rfP5Projection(kind);if(rfP5VM)rfServices.enhance(main,rfP5VM,rfP5States[kind]??=rfServices.state())}catch(err){rfP5VM=null;main.insertAdjacentHTML('afterbegin','<p role="alert">System review unavailable. '+esc(err.message)+'</p>')}};
 
+window.RollFlowWorkspaceUI.connectNavigationFocus(window,'.nav-primary button,.rf-compact-tabs button,.brand-home');
 var rfPeriodReady=true;
 render();
 })();

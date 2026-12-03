@@ -1,0 +1,20 @@
+// Targeted DOM/contrast contracts; this is not a full accessibility conformance claim.
+function auditDocument(){
+ const issues=[],contrasts=[],visible=el=>el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden'&&!el.closest('[hidden],[inert],[aria-hidden="true"]');
+ const text=el=>(el?.textContent||'').replace(/\s+/g,' ').trim(),name=el=>el.getAttribute('aria-label')||(el.getAttribute('aria-labelledby')||'').split(/\s+/).map(id=>text(document.getElementById(id))).join(' ').trim()||[...(el.labels||[])].map(text).join(' ').trim()||el.title||el.placeholder||el.value&&['submit','button','reset'].includes(el.type)&&el.value||(['BUTTON','A','SUMMARY'].includes(el.tagName)?text(el):'');
+ const describe=el=>el.tagName.toLowerCase()+(el.id?'#'+el.id:'')+(el.getAttribute('name')?'[name='+el.getAttribute('name')+']':'');
+ const ids=new Map();for(const el of document.querySelectorAll('[id]')){if(el.closest('svg'))continue;if(ids.has(el.id))issues.push('duplicate ID: '+el.id);ids.set(el.id,el)}
+ for(const el of document.querySelectorAll('button,a[href],input:not([type=hidden]),select,textarea'))if(visible(el)&&!el.disabled&&!name(el))issues.push('unnamed control: '+describe(el));
+ for(const el of document.querySelectorAll('[aria-labelledby],[aria-controls]'))if(visible(el))for(const attr of ['aria-labelledby','aria-controls'])for(const id of (el.getAttribute(attr)||'').split(/\s+/).filter(Boolean))if(!document.getElementById(id))issues.push('missing '+attr+' target '+id+' on '+describe(el));
+ for(const group of document.querySelectorAll('[role=tablist]'))if(visible(group)){const tabs=[...group.querySelectorAll('[role=tab]')].filter(visible),selected=tabs.filter(t=>t.getAttribute('aria-selected')==='true');if(tabs.length&&selected.length!==1)issues.push('tab group requires one selection: '+name(group));if(tabs.filter(t=>t.tabIndex===0).length!==1)issues.push('tab group requires one tab stop: '+name(group))}
+ for(const th of document.querySelectorAll('thead th'))if(visible(th)&&th.getAttribute('scope')!=='col'&&!th.hasAttribute('colspan'))issues.push('column header has no scope: '+text(th));
+ for(const img of document.querySelectorAll('img'))if(visible(img)&&!img.hasAttribute('alt'))issues.push('image has no alternative: '+img.getAttribute('src'));
+ for(const region of document.querySelectorAll('.rf-workspace-table[role=region]'))if(visible(region)&&(!(region.getAttribute('aria-label')||region.getAttribute('aria-labelledby'))||region.tabIndex!==0))issues.push('review scroll region needs a name and keyboard focus');
+ const rgba=s=>{const m=s.match(/^rgba?\(([^)]+)\)$/);return m?m[1].split(/[ ,/]+/).map(Number):null},over=(fg,bg)=>{const a=fg[3]??1;return [0,1,2].map(i=>fg[i]*a+bg[i]*(1-a)).concat(1)},luminance=c=>c.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((n,v,i)=>n+v*[.2126,.7152,.0722][i],0);
+ for(const el of document.querySelectorAll('.rf-service-heading h2,.rf-service-heading span,.rf-service-metrics span,.rf-service-tabs [aria-selected=true]'))if(visible(el)){
+  const cs=getComputedStyle(el),fg=rgba(cs.color);let bg=[255,255,255,1],layers=[],gradient=false;for(let e=el;e;e=e.parentElement){const s=getComputedStyle(e);if(s.backgroundImage!=='none')gradient=true;const c=rgba(s.backgroundColor);if(c)layers.push(c)}if(!fg||gradient)continue;for(const c of layers.reverse())bg=over(c,bg);const a=luminance(over(fg,bg)),b=luminance(bg),ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05),large=parseFloat(cs.fontSize)>=24||Number(cs.fontWeight)>=700&&parseFloat(cs.fontSize)>=18.66,minimum=large?3:4.5;
+  contrasts.push({text:text(el).slice(0,70),ratio:+ratio.toFixed(2),minimum});if(ratio+.01<minimum)issues.push('contrast '+ratio.toFixed(2)+' below '+minimum+': '+text(el).slice(0,70));
+ }
+ return {issues:[...new Set(issues)],contrasts,viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,visibleControls:[...document.querySelectorAll('button,input,select,textarea')].filter(visible).length};
+}
+module.exports={auditDocument};

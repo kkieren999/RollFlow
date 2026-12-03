@@ -30,7 +30,12 @@ on:
       - 'design-system.html'
       - 'setup-preview.html'
       - 'RELEASE_NOTES_4.0_RC1.md'
+      - 'RELEASE_NOTES_4.0_RC2.md'
+      - 'PHASE6_RELEASE_REVIEW.md'
+      - 'PLATFORM_MODERNISATION.md'
+      - 'README.md'
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
@@ -47,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [phase5, phase4, phase3, phase2, workspace-ui, access-invalidation, imported-personal, workspace-navigation, school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard, staff-finder, student-finder]
+        suite: [phase6, phase5, phase4, phase3, phase2, workspace-ui, access-invalidation, imported-personal, workspace-navigation, school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard, staff-finder, student-finder]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -79,6 +84,7 @@ jobs:
           RF_SM110_FIXTURES: ${{ runner.temp }}/sm110-fixtures
         run: |
           case "$SUITE" in
+            phase6) RF_PHASE6_DIR=phase6-review node tests/phase6.cjs && RF_PHASE6_DIR=phase6-review node tests/phase6-browser.cjs && python3 tests/prepare-pages.py && RF_PUBLIC_ROOT=_site RF_EXPECT_SHA="$GITHUB_SHA" node tests/phase6-release.cjs ;;
             phase5) node tests/phase5.cjs && RF_PHASE5_SCREENSHOTS=phase5-screenshots node tests/phase5-browser.cjs ;;
             phase4) node tests/phase4.cjs && RF_PHASE4_SCREENSHOTS=phase4-screenshots node tests/phase4-browser.cjs ;;
             phase3) node tests/phase3.cjs && RF_PHASE3_SCREENSHOTS=phase3-screenshots node tests/phase3-browser.cjs ;;
@@ -229,5 +235,14 @@ jobs:
         with:
           name: rollflow-phase5-screenshots
           path: phase5-screenshots/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload Phase 6 release review evidence
+        if: always() && matrix.suite == 'phase6'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rollflow-phase6-review
+          path: phase6-review/
           if-no-files-found: warn
           retention-days: 14

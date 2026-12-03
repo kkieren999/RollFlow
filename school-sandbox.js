@@ -1037,7 +1037,7 @@ function schoolOperationsProjection(model,kind,options={},now=new Date(),selecte
  const count=ls=>{const v={Present:0,Absent:0,Late:0,total:0};for(const l of ls)for(const [,m]of safeMarks(l)){v[m]++;v.total++}return v},rate=v=>v.total?((v.Present+v.Late)*100/v.total).toFixed(1)+'%':'Not recorded';
  const counts=count(daily),lessonGroups=new Map();for(const l of lessons){const k=l.date+'|'+l.code;if(!lessonGroups.has(k))lessonGroups.set(k,[]);lessonGroups.get(k).push(l)}
  if(kind==='dashboard'){
-  if(has('timetable'))vm.metrics.push(['Lessons today',daily.length]);if(has('attendance'))vm.metrics.push(['Submitted rolls',daily.filter(l=>model.attendance[l.key]).length],['Attendance today',rate(counts)]);
+  if(has('timetable'))vm.metrics.push(['Lessons on selected day',daily.length]);if(has('attendance'))vm.metrics.push(['Submitted rolls',daily.filter(l=>model.attendance[l.key]).length],['Attendance on selected day',rate(counts)]);
   if(workforce)vm.metrics.push(['Cover required',daily.filter(l=>schoolNeedsCover(model,l,index)&&!schoolCover(model,l.key,index)).length]);vm.metrics.push(['Unacknowledged alerts',alerts.filter(a=>!a.acknowledgedAt).length],['Unread notices',openNotices.length]);
   vm.views.queue=view('Requires attention',['Area','Item','Detail'],[...alerts.filter(a=>!a.acknowledgedAt).map(a=>row(a.id,today,a.severity,[a.section,a.title,a.detail],[go(a.section)])),...openNotices.map(n=>row(n.id,n.start,'Notice',['Notice',n.title,n.body],[go('alerts')]))],true);
   vm.views.lessons=view('Today’s lessons',['Date','Period','Class','Time','Room','Roll'],daily.map(l=>row(l.key,l.date,model.attendance[l.key]?'Submitted':'Scheduled',[l.date,l.period,l.code,l.start+'–'+l.end,l.room,has('attendance')?(model.attendance[l.key]?'Submitted':l.date>today?'Future':'Not submitted'):'Not available'])));
@@ -1992,5 +1992,6 @@ renderWorkspace=function(){
  schoolServices.enhance(app,vm,schoolP5State(kind));
 };
 
+window.RollFlowWorkspaceUI.connectNavigationFocus(window,'.workspace-nav button,[data-act=teacher-mode],[data-act=leader-mode],[data-act=enter-delegated],[data-act=exit-delegated]');
 render();
 })();

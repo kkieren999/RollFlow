@@ -19,7 +19,14 @@ function tabs({items=[],selected='',label='Profile sections',prefix='rfsf',class
 function dateRange({day='',week=false}={}){
  return '<section class="rfsf-panel rfsf-dates"><label>School day<input type="date" data-rfsf-day value="'+esc(day)+'"></label><div class="rfsf-segments"><button type="button" data-rfsf-range="day" aria-pressed="'+(!week)+'">Day</button><button type="button" data-rfsf-range="week" aria-pressed="'+Boolean(week)+'">Week</button></div><button type="button" class="rfsf-button" data-rfsf-today>Today</button></section>';
 }
-const api=Object.freeze({escape:esc,state,panel,table,tabs,dateRange});
+// A route render replaces its trigger. Keep keyboard users at the destination.
+function connectNavigationFocus(win,selector){
+ const onClick=e=>{const trigger=e.target.closest?.(selector);if(e.detail!==0||!trigger||trigger.disabled)return;
+  win.requestAnimationFrame(()=>win.requestAnimationFrame(()=>{const doc=win.document,heading=['.page-bar h1','#app [data-service-kind] .rf-service-heading h2','#app .rf-staff-finder h2','#app h1'].map(s=>doc.querySelector(s)).find(Boolean);if(!heading||!heading.getClientRects().length)return;heading.tabIndex=-1;heading.focus({preventScroll:true})}));
+ };
+ win.addEventListener('click',onClick,true);return ()=>win.removeEventListener('click',onClick,true);
+}
+const api=Object.freeze({escape:esc,state,panel,table,tabs,dateRange,connectNavigationFocus});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.RollFlowWorkspaceUI=api;
 })(typeof window!=='undefined'?window:globalThis);
