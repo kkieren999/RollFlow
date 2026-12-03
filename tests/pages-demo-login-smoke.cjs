@@ -465,8 +465,10 @@ async function test() {
     // Class Finder details should show multiple lessons, not the stale
     // single-day seed for the 2026 fictional weekly timetable.
     await openRoute(page,'data-nav','finder');
-    const finderSearch = page.locator('#finderResults');
-    assert(await finderSearch.count(), 'Class Finder should still render');
+    const finderSearch = page.locator('[data-rfw-results]');
+    assert(await finderSearch.count(), 'Shared Class Management should render');
+    await page.locator('#finderQuery').fill('MAT072D');await page.locator('[data-rfw-class="MAT072D"]').click();await page.getByRole('tab',{name:'Timetable',exact:true}).click();
+    assert(await page.locator('#rfw-panel tbody tr').count()>1,'Class profile must show multiple dated weekly lessons');
 
     // Student Movements Example 1 uses real browser-local pass records,
     // including live return actions and filters; no server or school records.
