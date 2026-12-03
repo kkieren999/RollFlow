@@ -5536,6 +5536,7 @@ render=function(){
  const stamp=demoRole+':'+rfuActor+':'+rfLegacyAuthoritySignature();if(stamp!==rfP4Stamp){rfP4Stamp=stamp;rfP4States={};rfP4VM=null}
  rfP4OldRender();const kind=rfP4Kind();if(!kind||demoRole==='admin'&&rfHasConnectedFictionalSchool())return;
  const main=app.querySelector('main.main,.rf-admin-main');if(!main)return;
+ if(kind==='dashboard'&&demoRole==='teacher'){const heading=app.querySelector('.page-bar h1');if(heading)heading.textContent='Dashboard'}
  try{rfP4VM=rfP4Projection(kind);if(rfP4VM){if(kind==='alerts')main.innerHTML=rfP4Guide(kind);if(kind==='dashboard'&&demoRole==='teacher')main.innerHTML='<section class="v31-panel"><h2>My operational dashboard</h2><p>Review your current teaching and assigned support work. Open Daily Schedule for lessons, rolls and supervision duties.</p></section>';rfServices.enhance(main,rfP4VM,rfP4States[kind]??=rfServices.state())}}catch(err){rfP4VM=null;main.insertAdjacentHTML('afterbegin','<p role="alert">Operational summary unavailable. '+esc(err.message)+'</p>')}
 };
 
