@@ -8,7 +8,7 @@ function days(day,week=false){if(!validDate(day))return [];const d=new Date(day+
 const norm=v=>String(v??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().trim();
 const search=(q,values)=>norm(q).split(/\s+/).filter(Boolean).every(w=>norm(values.join(' ')).includes(w));
 const year=v=>v===0?'Prep':v===undefined||v===null?'Not recorded':'Year '+v;
-const person=(ctx,id)=>ctx.people?.find(p=>p.id===id)?.name||ctx.staff?.find(p=>p.id===id)?.name||id||'Unassigned';
+const person=(ctx,id)=>ctx.people?.find(p=>p.id===id)?.name||ctx.staff?.find(p=>p.id===id)?.name||ctx.staffNames?.find(p=>p.id===id)?.name||id||'Unassigned';
 function finderProjection(kind,ctx){
  const entries=ctx.people.map(p=>({id:p.id,name:p.name,code:p.code||p.id,username:kind==='staff'?p.username||'':undefined,groups:[...(p.groups||[])],roles:[...(p.roles||[])],classes:(ctx.classes||[]).filter(c=>(kind==='staff'?c.staffIds:c.studentIds)?.includes(p.id)).map(c=>c.code),status:p.status||'active'}));
  const act=code=>({action:'class',label:'View class',icon:'chevron',id:code});
