@@ -14,7 +14,9 @@ h1,h2,h3,p{margin:0}h1{font-size:28px}h2{font-size:18px}.gallery-grid{display:gr
 .notice{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--rf-border)}.notice>div{display:grid;flex:1}
 .demo-actions{display:flex;flex-wrap:wrap;gap:8px}.gallery input[type=radio]{accent-color:var(--rf-action)}.gallery .rf-ui-stack>p{margin:0}
 @media(max-width:480px){.gallery{padding:12px}}
-</style></head>
+</style><link rel="stylesheet" href="styles/workspace-ui.css?v=phase1-1">
+<script src="workspace-ui.js?v=phase1-1"></script>
+</head>
 <body><main class="gallery">
 <header class="gallery-top"><div><h1>RollFlow Design System</h1><p class="rf-ui-muted">v1.0 · Internal developer reference · Example data only</p></div><button type="button" class="rf-ui-button" id="theme">Switch to dark mode</button></header>
 <section class="rf-ui-card"><h2>Design tokens</h2><div class="swatch-grid" id="swatches"></div><p class="rf-ui-muted">Use semantic CSS variables, 4px spacing increments and the shared component classes rather than page-specific hard-coded styles.</p></section>
@@ -26,6 +28,7 @@ h1,h2,h3,p{margin:0}h1{font-size:28px}h2{font-size:18px}.gallery-grid{display:gr
 <section class="rf-ui-card"><h2>Tables &amp; empty states</h2><table class="gallery-table"><thead><tr><th>Class</th><th>Room</th><th>Status</th></tr></thead><tbody><tr><td>MAT072D</td><td>C04</td><td>Available</td></tr><tr><td>ENG081A</td><td>B08</td><td>Occupied</td></tr></tbody></table><div class="rf-ui-context"><strong>No matching records</strong><small>Try a different search or clear the filters.</small></div></section>
 <section class="rf-ui-card"><h2>Interaction standards</h2><p>Use native controls for short lists and the shared search-first Smart Select for long entity lists. Keep descriptive labels, visible focus, one main action, and clear error text. Keep the weekly grid geometry and attendance status colours intact.</p><p class="rf-ui-muted">This page is a reference only. It contains no real school data, permissions or operational actions.</p><a href="index.html">Return to RollFlow</a></section>
 </div>
+<section class="rf-ui-card"><h2>Shared workspace components</h2><div id="workspace-components"></div></section>
 </main>
 <dialog class="rf-ui-dialog" id="demo" aria-labelledby="demo-title"><form class="rf-ui-stack" id="demo-form">
 <header class="rf-ui-header"><span class="rf-ui-icon" aria-hidden="true">⇄</span><div class="rf-ui-header-copy"><h2 id="demo-title">Change room</h2><p>Temporary lesson relocation</p></div><button type="button" class="rf-ui-close" id="close" aria-label="Close">×</button></header>
@@ -44,4 +47,7 @@ q('open').onclick=()=>dialog.showModal();document.querySelector('[data-preview]'
 function sync(){const scope=form.elements.scope.value;q('scope-label').textContent=scope==='single'?'This lesson only':scope==='day'?'Remaining lessons today':'Until '+q('end').value;q('end-wrap').hidden=scope!=='range';q('end').disabled=scope!=='range';q('confirm').textContent=scope==='single'?'Confirm room change':'Review affected lessons';q('feedback').hidden=true}
 form.onchange=sync;q('reset').onclick=()=>{form.reset();q('duration').open=false;sync()};
 form.onsubmit=e=>{e.preventDefault();q('feedback').hidden=false;q('feedback').textContent='Example only: no room allocation or notification has been created.'};
+
+const UI=RollFlowWorkspaceUI;
+document.getElementById('workspace-components').innerHTML=UI.panel({title:'Fictional directory',description:'Shared table and state patterns used by both data modes.',bodyHtml:UI.table({headers:['Name','Role'],rowsHtml:[['Fictional Avery Nguyen','Teacher']]})+UI.table({headers:['Name','Role'],rowsHtml:[]})+UI.state({kind:'loading',title:'Loading records'})+UI.state({kind:'error',title:'Unable to load records',message:'Try again.'})+UI.state({kind:'restricted',title:'Access restricted',message:'This workspace requires an authorised responsibility.'})});
 </script></body></html>

@@ -918,7 +918,7 @@ function persist(next){checkCurrent();try{const raw=encodeSchool(next);localStor
 function schoolProfile(form){const d=new FormData(form),name=String(d.get("school_name")||"").trim(),year=Number(d.get("school_year"));if(!name||name.length>120||!Number.isInteger(year)||year<2000||year>2099)fail("Enter fictional school details.");return {name,year}}
 function showNotice(){let node=app.querySelector("#notice");if(!node){node=document.createElement("p");node.id="notice";node.setAttribute("role","status");app.prepend(node)}node.className=bad?"error":"success";node.setAttribute("role",bad?"alert":"status");node.textContent=notice}
 function message(s,error=false){notice=s;bad=error}
-function table(headers,rows){return '<div class="table-wrap" role="region" aria-label="'+esc(headers.join(", "))+'" tabindex="0"><table><thead><tr>'+headers.map(x=>"<th scope=\"col\">"+esc(x)+"</th>").join("")+'</tr></thead><tbody>'+rows.map(row=>"<tr>"+row.map(x=>"<td>"+x+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>"}
+function table(headers,rows){return window.RollFlowWorkspaceUI.table({headers,rowsHtml:rows,wrapClass:"table-wrap"})}
 function pagedTable(id,headers,rows){const p=pageSlice(rows,directoryPages.get(id));return table(headers,p.rows)+'<div class="actions page-controls"><small>Showing '+(p.total?p.page*PAGE_SIZE+1:0)+'–'+Math.min((p.page+1)*PAGE_SIZE,p.total)+' of '+p.total+'</small><button type="button" class="secondary" data-page-id="'+esc(id)+'" data-page-number="'+(p.page-1)+'" '+(!p.page?"disabled":"")+'>Previous</button><button type="button" class="secondary" data-page-id="'+esc(id)+'" data-page-number="'+(p.page+1)+'" '+(p.page+1>=p.pages?"disabled":"")+'>Next</button></div>'}
 function metrics(m){return '<div class="grid">'+[["Students",m.students.length],["Staff",m.staff.length],["Classes",m.classes.length],["Lessons",m.lessons.length],["Class memberships",m.memberships.length]].map(([k,v])=>'<div class="metric"><span>'+k+'</span><strong>'+v+'</strong></div>').join("")+"</div>"}
 function importWarnings(m){
@@ -941,7 +941,7 @@ function exclusionConfirmation(m){
  if(m.warnings?.staffOverlaps||m.warnings?.roomOverlaps)html+='<label><input type="checkbox" required name="review_overlaps"> I reviewed the timetable overlap counts and accept retaining these allocations for fictional rehearsal only.</label>';
  return html;
 }
-function panel(body){return '<section class="panel">'+body+'</section>'}
+function panel(body){return window.RollFlowWorkspaceUI.panel({bodyHtml:body,className:"panel"})}
 function wizardNav(){
  const labels=["School information & reports","Review dates and periods","Validate, reconcile & publish","Configure staff accounts","Staff rehearsal & readiness"];
  const done=[!!draft||!!model,periodReviewed||!!model&&!draft,!!model&&!draft,!!model&&!draft&&model.staff.length>0&&model.staff.every(s=>s.active),!!model&&!draft&&model.staff.some(s=>s.changed)&&Object.keys(model.attendance).length>0];

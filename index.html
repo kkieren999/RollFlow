@@ -261,7 +261,8 @@
  .roll-heading .period{font-size:10px}
 }
 </style>
-<link rel="stylesheet" href="styles/admin-dashboard.css?v=command-centre-1"><script src="admin-dashboard.js?v=command-centre-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=student-finder-1"><script src="staff-finder.js?v=student-finder-1"></script><script src="school-sandbox.js?v=access-invalidation-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=phase1-foundation-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=search-first-2"><script defer src="smart-select.js?v=search-first-2"></script></head>
+<link rel="stylesheet" href="styles/admin-dashboard.css?v=command-centre-1"><script src="admin-dashboard.js?v=command-centre-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=student-finder-1"><script src="workspace-ui.js?v=phase1-1"></script><script src="staff-finder.js?v=phase1-components-1"></script><script src="school-sandbox.js?v=phase1-components-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=phase1-foundation-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=search-first-2"><script defer src="smart-select.js?v=search-first-2"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=phase1-1">
+</head>
 <body><div id="app"></div>
 <script>
 (function(){
@@ -3811,9 +3812,9 @@ function rfuRecordAllowed(module,r,id=rfuActor,actions=null){
 }
 function rfuRows(module){return rfuRecords().filter(r=>r.module===module&&rfuRecordAllowed(module,r))}
 function rfuCanChange(module,r){return rfuRecordAllowed(module,r,rfuActor,['manage','approve','review','complete'])}
-const rfuPanel=(title,body,sub='')=>'<section class="v31-panel"><h2>'+esc(title)+'</h2>'+(sub?'<p>'+esc(sub)+'</p>':'')+body+'</section>';
-const rfuEmpty=label=>'<div class="rfa-directory-empty">'+esc(label)+'</div>';
-function rfuTable(head,rows){return '<div class="v31-table-wrap"><table class="v31-table"><thead><tr>'+head.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+(rows.length?'':'<tr><td colspan="'+head.length+'">No matching records.</td></tr>')+'</tbody></table></div>'}
+const rfuPanel=(title,body,sub='')=>RollFlowWorkspaceUI.panel({title,description:sub,bodyHtml:body,className:'v31-panel'});
+const rfuEmpty=label=>RollFlowWorkspaceUI.state({title:label,className:'rfa-directory-empty'});
+function rfuTable(head,rows){return RollFlowWorkspaceUI.table({headers:head,rowsHtml:rows,wrapClass:'v31-table-wrap',tableClass:'v31-table'})}
 function rfuSearch(){return '<form id="rfu-search" class="v31-search"><label>Search<input type="search" name="q" value="'+esc(rfuQuery)+'" placeholder="Search authorised records"></label><button class="v31-btn primary">Search</button></form>'}
 function rfuMatch(...values){return values.join(' ').toLowerCase().includes(rfuQuery.toLowerCase())}
 function rfuDirectory(module){
@@ -3979,6 +3980,12 @@ function rfCompactNavigation(){
  const groups=rfCompactGroups(kind,[...byId.keys()],kind==='staff'?rfuConfig().roles:[]);
  const name=b=>b.querySelector('.nav-text')?.textContent.trim()||b.textContent.trim();
  const shell=side.parentElement;shell.classList.add('rf-compact-shell');
+ const collapseKey='rollflow_sidebar_collapsed_v1_'+(typeof rfuActor==='string'?rfuActor:kind);
+ let collapsed=false;try{collapsed=localStorage.getItem(collapseKey)==='true'}catch{}
+ const toggle=document.createElement('button');toggle.type='button';toggle.className='rf-sidebar-toggle';toggle.setAttribute('aria-controls','rf-portal-navigation');
+ const apply=()=>{shell.classList.toggle('rf-sidebar-collapsed',collapsed);toggle.setAttribute('aria-expanded',String(!collapsed));toggle.setAttribute('aria-label',collapsed?'Expand navigation':'Collapse navigation');toggle.title=collapsed?'Expand navigation':'Collapse navigation';toggle.innerHTML=navSvg(collapsed?'panel-left-open':'panel-left-close')};
+ toggle.onclick=()=>{collapsed=!collapsed;try{localStorage.setItem(collapseKey,String(collapsed))}catch{}apply()};apply();side.querySelector('.brand')?.append(toggle);
+
  const heading=section=>{const el=document.createElement('div');el.className='nav-group-label';el.textContent=section;return el};
  const setActive=(b,yes)=>{b.classList.toggle('active',yes);if(yes)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')};
  const copy=(id,label,selected)=>{const b=byId.get(id).cloneNode(true);setActive(b,selected);if(label){const t=b.querySelector('.nav-text');if(t)t.textContent=label;b.title=label;b.setAttribute('aria-label',label)}return b};

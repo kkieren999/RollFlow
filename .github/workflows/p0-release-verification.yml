@@ -13,6 +13,8 @@ on:
       - 'admin-dashboard.js'
       - 'staff-finder.js'
       - 'workspace-navigation.js'
+      - 'workspace-ui.js'
+      - 'tests/workspace-ui*.cjs'
       - 'styles/**'
       - 'tests/**'
       - '.github/workflows/p0-release-verification.yml'
@@ -37,7 +39,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [access-invalidation, imported-personal, workspace-navigation, school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard, staff-finder, student-finder]
+        suite: [workspace-ui, access-invalidation, imported-personal, workspace-navigation, school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard, staff-finder, student-finder]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -51,6 +53,7 @@ jobs:
           node --check admin-dashboard.js
           node --check staff-finder.js
           node --check workspace-navigation.js
+          node --check workspace-ui.js
           node -e 'const fs=require("node:fs"),vm=require("node:vm");new vm.Script(fs.readFileSync("index.html","utf8").match(/<script>([\s\S]*?)<\/script>/)[1])'
       - name: Install pinned browser test dependency
         if: matrix.suite != 'school-model' && matrix.suite != 'package-preview' && matrix.suite != 'workspace-navigation'
@@ -64,6 +67,7 @@ jobs:
           RF_SM110_FIXTURES: ${{ runner.temp }}/sm110-fixtures
         run: |
           case "$SUITE" in
+            workspace-ui) node tests/workspace-ui.cjs && RF_COMPONENT_SCREENSHOTS=workspace-ui-screenshots node tests/workspace-ui-browser.cjs ;;
             access-invalidation) node tests/room-changes-logic.cjs && RF_ACCESS_SCREENSHOTS=access-invalidation-screenshots node tests/access-invalidation-browser.cjs ;;
             imported-personal) RF_PERSONAL_SCREENSHOTS=imported-personal-screenshots node tests/imported-personal-browser.cjs ;;
             workspace-navigation) node tests/workspace-navigation.cjs ;;
@@ -164,5 +168,14 @@ jobs:
         with:
           name: rollflow-access-invalidation-screenshots
           path: access-invalidation-screenshots/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload shared component visual review
+        if: matrix.suite == 'workspace-ui' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rollflow-workspace-ui-screenshots
+          path: workspace-ui-screenshots/
           if-no-files-found: warn
           retention-days: 14

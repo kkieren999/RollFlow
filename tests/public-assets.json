@@ -13,5 +13,7 @@
   "styles/admin-dashboard.css",
   "staff-finder.js",
   "workspace-navigation.js",
-  "styles/staff-finder.css"
+  "styles/staff-finder.css",
+  "workspace-ui.js",
+  "styles/workspace-ui.css"
 ]

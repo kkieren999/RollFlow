@@ -1,0 +1,15 @@
+/* Presentation primitives shared by training and imported workspaces. */
+.rf-workspace-panel{padding:20px;border:1px solid var(--rf-line,var(--rf-border,#dbe4e6));border-radius:10px;background:var(--rf-surface,#fff);color:var(--rf-ink,var(--rf-text,#243a48))}
+.rf-workspace-panel h2{margin:0 0 12px}.rf-workspace-panel>p{color:var(--rf-muted,#586c79);margin:0 0 12px}
+.rf-workspace-state{padding:24px;text-align:center;border:1px dashed var(--rf-line,var(--rf-border,#dbe4e6));border-radius:8px;color:var(--rf-ink,var(--rf-text,#243a48))}.rf-workspace-state p{margin:8px 0 0;color:var(--rf-muted,#586c79)}
+.rf-workspace-state[data-state=error]{border-style:solid;border-color:var(--rf-danger-text,#bd3446)}
+.rf-workspace-table{overflow:auto;max-width:100%}.rf-workspace-table table{width:100%;border-collapse:collapse}.rf-workspace-table th,.rf-workspace-table td{padding:12px;text-align:left;border-bottom:1px solid var(--rf-line,var(--rf-border,#dbe4e6))}
+.rf-workspace-table:focus-visible{outline:3px solid #dcad36;outline-offset:2px}
+.rf-sidebar-toggle{display:none}
+@media(min-width:1101px){
+ .rf-compact-shell .rf-sidebar-toggle{display:flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;border:1px solid currentColor;border-radius:5px;background:transparent;color:inherit;margin-left:auto}
+ .rf-compact-shell.rf-sidebar-collapsed>.permanent-sidebar{width:72px!important;flex:0 0 72px!important;min-width:72px}
+ .rf-compact-shell.rf-sidebar-collapsed .permanent-sidebar .brand{padding:8px;gap:4px;flex-wrap:wrap;height:auto;flex:0 0 auto;min-height:90px;justify-content:center}
+ .rf-sidebar-collapsed .permanent-sidebar .brand-home{padding:0;min-width:0;flex:0 0 auto;width:auto}:is(#app.rf-sidebar-collapsed,#app .rf-sidebar-collapsed) .permanent-sidebar :is(.brand-word,.nav-text,.nav-group-label,.side-foot){display:none!important}
+ .rf-sidebar-collapsed .permanent-sidebar .brand-icon-new{display:flex!important}.rf-sidebar-collapsed .rf-sidebar-toggle{margin:0}.rf-sidebar-collapsed .nav-item{justify-content:center;padding:12px 0}.rf-sidebar-collapsed .nav-item.active{padding-left:0}
+}
