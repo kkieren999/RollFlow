@@ -41,6 +41,8 @@ async function signOut(page){
   await page.locator("#change").waitFor({state:"visible"});
   assert.equal(await page.locator("#roll").count(),0);
   await page.locator('#change input[name="first"]').fill("Fictional-only-1234");await page.locator('#change input[name="second"]').fill("Fictional-only-1234");await page.locator('#change button').click();
+  await page.locator("#school-account summary").waitFor();
+  assert.equal(await page.locator('#app [data-act="signout"]').count(),0,"Completed first-login rehearsal uses the shared account menu");
   // Future lessons remain visible but cannot be marked, including after first-login rehearsal.
   await page.getByRole("heading",{name:"Future lesson",exact:true}).waitFor();
   assert.equal(await page.locator("#roll").count(),0);
