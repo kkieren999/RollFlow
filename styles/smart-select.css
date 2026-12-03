@@ -1,4 +1,4 @@
-/* Shared RollFlow control; match both public demo and imported-school tokens. */
+/* Search-first RollFlow control; match both public demo and imported-school tokens. */
 body .rf-smart-select {
   --smart-border:var(--rf-line,var(--rf-border,#d6e1dc));
   --smart-surface:var(--rf-surface,#fff);
@@ -12,9 +12,14 @@ body .rf-smart-select {
 body .rf-smart-select .rf-smart-native {
   position:absolute!important;left:0!important;top:0!important;width:1px!important;height:1px!important;min-width:0!important;min-height:0!important;max-width:1px!important;padding:0!important;margin:0!important;opacity:0!important;pointer-events:none!important;overflow:hidden!important;clip-path:inset(50%);
 }
-.rf-smart-select .rf-smart-field {position:relative;display:flex;align-items:center;min-width:0;width:100%}
+.rf-smart-select .rf-smart-field {position:relative;display:flex;align-items:center;min-width:0;width:100%;container:rf-smart-field / inline-size}
+/* Decorative search glyph occupies the leading inset, never the tap target. */
+.rf-smart-select .rf-smart-icon {display:block;width:18px;height:18px;pointer-events:none;flex:none}
+.rf-smart-select .rf-smart-field .rf-smart-search-icon {position:absolute;inset-inline-start:11px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--smart-muted)}
+.rf-smart-select .rf-smart-field:focus-within .rf-smart-search-icon {color:var(--smart-focus)}
+.rf-smart-select .rf-smart-input:disabled + .rf-smart-search-icon {opacity:.65}
 body .rf-smart-select[data-smart-kind] .rf-smart-field .rf-smart-input {
-  box-sizing:border-box;display:block;width:100%;max-width:100%;min-width:0;min-height:var(--rf-control-height,44px);margin:0;padding:9px 42px 9px 12px;
+  box-sizing:border-box;display:block;width:100%;max-width:100%;min-width:0;min-height:var(--rf-control-height,44px);margin:0;padding:9px 42px 9px 36px;
   border:1px solid var(--smart-border);border-radius:var(--rf-control-radius,7px);background:var(--rf-input,var(--smart-surface));color:var(--smart-text);font:inherit;text-overflow:ellipsis;
 }
 body .rf-smart-select.rf-smart-has-value .rf-smart-field .rf-smart-input {padding-inline-end:76px}
@@ -24,9 +29,13 @@ body .rf-smart-select[data-smart-kind] .rf-smart-input[aria-invalid=true] {borde
 .rf-smart-select .rf-smart-input:disabled {opacity:.65;cursor:not-allowed}
 body .rf-smart-select .rf-smart-field :is(.rf-smart-clear,.rf-smart-toggle) {
   position:absolute;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:34px;height:36px;min-height:0;min-width:0;margin:0;padding:0;border:0;border-radius:5px;
-  background:transparent;color:var(--smart-muted);font:600 22px/1 system-ui;cursor:pointer;box-shadow:none;
+  background:transparent;color:var(--smart-muted);font:inherit;cursor:pointer;box-shadow:none;
 }
-.rf-smart-select .rf-smart-clear {right:37px}.rf-smart-select .rf-smart-toggle {right:3px}
+.rf-smart-select .rf-smart-clear {inset-inline-end:37px}.rf-smart-select .rf-smart-toggle {inset-inline-end:3px}
+.rf-smart-select .rf-smart-toggle .rf-smart-icon {width:17px;height:17px;transition:transform 140ms ease}
+.rf-smart-select .rf-smart-toggle[aria-expanded=true] {color:var(--smart-focus)}
+.rf-smart-select .rf-smart-toggle[aria-expanded=true] .rf-smart-icon {transform:rotate(180deg)}
+.rf-smart-select .rf-smart-clear .rf-smart-icon {width:16px;height:16px}
 body .rf-smart-select .rf-smart-field :is(.rf-smart-clear,.rf-smart-toggle):hover {background:var(--smart-hover);color:var(--smart-text)}
 .rf-smart-select .rf-smart-field button:focus-visible {outline:2px solid var(--smart-focus);outline-offset:0}
 .rf-smart-select .rf-smart-popup {
@@ -45,10 +54,19 @@ body .rf-smart-select .rf-smart-field :is(.rf-smart-clear,.rf-smart-toggle):hove
 .rf-smart-select .rf-smart-detail {display:block;font-size:12px;color:var(--smart-muted);margin-top:3px}
 .rf-smart-select .rf-smart-error {font-size:12px;color:var(--smart-danger);margin-top:5px;line-height:1.4}
 .rf-smart-select .rf-smart-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@container rf-smart-field (max-width:220px) {
+  .rf-smart-select .rf-smart-field .rf-smart-search-icon {inset-inline-start:8px;width:15px;height:15px}
+  body .rf-smart-select[data-smart-kind] .rf-smart-field .rf-smart-input {padding-inline-start:29px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .rf-smart-select .rf-smart-toggle .rf-smart-icon {transition:none}
+}
 @media(pointer:coarse),(max-width:600px) {
   body .rf-smart-select[data-smart-kind] .rf-smart-field .rf-smart-input {min-height:44px;font-size:16px}
   .rf-smart-select .rf-smart-option {min-height:44px}
   body .rf-smart-select .rf-smart-field :is(.rf-smart-clear,.rf-smart-toggle) {height:40px;width:36px}
+  .rf-smart-select .rf-smart-clear {inset-inline-end:39px}
+  body .rf-smart-select.rf-smart-has-value .rf-smart-field .rf-smart-input {padding-inline-end:80px}
 }
 @media(forced-colors:active) {
   .rf-smart-select .rf-smart-option.rf-smart-highlight {outline:2px solid Highlight;outline-offset:-2px}

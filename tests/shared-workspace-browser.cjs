@@ -22,6 +22,13 @@ async function smartChoose(native,value){
  else{await input.fill(label);await suggestions.filter({hasText:label.split(' · ')[0]}).first().click()}
  assert.equal(await native.inputValue(),value);
 }
+// All eligible pickers rendered as roles/tabs change must use the same search-first design.
+async function assertSearchFirstControls(page,stage){
+ const errors=await page.locator('select[data-smart-select]').evaluateAll(xs=>xs.filter(s=>!s.hidden&&!s.multiple&&s.size<=1&&s.options.length>=Number(s.dataset.smartMin||0)).filter(s=>{
+  const w=s.closest('.rf-smart-select');return !w||!w.querySelector('.rf-smart-search-icon circle')||!w.querySelector('.rf-smart-toggle svg')||w.querySelector('.rf-smart-toggle').textContent.trim()!=='';
+ }).map(s=>s.name||s.id||s.dataset.smartSelect));
+ assert.deepEqual(errors,[],stage+' search-first controls');
+}
 const users=['admin','principal','deputy','hod','ylc','business','office','teacher','swilliams','learning','aide','relief','guidance'];
 const counts={admin:10,principal:11,deputy:11,hod:8,ylc:8,business:6,office:8,teacher:8,swilliams:8,learning:7,aide:5,relief:6,guidance:3};
 async function run(){
@@ -68,11 +75,13 @@ async function run(){
      stage='desktop '+route;
      await page.locator('.nav-primary ['+attr+'="'+route+'"]').click();
      assert((await page.locator('.content-shell>main').innerText()).trim().length>0,id+' '+route);
+     await assertSearchFirstControls(page,id+' '+route);
      await capture(page,id+'-desktop-'+route);
      const tabs=await page.locator('.rf-compact-tabs button').evaluateAll((bs,a)=>bs.map(b=>b.getAttribute(a)).filter(Boolean),attr);
      for(const tab of tabs){
       await page.locator('.rf-compact-tabs ['+attr+'="'+tab+'"]').click();
       assert((await page.locator('.content-shell>main').innerText()).trim().length>0,id+' '+tab);
+      await assertSearchFirstControls(page,id+' '+tab);
       await capture(page,id+'-desktop-'+tab);
      }
     }
