@@ -820,7 +820,7 @@ function schoolStaffFinderProjection(model,now=new Date(),index=schoolIndex(mode
  const acts=(action,label,icon,id)=>({action,label,icon,id}),account=id=>acts("accounts","Manage account","shield",id),leadership=id=>acts("leadership","Leadership assignments","users",id),permissions=id=>acts("permissions","Delegated permissions","shield",id),workforce=id=>acts("workforce","Relief & workforce","calendar",id);
  const entries=model.staff.map(s=>{
   const lead=schoolLeadershipAssignment(model,s.id,index),subjects=unique((index.byStaff.get(s.id)||[]).map(l=>index.classes.get(l.code)?.subject));
-  return {id:s.id,name:s.first+" "+s.last,code:s.staffCode||s.id,username:s.username||"",groups:subjects,roles:unique([lead?LEADERSHIP_ROLES[lead.role].label:"",...(schoolDelegations(model,s.id,now,index).map(a=>LEADERSHIP_ROLES[a.role]?.label)),subjects.length?"Teacher":""]),status:status(s)};
+  return {id:s.id,name:s.first+" "+s.last,code:s.staffCode||s.id,username:s.username||"",teaching:(index.byStaff.get(s.id)||[]).length?"Allocated lessons":"No recorded allocations",groups:subjects,roles:unique([lead?LEADERSHIP_ROLES[lead.role].label:"",...(schoolDelegations(model,s.id,now,index).map(a=>LEADERSHIP_ROLES[a.role]?.label)),subjects.length?"Teacher":""]),status:status(s)};
  });
  function profile(id,selected,week){
   const s=index.staff.get(id),entry=entries.find(p=>p.id===id);if(!s||!entry)return null;
@@ -1850,7 +1850,7 @@ function schoolP3Reset(){schoolP3States={};schoolP3Correction=''}
 function schoolP3Options(){return {actor:session||null,mode:!session?'admin':delegationMode?'delegated':leaderMode&&schoolLeadershipAssignment(model,session)?'leadership':'teacher',delegationId}}
 function schoolP3Kind(){const page=schoolP2Page();return ({attendance:'attendance',movements:'movements',support:'support','student-actions':'support','classroom-management':'classroom'})[page]||''}
 function schoolP3VM(kind=schoolP3Kind()){return model&&kind?schoolServiceProjection(model,kind,schoolP3Options()):null}
-function schoolP3State(kind){if(!schoolP3States[kind]){const st=schoolServices.state();if(!session&&routeQuery){st.query=routeQuery;const tab=params.get('tab');if(['records','history','referrals','seating'].includes(tab))st.tab=tab;if(tab==='seating')st.classCode=routeQuery}schoolP3States[kind]=st}return schoolP3States[kind]}
+function schoolP3State(kind){if(!schoolP3States[kind]){const st=schoolServices.state();if(!session&&routeQuery){st.query=routeQuery;const tab=params.get('tab');if(['records','history','referrals','seating'].includes(tab))st.tab=tab;if(tab==='seating')st.classCode=routeQuery;else if(params.get('back')==='classes')st.recordFilter={column:2,value:routeQuery,label:routeQuery}}schoolP3States[kind]=st}return schoolP3States[kind]}
 function schoolP3ClassroomContent(){
  const opts=schoolP3Options(),index=schoolIndex(model),scope=opts.mode==='teacher'?schoolStaffScope(model,session,index):null;
  const lessons=(scope?.lessons||[]).filter(l=>canMarkLesson(l)).sort((a,b)=>b.date.localeCompare(a.date)||a.start.localeCompare(b.start));
@@ -2028,7 +2028,7 @@ function schoolPeopleOpenService(action,target,ctx){
  const page=kind==='classroom'?'classroom-management':kind;
  if(!session){const q=new URLSearchParams({view:page,query:target,tab:action==='class-seating'?'seating':student?kind==='movements'?'history':'referrals':'records',back:student?'students':'classes',record:target,...(!student?{filters:JSON.stringify(schoolP2Classes)}:{})});if(params.get('embedded')==='1')q.set('embedded','1');location.assign('school-sandbox.html?'+q);return true}
  schoolPeopleReturn={stamp:JSON.stringify([session,leaderMode,delegationMode,delegationId]),page:schoolP2Page(),student};
- const st=schoolP3State(kind);st.tab=action==='class-seating'?'seating':student?kind==='movements'?'history':'referrals':'records';st.query=target;st.date='';st.status='';if(action==='class-seating')st.classCode=target;
+ const st=schoolP3State(kind);st.tab=action==='class-seating'?'seating':student?kind==='movements'?'history':'referrals':'records';st.query=target;st.date='';st.status='';st.recordFilter=action==='class-seating'?null:{column:student?0:2,value:student?ctx.people.find(p=>p.id===target).name+' · '+target:target,label:target};if(action==='class-seating')st.classCode=target;
  if(delegationMode)schoolP2DelegatedPage=page;else if(leaderMode&&schoolLeadershipAssignment(model,session))leaderPage=page;else staffPage=page;render();return true;
 }
 const schoolPeopleOldWorkspace=renderWorkspace;
