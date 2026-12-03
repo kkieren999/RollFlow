@@ -14,7 +14,7 @@ This checklist is the hand-off record for the phased platform work. The first fo
 - [x] Phase 2: extend Staff Management, Student Management and Class Management to all authorised accounts; deliver Daily Schedule and Master Timetable parity.
 - [x] Phase 3: unify Attendance, Student Movements, Classroom Management and Student Support.
 - [x] Phase 4: role-specific dashboards, Relief & Workforce, Alerts & Notices and Reports & Analytics.
-- [ ] Phase 5: administration/system workspace integration and imported-school gaps.
+- [x] Phase 5: administration/system workspace integration and imported-school gaps.
 - [ ] Phase 6: account-by-account, responsive, dark-mode, accessibility, performance and release review.
 
 ## Current permission inventory (source: `index.html` and `school-sandbox.js`)
@@ -148,4 +148,4 @@ Imported publications now record source dataset counts and retained/archived rol
 
 Timetable Management reviews imported allocations, period times, rooms and up to 2,000 overlap pairs, and links to the actual source-publication workflow. Source changes use validated reimport rather than rewriting historical lesson identities. Legacy timetable versions and editing workflows remain available. Independent imported context previews describe each teaching, primary and delegated responsibility separately; no union grants are introduced.
 
-Verification: `tests/phase5.cjs` covers administrator-only reads/writes, lifecycle and operational retention, settings atomicity, history privacy, publication/restore/reimport compatibility and conflict bounds. `tests/phase5-browser.cjs` covers system routes, existing editors, snapshot recovery, cross-tab revocation, denied staff forms, CSV review, responsive themes and account navigation. Final release results are pending the required full regression gates.
+Verification: `tests/phase5.cjs` covers administrator-only reads/writes, lifecycle and operational retention, settings atomicity, history privacy, publication/restore/reimport compatibility and conflict bounds. `tests/phase5-browser.cjs` covers system routes, existing editors, snapshot recovery, cross-tab revocation, denied staff forms, CSV review, responsive themes and account navigation. Phase 5 implementation is complete in [PR #104](https://github.com/kkieren999/RollFlow/pull/104), subject to the full regression and publication gates recorded there. Phase 6 is the final account-by-account, responsive, accessibility, performance and release review.
