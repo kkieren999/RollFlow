@@ -261,7 +261,7 @@
  .roll-heading .period{font-size:10px}
 }
 </style>
-<link rel="stylesheet" href="styles/admin-dashboard.css?v=command-centre-1"><script src="admin-dashboard.js?v=command-centre-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=staff-finder-1"><script src="staff-finder.js?v=student-finder-1"></script><script src="school-sandbox.js?v=student-finder-1" data-rollflow-model-only></script><link rel="stylesheet" href="styles/smart-select.css?v=search-first-2"><script defer src="smart-select.js?v=search-first-2"></script></head>
+<link rel="stylesheet" href="styles/admin-dashboard.css?v=command-centre-1"><script src="admin-dashboard.js?v=command-centre-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=student-finder-1"><script src="staff-finder.js?v=student-finder-1"></script><script src="school-sandbox.js?v=student-finder-1" data-rollflow-model-only></script><link rel="stylesheet" href="styles/smart-select.css?v=search-first-2"><script defer src="smart-select.js?v=search-first-2"></script></head>
 <body><div id="app"></div>
 <script>
 (function(){
@@ -5271,7 +5271,7 @@ window.addEventListener('storage',e=>{if(demoRole==='admin'&&adminPage==='staff'
 
 function rfDemoStudentFinderProjection(){
  const ui=window.RollFlowStudentFinder,today=brisbaneToday(),act=(action,label,icon,id)=>({action,label,icon,id});
- const entries=previewStudents.map(p=>({id:p.id,name:p.first+' '+p.last,code:p.id,preferred:p.preferred||'',groups:['Year '+p.year],roles:[p.group].filter(Boolean),classes:rfStudentCurrentClasses(p.id,today).map(c=>c.code),status:p.status}));
+ const entries=previewStudents.map(p=>({id:p.id,name:p.first+' '+p.last,code:p.id,preferred:p.preferred||'',portraitSrc:p.id===rfStudentState.selected&&p.portrait&&getPerson(p.id)?avatarSvg(getPerson(p.id)):'',groups:['Year '+p.year],roles:[p.group].filter(Boolean),classes:rfStudentCurrentClasses(p.id,today).map(c=>c.code),status:p.status}));
  function profile(id,day,week){
   const p=previewStudents.find(x=>x.id===id),entry=entries.find(x=>x.id===id);if(!p||!entry)return null;
   const dates=ui.dates(day,week),classes=rfStudentCurrentClasses(id,today),classRows=classes.map(c=>({title:c.code,detail:c.name,action:act('class','View class','chevron',c.code)}));
