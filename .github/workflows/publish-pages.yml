@@ -14,6 +14,8 @@ on:
       - 'admin-dashboard.js'
       - 'staff-finder.js'
       - 'workspace-navigation.js'
+      - 'workspace-ui.js'
+      - 'tests/workspace-ui*.cjs'
       - 'tests/staff-finder*.cjs'
       - 'tests/student-finder*.cjs'
       - 'tests/admin-dashboard*.cjs'
@@ -65,7 +67,9 @@ jobs:
           node --check admin-dashboard.js
           node --check staff-finder.js
           node --check workspace-navigation.js
+          node --check workspace-ui.js
           node tests/workspace-navigation.cjs
+          node tests/workspace-ui.cjs
           node tests/school-sandbox.cjs
           node tests/admin-dashboard.cjs
           node tests/staff-finder.cjs
@@ -75,6 +79,7 @@ jobs:
           RF_SM110_FIXTURES="$RUNNER_TEMP/sm110-fixtures" node tests/school-sandbox-browser.cjs
           node tests/pages-demo-login-smoke.cjs
           node tests/shared-workspace-browser.cjs
+          node tests/workspace-ui-browser.cjs
           node tests/imported-personal-browser.cjs
           node tests/room-changes-logic.cjs
           node tests/access-invalidation-browser.cjs

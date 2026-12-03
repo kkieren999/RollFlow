@@ -10,6 +10,7 @@ This checklist is the hand-off record for the phased platform work. The first fo
 - [x] Phase 1: connect registry-aware menu labels and groups to legacy menus and imported teacher/leadership navigation, using existing allowed routes. Full workspace parity remains in later phases.
 - [x] Phase 1: add imported staff My Profile, My Preferences, Help & Support and Sign out across teaching, primary leadership and delegated workspaces. Personal settings are scoped to school and identity; profile editing remains unavailable.
 - [x] Phase 1: review existing canonical session routes, form/action contexts and account-switch invalidation; add checks for stale selections, expiry and cross-tab access changes. Public browser-local administrator entry points remain a documented demonstration limitation.
+- [x] Phase 1: share presentation components across data modes; retain Smart Select, dialogs, status tokens and dashboard/profile patterns; add persistent desktop sidebar collapse and responsive component coverage.
 - [ ] Phase 2: extend Staff Management, Student Management and Class Management to all authorised accounts; deliver Daily Schedule and Master Timetable parity.
 - [ ] Phase 3: unify Attendance, Student Movements, Classroom Management and Student Support.
 - [ ] Phase 4: role-specific dashboards, Relief & Workforce, Alerts & Notices and Reports & Analytics.
@@ -82,3 +83,19 @@ Regression coverage: `tests/imported-personal-browser.cjs` exercises profile pri
 - Regression coverage: `tests/access-invalidation-browser.cjs` uses fictional data to exercise crafted routes/forms, selected-context isolation, cross-tab teaching revocation, legacy selected-profile invalidation, inactive grants and time expiry.
 
 These controls apply to demonstration session handlers. Direct unauthenticated imported administrator pages and browser-local storage are still not protected by backend authentication. This review does not turn the public demonstration into secure production RBAC.
+
+
+## Phase 1 completion review
+
+The foundation implementation is complete. Publication is gated by the full regression workflows; the completion PR records their final results and deployed build. The next implementation phase is Phase 2: authorised directory/class management and Daily Schedule/Master Timetable parity.
+
+| Foundation requirement | Implementation and evidence |
+|---|---|
+| Route and permission inventory | Inventory above; canonical registry and scoped adapters in `workspace-navigation.js`; `tests/workspace-navigation.cjs`. |
+| Shared navigation and personal tools | Canonical menus, grouped companion routes, accessible mobile menu, saved desktop sidebar collapse, both data-mode account tools; shared-workspace and imported-personal browser suites. |
+| Shared design and presentation | Existing semantic tokens, buttons, dialogs, Smart Select, finder profiles and dashboard patterns retained. `workspace-ui.js` now owns reusable panels, scoped table headings/scroll regions, empty/loading/error/restricted states, profile tabs and day/week controls. Existing adapters own permissions, trusted cell markup and event handlers. |
+| Component integration | Legacy and imported panel/table adapters use the same renderer; Staff and Student Finder share tab/date markup while retaining keyboard handlers. `design-system.html` includes live component examples. |
+| Session and route review | Access-invalidation suite covers stale contexts, expiry, cross-tab changes and crafted routes/forms; existing scope checks remain in place. |
+| Build and release gates | New assets explicitly allowlisted; component contract/browser suites required in PR checks and before Pages publication. Browser coverage includes light/dark at 1440, 820 and 390px, scroll-region focus, sidebar persistence and mobile navigation. |
+
+This closes the shared foundation, not the later module parity or final Phase 6 account audit. Imported workspaces retain their existing responsive section navigation. The public demonstration still uses browser-local fictional data and does not provide backend authentication or production RBAC. No schema or operational permission grants were changed by the component integration.
