@@ -41,7 +41,7 @@
     classes: { admin: { moduleId: 'class-management' }, teacher: { moduleId: 'class-management' }, staff: { moduleId: 'class-management' } },
     students: { admin: { moduleId: 'student-management' }, teacher: { moduleId: 'student-management' }, staff: { moduleId: 'student-management' } },
     staff: { admin: { moduleId: 'staff-management' }, staff: { moduleId: 'staff-management' } },
-    alerts: { admin: { moduleId: 'alerts-notices' } },
+    alerts: { staff: { moduleId: 'alerts-notices' }, teacher: { moduleId: 'alerts-notices' }, admin: { moduleId: 'alerts-notices' } },
     roles: { admin: { moduleId: 'roles-permissions' } },
     leadership: { admin: { moduleId: 'leadership-assignments' } },
     accounts: { admin: { moduleId: 'account-management' } },
@@ -102,17 +102,17 @@
       movements: 'student-movements', 'student-actions': 'classroom-management',
       'teaching-classroom': 'classroom-management', alerts: 'alerts-notices', workforce: 'relief-workforce',
       'classroom-management': 'classroom-management', 'student-support': 'student-support', accounts: 'account-management', roles: 'roles-permissions', leadership: 'leadership-assignments',
-      security: 'audit-activity', audit: 'audit-activity', oneschool: 'oneschool-import-centre',
+      reports: 'reports-analytics', security: 'audit-activity', audit: 'audit-activity', oneschool: 'oneschool-import-centre',
       data: 'oneschool-import-centre', 'teacher-modules': 'settings'
     },
     teacher: {
-      home: 'dashboard', timetable: 'daily-schedule', master: 'master-timetable', finder: 'class-management',
+      alerts: 'alerts-notices', home: 'dashboard', timetable: 'daily-schedule', master: 'master-timetable', finder: 'class-management',
       search: 'student-management', movements: 'student-movements', 'attendance-overview': 'attendance',
       'classroom-management': 'classroom-management', 'student-support': 'student-support',
       observations: 'student-support', referrals: 'student-support', 'follow-ups': 'student-support'
     },
     staff: {
-      dashboard: 'dashboard', schedule: 'daily-schedule', master: 'master-timetable',
+      alerts: 'alerts-notices', dashboard: 'dashboard', schedule: 'daily-schedule', master: 'master-timetable',
       classes: 'class-management', students: 'student-management', staff: 'staff-management',
       attendance: 'attendance', approvals: 'attendance', movements: 'student-movements',
       'classroom-management': 'classroom-management', observations: 'student-support',
@@ -123,11 +123,12 @@
       imports: 'oneschool-import-centre', settings: 'settings'
     },
     'imported-teacher': {
+      dashboard: 'dashboard', workforce: 'relief-workforce',
       schedule: 'daily-schedule', master: 'master-timetable', classes: 'class-management', students: 'student-management', attendance: 'attendance', 'classroom-management': 'classroom-management', movements: 'student-movements',
       support: 'student-support', alerts: 'alerts-notices'
     },
     'imported-leader': {
-      overview: 'dashboard', timetable: 'master-timetable', 'classroom-management': 'classroom-management', classes: 'class-management', staff: 'staff-management', students: 'student-management',
+      reports: 'reports-analytics', overview: 'dashboard', timetable: 'master-timetable', 'classroom-management': 'classroom-management', classes: 'class-management', staff: 'staff-management', students: 'student-management',
       attendance: 'attendance', movements: 'student-movements', support: 'student-support',
       workforce: 'relief-workforce', alerts: 'alerts-notices'
     }

@@ -19,5 +19,6 @@
   "school-workspaces.js",
   "styles/school-workspaces.css",
   "student-services.js",
-  "styles/student-services.css"
+  "styles/student-services.css",
+  "operations-workspaces.js"
 ]
