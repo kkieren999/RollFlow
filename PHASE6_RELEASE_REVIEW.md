@@ -1,6 +1,6 @@
 # Phase 6 final review — fictional RollFlow workspace
 
-This review closes the six-phase platform modernisation for the public browser-local fictional demonstration. It does not certify accessibility conformance, server-side authentication, production RBAC or readiness for real school records. The release keeps the existing `4.0.0-rc.2` version and exact Git build stamps.
+This review records completion of the sixth implementation milestone for the public browser-local fictional demonstration. It did not verify every original requirement. The subsequent requirement audit and remaining work are tracked in REMAINING_IMPLEMENTATION.md. It does not certify accessibility conformance, server-side authentication, production RBAC or readiness for real school records. The release keeps the existing `4.0.0-rc.2` version and exact Git build stamps.
 
 ## Review coverage
 

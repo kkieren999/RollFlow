@@ -1,3 +1,7 @@
+## Original brief acceptance
+
+The six implementation phases do not establish completion of every requirement in the original brief. [Remaining work](REMAINING_IMPLEMENTATION.md) and the [requirement ledger](docs/MODERNISATION_REQUIREMENTS.json) track the actual follow-up acceptance.
+
 # RollFlow — Teacher Edition
 
 ## RollFlow 4.0 RC2
@@ -32,7 +36,7 @@ Teachers can create referrals for their assigned fictional students with Routine
 
 The case history records authors, timestamps, ownership changes, interventions, follow-up plans, escalation reasons and resolution outcomes. Escalation marks urgency only, with no external notification. Unassigned, open, overdue and escalated counts are visible within the current workspace scope. Incompatible role changes release active ownership; compatible reimports retain cases and invalid owners are released with an audit event. Records from incompatible schools or identities are archived in the existing JSON snapshot. Resolved cases cannot be modified through case actions.
 
-These are fictional browser-local workflows, not a secure student safeguarding system. Direct administrator sandbox views and local storage are not access-controlled; never import real student records or sensitive notes. External notifications, dedicated guidance roles, protected backend storage and full permissions delegation remain outstanding.
+These are fictional browser-local workflows, not a secure student safeguarding system. Direct administrator sandbox views and local storage are not access-controlled; never import real student records or sensitive notes. External notifications, protected backend storage and secure authentication remain outside this fictional demonstration. Imported primary leadership and separate, scoped temporary delegation are implemented; guidance/support access remains limited to the model’s existing authorised contexts.
 
 ## P3.2 — Imported leadership dashboards
 
@@ -64,7 +68,7 @@ Imported directory, timetable and attendance tables are paginated. Staff schedul
 
 The published fictional school snapshot is now the shared source for imported staff and administrator directories, timetable, attendance summaries, student movements, destination settings and student support records. Imported staff use the imported-staff sign-in and can search students from their allocated classes, mark their dated lessons, issue passes for allocated lessons on the current Brisbane date and record observations, follow-ups or referrals. The administrator sees those same records and can return passes or complete support records. Same-school reimports retain compatible operations and matching staff activation/rehearsal flags; incompatible operations are archived in the snapshot rather than reassigned to another school. The archive is included in the existing JSON export; clearing browser data still deletes local records.
 
-Legacy Rivergum identities remain an explicitly separate fictional training workspace; they are not mapped to imported staff by name. The administrator's connected mode no longer silently falls back to legacy operational records for unsupported modules. Role delegation, protected backend authentication, workforce/relief allocation, advanced classroom workflows and full legacy feature parity are not implemented for imported school identities. Imported support and movement views are browser-local simulations, not secure authorisation or cross-device synchronisation. Stale write views require reload rather than overwriting a newer snapshot. No real school data.
+Legacy Rivergum identities remain an explicitly separate fictional training workspace; they are not mapped to imported staff by name. The administrator's connected mode no longer silently falls back to legacy operational records for unsupported modules. Imported identities now support scoped leadership/delegation, workforce/relief allocation, classroom records, drafts and seating plans. Protected backend authentication and full legacy feature parity are not supplied. See the original-requirement ledger and remaining-work record for precise acceptance status. Imported support and movement views are browser-local simulations, not secure authorisation or cross-device synchronisation. Stale write views require reload rather than overwriting a newer snapshot. No real school data.
 
 ## P0.3 — Period-specific attendance (public fictional workspace)
 

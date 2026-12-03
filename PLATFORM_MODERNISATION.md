@@ -2,7 +2,11 @@
 
 This checklist is the hand-off record for the phased platform work. The first foundation change adds a canonical destination registry and records the current access model. The menu adapter groups only routes supplied by the existing workspace renderers. Unfinished destinations and new permissions are not added.
 
-## Progress
+## Original-prompt acceptance
+
+The checklist below records implementation milestones, not full specification acceptance. The original brief audit found remaining requirements after Phase 6. Follow [REMAINING_IMPLEMENTATION.md](REMAINING_IMPLEMENTATION.md) and [the requirement ledger](docs/MODERNISATION_REQUIREMENTS.json); their Verify/Partial rows must not be reported as complete.
+
+## Implementation milestones
 
 - [x] Phase 1: inspect current routes, role grants, teaching authority, imported-school boundaries and build/test pipeline.
 - [x] Phase 1: add canonical module IDs, menu groups, tab definitions, legacy aliases, supported data modes and a dual-gate visibility helper.
@@ -154,4 +158,4 @@ Verification: `tests/phase5.cjs` covers administrator-only reads/writes, lifecyc
 
 The final cross-phase review is defined in [PHASE6_RELEASE_REVIEW.md](PHASE6_RELEASE_REVIEW.md). It covers all training identities, imported primary/delegated contexts, keyboard focus and semantic contracts, sampled contrast, responsive light/dark presentation, representative large-school read performance and exact public-bundle release verification. All prior regression suites remain required. Publication now reuses the complete parallel verification matrix and runs a final stamped-bundle/subpath smoke check before deployment.
 
-All six planned phases are implemented. The final review passed all 19 regression suites, with 380 targeted page checks and 1,953 contrast samples reporting no findings. Final merged-build publication and live verification are recorded in [PR #105](https://github.com/kkieren999/RollFlow/pull/105). It does not change the fictional browser-local operating boundary or claim production security/accessibility certification.
+All six implementation milestones were delivered; full original-prompt acceptance remains open. The final review passed all 19 regression suites, with 380 targeted page checks and 1,953 contrast samples reporting no findings. Final merged-build publication and live verification are recorded in [PR #105](https://github.com/kkieren999/RollFlow/pull/105). It does not change the fictional browser-local operating boundary or claim production security/accessibility certification.

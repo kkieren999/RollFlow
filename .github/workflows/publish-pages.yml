@@ -45,6 +45,8 @@ on:
       - 'PLATFORM_MODERNISATION.md'
       - 'RELEASE_NOTES_4.0_RC2.md'
       - 'README.md'
+      - 'REMAINING_IMPLEMENTATION.md'
+      - 'docs/**'
   workflow_dispatch:
 
 permissions:
