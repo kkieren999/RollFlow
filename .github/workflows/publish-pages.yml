@@ -16,6 +16,8 @@ on:
       - 'workspace-navigation.js'
       - 'workspace-ui.js'
       - 'school-workspaces.js'
+      - 'student-services.js'
+      - 'tests/phase3*.cjs'
       - 'tests/phase2*.cjs'
       - 'tests/workspace-ui*.cjs'
       - 'tests/staff-finder*.cjs'
@@ -71,9 +73,11 @@ jobs:
           node --check workspace-navigation.js
           node --check workspace-ui.js
           node --check school-workspaces.js
+          node --check student-services.js
           node tests/workspace-navigation.cjs
           node tests/workspace-ui.cjs
           node tests/phase2.cjs
+          node tests/phase3.cjs
           node tests/school-sandbox.cjs
           node tests/admin-dashboard.cjs
           node tests/staff-finder.cjs
@@ -85,6 +89,7 @@ jobs:
           node tests/shared-workspace-browser.cjs
           node tests/workspace-ui-browser.cjs
           node tests/phase2-browser.cjs
+          node tests/phase3-browser.cjs
           node tests/imported-personal-browser.cjs
           node tests/room-changes-logic.cjs
           node tests/access-invalidation-browser.cjs
