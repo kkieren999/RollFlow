@@ -2,3 +2,5 @@
 @media(max-width:700px){.rf-service-tabs button,.rf-service-results button,.rf-service-controls button{min-height:44px}.rf-service-bar,.rf-service-results{padding:12px}.rf-service-heading h2{font-size:18px}.rf-service-seats{grid-template-columns:repeat(var(--seat-columns),minmax(95px,1fr))}}
 
 .rf-service-workspace>[data-service-workflow]{min-width:0;max-width:100%}.rf-service-workspace>[data-service-workflow]>.panel{min-width:0;max-width:100%}
+
+.rf-operations-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;align-items:start}.rf-operations-form label{display:grid;gap:6px;min-width:0}.rf-operations-form :is(input,textarea,select){box-sizing:border-box;width:100%;max-width:100%;min-width:0;padding:9px;border:1px solid var(--rf-line,var(--rf-border,#dbe4e6));border-radius:6px;background:var(--rf-surface,#fff);color:inherit;font:inherit}.rf-operations-form textarea{min-height:100px}.rf-operations-form button{min-height:44px;align-self:end}

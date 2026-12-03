@@ -717,7 +717,7 @@ async function test() {
     // Admin-managed destinations must persist in this browser, be shared
     // between demo roles, and never mutate historical movement records.
     assert.equal(await page.locator('.rf-training-notice').count(),0,'Persistent workspace banner remains removed');
-    for (const id of ['relief', 'notices', 'reports']) {
+    for (const id of ['relief', 'notices']) {
       assert.equal(await page.locator('.nav-primary [data-admin-page="' + id + '"]').count(), 0, 'Unimplemented menu item must not be offered: ' + id);
     }
     await openRoute(page,'data-admin-page','staff');
