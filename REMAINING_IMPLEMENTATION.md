@@ -25,7 +25,7 @@ Class Management adds My Classes and Accessible Classes browse counts, recorded 
 
 Profile links carry the selected student/class into the operational review and provide a return to the source profile. Finder filters survive profile back navigation and ordinary workspace navigation within the same identity. Identity, school, role and delegated-context invalidation still clears access-sensitive state.
 
-Relevant code: school-workspaces.js, staff-finder.js, index.html and school-sandbox.js. Tests: tests/people-completion.cjs and tests/people-completion-browser.cjs, required within the Phase 2 CI suite, alongside every previous suite. The PR records actual CI, screenshot and publication results. Features remain pending release verification until those gates pass.
+Relevant code: school-workspaces.js, staff-finder.js, index.html and school-sandbox.js. Tests: tests/people-completion.cjs and tests/people-completion-browser.cjs, required in a dedicated people-completion CI suite, alongside every previous suite. The PR records actual CI, screenshot and publication results. Features remain pending release verification until those gates pass.
 
 ## Supported limits
 

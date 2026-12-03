@@ -1,9 +1,9 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright-core');
 const M=require('../school-sandbox.js'),{fixture,KEY,DAY,NOW}=require('./admin-dashboard.cjs'),{startPublicServer}=require('./public-server.cjs');
 (async()=>{
- const {server,url}=await startPublicServer();let browser,stage='launch';const errors=[],dir=process.env.RF_PHASE2_SCREENSHOTS;
+ const {server,url}=await startPublicServer();let browser,activePage,stage='launch';const errors=[],dir=process.env.RF_PHASE2_SCREENSHOTS;
  const photo=async(p,name)=>{if(dir){fs.mkdirSync(dir,{recursive:true});await p.screenshot({path:path.join(dir,'people-'+name+'.png'),animations:'disabled'})}};
- const monitor=p=>{p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(e.message))};
+ const monitor=p=>{activePage=p;p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(e.message))};
  const fit=async p=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'No document overflow');
  const reviewClass=async(p,label)=>{
   await p.locator('[data-rfw-browse=all]').click();if(!await p.locator('[data-rfw-class]').count())return;
@@ -25,13 +25,13 @@ const M=require('../school-sandbox.js'),{fixture,KEY,DAY,NOW}=require('./admin-d
    }
   }
   for(const width of [1440,820,390]){await p.setViewportSize({width,height:1000});await fit(p);if(['teacher','imported-teacher','imported-ylc'].includes(label))await photo(p,label+'-class-'+width)}
-  await p.setViewportSize({width:1440,height:1000});await p.locator('[data-rfw-back]').click();assert.equal(await p.locator('[data-rfw-query]').inputValue(),code);
+  await p.setViewportSize({width:1440,height:1000});await p.emulateMedia({media:'print'});assert.equal(await p.locator('[data-rfw-back]').evaluate(el=>getComputedStyle(el).display),'none');await p.emulateMedia({media:'screen'});await p.locator('[data-rfw-back]').click();assert.equal(await p.locator('[data-rfw-query]').inputValue(),code);
  };
  const reviewStudent=async(p,label)=>{
   await p.locator('[data-rfsf-summary=all]').click();if(!await p.locator('[data-rfsf-pick]').count())return;
   const id=await p.locator('[data-rfsf-pick]').first().getAttribute('data-rfsf-pick');await p.locator('[data-rfsf-query]').fill(id);await p.locator('[data-rfsf-pick]').first().click();
   await p.getByRole('tab',{name:'Activity History',exact:true}).click();assert(!await p.locator('#rfsf-tabpanel').innerText().then(t=>t.includes('confidential note')));
-  for(const [tab,action]of [['Movements','student-movements'],['Support & Actions','student-support']])if(await p.getByRole('tab',{name:tab,exact:true}).count()){
+  for(const [tab,action]of [['Attendance','student-attendance'],['Movements','student-movements'],['Support & Actions','student-support']])if(await p.getByRole('tab',{name:tab,exact:true}).count()){
    await p.getByRole('tab',{name:tab,exact:true}).click();const b=p.locator('[data-rfsf-action='+action+']');if(await b.count()){await b.click();await p.locator('[data-service-filter=query]').waitFor();assert.equal(await p.locator('[data-service-filter=query]').inputValue(),id);await p.locator('[data-people-return]').click();assert.equal(await p.locator('[data-rfsf-profile]').getAttribute('data-rfsf-profile'),id)}
   }
   await p.locator('[data-rfsf-back]').click();assert.equal(await p.locator('[data-rfsf-query]').inputValue(),id);await fit(p);
@@ -56,5 +56,5 @@ const M=require('../school-sandbox.js'),{fixture,KEY,DAY,NOW}=require('./admin-d
    const c=await browser.newContext(),p=await c.newPage();monitor(p);await p.clock.setFixedTime(new Date(NOW));await p.goto(url+'school-sandbox.html?view=classes');await p.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key:KEY,raw:M.encodeSchool(fixture())});await p.goto(url+'school-sandbox.html?view=classes&query=DEMO-ENG7&record=DEMO-ENG7');await p.getByRole('tab',{name:'Seating Plan',exact:true}).click();await p.locator('[data-rfw-action=class-seating]').click();await p.locator('[data-service-seat-class]').waitFor();assert.equal(await p.locator('[data-service-seat-class]').inputValue(),'DEMO-ENG7');await p.getByRole('link',{name:'Back to class profile',exact:true}).click();assert.equal(await p.locator('[data-rfw-profile]').getAttribute('data-rfw-profile'),'DEMO-ENG7');await c.close();
   }
   assert.deepEqual(errors,[]);console.log('PASS people completion browser: scoped profiles, operational links/return, preserved filters, classroom/seating context, CSV, admin deep links and responsive layouts.');
- }catch(e){console.error('People completion failed at',stage);throw e}finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
+ }catch(e){if(activePage&&!activePage.isClosed())await photo(activePage,'failure').catch(()=>{});console.error('People completion failed at',stage);throw e}finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
 })().catch(e=>{console.error(e.stack);process.exitCode=1});

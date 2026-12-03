@@ -54,7 +54,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [phase6, phase5, phase4, phase3, phase2, workspace-ui, access-invalidation, imported-personal, workspace-navigation, school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard, staff-finder, student-finder]
+        suite: [people-completion, phase6, phase5, phase4, phase3, phase2, workspace-ui, access-invalidation, imported-personal, workspace-navigation, school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard, staff-finder, student-finder]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -90,7 +90,8 @@ jobs:
             phase5) node tests/phase5.cjs && RF_PHASE5_SCREENSHOTS=phase5-screenshots node tests/phase5-browser.cjs ;;
             phase4) node tests/phase4.cjs && RF_PHASE4_SCREENSHOTS=phase4-screenshots node tests/phase4-browser.cjs ;;
             phase3) node tests/phase3.cjs && RF_PHASE3_SCREENSHOTS=phase3-screenshots node tests/phase3-browser.cjs ;;
-            phase2) node tests/phase2.cjs && node tests/people-completion.cjs && RF_PHASE2_SCREENSHOTS=phase2-screenshots node tests/phase2-browser.cjs && RF_PHASE2_SCREENSHOTS=phase2-screenshots node tests/people-completion-browser.cjs ;;
+            people-completion) node tests/people-completion.cjs && RF_PHASE2_SCREENSHOTS=people-completion-review node tests/people-completion-browser.cjs ;;
+            phase2) node tests/phase2.cjs && RF_PHASE2_SCREENSHOTS=phase2-screenshots node tests/phase2-browser.cjs ;;
             workspace-ui) node tests/workspace-ui.cjs && RF_COMPONENT_SCREENSHOTS=workspace-ui-screenshots node tests/workspace-ui-browser.cjs ;;
             access-invalidation) node tests/room-changes-logic.cjs && RF_ACCESS_SCREENSHOTS=access-invalidation-screenshots node tests/access-invalidation-browser.cjs ;;
             imported-personal) RF_PERSONAL_SCREENSHOTS=imported-personal-screenshots node tests/imported-personal-browser.cjs ;;
@@ -246,5 +247,14 @@ jobs:
         with:
           name: rollflow-phase6-review
           path: phase6-review/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload people completion review
+        if: always() && matrix.suite == 'people-completion'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rollflow-people-completion-review
+          path: people-completion-review/
           if-no-files-found: warn
           retention-days: 14

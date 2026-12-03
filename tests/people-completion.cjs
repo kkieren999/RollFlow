@@ -15,3 +15,8 @@ for(const field of ['room','date','period']){const l=teacher.lessons[0],state=UI
 const preferred={...teacher,people:teacher.people.map(p=>({...p,preferred:'Fictional Preferred'}))};assert(UI.finderProjection('students',preferred).entries.every(p=>p.preferred==='Fictional Preferred'));
 assert.equal(JSON.stringify(base),raw,'People review must not change source records');
 console.log('PASS people completion: role-scoped profile sections, missing IDs, private-note exclusion, mixed cohorts, seating, export authority, CSV safety and resource filters.');
+
+const services=require('../student-services.js'),staffUI=require('../staff-finder.js');
+assert.deepEqual(services.matching({rows:[{cells:['Name · ID1']},{cells:['Name · ID12']}]},{query:'ID1',recordFilter:{column:0,value:'Name · ID1'}}).map(r=>r.cells[0]),['Name · ID1'],'Linked profile filtering is exact, including prefix IDs');
+const staffVM=M.schoolStaffFinderProjection(base,now);assert(staffUI.matches(staffVM,{...staffUI.state(),teaching:'Allocated lessons'}).every(p=>p.teaching==='Allocated lessons'));
+assert.equal(UI.restoreClassFilters('{"query":"saved","date":"invalid","selected":"foreign"}').query,'saved');assert.equal(UI.restoreClassFilters('{"date":"invalid"}').date,'');assert.equal(UI.restoreClassFilters('{"selected":"foreign"}').selected,'');
