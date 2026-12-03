@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=require('./admin-dashboard.cjs'),model=require('../school-sandbox.js');
 (async()=>{
  const {server,url}=await startPublicServer();let browser,currentPage,stage='launch';const errors=[],dir=process.env.RF_PHASE3_SCREENSHOTS;
- const monitor=p=>{currentPage=p;p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(e.message))},capture=async(p,name)=>{if(dir){fs.mkdirSync(dir,{recursive:true});await p.screenshot({path:path.join(dir,name+'.png'),animations:'disabled'})}};
+ const monitor=p=>{currentPage=p;p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(e.message))},capture=async(p,name)=>{if(dir){fs.mkdirSync(dir,{recursive:true});const panel=p.locator('[data-service-results]:visible').first();if(await panel.count())await panel.scrollIntoViewIfNeeded();await p.screenshot({path:path.join(dir,name+'.png'),animations:'disabled'})}};
  const tab=(p,kind,id)=>p.locator('[data-service-kind='+kind+'] [data-service-tab='+id+']');
  const fit=async(p,name)=>{const d=await p.evaluate(()=>({v:innerWidth,w:document.documentElement.scrollWidth}));assert(d.w<=d.v+2,name+' viewport overflow '+JSON.stringify(d))};
  const start=async(school,view='rehearsal')=>{const c=await browser.newContext({viewport:{width:1440,height:1000}}),p=await c.newPage();monitor(p);await p.clock.setFixedTime(new Date(NOW));await p.goto(url+'school-sandbox.html?view='+view);await p.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key:KEY,raw:model.encodeSchool(school)});await p.reload();return {c,p}};

@@ -1635,7 +1635,7 @@ renderWorkspace=function(){
   const heading=app.querySelector('.workspace-heading')?.closest('.panel');if(!heading)return;
   const routes=[['management','Management'],...(ctx.canClasses?[['classes','Class Management'],['timetable','Master Timetable']]:[]),...(ctx.canStudents?[['students','Student Management']]:[]),...(ctx.canStaff?[['staff','Staff Management']]:[]),...['attendance','movements','support','classroom-management'].filter(k=>schoolServiceProjection(model,k==='classroom-management'?'classroom':k,schoolP3Options())).map(k=>[k,({attendance:'Attendance',movements:'Student Movements',support:'Student Support','classroom-management':'Classroom Management'})[k]])];
   heading.insertAdjacentHTML('beforeend','<nav class="workspace-nav" aria-label="Delegated directory sections">'+routes.map(([id,label])=>'<button type="button" class="secondary" data-school-p2-page="'+id+'" aria-current="'+(schoolP2DelegatedPage===id?'page':'false')+'">'+label+'</button>').join('')+'</nav>');
-  const page=schoolP2DelegatedPage;if(page){app.innerHTML=heading.outerHTML+(page==='classes'?schoolP2ClassContent():page==='timetable'?schoolP2MasterContent():['attendance','movements','support','classroom-management'].includes(page)?schoolP3Workflow(page==='classroom-management'?'classroom':page):schoolP2Directory(page))}return;
+  const page=schoolP2DelegatedPage;if(page){app.innerHTML=(app.querySelector('#notice')?.outerHTML||'')+heading.outerHTML+(page==='classes'?schoolP2ClassContent():page==='timetable'?schoolP2MasterContent():['attendance','movements','support','classroom-management'].includes(page)?schoolP3Workflow(page==='classroom-management'?'classroom':page):schoolP2Directory(page))}return;
  }
  if(leaderMode&&schoolLeadershipAssignment(model,session)){if(['classes','staff','students','timetable'].includes(leaderPage))app.querySelector('#leader-day')?.closest('label')?.remove();return}
  const head=app.querySelector('.workspace-heading')?.closest('.panel');if(!head)return;
@@ -1740,7 +1740,7 @@ renderWorkspace=function(){
   if(kind==='classroom')root.innerHTML=schoolP3ClassroomContent();
   else if(delegationMode)root.innerHTML=schoolP3Workflow(kind);
  }
- if(kind==='attendance')root.insertAdjacentHTML('afterbegin',schoolP3CorrectionForm());
+ if(kind==='attendance'){const correction=schoolP3CorrectionForm();if(correction&&delegationMode)root.querySelector('[data-delegated-form="attendance.correct"]')?.closest('.panel')?.remove();root.insertAdjacentHTML('afterbegin',correction);}
  const roll=root.querySelector('#roll');
  if(roll&&session&&!model.attendance[lessonKey]){
   const draft=schoolServiceArray(model,'attendanceDrafts').find(r=>r.staffId===session&&r.lessonKey===lessonKey);
