@@ -48,7 +48,10 @@
       input.disabled=select.disabled;toggle.disabled=select.disabled;
       input.setAttribute('aria-required',String(select.required));
       clear.hidden=!select.value||!emptyOption();clear.disabled=select.disabled;
-      if(!open)input.value=select.value?optionText(select.selectedOptions[0]):'';
+      if(!open){
+        const chosen=select.selectedOptions[0], caption=optionText(chosen);
+        input.value=select.value||chosen&&!/^(choose|select)\b/i.test(caption)?caption:'';
+      }
     }
     function close() {
       open=false;popup.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');highlighted=-1;
@@ -78,7 +81,7 @@
         const details=parts.slice();if(o.value&&!normalize(text).includes(normalize(o.value))&&o.value.length<=50)details.push(o.value);
         if(details.length){const sub=document.createElement('span');sub.className='rf-smart-detail';sub.textContent=details.join(' · ');row.append(sub);}
         row.addEventListener('mousedown',e=>e.preventDefault());
-        row.addEventListener('click',()=>choose(o));list.append(row);
+        row.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();choose(o);});list.append(row);
       });
       mark(results.length?0:-1,false);
     }
@@ -110,7 +113,7 @@
     toggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(open)close();else{input.focus();show();}});
     wrapper.addEventListener('focusout',e=>{if(!wrapper.contains(e.relatedTarget))close();});
     select.addEventListener('change',()=>{close();input.removeAttribute('aria-invalid');});
-    select.addEventListener('invalid',e=>{e.preventDefault();input.setAttribute('aria-invalid','true');if(!document.querySelector('.rf-smart-input[aria-invalid="true"]:focus'))input.focus();});
+    select.addEventListener('invalid',e=>{e.preventDefault();input.setAttribute('aria-invalid','true');if(!document.querySelector('.rf-smart-input[aria-invalid="true"]:focus'))input.focus();status.textContent='Please choose '+label.toLowerCase()+' from the suggestions.';});
     const api={close,refresh(){if(!wrapper.isConnected){if(active===api)active=null;return;}if(select.disabled&&open)close();else if(open)draw();sync();},wrapper};
     instances.set(select,api);sync();
   }
