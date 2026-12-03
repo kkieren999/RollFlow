@@ -24,6 +24,7 @@ const {startPublicServer}=require('./public-server.cjs');
  const before=await page.locator('.nav-primary button').evaluateAll(bs=>bs.map(b=>b.getAttribute('data-nav')||b.getAttribute('data-rfu-page')));
  await page.getByRole('button',{name:'Collapse navigation',exact:true}).click();
  assert.equal(await page.locator('.permanent-sidebar').evaluate(el=>Math.round(el.getBoundingClientRect().width)),72);
+ assert(await page.locator('.nav-primary .nav-text').evaluateAll(xs=>xs.every(x=>getComputedStyle(x).display==='none')),'Collapsed navigation hides text');
  assert.deepEqual(await page.locator('.nav-primary button').evaluateAll(bs=>bs.map(b=>b.getAttribute('data-nav')||b.getAttribute('data-rfu-page'))),before);
  assert(await page.locator('.nav-primary button').evaluateAll(bs=>bs.every(b=>b.getAttribute('aria-label')||b.title)));
  await page.reload();await page.getByRole('button',{name:'Expand navigation',exact:true}).waitFor();
