@@ -480,7 +480,13 @@ async function signOut(page){
   await restoreForm.locator('[name="confirm"]').check();
   await restoreForm.getByRole('button',{name:'Restore snapshot'}).click();
   assert.match(await recovery.locator('#notice').innerText(),/snapshot restored/);
-  assert.deepEqual(await recovery.evaluate(()=>JSON.parse(localStorage.getItem('rollflow_fictional_school_sandbox_v1'))),backupSchool);
+  const restoredSchool=await recovery.evaluate(()=>JSON.parse(localStorage.getItem('rollflow_fictional_school_sandbox_v1')));
+  assert.equal(restoredSchool.systemSequence,backupSchool.systemSequence+1,'Recovery records one new system event');
+  assert.equal(restoredSchool.systemActivity.at(-1).action,'Restored fictional snapshot');
+  assert.deepEqual(restoredSchool.systemActivity.slice(0,-1),backupSchool.systemActivity,'Previous activity remains intact');
+  const {systemActivity:restoredActivity,systemSequence:restoredSequence,...restoredRecords}=restoredSchool;
+  const {systemActivity:backupActivity,systemSequence:backupSequence,...backupRecords}=backupSchool;
+  assert.deepEqual(restoredRecords,backupRecords,'Recovery preserves every operational and source record');
   await recovery.reload();
   assert.match(await recovery.locator('#app').innerText(),/Fictional school/);
   const baseline=await recovery.evaluate(()=>localStorage.getItem('rollflow_fictional_school_sandbox_v1'));
