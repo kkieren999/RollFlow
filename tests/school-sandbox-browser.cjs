@@ -123,7 +123,7 @@ const {DEMO_PASSWORD,SAMPLE}=require("../school-sandbox.js");
   await wizard.getByRole("button",{name:"Populate school and accounts"}).click();
   await wizard.getByRole("button",{name:"Bulk activate all"}).click();
   await main.locator('.nav-primary [data-admin-page="staff"]').click();
-  await main.frameLocator('iframe[title="Imported staff"]').getByRole("heading",{name:"Staff Management",exact:true}).waitFor();
+  await main.locator(".rf-staff-finder").getByRole("heading",{name:"Staff Management",exact:true}).waitFor();
   await main.locator('.nav-primary [data-admin-page="students"]').click();
   await main.frameLocator('iframe[title="Imported students"]').getByRole("heading",{name:"Student Management",exact:true}).waitFor();
   await main.locator('.nav-primary [data-admin-page="timetable"]').click();

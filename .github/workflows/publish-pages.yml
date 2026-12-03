@@ -12,6 +12,8 @@ on:
       - 'sm110-reader.js'
       - 'smart-select.js'
       - 'admin-dashboard.js'
+      - 'staff-finder.js'
+      - 'tests/staff-finder*.cjs'
       - 'tests/admin-dashboard*.cjs'
       - 'tests/public-*'
       - 'tests/smart-select-browser.cjs'
@@ -56,8 +58,10 @@ jobs:
           node --check school-sandbox.js
           node --check smart-select.js
           node --check admin-dashboard.js
+          node --check staff-finder.js
           node tests/school-sandbox.cjs
           node tests/admin-dashboard.cjs
+          node tests/staff-finder.cjs
           npm install --no-save --no-audit --no-fund playwright-core@1.56.1
           python3 tests/make-sm110-fixture.py "$RUNNER_TEMP/sm110-fixtures"
           RF_SM110_FIXTURES="$RUNNER_TEMP/sm110-fixtures" node tests/school-sandbox-browser.cjs
@@ -65,6 +69,7 @@ jobs:
           node tests/shared-workspace-browser.cjs
           RF_EXPECT_SHA="$GITHUB_SHA" node tests/smart-select-browser.cjs
           RF_EXPECT_SHA="$GITHUB_SHA" node tests/admin-dashboard-browser.cjs
+          RF_EXPECT_SHA="$GITHUB_SHA" node tests/staff-finder-browser.cjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
