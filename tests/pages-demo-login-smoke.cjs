@@ -1,7 +1,7 @@
 // Regression smoke for the PUBLIC fictional GitHub Pages demo; no real school data.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const http = require('node:http');
+const {startPublicServer} = require('./public-server.cjs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { chromium } = require('playwright-core');
@@ -74,22 +74,6 @@ console.log('PASS: distinct period submissions, duplicate protection, historical
 
 
 
-function startServer() {
-  return new Promise((resolve, reject) => {
-    const assets={'/':'index.html','/index.html':'index.html','/styles/rollflow-design.css':'styles/rollflow-design.css','/school-sandbox.html':'school-sandbox.html','/school-sandbox.js':'school-sandbox.js','/sm110-reader.js':'sm110-reader.js','/styles/school-sandbox.css':'styles/school-sandbox.css'};
-    const server = http.createServer((req, res) => {
-      const asset=assets[new URL(req.url,'http://localhost').pathname];
-      if(!asset){res.writeHead(req.url==='/favicon.ico'?204:404);res.end();return}
-      const type=asset.endsWith('.css')?'text/css':asset.endsWith('.js')?'text/javascript':'text/html';
-      res.writeHead(200, { 'Content-Type': type+'; charset=utf-8' });
-      res.end(fs.readFileSync(path.join(__dirname,'..',asset)));
-    });
-    server.once('error', reject);
-    server.listen(0, '127.0.0.1', () => {
-      resolve({ server, url: 'http://127.0.0.1:' + server.address().port + '/' });
-    });
-  });
-}
 
 async function logIn(page, username, password, destination = '.content-shell > main') {
   await page.locator('#demo-login-form').waitFor();
@@ -122,7 +106,7 @@ async function openRoute(page,attr,route){
 }
 
 async function test() {
-  const { server, url } = await startServer();
+  const { server, url } = await startPublicServer();
   let browser;
   try {
     browser = await chromium.launch({
@@ -131,7 +115,8 @@ async function test() {
       args: ['--no-sandbox', '--disable-dev-shm-usage']
     });
     const page = await browser.newPage();
-    page.on('pageerror', error => { console.error('Browser error:', error); });
+    const pageErrors=[];
+    page.on('pageerror', error => { pageErrors.push(String(error)); console.error('Browser error:', error); });
     await page.goto(url, { waitUntil: 'load' });
     await page.locator('#demo-login-form').waitFor();
     assert.match(await page.locator('.demo-auth-footer').innerText(), /Training workspace.*Do not enter real school credentials or records/);
@@ -237,7 +222,7 @@ async function test() {
     }
     await openRoute(page,'data-nav','follow-ups');
     await page.locator('#rf-followup-form [name="title"]').fill('Fictional follow-up');
-    await page.locator('#rf-followup-form button[type="submit"],#rf-followup-form button').first().click();
+    await page.locator('#rf-followup-form button:not([type=button])').first().click();
     const createdFollowup = page.locator('.rf-module-task').filter({
       has: page.getByText('Fictional follow-up', { exact: true })
     });
@@ -863,6 +848,7 @@ async function test() {
       }
     }
 
+    assert.deepEqual(pageErrors, [], 'Public demo uncaught browser errors');
     console.log('PASS: swilliams login, separate class ownership, teacher switch and admin login.');
   }
   finally {

@@ -9,6 +9,7 @@ on:
       - 'school-sandbox.html'
       - 'school-sandbox.js'
       - 'sm110-reader.js'
+      - 'smart-select.js'
       - 'styles/**'
       - 'tests/**'
       - '.github/workflows/p0-release-verification.yml'
@@ -33,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview]
+        suite: [school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -43,6 +44,7 @@ jobs:
         run: |
           node --check school-sandbox.js
           node --check sm110-reader.js
+          node --check smart-select.js
           node -e 'const fs=require("node:fs"),vm=require("node:vm");new vm.Script(fs.readFileSync("index.html","utf8").match(/<script>([\s\S]*?)<\/script>/)[1])'
       - name: Install pinned browser test dependency
         if: matrix.suite != 'school-model' && matrix.suite != 'package-preview'
@@ -62,6 +64,7 @@ jobs:
             public-login) node tests/pages-demo-login-smoke.cjs ;;
             shared-workspace) node tests/shared-workspace-browser.cjs ;;
             package-preview) python3 tests/prepare-pages.py ;;
+            smart-select) python3 tests/prepare-pages.py && RF_PUBLIC_ROOT=_site RF_EXPECT_SHA="$GITHUB_SHA" RF_SMART_SCREENSHOTS=smart-select-screenshots node tests/smart-select-browser.cjs ;;
             *) exit 1 ;;
           esac
       - name: Upload review-only static bundle
@@ -88,4 +91,12 @@ jobs:
           name: rollflow-4.0-rc2-browser-capacity
           path: rc1-screenshots/browser-capacity.json
           if-no-files-found: error
+          retention-days: 14
+      - name: Upload Smart Select visual review
+        if: matrix.suite == 'smart-select' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rollflow-smart-select-screenshots
+          path: smart-select-screenshots/
+          if-no-files-found: warn
           retention-days: 14

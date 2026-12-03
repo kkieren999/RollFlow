@@ -1,13 +1,13 @@
 const fs=require('node:fs'),path=require('node:path');const source=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const cut=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b,source.indexOf(a)));
-const logic=cut('function rfTeachingMode(','function rfuGrants(')+cut('function rfTeachingRollStore(','function rfTeachingOpenRoll(');
+const logic=cut('function rfRollPeriod(','function rfAttendanceSources(')+cut('function rfTeachingMode(','function rfuGrants(')+cut('function rfTeachingRollStore(','function rfTeachingOpenRoll(');
 const fixture=String.raw`
 const RFU_IDENTITIES=[{id:'teacher',role:'teacher'},{id:'hod',role:'hod'},{id:'aide',role:'aide'},{id:'learning',role:'learning'},{id:'relief',role:'relief'},{id:'admin',role:'system'}],previewStaff=RFU_IDENTITIES.map(x=>({username:x.id,role:x.role==='teacher'?'Teacher':'Other',active:true})),rfuIdentity=id=>RFU_IDENTITIES.find(x=>x.id===id),cfg={};
 const rfuConfig=id=>({roles:[rfuIdentity(id)?.role].filter(Boolean),disabled:[],expires:'',...cfg[id]}),brisbaneToday=()=> '2026-11-26',rfuActor='hod';
 const planning={classes:[{code:'M8',year:8,active:true},{code:'E9',year:9,active:true},{code:'X10',year:10,active:true}],slots:[{classCode:'M8',teacher:'hod',day:4,period:'1',active:true},{classCode:'E9',teacher:'teacher',day:4,period:'2',active:true},{classCode:'X10',teacher:'hod',day:4,period:'3',active:true}],enrolments:[{classCode:'M8',studentId:'s1',start:'2026-01-01'},{classCode:'M8',studentId:'s2',start:'2026-01-01'},{classCode:'M8',studentId:'s3',start:'2026-01-01'}]};
 const previewStudents=[{id:'s1',first:'A',last:'B',status:'active'},{id:'s2',first:'C',last:'D',status:'active'},{id:'s3',status:'inactive'}],planDays=['Monday','Tuesday','Wednesday','Thursday','Friday'],weekdayFor=()=> 'Thursday',osDateValid=d=>/^\d{4}-\d{2}-\d{2}$/.test(d),alexSchoolStatus=d=>d==='2026-11-25'?'Closed':'',sarahSchoolStatus=alexSchoolStatus,SARAH_2026_YEAR10_FINISH='2026-11-27',rfRoomPeriod=String;
 const rows=[{owner:'relief',date:'2026-11-26',module:'relief',status:'Allocated',classCode:'E9',period:'2'},{owner:'hod',date:'2026-11-26',module:'supervision',kind:'class-supervision',status:'Allocated',classCode:'E9',period:'2'}],rfuRecords=()=>rows;
-const data={},state={marks:{},submitted:{}},rfuRead=(k,d)=>data[k]||d,rfuWrite=(k,v)=>{data[k]=v;return true},rfuStaffName=id=>id,rfuAudit=()=>{};
+const rfPeriodReady=true,data={},state={marks:{},submitted:{}},rfuRead=(k,d)=>data[k]||d,rfuWrite=(k,v)=>{data[k]=v;return true},rfuStaffName=id=>id,rfuAudit=()=>{};
 `;
 const cases=String.raw`
 const checks=[],check=(n,v)=>{if(!v)throw Error(n);checks.push(n)};
@@ -32,7 +32,7 @@ check('Future date cannot submit',!rfTeachingCanRoll('hod','M8','2026-11-27','1'
 check('Roster excludes inactive students',rfTeachingRoster('M8','2026-11-26').length===2);
 check('Partial and uncertified rolls rejected',!!rfTeachingSaveRoll('hod','M8','2026-11-26','1',{s1:'P'},true)&&!!rfTeachingSaveRoll('hod','M8','2026-11-26','1',{s1:'P',s2:'A'},false));
 check('Valid complete roll saved',rfTeachingSaveRoll('hod','M8','2026-11-26','1',{s1:'P',s2:'A'},true)==='');
-check('Receipt records actual actor',rfTeachingReceipt('2026-11-26','M8').receipt.actor==='hod');
+check('Receipt records actual actor',rfTeachingReceipt('2026-11-26','M8','1').receipt.actor==='hod');
 check('Duplicate submission rejected',!!rfTeachingSaveRoll('hod','M8','2026-11-26','1',{s1:'L',s2:'A'},true));
 check('Revoked delegation prevents teaching', (cfg.hod.teachingMode='none',rfTeachingSlots('hod','2026-11-26').length===0));
 return checks;

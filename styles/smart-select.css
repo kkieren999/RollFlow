@@ -1,24 +1,55 @@
-/* Shared searchable dropdown; uses workspace theme variables when available. */
-.rf-smart-select{position:relative;display:block;min-width:0;width:100%;font-weight:400;color:inherit}
-.rf-smart-select .rf-smart-native{position:absolute!important;width:1px!important;height:1px!important;min-width:0!important;min-height:0!important;max-width:1px!important;padding:0!important;margin:0!important;opacity:0!important;pointer-events:none!important;overflow:hidden!important;clip-path:inset(50%)}
-.rf-smart-select .rf-smart-field{position:relative;display:flex;align-items:center;min-width:0;width:100%}
-.rf-smart-select .rf-smart-input{display:block;width:100%;max-width:100%;min-width:0;min-height:40px;margin:0;padding:9px 66px 9px 11px;border:1px solid var(--rf-line,var(--line,#ccd6d2));border-radius:6px;background:var(--rf-input,var(--rf-surface,var(--white,#fff)));color:var(--rf-ink,var(--rf-text,var(--text,#213b36)));font:inherit;box-sizing:border-box;text-overflow:ellipsis}
-.rf-smart-select .rf-smart-input::placeholder{color:var(--rf-muted,var(--muted,#65756e));opacity:1}
-.rf-smart-select .rf-smart-input:focus{outline:2px solid var(--rf-accent,var(--green,#176b42));outline-offset:1px}
-.rf-smart-select .rf-smart-input[aria-invalid=true]{border-color:var(--rf-danger,var(--red,#b52e35))}
-.rf-smart-select .rf-smart-clear,.rf-smart-select .rf-smart-toggle{position:absolute;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:30px;height:32px;min-height:0;min-width:0;margin:0;padding:0;border:0;border-radius:4px;background:transparent;color:var(--rf-muted,var(--muted,#526762));font:600 20px/1 system-ui;cursor:pointer;box-shadow:none}
-.rf-smart-select .rf-smart-clear{right:34px}.rf-smart-select .rf-smart-toggle{right:3px}
-.rf-smart-select .rf-smart-clear:hover,.rf-smart-select .rf-smart-toggle:hover{background:var(--rf-soft,var(--rf-hover,#e6efe9));color:var(--rf-ink,var(--rf-text,#213b36))}
-.rf-smart-select .rf-smart-popup{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:100;min-width:0;border:1px solid var(--rf-line,var(--line,#ccd6d2));border-radius:7px;background:var(--rf-surface,var(--white,#fff));color:var(--rf-ink,var(--rf-text,var(--text,#213b36)));box-shadow:0 8px 22px #102c2729;overflow:hidden}
-.rf-smart-select [hidden]{display:none!important}
-.rf-smart-select .rf-smart-status{padding:8px 10px;font-size:11px;line-height:1.4;color:var(--rf-muted,var(--muted,#526762));background:var(--rf-soft,var(--rf-hover,#eef4f0));border-bottom:1px solid var(--rf-line,var(--line,#d6e1dc))}
-.rf-smart-select .rf-smart-list{max-height:260px;overflow:auto;overscroll-behavior:contain}
-.rf-smart-select .rf-smart-option{padding:9px 11px;cursor:pointer;border-bottom:1px solid var(--rf-line,var(--line,#e1e7e4));line-height:1.35;overflow-wrap:anywhere}
-.rf-smart-select .rf-smart-option:last-child{border-bottom:0}
-.rf-smart-select .rf-smart-option:hover,.rf-smart-select .rf-smart-option.rf-smart-highlight{background:var(--rf-soft,var(--rf-hover,#e9f4ed));box-shadow:inset 3px 0 var(--rf-accent,var(--green,#176b42))}
-.rf-smart-select .rf-smart-option[aria-selected=true] .rf-smart-name{color:var(--rf-accent,var(--green,#176b42))}
-.rf-smart-select .rf-smart-name{display:block;font-weight:600;font-size:13px}
-.rf-smart-select .rf-smart-detail{display:block;font-size:11px;color:var(--rf-muted,var(--muted,#526762));margin-top:2px}
-@media(max-width:600px){.rf-smart-select .rf-smart-input{min-height:44px;font-size:16px}.rf-smart-select .rf-smart-option{min-height:44px}.rf-smart-select .rf-smart-list{max-height:220px}}
-
-body[data-theme="Dark"] .rf-smart-select{--rf-line:#48616e;--rf-accent:#91dba7;--rf-danger:#ffb7b7}
+/* Shared RollFlow control; match both public demo and imported-school tokens. */
+body .rf-smart-select {
+  --smart-border:var(--rf-line,var(--rf-border,#d6e1dc));
+  --smart-surface:var(--rf-surface,#fff);
+  --smart-text:var(--rf-ink,var(--rf-text,#243a48));
+  --smart-muted:var(--rf-muted,#526762);
+  --smart-hover:var(--rf-soft,var(--rf-hover,#edf4f0));
+  --smart-focus:var(--rf-accent,var(--rf-focus,#176b42));
+  --smart-danger:var(--rf-danger,var(--rf-danger-text,#991b1b));
+  position:relative;display:block;flex:1 1 auto;min-width:0;width:100%;max-width:100%;font-weight:400;color:var(--smart-text);
+}
+body .rf-smart-select .rf-smart-native {
+  position:absolute!important;left:0!important;top:0!important;width:1px!important;height:1px!important;min-width:0!important;min-height:0!important;max-width:1px!important;padding:0!important;margin:0!important;opacity:0!important;pointer-events:none!important;overflow:hidden!important;clip-path:inset(50%);
+}
+.rf-smart-select .rf-smart-field {position:relative;display:flex;align-items:center;min-width:0;width:100%}
+body .rf-smart-select[data-smart-kind] .rf-smart-field .rf-smart-input {
+  box-sizing:border-box;display:block;width:100%;max-width:100%;min-width:0;min-height:var(--rf-control-height,44px);margin:0;padding:9px 42px 9px 12px;
+  border:1px solid var(--smart-border);border-radius:var(--rf-control-radius,7px);background:var(--rf-input,var(--smart-surface));color:var(--smart-text);font:inherit;text-overflow:ellipsis;
+}
+body .rf-smart-select.rf-smart-has-value .rf-smart-field .rf-smart-input {padding-inline-end:76px}
+.rf-smart-input::placeholder {color:var(--smart-muted);opacity:1}
+body .rf-smart-select[data-smart-kind] .rf-smart-input:focus {outline:2px solid var(--smart-focus);outline-offset:1px}
+body .rf-smart-select[data-smart-kind] .rf-smart-input[aria-invalid=true] {border-color:var(--smart-danger)}
+.rf-smart-select .rf-smart-input:disabled {opacity:.65;cursor:not-allowed}
+body .rf-smart-select .rf-smart-field :is(.rf-smart-clear,.rf-smart-toggle) {
+  position:absolute;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:34px;height:36px;min-height:0;min-width:0;margin:0;padding:0;border:0;border-radius:5px;
+  background:transparent;color:var(--smart-muted);font:600 22px/1 system-ui;cursor:pointer;box-shadow:none;
+}
+.rf-smart-select .rf-smart-clear {right:37px}.rf-smart-select .rf-smart-toggle {right:3px}
+body .rf-smart-select .rf-smart-field :is(.rf-smart-clear,.rf-smart-toggle):hover {background:var(--smart-hover);color:var(--smart-text)}
+.rf-smart-select .rf-smart-field button:focus-visible {outline:2px solid var(--smart-focus);outline-offset:0}
+.rf-smart-select .rf-smart-popup {
+  position:fixed;inset:auto;z-index:10000;margin:0;padding:0;box-sizing:border-box;min-width:0;max-width:calc(100vw - 16px);
+  border:1px solid var(--smart-border);border-radius:var(--rf-control-radius,8px);background:var(--smart-surface);color:var(--smart-text);
+  box-shadow:0 10px 26px rgb(16 44 39 / 20%);overflow:hidden;font-weight:400;
+}
+.rf-smart-select [hidden] {display:none!important}
+.rf-smart-select .rf-smart-status {padding:8px 12px;font-size:12px;line-height:1.4;color:var(--smart-muted);background:var(--smart-hover);border-bottom:1px solid var(--smart-border)}
+.rf-smart-select .rf-smart-list {position:relative;max-height:290px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.rf-smart-select .rf-smart-option {box-sizing:border-box;padding:10px 12px;cursor:pointer;border-bottom:1px solid var(--smart-border);line-height:1.35;overflow-wrap:anywhere;min-height:40px}
+.rf-smart-select .rf-smart-option:last-child {border-bottom:0}
+.rf-smart-select .rf-smart-option:hover,.rf-smart-select .rf-smart-option.rf-smart-highlight {background:var(--smart-hover);box-shadow:inset 3px 0 var(--smart-focus)}
+.rf-smart-select .rf-smart-option[aria-selected=true] .rf-smart-name {color:var(--smart-focus)}
+.rf-smart-select .rf-smart-name {display:block;font-weight:600;font-size:14px}
+.rf-smart-select .rf-smart-detail {display:block;font-size:12px;color:var(--smart-muted);margin-top:3px}
+.rf-smart-select .rf-smart-error {font-size:12px;color:var(--smart-danger);margin-top:5px;line-height:1.4}
+.rf-smart-select .rf-smart-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(pointer:coarse),(max-width:600px) {
+  body .rf-smart-select[data-smart-kind] .rf-smart-field .rf-smart-input {min-height:44px;font-size:16px}
+  .rf-smart-select .rf-smart-option {min-height:44px}
+  body .rf-smart-select .rf-smart-field :is(.rf-smart-clear,.rf-smart-toggle) {height:40px;width:36px}
+}
+@media(forced-colors:active) {
+  .rf-smart-select .rf-smart-option.rf-smart-highlight {outline:2px solid Highlight;outline-offset:-2px}
+}

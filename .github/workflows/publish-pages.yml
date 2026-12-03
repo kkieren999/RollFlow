@@ -10,6 +10,9 @@ on:
       - 'school-sandbox.html'
       - 'school-sandbox.js'
       - 'sm110-reader.js'
+      - 'smart-select.js'
+      - 'tests/public-*'
+      - 'tests/smart-select-browser.cjs'
       - 'tests/school-sandbox*.cjs'
       - 'tests/pages-demo-login-smoke.cjs'
       - 'tests/shared-workspace-browser.cjs'
@@ -41,18 +44,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Prepare and stamp allowlisted public bundle
+        run: python3 tests/prepare-pages.py
       - name: Require fictional import and browser tests before publishing
+        env:
+          RF_PUBLIC_ROOT: _site
         run: |
           node --check sm110-reader.js
           node --check school-sandbox.js
+          node --check smart-select.js
           node tests/school-sandbox.cjs
           npm install --no-save --no-audit --no-fund playwright-core@1.56.1
           python3 tests/make-sm110-fixture.py "$RUNNER_TEMP/sm110-fixtures"
           RF_SM110_FIXTURES="$RUNNER_TEMP/sm110-fixtures" node tests/school-sandbox-browser.cjs
           node tests/pages-demo-login-smoke.cjs
           node tests/shared-workspace-browser.cjs
-      - name: Prepare and stamp allowlisted public bundle
-        run: python3 tests/prepare-pages.py
+          RF_EXPECT_SHA="$GITHUB_SHA" node tests/smart-select-browser.cjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

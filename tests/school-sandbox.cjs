@@ -546,3 +546,16 @@ assert.deepEqual(decodeSchool(encodeSchool(published)),published);
 const invalid=JSON.parse(encoded);invalid.compactLessons.rows[0][0]=-1;
 assert.throws(()=>decodeSchool(JSON.stringify(invalid)),/Invalid compact lesson/);
 console.log('RC2 compact snapshot round-trip and legacy compatibility passed.');
+
+{
+ const model=build(SAMPLE);
+ assert.equal(model.staff.find(s=>s.id==='DEMO-T001').staffCode,'DEMO-T1','Preserve the validated Staff_Code separately from Staff_Id');
+ const published=preparePublication(null,model,{name:'Smart Select fictional school',year:2026});
+ const restored=restoreSnapshot(JSON.stringify({profile:published.schoolProfile,school:published}));
+ assert.equal(restored.school.staff.find(s=>s.id==='DEMO-T001').staffCode,'DEMO-T1');
+ const legacy={...published,staff:published.staff.map(({staffCode,...s})=>s)};
+ assert.doesNotThrow(()=>restoreSnapshot(JSON.stringify({profile:legacy.schoolProfile,school:legacy})), 'Earlier snapshots need not contain a staff code');
+ const invalid={...published,staff:published.staff.map(s=>({...s,staffCode:'DUPLICATE'}))};
+ assert.throws(()=>restoreSnapshot(JSON.stringify({profile:invalid.schoolProfile,school:invalid})),/duplicate record identities/);
+ console.log('Smart Select: Staff_Code metadata, original account keys and legacy snapshot compatibility passed.');
+}
