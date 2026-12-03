@@ -925,21 +925,24 @@
       "section": "4.4",
       "context": "4. Individual menu development specifications / 4.4 Staff Management / Search and filters",
       "requirement": "- Staff name.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.4.004",
       "section": "4.4",
       "context": "4. Individual menu development specifications / 4.4 Staff Management / Search and filters",
       "requirement": "- Preferred name where available.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.4.005",
       "section": "4.4",
       "context": "4. Individual menu development specifications / 4.4 Staff Management / Search and filters",
       "requirement": "- Staff ID.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.4.006",
@@ -953,42 +956,48 @@
       "section": "4.4",
       "context": "4. Individual menu development specifications / 4.4 Staff Management / Search and filters",
       "requirement": "- Role.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.4.008",
       "section": "4.4",
       "context": "4. Individual menu development specifications / 4.4 Staff Management / Search and filters",
       "requirement": "- Employment or account status.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.4.009",
       "section": "4.4",
       "context": "4. Individual menu development specifications / 4.4 Staff Management / Search and filters",
       "requirement": "- Teaching responsibility.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.4.010",
       "section": "4.4",
       "context": "4. Individual menu development specifications / 4.4 Staff Management / Profile tabs",
       "requirement": "1. Overview",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.4.011",
       "section": "4.4",
       "context": "4. Individual menu development specifications / 4.4 Staff Management / Profile tabs",
       "requirement": "2. Timetable",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.4.012",
       "section": "4.4",
       "context": "4. Individual menu development specifications / 4.4 Staff Management / Profile tabs",
       "requirement": "3. Classes",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.4.013",
@@ -1002,21 +1011,24 @@
       "section": "4.4",
       "context": "4. Individual menu development specifications / 4.4 Staff Management / Profile tabs",
       "requirement": "5. Workforce",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.4.015",
       "section": "4.4",
       "context": "4. Individual menu development specifications / 4.4 Staff Management / Profile tabs",
       "requirement": "6. Account",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.4.016",
       "section": "4.4",
       "context": "4. Individual menu development specifications / 4.4 Staff Management / Enhancements",
       "requirement": "- Extend the same search-first interface to non-administrative staff directory users.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.4.017",
@@ -1037,14 +1049,16 @@
       "section": "4.4",
       "context": "4. Individual menu development specifications / 4.4 Staff Management / Enhancements",
       "requirement": "- Make staff availability visible only to authorised accounts.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.4.020",
       "section": "4.4",
       "context": "4. Individual menu development specifications / 4.4 Staff Management / Enhancements",
       "requirement": "- Keep account information and activation controls protected.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.4.021",
@@ -1086,7 +1100,8 @@
       "section": "4.4",
       "context": "4. Individual menu development specifications / 4.4 Staff Management / Permissions",
       "requirement": "Do not expose confidential employment details, security information or account controls to ordinary directory users.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.4.027",
@@ -1114,98 +1129,112 @@
       "section": "4.5",
       "context": "4. Individual menu development specifications / 4.5 Student Management / Search and filters",
       "requirement": "- Student name.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.5.004",
       "section": "4.5",
       "context": "4. Individual menu development specifications / 4.5 Student Management / Search and filters",
       "requirement": "- Preferred name.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.5.005",
       "section": "4.5",
       "context": "4. Individual menu development specifications / 4.5 Student Management / Search and filters",
       "requirement": "- Student ID.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.5.006",
       "section": "4.5",
       "context": "4. Individual menu development specifications / 4.5 Student Management / Search and filters",
       "requirement": "- Year level.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.5.007",
       "section": "4.5",
       "context": "4. Individual menu development specifications / 4.5 Student Management / Search and filters",
       "requirement": "- Home group.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.5.008",
       "section": "4.5",
       "context": "4. Individual menu development specifications / 4.5 Student Management / Search and filters",
       "requirement": "- Class.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.5.009",
       "section": "4.5",
       "context": "4. Individual menu development specifications / 4.5 Student Management / Search and filters",
       "requirement": "- Enrolment status.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.5.010",
       "section": "4.5",
       "context": "4. Individual menu development specifications / 4.5 Student Management / Profile tabs",
       "requirement": "1. Overview",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.5.011",
       "section": "4.5",
       "context": "4. Individual menu development specifications / 4.5 Student Management / Profile tabs",
       "requirement": "2. Attendance",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.5.012",
       "section": "4.5",
       "context": "4. Individual menu development specifications / 4.5 Student Management / Profile tabs",
       "requirement": "3. Timetable",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.5.013",
       "section": "4.5",
       "context": "4. Individual menu development specifications / 4.5 Student Management / Profile tabs",
       "requirement": "4. Classes & Enrolments",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.5.014",
       "section": "4.5",
       "context": "4. Individual menu development specifications / 4.5 Student Management / Profile tabs",
       "requirement": "5. Movements",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.5.015",
       "section": "4.5",
       "context": "4. Individual menu development specifications / 4.5 Student Management / Profile tabs",
       "requirement": "6. Support & Actions",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.5.016",
       "section": "4.5",
       "context": "4. Individual menu development specifications / 4.5 Student Management / Profile tabs",
       "requirement": "7. Activity History",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.5.017",
@@ -1219,28 +1248,32 @@
       "section": "4.5",
       "context": "4. Individual menu development specifications / 4.5 Student Management / Enhancements",
       "requirement": "- Display only authorised student records.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.5.019",
       "section": "4.5",
       "context": "4. Individual menu development specifications / 4.5 Student Management / Enhancements",
       "requirement": "- Add contextual links to attendance, classes, movements and support.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.5.020",
       "section": "4.5",
       "context": "4. Individual menu development specifications / 4.5 Student Management / Enhancements",
       "requirement": "- Preserve search and filters when returning from profiles.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.5.021",
       "section": "4.5",
       "context": "4. Individual menu development specifications / 4.5 Student Management / Enhancements",
       "requirement": "- Use deliberately selected students rather than automatically exposing full directories.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.5.022",
@@ -1303,21 +1336,24 @@
       "section": "4.5",
       "context": "4. Individual menu development specifications / 4.5 Student Management / Permissions",
       "requirement": "Restrict individual profile tabs, fields and actions where required.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.5.031",
       "section": "4.5",
       "context": "4. Individual menu development specifications / 4.5 Student Management / Permissions",
       "requirement": "Do not expose confidential support notes, account details or unrestricted history merely because a user can find a student.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.5.032",
       "section": "4.5",
       "context": "4. Individual menu development specifications / 4.5 Student Management / Permissions",
       "requirement": "Do not invent unavailable enrolment status, attendance history or imported data.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.5.033",
@@ -1352,133 +1388,152 @@
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Landing page",
       "requirement": "- My Classes",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.6.005",
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Landing page",
       "requirement": "- Accessible Classes",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.6.006",
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Landing page",
       "requirement": "- Active Classes",
-      "status": "Verify"
+      "status": "Partial",
+      "acceptance_evidence": "Legacy active status is exposed. Imported snapshots do not supply enrolment/class active status or a separate class faculty field; imported subject remains the available grouping. No fields are invented."
     },
     {
       "id": "4.6.007",
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Landing page",
       "requirement": "- Classes Requiring Attention, where meaningful",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.6.008",
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Search and filters",
       "requirement": "- Class name or code.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.6.009",
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Search and filters",
       "requirement": "- Year level.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.6.010",
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Search and filters",
       "requirement": "- Subject.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.6.011",
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Search and filters",
       "requirement": "- Faculty.",
-      "status": "Verify"
+      "status": "Partial",
+      "acceptance_evidence": "Legacy active status is exposed. Imported snapshots do not supply enrolment/class active status or a separate class faculty field; imported subject remains the available grouping. No fields are invented."
     },
     {
       "id": "4.6.012",
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Search and filters",
       "requirement": "- Teacher.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.6.013",
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Search and filters",
       "requirement": "- Room.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.6.014",
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Search and filters",
       "requirement": "- Day or period.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.6.015",
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Search and filters",
       "requirement": "- Active status.",
-      "status": "Verify"
+      "status": "Partial",
+      "acceptance_evidence": "Legacy active status is exposed. Imported snapshots do not supply enrolment/class active status or a separate class faculty field; imported subject remains the available grouping. No fields are invented."
     },
     {
       "id": "4.6.016",
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Class profile tabs",
       "requirement": "1. Overview",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.6.017",
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Class profile tabs",
       "requirement": "2. Students",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.6.018",
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Class profile tabs",
       "requirement": "3. Attendance",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.6.019",
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Class profile tabs",
       "requirement": "4. Timetable",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.6.020",
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Class profile tabs",
       "requirement": "5. Classroom Management",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.6.021",
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Class profile tabs",
       "requirement": "6. Seating Plan",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.6.022",
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Class profile tabs",
       "requirement": "7. Enrolments",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.6.023",
@@ -1492,49 +1547,56 @@
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Features",
       "requirement": "- Student count and attendance summary.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.6.025",
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Features",
       "requirement": "- Current teaching staff.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.6.026",
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Features",
       "requirement": "- Weekly class timetable.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.6.027",
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Features",
       "requirement": "- Class list and print view.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.6.028",
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Features",
       "requirement": "- Seating plan where supported.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.6.029",
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Features",
       "requirement": "- Recent classroom actions.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.6.030",
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Features",
       "requirement": "- Links to authorised student profiles.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.6.031",
@@ -1569,7 +1631,8 @@
       "section": "4.6",
       "context": "4. Individual menu development specifications / 4.6 Class Management / Permissions",
       "requirement": "Do not grant roll-submission access merely because a class can be viewed.",
-      "status": "Verify"
+      "status": "Complete",
+      "acceptance_evidence": "school-workspaces.js; staff-finder.js; scoped legacy/imported adapters; tests/people-completion.cjs; tests/people-completion-browser.cjs; existing finder/phase2/phase3/access suites. Conditional source fields and unavailable roles stay omitted. Candidate browser/model evidence: run 47199905614. PR #106 records final browser/release results."
     },
     {
       "id": "4.7.001",
@@ -5332,5 +5395,7 @@
       "evidence_to_review": "PLATFORM_MODERNISATION.md; existing model/browser suites",
       "note": "Verify this original requirement against implementation and applicable role/data modes."
     }
-  }
+  },
+  "batch1_verified_candidate": "b089f09000ea0c2444f5904af3012a8664f379c2; people completion suite passed in run 47199905614. Final revised candidate still requires all gates.",
+  "release_policy": "Complete rows describe implemented behaviour with candidate test evidence. Final merged-build and live publication evidence is recorded in PR #106. Other Verify/Partial rows remain open."
 }

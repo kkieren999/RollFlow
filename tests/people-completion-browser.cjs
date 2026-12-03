@@ -24,7 +24,7 @@ const M=require('../school-sandbox.js'),{fixture,KEY,DAY,NOW}=require('./admin-d
     const download=p.waitForEvent('download');await p.locator('[data-rfw-download]').click();const d=await download;const csv=fs.readFileSync(await d.path(),'utf8');assert(csv.includes(code));assert(!csv.includes('confidential note'));
    }
   }
-  for(const width of [1440,820,390]){await p.setViewportSize({width,height:1000});await fit(p);if(['teacher','imported-teacher','imported-ylc'].includes(label))await photo(p,label+'-class-'+width)}
+  for(const width of [1440,820,390]){await p.setViewportSize({width,height:1000});for(const theme of ['light','dark']){await p.evaluate(theme=>{document.documentElement.dataset.theme=theme;document.body.dataset.theme=theme},theme);await fit(p);if(['teacher','imported-teacher','imported-ylc'].includes(label))await photo(p,label+'-class-'+width+'-'+theme)}}
   await p.setViewportSize({width:1440,height:1000});await p.emulateMedia({media:'print'});assert.equal(await p.locator('[data-rfw-back]').evaluate(el=>getComputedStyle(el).display),'none');await p.emulateMedia({media:'screen'});await p.locator('[data-rfw-back]').click();assert.equal(await p.locator('[data-rfw-query]').inputValue(),code);
  };
  const reviewStudent=async(p,label)=>{

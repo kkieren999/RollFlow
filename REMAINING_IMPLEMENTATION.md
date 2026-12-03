@@ -32,3 +32,7 @@ Relevant code: school-workspaces.js, staff-finder.js, index.html and school-sand
 Imported subject is the available faculty-like grouping; a separate faculty field is not invented. Imported membership history, enrolment active status and external employment details are shown only when present. Unsupported imported edits remain source-managed. Dedicated profile sections may link to the existing operational tool instead of duplicating its storage/forms.
 
 The original brief preserves a fictional browser-local demonstration. Backend authentication, shared/cross-device storage, external email/SMS and tamper-proof audit are outside this acceptance plan. These limits do not excuse missing supported UI behaviour.
+
+## Candidate review evidence
+
+PR #106 tracks the first completion batch. The dedicated people-completion suite passed on candidate b089f09000ea0c2444f5904af3012a8664f379c2 in run 47199905614. Its screenshots were reviewed at 1440, 820 and 390 pixels. The final revision adds explicit light/dark captures and updates the older Staff Finder check to retain searches on return while continuing to reject automatic full-directory display on an empty finder. All 19 previous suites plus the new suite are required before publication. Complete ledger rows identify supported behaviour with candidate test evidence; all remaining Verify/Partial rows stay open. The PR records final merged-build and live publication evidence.
