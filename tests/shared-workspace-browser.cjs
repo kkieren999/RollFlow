@@ -222,6 +222,15 @@ async function run(){
    for(const size of [{width:1366,height:768},{width:1024,height:768},{width:820,height:1180},{width:390,height:844}]){
     stage='responsive '+size.width+'x'+size.height;
     await page.setViewportSize(size);
+    if(size.width<=1100){
+     await page.locator('[data-rf-portal-menu]').click();
+     const menu=page.locator('.rf-portal-menu-open');await menu.waitFor();
+     const bounds=await menu.evaluate(el=>({right:el.getBoundingClientRect().right,viewport:innerWidth}));
+     assert(bounds.right<=bounds.viewport+3,id+' navigation fits '+size.width);
+     await capture(page,id+'-'+size.width+'-navigation');
+     await page.keyboard.press('Escape');
+     assert.equal(await page.locator('.rf-portal-menu-open').count(),0,id+' keyboard closes navigation');
+    }
     await page.locator('.rf-compact-account summary').click();
     await capture(page,id+'-'+size.width+'-account-menu');
     await page.locator('.rf-compact-account-panel').getByRole('button',{name:'My Preferences',exact:true}).click();
