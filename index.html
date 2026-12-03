@@ -1831,11 +1831,11 @@ document.addEventListener('click',e=>{
  render();
 },true);
 document.addEventListener('submit',async e=>{
- if(demoRole!=='admin'||!['v32-student-editor','v32-student-search','v32-student-import'].includes(e.target.id))return;
+ const formId=e.target.getAttribute('id');if(demoRole!=='admin'||!['v32-student-editor','v32-student-search','v32-student-import'].includes(formId))return;
  e.preventDefault();e.stopImmediatePropagation();const f=e.target,d=new FormData(f);adminMessage='';
  try{
- if(f.id==='v32-student-search'){rfAdminBrowseStudents=false;rfAdminDirectoryLimits.students=24;studentAdminQuery=String(d.get('q')||'');studentAdminYear=String(d.get('year')||'');studentAdminGroup=String(d.get('group')||'');studentAdminStatus=String(d.get('status')||'all')}
- else if(f.id==='v32-student-import'){const file=d.get('csv');if(!file||file.size>250000)throw Error('Choose a CSV below 250 KB.');const incoming=parsePreviewStudentCsv(await file.text());if(demoRole!=='admin')return;if(studentPreviewSave([...previewStudents,...incoming],'Student CSV imported',String(incoming.length)+' students'))studentAdminMode='list'}
+ if(formId==='v32-student-search'){rfAdminBrowseStudents=false;rfAdminDirectoryLimits.students=24;studentAdminQuery=String(d.get('q')||'');studentAdminYear=String(d.get('year')||'');studentAdminGroup=String(d.get('group')||'');studentAdminStatus=String(d.get('status')||'all')}
+ else if(formId==='v32-student-import'){const file=d.get('csv');if(!file||file.size>250000)throw Error('Choose a CSV below 250 KB.');const incoming=parsePreviewStudentCsv(await file.text());if(demoRole!=='admin')return;if(studentPreviewSave([...previewStudents,...incoming],'Student CSV imported',String(incoming.length)+' students'))studentAdminMode='list'}
  else{const old=previewStudents.find(p=>p.id===studentAdminId),v={};for(const k of ['id','first','last','preferred','group','status','enrolled','left'])v[k]=String(d.get(k)||'').trim();v.id=old?.id||v.id.toUpperCase();v.year=Number(d.get('year'));v.portrait=old?.portrait||false;validatePreviewStudent(v);if(!old&&previewStudents.some(p=>p.id.toUpperCase()===v.id.toUpperCase()))throw Error('Student ID already exists.');
  const next=old?previewStudents.map(p=>p.id===old.id?v:p):[...previewStudents,v];if(studentPreviewSave(next,old?'Student updated':'Student created',v.id)){studentAdminMode='detail';studentAdminId=v.id}}
  }catch(err){adminMessage=String(err.message||err)}
