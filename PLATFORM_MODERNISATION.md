@@ -57,4 +57,10 @@ Imported leadership and legacy training permissions are client-side rehearsals. 
 
 ## Release record
 
-Phase 1 registry and navigation integration is under review in PR #94. Targeted registry, imported-school model and teaching permission checks pass locally. CI must verify the updated browser suites and produce responsive screenshots before merge. No deployment has occurred. The original implementation request authorizes verified incremental releases; merge only after checks and screenshot review succeed.
+Phase 1 registry and navigation integration merged in [PR #94](https://github.com/kkieren999/RollFlow/pull/94) and published as build `0ac0b96a96c6a9562719db23e273ebb3818151dc`.
+
+- All 11 consolidated CI suites passed on the final PR revision, including shared workspace, imported browser, public login, Smart Select, finder/dashboard and browser capacity checks. Separate imported-school and login/shared-workspace workflows also passed.
+- Reviewed desktop, 820px tablet and 390px mobile screenshots. Browser tests exercised all 13 training identities, responsive menu fit, keyboard dismissal, canonical targets and restricted-route rejection.
+- [Pages publication run 26](https://github.com/kkieren999/RollFlow/actions/runs/47043506070) succeeded after its required regression checks.
+- Live verification confirmed the exact build stamp and matching registry asset, administrator sign-in, independent Class Management and Master Timetable destinations, sign-out/account switching, and scoped Business Manager workforce navigation.
+- No complete workspace redesign phase is claimed. Next: imported personal-account menu parity, full direct-route/access invalidation review, and remaining shared workspace components. Existing data and action checks remain the authority.
