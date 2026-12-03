@@ -14,6 +14,8 @@ on:
       - 'staff-finder.js'
       - 'workspace-navigation.js'
       - 'workspace-ui.js'
+      - 'school-workspaces.js'
+      - 'tests/phase2*.cjs'
       - 'tests/workspace-ui*.cjs'
       - 'styles/**'
       - 'tests/**'
@@ -39,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [workspace-ui, access-invalidation, imported-personal, workspace-navigation, school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard, staff-finder, student-finder]
+        suite: [phase2, workspace-ui, access-invalidation, imported-personal, workspace-navigation, school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard, staff-finder, student-finder]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -54,6 +56,7 @@ jobs:
           node --check staff-finder.js
           node --check workspace-navigation.js
           node --check workspace-ui.js
+          node --check school-workspaces.js
           node -e 'const fs=require("node:fs"),vm=require("node:vm");new vm.Script(fs.readFileSync("index.html","utf8").match(/<script>([\s\S]*?)<\/script>/)[1])'
       - name: Install pinned browser test dependency
         if: matrix.suite != 'school-model' && matrix.suite != 'package-preview' && matrix.suite != 'workspace-navigation'
@@ -67,6 +70,7 @@ jobs:
           RF_SM110_FIXTURES: ${{ runner.temp }}/sm110-fixtures
         run: |
           case "$SUITE" in
+            phase2) node tests/phase2.cjs && RF_PHASE2_SCREENSHOTS=phase2-screenshots node tests/phase2-browser.cjs ;;
             workspace-ui) node tests/workspace-ui.cjs && RF_COMPONENT_SCREENSHOTS=workspace-ui-screenshots node tests/workspace-ui-browser.cjs ;;
             access-invalidation) node tests/room-changes-logic.cjs && RF_ACCESS_SCREENSHOTS=access-invalidation-screenshots node tests/access-invalidation-browser.cjs ;;
             imported-personal) RF_PERSONAL_SCREENSHOTS=imported-personal-screenshots node tests/imported-personal-browser.cjs ;;
@@ -177,5 +181,14 @@ jobs:
         with:
           name: rollflow-workspace-ui-screenshots
           path: workspace-ui-screenshots/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload Phase 2 workspace visual review
+        if: matrix.suite == 'phase2' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rollflow-phase2-screenshots
+          path: phase2-screenshots/
           if-no-files-found: warn
           retention-days: 14

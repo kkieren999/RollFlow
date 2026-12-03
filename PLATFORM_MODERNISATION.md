@@ -99,3 +99,14 @@ The foundation implementation is complete. Publication is gated by the full regr
 | Build and release gates | New assets explicitly allowlisted; component contract/browser suites required in PR checks and before Pages publication. Browser coverage includes light/dark at 1440, 820 and 390px, scroll-region focus, sidebar persistence and mobile navigation. |
 
 This closes the shared foundation, not the later module parity or final Phase 6 account audit. Imported workspaces retain their existing responsive section navigation. The public demonstration still uses browser-local fictional data and does not provide backend authentication or production RBAC. No schema or operational permission grants were changed by the component integration.
+
+
+## Phase 2 implementation review
+
+Phase 2 connects the existing Staff and Student Finder designs to authorised non-administrator accounts and adds a shared search-first Class Management workspace. Class profiles include scoped rosters, attendance summaries and timetables; authorised training administrators can open the existing class/enrolment editor, and teachers can open existing teaching tools. Unsupported imported editing tools are not presented.
+
+Both data modes provide the same day/week timetable browser with date navigation and year, subject, staff, room, period and text filters. The existing training year-level tile view and teaching timetable geometry remain available. Imported teachers receive class and timetable navigation over their existing teaching/relief allocations. Imported leadership and delegated directory reads derive from their existing timetable, student and workforce scopes; each delegated responsibility remains independent. Browser-local public administrator access remains a demonstration limitation.
+
+`schoolWorkspaceProjection` emits explicitly selected directory/lesson fields and scoped submitted-attendance counts. It excludes account administration fields, support notes, confidential case details and audit content. Student lists intersect the current cohort even in mixed-year classes. New views do not write operational data; existing attendance, teaching and administrative editors retain their action checks.
+
+Verification: `tests/phase2.cjs` covers all six leadership roles, mixed-year cohorts, teaching and relief ownership, delegated isolation, revocation/expiry, field exclusions and presentation contracts. `tests/phase2-browser.cjs` exercises all 13 legacy identities, seven imported primary contexts, a delegated context, responsive light/dark views and read-only snapshot preservation. Existing regression suites remain required before publication. Final results and publication evidence are recorded in the Phase 2 PR.

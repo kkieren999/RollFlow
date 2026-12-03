@@ -123,11 +123,11 @@
       imports: 'oneschool-import-centre', settings: 'settings'
     },
     'imported-teacher': {
-      schedule: 'daily-schedule', students: 'student-management', movements: 'student-movements',
+      schedule: 'daily-schedule', master: 'master-timetable', classes: 'class-management', students: 'student-management', movements: 'student-movements',
       support: 'student-support', alerts: 'alerts-notices'
     },
     'imported-leader': {
-      overview: 'dashboard', timetable: 'master-timetable', students: 'student-management',
+      overview: 'dashboard', timetable: 'master-timetable', classes: 'class-management', staff: 'staff-management', students: 'student-management',
       attendance: 'attendance', movements: 'student-movements', support: 'student-support',
       workforce: 'relief-workforce', alerts: 'alerts-notices'
     }

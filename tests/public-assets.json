@@ -15,5 +15,7 @@
   "workspace-navigation.js",
   "styles/staff-finder.css",
   "workspace-ui.js",
-  "styles/workspace-ui.css"
+  "styles/workspace-ui.css",
+  "school-workspaces.js",
+  "styles/school-workspaces.css"
 ]
