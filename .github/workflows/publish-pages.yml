@@ -22,6 +22,7 @@ on:
       - 'tests/school-sandbox*.cjs'
       - 'tests/pages-demo-login-smoke.cjs'
       - 'tests/workspace-navigation.cjs'
+      - 'tests/imported-personal-browser.cjs'
       - 'tests/shared-workspace-browser.cjs'
       - 'tests/make-sm110-fixture.py'
       - 'tests/prepare-pages.py'
@@ -73,6 +74,7 @@ jobs:
           RF_SM110_FIXTURES="$RUNNER_TEMP/sm110-fixtures" node tests/school-sandbox-browser.cjs
           node tests/pages-demo-login-smoke.cjs
           node tests/shared-workspace-browser.cjs
+          node tests/imported-personal-browser.cjs
           RF_EXPECT_SHA="$GITHUB_SHA" node tests/smart-select-browser.cjs
           RF_EXPECT_SHA="$GITHUB_SHA" node tests/admin-dashboard-browser.cjs
           RF_EXPECT_SHA="$GITHUB_SHA" node tests/staff-finder-browser.cjs
