@@ -15,7 +15,7 @@ This checklist is the hand-off record for the phased platform work. The first fo
 - [x] Phase 3: unify Attendance, Student Movements, Classroom Management and Student Support.
 - [x] Phase 4: role-specific dashboards, Relief & Workforce, Alerts & Notices and Reports & Analytics.
 - [x] Phase 5: administration/system workspace integration and imported-school gaps.
-- [ ] Phase 6: account-by-account, responsive, dark-mode, accessibility, performance and release review.
+- [x] Phase 6: account-by-account, responsive, dark-mode, accessibility, performance and release review.
 
 ## Current permission inventory (source: `index.html` and `school-sandbox.js`)
 
@@ -154,4 +154,4 @@ Verification: `tests/phase5.cjs` covers administrator-only reads/writes, lifecyc
 
 The final cross-phase review is defined in [PHASE6_RELEASE_REVIEW.md](PHASE6_RELEASE_REVIEW.md). It covers all training identities, imported primary/delegated contexts, keyboard focus and semantic contracts, sampled contrast, responsive light/dark presentation, representative large-school read performance and exact public-bundle release verification. All prior regression suites remain required. Publication now reuses the complete parallel verification matrix and runs a final stamped-bundle/subpath smoke check before deployment.
 
-This closes implementation of the planned review; final acceptance and live verification remain gated by the completion PR. It does not change the fictional browser-local operating boundary or claim production security/accessibility certification.
+All six planned phases are implemented. The final review passed all 19 regression suites, with 380 targeted page checks and 1,953 contrast samples reporting no findings. Final merged-build publication and live verification are recorded in [PR #105](https://github.com/kkieren999/RollFlow/pull/105). It does not change the fictional browser-local operating boundary or claim production security/accessibility certification.
