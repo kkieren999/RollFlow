@@ -1512,7 +1512,7 @@ const schoolP2OriginalWorkspace=renderWorkspace;
 renderWorkspace=function(){
  const stamp=JSON.stringify([session,leaderMode,delegationMode,delegationId]);
  if(schoolP2Stamp&&stamp!==schoolP2Stamp){schoolP2Classes=schoolP2.classState();schoolP2Master=schoolP2.timetableState(schoolToday());schoolP2Schedule=schoolP2.timetableState(schoolToday());schoolP2DelegatedPage='';Object.assign(staffFinderState,window.RollFlowStaffFinder.state());Object.assign(studentFinderState,window.RollFlowStudentFinder.state())}
- schoolP2Stamp=stamp;schoolP2OriginalWorkspace();
+ schoolP2Stamp=stamp;schoolP2OriginalWorkspace();schoolP2Stamp=JSON.stringify([session,leaderMode,delegationMode,delegationId]);
  if(!session||!model?.staff.find(p=>p.id===session&&p.changed))return;
  const ctx=schoolP2Context();if(!ctx)return;
  if(delegationMode){

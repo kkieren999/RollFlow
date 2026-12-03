@@ -17,7 +17,7 @@ const dir=process.env.RF_PHASE2_SCREENSHOTS;
    if(kind==='classes'){
     assert.equal(await p.locator('[data-rfw-class]').count(),0,'Class finder starts search-first for '+id);
     const filter=p.locator('[data-rfw-filter=year]'),value=await filter.locator('option').evaluateAll(xs=>xs.find(x=>x.value)?.value||'');
-    if(value){await filter.selectOption(value);assert(await p.locator('[data-rfw-class]').count()>0);await p.locator('[data-rfw-class]').first().click();await p.getByRole('tab',{name:'Timetable',exact:true}).click();await p.locator('#rfw-panel').waitFor();}
+    if(value){await filter.selectOption(value);assert(await p.locator('[data-rfw-class]').count()>0);await p.locator('[data-rfw-class]').first().click();await p.getByRole('tab',{name:'Timetable',exact:true}).click();await p.locator('#rfw-panel').waitFor();if(['admin','teacher','hod','aide'].includes(id))await capture(p,'legacy-'+id+'-class');}
    }else{
     assert.equal(await p.locator('[data-rfsf-pick]').count(),0,kind+' finder starts search-first for '+id);
     await p.locator('[data-rfsf-summary="'+(kind==='staff'?'active':'all')+'"]').click();
@@ -40,6 +40,7 @@ const dir=process.env.RF_PHASE2_SCREENSHOTS;
   const c=await browser.newContext({viewport:{width:1440,height:1000}}),p=await c.newPage();monitor(p);await p.clock.setFixedTime(new Date(NOW));await p.goto(url+'school-sandbox.html?view=rehearsal');await p.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key:KEY,raw:model.encodeSchool(school)});await p.reload();await p.locator('#login select').selectOption('DEMO-T001');await p.locator('#login button:not([type=button])').click();
   const attr=role==='teacher'?'data-staff-page':'data-leader-page',route=x=>p.locator('['+attr+'="'+x+'"]');
   await route('classes').click();await p.locator('[data-rfw-filter=subject]').selectOption(role==='business'?'Mathematics':'English');await p.locator('[data-rfw-class]').first().click();await p.getByRole('tab',{name:'Timetable',exact:true}).click();assert(!await p.locator('#rfw-panel').innerText().then(t=>t.includes('confidential note')));
+  if(['teacher','hod','business'].includes(role))await capture(p,'imported-'+role+'-class');
   if(role==='business')assert.equal(await p.getByRole('tab',{name:'Students',exact:true}).count(),0);
   if(await route('students').count()){await route('students').click();await p.locator('[data-rfsf-summary=all]').click();if(role==='hod'||role==='teacher')assert.equal(await p.locator('[data-rfsf-pick="DEMO-S003"]').count(),0);await p.locator('[data-rfsf-pick]').first().click();assert.equal(await p.getByRole('tab',{name:'Account',exact:true}).count(),0)}
   if(await route('staff').count()){await route('staff').click();await p.locator('[data-rfsf-summary=active]').click();await p.locator('[data-rfsf-pick]').first().click();assert.equal(await p.locator('[data-rfsf-action=accounts]').count(),0)}

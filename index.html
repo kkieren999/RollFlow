@@ -5349,7 +5349,7 @@ rfuDirectory=function(kind){return ['students','staff','classes'].includes(kind)
 const rfP2OldFinderDetail=finderDetail;
 finderPage=function(){return shell(rfP2ClassContent().replace('data-rfw-query','id="finderQuery" data-rfw-query'),'Class Management','Classes within your access scope','')};
 finderDetail=function(){return rfP2LegacyTools?rfP2OldFinderDetail():finderPage()};
-studentSearchPage=function(){return shell(rfP2Directory('students').replaceAll('rfsf-query','studentQuery'),'Student Management','Students within your access scope','')};
+studentSearchPage=function(){return shell(rfP2Directory('students').replace('id="rfsf-query"','id="studentQuery"').replace('for="rfsf-query"','for="studentQuery"'),'Student Management','Students within your access scope','')};
 const rfP2OldPlanning=demoPlanning;
 demoPlanning=function(){return adminPage==='classes'&&planMode==='list'?rfP2ClassContent():rfP2OldPlanning()};
 function rfP2LegacyDirectoryActive(kind){return !rfPersonalPage&&(demoRole==='staff'&&rfuPage===kind&&rfuCan(kind)||demoRole==='teacher'&&kind==='students'&&state.page==='search'&&rfuCan('students'))}
