@@ -11,6 +11,7 @@ on:
       - 'sm110-reader.js'
       - 'smart-select.js'
       - 'admin-dashboard.js'
+      - 'staff-finder.js'
       - 'styles/**'
       - 'tests/**'
       - '.github/workflows/p0-release-verification.yml'
@@ -35,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard]
+        suite: [school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard, staff-finder]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,6 +48,7 @@ jobs:
           node --check sm110-reader.js
           node --check smart-select.js
           node --check admin-dashboard.js
+          node --check staff-finder.js
           node -e 'const fs=require("node:fs"),vm=require("node:vm");new vm.Script(fs.readFileSync("index.html","utf8").match(/<script>([\s\S]*?)<\/script>/)[1])'
       - name: Install pinned browser test dependency
         if: matrix.suite != 'school-model' && matrix.suite != 'package-preview'
@@ -68,6 +70,7 @@ jobs:
             package-preview) python3 tests/prepare-pages.py ;;
             smart-select) python3 tests/prepare-pages.py && RF_PUBLIC_ROOT=_site RF_EXPECT_SHA="$GITHUB_SHA" RF_SMART_SCREENSHOTS=smart-select-screenshots node tests/smart-select-browser.cjs ;;
             admin-dashboard) node tests/admin-dashboard.cjs && python3 tests/prepare-pages.py && RF_PUBLIC_ROOT=_site RF_EXPECT_SHA="$GITHUB_SHA" RF_DASH_SCREENSHOTS=admin-dashboard-screenshots node tests/admin-dashboard-browser.cjs ;;
+            staff-finder) node tests/staff-finder.cjs && python3 tests/prepare-pages.py && RF_PUBLIC_ROOT=_site RF_EXPECT_SHA="$GITHUB_SHA" RF_STAFF_SCREENSHOTS=staff-finder-screenshots node tests/staff-finder-browser.cjs ;;
             *) exit 1 ;;
           esac
       - name: Upload review-only static bundle
@@ -110,5 +113,14 @@ jobs:
         with:
           name: rollflow-admin-dashboard-screenshots
           path: admin-dashboard-screenshots/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload Staff Management visual review
+        if: matrix.suite == 'staff-finder' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rollflow-staff-finder-screenshots
+          path: staff-finder-screenshots/
           if-no-files-found: warn
           retention-days: 14

@@ -10,5 +10,7 @@
   "styles/school-sandbox.css",
   "styles/smart-select.css",
   "admin-dashboard.js",
-  "styles/admin-dashboard.css"
+  "styles/admin-dashboard.css",
+  "staff-finder.js",
+  "styles/staff-finder.css"
 ]
