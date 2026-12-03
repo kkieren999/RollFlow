@@ -1,22 +1,31 @@
 // Current role-based navigation and full workspace rendering smoke.
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const http=require('node:http');
 const path=require('node:path');
 const {chromium}=require('playwright-core');
-const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+const {startPublicServer}=require('./public-server.cjs');
 const screenshotDir=process.env.RF_UI_SCREENSHOTS;
 if(screenshotDir)fs.mkdirSync(screenshotDir,{recursive:true});
 async function capture(page,name){
  if(!screenshotDir)return;
  await page.screenshot({path:path.join(screenshotDir,name.replace(/[^a-zA-Z0-9_-]/g,'-')+'.png'),animations:'disabled',fullPage:false});
 }
+// Exercise the actual search UI when allocating staff/classes; the original
+// assertions below still validate the values and existing scheduling logic.
+async function smartChoose(native,value){
+ const w=native.locator('..'),input=w.getByRole('combobox');
+ const label=await native.locator('option').evaluateAll((os,v)=>os.find(o=>o.value===v)?.label,value);
+ assert(label,'Option must be available: '+value);
+ await input.fill(value);
+ const suggestions=w.getByRole('option');
+ if(await suggestions.count()===1)await suggestions.click();
+ else{await input.fill(label);await suggestions.filter({hasText:label.split(' · ')[0]}).first().click()}
+ assert.equal(await native.inputValue(),value);
+}
 const users=['admin','principal','deputy','hod','ylc','business','office','teacher','swilliams','learning','aide','relief','guidance'];
 const counts={admin:10,principal:11,deputy:11,hod:8,ylc:8,business:6,office:8,teacher:8,swilliams:8,learning:7,aide:5,relief:6,guidance:3};
 async function run(){
- const server=http.createServer((req,res)=>{res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(html)});
- await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
- const url='http://127.0.0.1:'+server.address().port+'/';
+ const {server,url}=await startPublicServer();
  let browser;
  try{
   browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
@@ -216,7 +225,7 @@ async function run(){
    await page.clock.setFixedTime(new Date('2026-11-25T08:00:00+10:00'));
    await login('business');await page.locator('.nav-primary [data-rfu-page="workforce"]').click();
    await page.locator('.rf-duty-management summary').click();
-   await page.locator('#rf-duty-form [name="owner"]').selectOption('teacher');
+   await smartChoose(page.locator('#rf-duty-form [name="owner"]'),'teacher');
    await page.locator('#rf-duty-form [name="title"]').fill('QA allocated playground duty');
    await page.locator('#rf-duty-form [name="time"]').fill('08:15');
    await page.locator('#rf-duty-form [name="detail"]').fill('Junior courtyard');
@@ -229,7 +238,7 @@ async function run(){
    await logout();await login('admin');await page.locator('.nav-primary [data-admin-page="timetable"]').click();
    await page.locator('.rf-morning-cover summary').click();
    const form=page.locator('#rf-morning-cover-form');
-   await form.locator('[name="owner"]').selectOption('teacher');
+   await smartChoose(form.locator('[name="owner"]'),'teacher');
    const periods=await form.locator('[name="period"] option').evaluateAll(xs=>xs.map(x=>x.value).filter(Boolean));
    assert(periods.length>0,'Admin has eligible spare periods on fixed school date');
    assert(periods.every(p=>originalSpares.includes(p)),'Only available spares can be allocated');
@@ -240,7 +249,7 @@ async function run(){
     if(options.length){assigned={code:options[0],period};break}
    }
    assert(assigned,'Fixed school date must offer a class requiring supervision');
-   await form.locator('[name="classCode"]').selectOption(assigned.code);
+   await smartChoose(form.locator('[name="classCode"]'),assigned.code);
    await form.locator('button[type="submit"]').click();
    assert.match(await page.locator('.rf-morning-cover').innerText(),new RegExp(assigned.code));
    await logout();await login('teacher');await page.locator('.nav-primary [data-nav="timetable"]').click();

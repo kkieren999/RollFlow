@@ -61,3 +61,12 @@ fieldset{border-color:var(--rf-line)}
 .skip-link:focus{top:8px}
 @media(max-width:650px){.workspace-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.school-header{padding:14px}.school-header-actions{width:100%}.workspace-heading{align-items:flex-start}.wizard-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.page-controls{justify-content:flex-start}.grid.workspace-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding:12px}td select{min-width:110px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Keep the frequently used leadership assignment form compact. The staff
+   picker and role/scope controls sit side by side when there is room. */
+#leadership-assignment{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:12px 18px;align-items:start}
+#leadership-assignment>label{min-width:0;margin:0}
+#leadership-assignment>label:nth-of-type(3){grid-column:2}
+#leadership-assignment>button[type=submit],#leadership-assignment>button:not([type]){grid-column:1/-1;justify-self:start}
+#leadership-assignment>label>.rf-smart-select,#leadership-assignment>label>select{margin-top:4px}
+@media(max-width:650px){#leadership-assignment{grid-template-columns:minmax(0,1fr)}#leadership-assignment>label:nth-of-type(3){grid-column:1}}

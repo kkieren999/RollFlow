@@ -296,3 +296,18 @@ Before a real deployment, implement authorised staff access, server-side class a
 ## Verification checklist
 
 Test photo marking, Undo, Save, certification and correction; date navigation and overdue highlighting; pinned and planned cover; student-specific timetables; duplicate movement passes and elapsed durations; persistence and storage errors; dark mode, keyboard navigation and responsive layouts. Logic and rendering checks do not replace testing in real browsers and on school devices.
+
+### RollFlow Smart Select
+
+The main training workspace and the imported fictional school share `smart-select.js` and `styles/smart-select.css`. Entity pickers use a labelled, searchable combobox backed by their existing native `<select>`: the native value, required checks, change events and per-form permission/availability queries are unchanged. Search by name, identifier, class/subject or room code, use the arrow keys and Enter to select, Escape to cancel a search, or the clear control to remove a selection where the form supports it. Short roles, years, weekdays, periods, attendance states and referral priorities remain native selects. Extra-long subject, date, home group and destination lists opt in only from 11 choices.
+
+Imported fictional staff can now also be found by the optional validated `Staff_Code` from ExportTimetable. The staff ID remains the account key; older snapshots without a staff code still work and show their existing ID. Reimport the fictional reports to populate staff codes. Staff MISIDs and passwords are not retained. This change does not affect the separate masked timetable import.
+
+To opt in a field, add `data-smart-select="staff|student|class|room|lesson"` to its native single select (use one type). Optional `data-smart-label`, `data-smart-detail`, `data-smart-search` and `data-smart-display` on its already-eligible options supply primary/secondary text and search aliases. Do not populate new options based on the component. Only scope-approved options should be emitted by the application. Long conditional lists can use `data-smart-min="11"`.
+
+The public source manifest in `tests/public-assets.json` is shared by `tests/prepare-pages.py` and the browser test server. The Smart Select browser suite serves the real bundle at `/RollFlow/`, checks asset types, exercises actual selections and captures responsive review screenshots. Build and run it locally with a supported Chromium executable:
+
+```sh
+GITHUB_SHA=$(git rev-parse HEAD) python3 tests/prepare-pages.py
+RF_PUBLIC_ROOT=_site RF_EXPECT_SHA=$(git rev-parse HEAD) RF_SMART_SCREENSHOTS=smart-select-screenshots node tests/smart-select-browser.cjs
+```

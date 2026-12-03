@@ -2,10 +2,10 @@ name: Fictional school sandbox tests
 on:
   push:
     branches: [main, 'feature/pages-fictional-school-sandbox', 'feature/pages-integrated-school-wizard']
-    paths: ['index.html','styles/rollflow-design.css','school-sandbox.html','school-sandbox.js','sm110-reader.js','tests/make-sm110-fixture.py','styles/school-sandbox.css','tests/school-sandbox.cjs','tests/school-sandbox-browser.cjs','.github/workflows/school-sandbox.yml']
+    paths: ['index.html','styles/rollflow-design.css','school-sandbox.html','school-sandbox.js','sm110-reader.js','smart-select.js','styles/smart-select.css','tests/public-*','tests/make-sm110-fixture.py','styles/school-sandbox.css','tests/school-sandbox.cjs','tests/school-sandbox-browser.cjs','.github/workflows/school-sandbox.yml']
   pull_request:
     branches: [main]
-    paths: ['index.html','styles/rollflow-design.css','school-sandbox.html','school-sandbox.js','sm110-reader.js','tests/make-sm110-fixture.py','styles/school-sandbox.css','tests/school-sandbox.cjs','tests/school-sandbox-browser.cjs','.github/workflows/school-sandbox.yml']
+    paths: ['index.html','styles/rollflow-design.css','school-sandbox.html','school-sandbox.js','sm110-reader.js','smart-select.js','styles/smart-select.css','tests/public-*','tests/make-sm110-fixture.py','styles/school-sandbox.css','tests/school-sandbox.cjs','tests/school-sandbox-browser.cjs','.github/workflows/school-sandbox.yml']
 permissions:
   contents: read
 jobs:
@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --check school-sandbox.js && node --check sm110-reader.js
+      - run: node --check school-sandbox.js && node --check sm110-reader.js && node --check smart-select.js
       - run: node tests/school-sandbox.cjs
       - run: npm install --no-save --no-audit --no-fund playwright-core@1.56.1
       - run: python3 tests/make-sm110-fixture.py "$RUNNER_TEMP/sm110-fixtures"
