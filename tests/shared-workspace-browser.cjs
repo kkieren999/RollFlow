@@ -211,12 +211,12 @@ async function run(){
     assert.equal(await page.locator('[data-nav="seating-plans"],[data-nav="class-lists"]').count(),0,id+' retired tabs absent');
     const code=id==='swilliams'?'ENG071A':'MAF102A';
     await page.locator('#finderQuery').fill(code);
-    const card=page.locator('.finder-card[data-class-code="'+code+'"][data-my-class="true"]');
+    const card=page.locator('[data-rfw-class="'+code+'"][data-my-class="true"]');
     assert.equal(await card.count(),1,id+' assigned class ownership');
-    assert.match(await card.innerText(),/My class/);
+    assert.match(await card.locator('..').locator('..').innerText(),/My class/);
     await page.locator('#finderQuery').fill('');
-    await page.locator('select[data-finder-field="year"]').selectOption(id==='swilliams'?'7':'10');
-    assert(await page.locator('.finder-card').count()>0,id+' filter-only search');
+    await page.locator('select[data-rfw-filter="year"]').selectOption(id==='swilliams'?'7':'10');
+    assert(await page.locator('[data-rfw-class]').count()>0,id+' filter-only search');
    }
    // Representative full-page geometry and light/dark checks on each account.
    for(const size of [{width:1366,height:768},{width:1024,height:768},{width:820,height:1180},{width:390,height:844}]){

@@ -43,13 +43,16 @@ async function signOut(page){
   await page.locator('#change input[name="first"]').fill("Fictional-only-1234");await page.locator('#change input[name="second"]').fill("Fictional-only-1234");await page.locator('#change button').click();
   await page.locator("#school-account summary").waitFor();
   assert.equal(await page.locator('#app [data-act="signout"]').count(),0,"Completed first-login rehearsal uses the shared account menu");
-  // Future lessons remain visible but cannot be marked, including after first-login rehearsal.
+  // Empty dates stay empty; explicitly selecting a future imported day cannot enable marking.
+  assert.equal(await page.locator("#roll").count(),0);
+  await page.locator('.rf-timetable-workspace-p2 [data-rfw-filter=date]').fill("2026-12-01");
   await page.getByRole("heading",{name:"Future lesson",exact:true}).waitFor();
   assert.equal(await page.locator("#roll").count(),0);
   assert(await page.getByRole("button",{name:"Future lesson",exact:true}).isDisabled());
   await page.clock.setFixedTime(new Date("2026-12-02T03:00:00Z"));
   await signOut(page);
   await page.locator('#login select').selectOption("DEMO-T001");await page.locator('#login button:not([type=button])').click();
+  await page.locator('.rf-timetable-workspace-p2 [data-rfw-filter=date]').fill("2026-12-01");
   await page.locator('#roll select').first().selectOption("Present");
   await page.locator('#roll button').click();
   assert.match(await page.locator("#notice").innerText(),/Mark each fictional student/);
@@ -59,6 +62,7 @@ async function signOut(page){
   assert(!(await page.locator('#roll').innerText()).includes("Riley"));
   await signOut(page);await page.reload();
   await page.locator('#login select').selectOption("DEMO-T001");await page.locator('#login button:not([type=button])').click();
+  await page.locator('.rf-timetable-workspace-p2 [data-rfw-filter=date]').fill("2026-12-01");
   assert.equal(await page.locator('#roll select').first().inputValue(),"Present");
   assert.equal(await page.locator('#roll select').last().inputValue(),"Absent");
   assert(await page.locator("#roll select").first().isDisabled(),"Submitted attendance must be locked");
@@ -172,7 +176,7 @@ async function signOut(page){
       assert.equal(await staffPage.locator("#school-theme").getAttribute("aria-pressed"),String(theme==="dark"));
     }
   }
-  await staffPage.locator('[data-staff-page="students"]').click();
+  await staffPage.locator('[data-staff-page="students"]').click();await staffPage.locator('[data-rfsf-summary=all]').click();
   assert.match(await staffPage.locator("#app").innerText(),/DEMO-S002/);
   assert(!(await staffPage.locator("#app").innerText()).includes("DEMO-S003"),"Imported staff search must be scoped");
   await staffPage.locator('[data-staff-page="movements"]').click();
@@ -284,7 +288,7 @@ async function signOut(page){
       assert.match(await leader.locator("#app").innerText(),/Covered/);
       assert(!(await leader.locator("#app").innerText()).includes("DEMO-S002"));
     }else{
-      await leader.locator('[data-leader-page="students"]').click();
+      await leader.locator('[data-leader-page="students"]').click();await leader.locator('[data-rfsf-summary=all]').click();
       const directory=await leader.locator("#app").innerText();
       assert(directory.includes("DEMO-S002"));
       if(role==="hod"||role==="ylc")assert(!directory.includes("DEMO-S003"),"Cohort directory must exclude unrelated students");

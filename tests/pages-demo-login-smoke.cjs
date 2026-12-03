@@ -138,7 +138,7 @@ async function test() {
     const englishOwned=[];
     for(const code of ['ENG071A','ENG091B','ENG101B','10BH','ENG081C','ENG101C','MAF102A']){
       await page.locator('#finderQuery').fill(code);
-      if(await page.locator('.finder-card[data-class-code="'+code+'"][data-my-class="true"]').count())englishOwned.push(code);
+      if(await page.locator('[data-rfw-class="'+code+'"][data-my-class="true"]').count())englishOwned.push(code);
     }
     const englishClasses=englishOwned.join(' ');
     for (const code of ['ENG071A', 'ENG091B', 'ENG101B', '10BH']) {
@@ -152,7 +152,7 @@ async function test() {
     // Student timetable uses the selected weekday, including recurring Sarah classes.
     await openRoute(page,'data-nav','search');
     await page.locator('#studentQuery').fill('S7001');
-    await page.locator('[data-open-student="S7001"]').first().click();
+    await page.locator('[data-rfsf-pick="S7001"]').first().click();await page.locator('[data-rfsf-action="teaching-tools"]').click();
     await page.locator('[data-action="showTimetable"]').click();
     assert.equal(await page.locator('[data-rf-student-day]').count(),5);
     for(const day of ['Monday','Tuesday','Wednesday','Thursday','Friday']){
@@ -166,7 +166,7 @@ async function test() {
     // Student action controls and cross-role local referral flow.
     await openRoute(page,'data-nav','search');
     await page.locator('#studentQuery').fill('S7001');
-    await page.locator('[data-open-student="S7001"]').first().click();
+    await page.locator('[data-rfsf-pick="S7001"]').first().click();await page.locator('[data-rfsf-action="teaching-tools"]').click();
     await page.locator('[data-rf-student-action="details"]').click();
     assert.equal(await page.locator('.rf-student-profile-grid dt').count(),28);
     assert.match(await page.locator('.rf-student-profile-grid').innerText(),/PIN #\s+Restricted/);
@@ -206,7 +206,7 @@ async function test() {
     await logIn(page,'swilliams','swilliams');
     await openRoute(page,'data-nav','search');
     await page.locator('#studentQuery').fill('S7001');
-    await page.locator('[data-open-student="S7001"]').first().click();
+    await page.locator('[data-rfsf-pick="S7001"]').first().click();await page.locator('[data-rfsf-action="teaching-tools"]').click();
     await page.locator('[data-rf-classroom-picker]').click();
     assert.equal(await page.locator('#review-dialog [data-rf-student-action="uniform"]').count(),0);
     await page.getByRole('button',{name:'Classroom follow-up',exact:false}).click();
@@ -465,8 +465,10 @@ async function test() {
     // Class Finder details should show multiple lessons, not the stale
     // single-day seed for the 2026 fictional weekly timetable.
     await openRoute(page,'data-nav','finder');
-    const finderSearch = page.locator('#finderResults');
-    assert(await finderSearch.count(), 'Class Finder should still render');
+    const finderSearch = page.locator('[data-rfw-results]');
+    assert(await finderSearch.count(), 'Shared Class Management should render');
+    await page.locator('#finderQuery').fill('MAT072D');await page.locator('[data-rfw-class="MAT072D"]').click();await page.getByRole('tab',{name:'Timetable',exact:true}).click();
+    assert(await page.locator('#rfw-panel tbody tr').count()>1,'Class profile must show multiple dated weekly lessons');
 
     // Student Movements Example 1 uses real browser-local pass records,
     // including live return actions and filters; no server or school records.
@@ -701,7 +703,7 @@ async function test() {
     const mathsOwned=[];
     for(const code of ['MAF102A','ENG071A']){
       await page.locator('#finderQuery').fill(code);
-      if(await page.locator('.finder-card[data-class-code="'+code+'"][data-my-class="true"]').count())mathsOwned.push(code);
+      if(await page.locator('[data-rfw-class="'+code+'"][data-my-class="true"]').count())mathsOwned.push(code);
     }
     const mathsClasses=mathsOwned.join(' ');
     assert(mathsClasses.includes('MAF102A'), 'Default teacher class missing');
