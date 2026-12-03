@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard, staff-finder]
+        suite: [school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard, staff-finder, student-finder]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -71,6 +71,7 @@ jobs:
             smart-select) python3 tests/prepare-pages.py && RF_PUBLIC_ROOT=_site RF_EXPECT_SHA="$GITHUB_SHA" RF_SMART_SCREENSHOTS=smart-select-screenshots node tests/smart-select-browser.cjs ;;
             admin-dashboard) node tests/admin-dashboard.cjs && python3 tests/prepare-pages.py && RF_PUBLIC_ROOT=_site RF_EXPECT_SHA="$GITHUB_SHA" RF_DASH_SCREENSHOTS=admin-dashboard-screenshots node tests/admin-dashboard-browser.cjs ;;
             staff-finder) node tests/staff-finder.cjs && python3 tests/prepare-pages.py && RF_PUBLIC_ROOT=_site RF_EXPECT_SHA="$GITHUB_SHA" RF_STAFF_SCREENSHOTS=staff-finder-screenshots node tests/staff-finder-browser.cjs ;;
+            student-finder) node tests/student-finder.cjs && python3 tests/prepare-pages.py && RF_PUBLIC_ROOT=_site RF_EXPECT_SHA="$GITHUB_SHA" RF_STUDENT_SCREENSHOTS=student-finder-screenshots node tests/student-finder-browser.cjs ;;
             *) exit 1 ;;
           esac
       - name: Upload review-only static bundle
@@ -122,5 +123,14 @@ jobs:
         with:
           name: rollflow-staff-finder-screenshots
           path: staff-finder-screenshots/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload Student Management visual review
+        if: matrix.suite == 'student-finder' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rollflow-student-finder-screenshots
+          path: student-finder-screenshots/
           if-no-files-found: warn
           retention-days: 14

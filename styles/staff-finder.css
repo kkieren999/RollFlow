@@ -79,3 +79,10 @@ body[data-theme=Dark] .rf-staff-finder .rfsf-primary{color:#18323d}
  .rfsf-heading>div:first-child{flex:1 0 100%;min-width:0}
  .rfsf-heading>.rfsf-actions{width:100%;justify-content:flex-start}
 }
+
+/* Student Management: keep four filters responsive; native meter works under CSP. */
+.rf-student-finder .rfsf-filters{grid-template-columns:repeat(4,minmax(0,1fr))}
+.rf-student-finder .rfstu-attendance-meter{display:block;width:min(100%,260px);height:12px;margin-top:6px;accent-color:var(--sf-action)}
+.rf-student-finder img.rfstu-portrait{object-fit:cover}
+@media(max-width:900px){.rf-student-finder .rfsf-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.rf-student-finder .rfsf-filters{grid-template-columns:minmax(0,1fr)}}

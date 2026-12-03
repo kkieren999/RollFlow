@@ -819,11 +819,41 @@ function schoolStaffFinderProjection(model,now=new Date(),index=schoolIndex(mode
  }
  return {mode:"imported",school:model.schoolProfile?.name||"Fictional school",today,entries,groupLabel:"Imported subject",groupPlural:"subjects",profile,actions:[acts("accounts","Manage accounts","shield"),acts("import","Import school data","plus")]};
 }
-if(typeof module!=="undefined")module.exports={schoolStaffFinderProjection,schoolAdminDashboardProjection,encodeSchool,decodeSchool,csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,restoreSnapshot,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,schoolAbsence,schoolCover,schoolLessonOwner,schoolNeedsCover,schoolAvailableRelief,schoolRecordAbsence,schoolCancelAbsence,schoolAssignRelief,schoolCancelRelief,LEADERSHIP_ROLES,schoolLeadershipAssignment,schoolSetLeadership,schoolLeadershipScope,schoolLeadershipSnapshot,schoolCaseState,schoolCaseManager,schoolCaseCandidates,schoolCaseProjection,schoolOpenReferral,schoolUpdateCase,CASE_PRIORITIES,ALERT_RULES,schoolAlertSettings,schoolSetAlertSettings,schoolOperationalAlerts,schoolAcknowledgeAlert,DELEGATED_ACTIONS,schoolDelegations,schoolSetDelegation,schoolRevokeDelegation,schoolDelegatedContext,schoolCanDelegate,schoolDelegatedAction,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
+
+function schoolStudentFinderProjection(model,now=new Date(),index=schoolIndex(model)){
+ const today=schoolToday(now),act=(action,label,icon,id)=>({action,label,icon,id}),year=y=>y===0?"Prep":Number.isInteger(y)?"Year "+y:"";
+ const entries=model.students.map(p=>({id:p.id,name:p.first+" "+p.last,code:p.id,preferred:p.preferred||"",groups:[year(p.year)].filter(Boolean),roles:[p.group].filter(Boolean),classes:(index.byStudent.get(p.id)||[]).map(c=>c.code),status:["active","inactive","left"].includes(p.status)?p.status:"unknown"}));
+ const byId=new Map(entries.map(p=>[p.id,p]));
+ function profile(id,selected,week){
+  const p=index.students.get(id),entry=byId.get(id);if(!p||!entry)return null;
+  const day=validDashboardDate(selected)?selected:today,start=new Date(day+"T12:00:00Z");if(week)start.setUTCDate(start.getUTCDate()-(start.getUTCDay()+6)%7);
+  const days=Array.from({length:week?7:1},(_,i)=>{const d=new Date(start);d.setUTCDate(d.getUTCDate()+i);return d.toISOString().slice(0,10)});
+  const classes=index.byStudent.get(id)||[],codes=new Set(entry.classes);
+  const timetable=dates=>dates.flatMap(date=>(index.byDate.get(date)||[]).filter(l=>codes.has(l.code)).slice().sort((a,b)=>a.start.localeCompare(b.start)||a.code.localeCompare(b.code)).map(l=>{const teacher=index.staff.get(schoolLessonOwner(model,l,index)||l.staff);return {title:l.code+" · "+l.period,detail:[date,l.start+"–"+l.end,teacher?teacher.first+" "+teacher.last:"Staff not assigned",l.room||"Room not assigned"].join(" · ")}}));
+  const semStart=today.slice(0,4)+(today.slice(5,7)>="07"?"-07-01":"-01-01"),counts={Present:0,Absent:0,Late:0},byClass=new Map(),months=new Map();
+  for(const [key,marks] of Object.entries(model.attendance||{})){const l=index.lessons.get(key),mark=marks[id];if(!l||!codes.has(l.code)||l.date<semStart||l.date>today||!Object.hasOwn(counts,mark))continue;counts[mark]++;for(const [map,k] of [[byClass,l.code],[months,l.date.slice(0,7)]]){if(!map.has(k))map.set(k,{Present:0,Absent:0,Late:0});map.get(k)[mark]++}}
+  const total=c=>c.Present+c.Absent+c.Late,percent=c=>total(c)?((c.Present+c.Late)*100/total(c)).toFixed(1)+"%":"Not recorded",detail=c=>c.Present+" present · "+c.Late+" late · "+c.Absent+" absent";
+  const attendanceRows=map=>[...map].sort(([a],[b])=>a.localeCompare(b)).map(([title,c])=>({title,detail:detail(c),meta:percent(c)}));
+  const moves=(model.movements||[]).filter(m=>m.studentId===id).slice().sort((a,b)=>String(b.departedAt).localeCompare(String(a.departedAt)));
+  const support=(model.support||[]).filter(r=>r.studentId===id).slice().sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  const open=moves.filter(m=>!m.returnedAt),referrals=support.filter(r=>r.kind==="Referral"&&schoolCaseState(r)!=="Resolved"&&r.status!=="Complete");
+  const classRows=classes.map(c=>({title:c.code,detail:[c.subject,year(c.year)].filter(Boolean).join(" · "),action:act("class","View class","chevron",c.code)}));
+  return {overview:{fields:[{label:"Student ID",value:id},{label:"Preferred name",value:p.preferred||"Not recorded"},{label:"Year level",value:year(p.year)||"Not recorded"},{label:"Home group",value:p.group||"Not recorded"},{label:"Semester attendance",value:percent(counts)},{label:"Imported classes",value:classes.length},{label:"Movement status",value:open.length?"Open pass":"No open pass"},{label:"Open referrals",value:referrals.length}],sections:[{title:"Today's timetable",rows:timetable([today]),empty:"No imported lessons today."}]},
+  attendance:{description:"Submitted marks from the current semester and imported memberships; late counts as attendance. Missing rolls are not treated as absences.",fields:[{label:"Semester attendance",value:percent(counts)},{label:"Present",value:counts.Present},{label:"Absent",value:counts.Absent},{label:"Late",value:counts.Late}],sections:[{title:"Monthly attendance",rows:attendanceRows(months),empty:"No submitted attendance marks."},{title:"Attendance by class",rows:attendanceRows(byClass),empty:"No submitted attendance marks."}]},
+  timetable:{sections:[{title:week?"Weekly timetable":"Daily timetable",rows:timetable(days),empty:"No imported lessons for this selection."}]},
+  classes:{description:"Current imported class memberships; dated previous memberships are not provided by this snapshot.",sections:[{title:"Current class memberships",rows:classRows,empty:"No imported class memberships.",action:act("import","Review school import","plus")}]},
+  movements:{sections:[{title:"Movement history",rows:moves.map(m=>({title:m.destination,detail:[m.date,m.code,m.period,m.departedAt,m.returnedAt].filter(Boolean).join(" · "),meta:m.returnedAt?"Returned":"Open pass"})),empty:"No movement records.",action:act("movements","Open movement management","chevron")}]},
+  support:{description:"Record type and status only; confidential notes remain in the existing authorised support workflow.",sections:[{title:"Support records",rows:support.map(r=>({title:r.kind,detail:[r.at,r.priority,r.due].filter(Boolean).join(" · "),meta:schoolCaseState(r)||r.status})),empty:"No recorded support items.",action:act("support","Open support management","chevron")}]},
+  history:{sections:[{title:"Student record history",rows:[],empty:"This imported snapshot does not provide a student directory change log."}]}};
+ }
+ return {mode:"imported",school:model.schoolProfile?.name||"Fictional school",today,entries,groupLabel:"Year level",groupPlural:"years",profile,actions:[act("import","Import student data","plus")]};
+}
+
+if(typeof module!=="undefined")module.exports={schoolStudentFinderProjection,schoolStaffFinderProjection,schoolAdminDashboardProjection,encodeSchool,decodeSchool,csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,restoreSnapshot,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,schoolAbsence,schoolCover,schoolLessonOwner,schoolNeedsCover,schoolAvailableRelief,schoolRecordAbsence,schoolCancelAbsence,schoolAssignRelief,schoolCancelRelief,LEADERSHIP_ROLES,schoolLeadershipAssignment,schoolSetLeadership,schoolLeadershipScope,schoolLeadershipSnapshot,schoolCaseState,schoolCaseManager,schoolCaseCandidates,schoolCaseProjection,schoolOpenReferral,schoolUpdateCase,CASE_PRIORITIES,ALERT_RULES,schoolAlertSettings,schoolSetAlertSettings,schoolOperationalAlerts,schoolAcknowledgeAlert,DELEGATED_ACTIONS,schoolDelegations,schoolSetDelegation,schoolRevokeDelegation,schoolDelegatedContext,schoolCanDelegate,schoolDelegatedAction,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
 if(typeof document==="undefined")return;
 // The parent admin shell needs only the pure read-only model, not another app.
 if(document.currentScript?.hasAttribute("data-rollflow-model-only")){
- window.RollFlowSchoolDashboard=Object.freeze({decodeSchool,schoolAdminDashboardProjection,schoolStaffFinderProjection});
+ window.RollFlowSchoolDashboard=Object.freeze({decodeSchool,schoolAdminDashboardProjection,schoolStaffFinderProjection,schoolStudentFinderProjection});
  return;
 }
 const app=document.getElementById("app");
@@ -854,9 +884,11 @@ function schoolSmartRole(m,index,staffId){
 let model=null,draft=null,session=null,lessonKey="",notice="",bad=false,storedRaw=null,importBusy=false;
 const params=new URLSearchParams(location.search),view=params.get("view")||"wizard";
 const staffFinderState=window.RollFlowStaffFinder.state();let staffFinderVM=null;
+const studentFinderState=window.RollFlowStudentFinder.state();let studentFinderVM=null;
 const routeDate=validDashboardDate(params.get("date"))?params.get("date"):"";
 const routeQuery=["staff","accounts","students","classes","master","timetable"].includes(view)?String(params.get("query")||"").slice(0,150):"";
 if(view==="staff"&&routeQuery)staffFinderState.selected=routeQuery;
+if(view==="students"&&routeQuery){studentFinderState.selected=routeQuery;studentFinderState.query=routeQuery;}
 let directoryExact=routeQuery,attendanceDate=view==="attendance"?routeDate:"",dashboardDay=routeDate,dashboardCustom=false,dashboardVM=null;
 
 let staffPage="schedule",directoryQuery=routeQuery,correctingKey="",staffDate="",movementDate=view==="movements"?routeDate:"",movementStudent="",workforceDate=view==="workforce"?routeDate:"",workforceLesson="";
@@ -1091,7 +1123,7 @@ function importedDirectory(m,kind){
   dashboardVM=schoolAdminDashboardProjection(m,dashboardDay,new Date(),index);
   return window.RollFlowAdminDashboard.render(dashboardVM,{customizing:dashboardCustom});
  }
- if(kind==="students")return panel('<h1>Student Management</h1><p>'+m.students.length+' imported fictional students</p>'+searchDirectory()+pagedTable("students",["Student","ID","Year","Roll class"],m.students.filter(s=>directoryExact?s.id===directoryExact:matchDirectory(s.first,s.last,s.id,s.group)).map(s=>[esc(s.first+" "+s.last),esc(s.id),esc(s.year),esc(s.group)])));
+ if(kind==="students"){studentFinderVM=schoolStudentFinderProjection(m,new Date(),index);return window.RollFlowStudentFinder.render(studentFinderVM,studentFinderState)}
  if(kind==="classes")return panel('<h1>Class Management</h1>'+searchDirectory()+pagedTable("classes",["Class","Subject","Year","Students","Allocated staff"],m.classes.filter(c=>directoryExact?c.code===directoryExact:matchDirectory(c.code,c.subject)).map(c=>[esc(c.code),esc(c.subject),esc(c.year),(index.byClass.get(c.code)||[]).length,esc([...(index.classStaff.get(c.code)||[])].join(", "))])));
  if(kind==="master"||kind==="timetable"){
   const dates=[...new Set(m.lessons.map(l=>l.date))].sort();const date=selectedDate&&dates.includes(selectedDate)?selectedDate:dates[0];
@@ -1161,6 +1193,10 @@ function staffFinderAction(action,target,id){
  if(params.get("embedded")==="1")next.set("embedded","1");location.assign("school-sandbox.html?"+next.toString());
 }
 window.RollFlowStaffFinder.connect(document,()=>!session&&view==="staff"&&staffFinderVM?{vm:staffFinderVM,state:staffFinderState,render,action:staffFinderAction}:null);
+window.RollFlowStudentFinder.connect(document,()=>!session&&view==="students"&&studentFinderVM?{vm:studentFinderVM,state:studentFinderState,render,action:(action,target)=>{
+ const map={class:"classes",import:"wizard",movements:"movements",support:"student-actions"};if(!Object.hasOwn(map,action))return;
+ const next=new URLSearchParams({view:map[action],theme:dark?"dark":"light"});if(action==="class"&&model.classes.some(c=>c.code===target))next.set("query",target);if(params.get("embedded")==="1")next.set("embedded","1");location.assign("school-sandbox.html?"+next.toString());
+}}:null);
 function dashboardNavigate(target){
  if(!dashboardVM||session||view!=="dashboard"||!target)return;
  const allowed=[...dashboardVM.directory.map(x=>x.target),...dashboardVM.metrics.map(x=>x.target),...dashboardVM.attention.map(x=>x.target),...dashboardVM.staffing.map(x=>x.target),...dashboardVM.readiness.map(x=>x.target),...dashboardVM.actions.map(x=>x.target),dashboardVM.activeAlertsTarget];

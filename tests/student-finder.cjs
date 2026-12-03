@@ -1,0 +1,31 @@
+const assert=require('node:assert/strict');
+const ui=require('../staff-finder.js').studentFinder,model=require('../school-sandbox.js');
+const {fixture,DAY,NEXT,NOW}=require('./admin-dashboard.cjs');
+const school=fixture(),before=JSON.stringify(school),vm=model.schoolStudentFinderProjection(school,new Date(NOW)),s=ui.state();
+assert.equal(ui.matches(vm,s).length,0);
+assert(!ui.render(vm,s).includes('data-rfsf-pick='));
+for(const query of ['casey','DEMO-S002','Casey Example'])assert.deepEqual(ui.matches(vm,{...s,query}).map(p=>p.id),['DEMO-S002']);
+assert.equal(ui.matches(vm,{...s,classCode:'DEMO-ENG7'}).length,2);
+assert.equal(ui.matches(vm,{...s,faculty:'Year 7',role:'DEMO-7A'}).length,2);
+assert.equal(ui.matches(vm,{...s,faculty:'Year 8',classCode:'DEMO-ENG7'}).length,0);
+assert.equal(ui.matches(vm,{...s,browse:true}).length,3);
+assert.equal(ui.matches(vm,{...s,query:'not-a-student'}).length,0);
+const p=vm.profile('DEMO-S002',DAY,false);
+assert.equal(p.attendance.fields.find(x=>x.label==='Semester attendance').value,'100.0%');
+assert.equal(p.attendance.fields.find(x=>x.label==='Late').value,1);
+assert.equal(p.timetable.sections[0].rows.length,2);
+assert.equal(vm.profile('DEMO-S002',NEXT,false).timetable.sections[0].rows.length,0);
+assert.equal(vm.profile('DEMO-S003',NEXT,false).timetable.sections[0].rows.length,1);
+assert.equal(p.support.sections[0].rows.length,1);
+assert.equal(vm.profile('DEMO-S001',DAY,false).movements.sections[0].rows[0].meta,'Open pass');
+assert.equal(vm.profile('missing',DAY,false),null);
+assert.equal(vm.entries.every(x=>x.status==='unknown'),true,'Imports do not establish enrolment status');
+for(const tab of ['overview','attendance','timetable','classes','movements','support','history']){
+ const html=ui.render(vm,{...s,selected:'DEMO-S002',tab});assert(html.includes('data-rfsf-profile="DEMO-S002"'));assert(html.includes('data-rfsf-tab="'+tab+'"'));assert(!html.includes('Fictional confidential note'));assert(!html.includes('Fictional Riley Example'));
+}
+assert(ui.render(vm,{...s,selected:'DEMO-S002',tab:'attendance'}).includes('<meter'));
+assert.equal(JSON.stringify(school),before,'Read-only projection must not change snapshot');
+const demo={...vm,mode:'demo',entries:[{id:'ID1',code:'ID1',name:'Alex Example',preferred:'Lex',groups:['Year 7'],roles:['7A'],classes:[],status:'active'},{id:'ID2',code:'ID2',name:'Another Example',groups:['Year 8'],roles:['8A'],classes:['MAT8'],status:'inactive'}]};
+assert.deepEqual(ui.matches(demo,{...s,query:'Lex'}).map(x=>x.id),['ID1']);
+assert.deepEqual(ui.matches(demo,{...s,status:'missing'}).map(x=>x.id),['ID1']);
+console.log('PASS: student finder search, filters, deliberate browse, attendance, timetable, support, privacy and read-only profiles.');
