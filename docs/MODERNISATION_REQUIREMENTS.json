@@ -6,42 +6,42 @@
     {
       "id": "1.001",
       "section": "1",
-      "context": "RollFlow \u2014 Complete Platform Modernisation / Unified Navigation, Workspaces and Role-Based Permissions / 1. Project instructions",
+      "context": "RollFlow — Complete Platform Modernisation / Unified Navigation, Workspaces and Role-Based Permissions / 1. Project instructions",
       "requirement": "Modernise the entire RollFlow platform across all menu tabs, account types and school workspaces.",
       "status": "Verify"
     },
     {
       "id": "1.002",
       "section": "1",
-      "context": "RollFlow \u2014 Complete Platform Modernisation / Unified Navigation, Workspaces and Role-Based Permissions / 1. Project instructions",
+      "context": "RollFlow — Complete Platform Modernisation / Unified Navigation, Workspaces and Role-Based Permissions / 1. Project instructions",
       "requirement": "**GitHub repository:** https://github.com/kkieren999/RollFlow",
       "status": "Verify"
     },
     {
       "id": "1.003",
       "section": "1",
-      "context": "RollFlow \u2014 Complete Platform Modernisation / Unified Navigation, Workspaces and Role-Based Permissions / 1. Project instructions",
+      "context": "RollFlow — Complete Platform Modernisation / Unified Navigation, Workspaces and Role-Based Permissions / 1. Project instructions",
       "requirement": "**Existing design references:**\n- Admin Command Centre\n- Staff Management redesign, PR #92\n- Student Management redesign, PR #93",
       "status": "Verify"
     },
     {
       "id": "1.004",
       "section": "1",
-      "context": "RollFlow \u2014 Complete Platform Modernisation / Unified Navigation, Workspaces and Role-Based Permissions / 1. Project instructions",
+      "context": "RollFlow — Complete Platform Modernisation / Unified Navigation, Workspaces and Role-Based Permissions / 1. Project instructions",
       "requirement": "Use these existing implementations as the foundation for the new platform. Do not unnecessarily rebuild functionality that is already working.",
       "status": "Verify"
     },
     {
       "id": "1.005",
       "section": "1",
-      "context": "RollFlow \u2014 Complete Platform Modernisation / Unified Navigation, Workspaces and Role-Based Permissions / 1. Project instructions",
+      "context": "RollFlow — Complete Platform Modernisation / Unified Navigation, Workspaces and Role-Based Permissions / 1. Project instructions",
       "requirement": "The objective is to transform RollFlow into a cohesive, professional, modern school management platform suitable for teaching staff, support staff, school leadership and administration.",
       "status": "Verify"
     },
     {
       "id": "1.006",
       "section": "1",
-      "context": "RollFlow \u2014 Complete Platform Modernisation / Unified Navigation, Workspaces and Role-Based Permissions / 1. Project instructions",
+      "context": "RollFlow — Complete Platform Modernisation / Unified Navigation, Workspaces and Role-Based Permissions / 1. Project instructions",
       "requirement": "This is an implementation task, not just a design proposal. Inspect the repository, implement the changes, test them, create pull requests and deploy verified releases.",
       "status": "Verify"
     },
@@ -610,301 +610,387 @@
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule",
       "requirement": "**Purpose:** Provide a personal view of the user's school day and teaching responsibilities.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.2.002",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Internal views",
       "requirement": "- Today / selected day",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.2.003",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Internal views",
       "requirement": "- Weekly Schedule",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.2.004",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Internal views",
       "requirement": "- My Duties",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.2.005",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Internal views",
       "requirement": "- Outstanding Attendance, where authorised",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.2.006",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
       "requirement": "- Chronological lesson cards.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.2.007",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
       "requirement": "- Current and upcoming lesson indicators.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.2.008",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
       "requirement": "- Class name, code, room and lesson time.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.2.009",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
       "requirement": "- Student count where authorised.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.2.010",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
       "requirement": "- Attendance submission status.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.2.011",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
       "requirement": "- Relief and supervision allocations.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.2.012",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
       "requirement": "- Room changes.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.2.013",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
       "requirement": "- School events and scheduling exceptions.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.2.014",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
       "requirement": "- Previous day, next day and Today controls.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.2.015",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
       "requirement": "- Date picker.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.2.016",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
       "requirement": "- Expandable lesson details.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.2.017",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Actions",
       "requirement": "- Take attendance.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.2.018",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Actions",
       "requirement": "- Continue an unfinished roll.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.2.019",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Actions",
       "requirement": "- View class details.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.2.020",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Actions",
       "requirement": "- Open classroom management.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.2.021",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Actions",
       "requirement": "- Review assigned duties.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.2.022",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Permissions",
       "requirement": "Teaching authority must determine whether attendance can be submitted.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.2.023",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Permissions",
       "requirement": "Teacher aides may prepare drafts if permitted, but must not gain teaching authority merely through access to the schedule.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.2.024",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Permissions",
       "requirement": "Administrators and leadership staff with teaching responsibilities must be able to access their personal teaching schedule independently of their administrative role.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.3.001",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable",
       "requirement": "**Purpose:** Provide a consistent visual representation of the school timetable.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.3.002",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Internal views",
       "requirement": "- School Timetable",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.3.003",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Internal views",
       "requirement": "- Year Level",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.3.004",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Internal views",
       "requirement": "- Staff",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.3.005",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Internal views",
       "requirement": "- Classes",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.3.006",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Internal views",
       "requirement": "- Rooms",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.3.007",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
       "requirement": "- Day and week navigation.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.3.008",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
       "requirement": "- Year, faculty, class, staff and room filters.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.3.009",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
       "requirement": "- Compact and comfortable display modes.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.3.010",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
       "requirement": "- Current period highlighting.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.3.011",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
       "requirement": "- Search and highlight matching allocations.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.3.012",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
       "requirement": "- Expandable lesson information.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.3.013",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
       "requirement": "- Room and staffing conflict indicators.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.3.014",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
       "requirement": "- Relief and room-change indicators.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.3.015",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
       "requirement": "- Direct links to authorised class and staff profiles.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.3.016",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Permissions",
       "requirement": "The timetable must be a shared viewing interface.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.3.017",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Permissions",
       "requirement": "Administrators with timetable editing authority may access additional management actions. Other users should see only their authorised information.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.3.018",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Permissions",
       "requirement": "Keep timetable editing within Timetable Management rather than overloading the viewing workspace.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.3.019",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Permissions",
       "requirement": "Preserve existing timetable functionality and imported timetable accuracy.",
-      "status": "Verify"
+      "status": "Verify",
+      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
+      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
     },
     {
       "id": "4.4.001",
@@ -4340,49 +4426,49 @@
       "id": "7.030",
       "section": "7",
       "context": "7. Unified architecture / Target structure / Navigation compatibility",
-      "requirement": "- Student Search \u2192 Student Management",
+      "requirement": "- Student Search → Student Management",
       "status": "Verify"
     },
     {
       "id": "7.031",
       "section": "7",
       "context": "7. Unified architecture / Target structure / Navigation compatibility",
-      "requirement": "- Staff Directory \u2192 Staff Management",
+      "requirement": "- Staff Directory → Staff Management",
       "status": "Verify"
     },
     {
       "id": "7.032",
       "section": "7",
       "context": "7. Unified architecture / Target structure / Navigation compatibility",
-      "requirement": "- Class Finder \u2192 Class Management",
+      "requirement": "- Class Finder → Class Management",
       "status": "Verify"
     },
     {
       "id": "7.033",
       "section": "7",
       "context": "7. Unified architecture / Target structure / Navigation compatibility",
-      "requirement": "- Attendance Overview / Attendance Review \u2192 Attendance",
+      "requirement": "- Attendance Overview / Attendance Review → Attendance",
       "status": "Verify"
     },
     {
       "id": "7.034",
       "section": "7",
       "context": "7. Unified architecture / Target structure / Navigation compatibility",
-      "requirement": "- Learning Observations / Referrals / Follow-ups \u2192 Student Support",
+      "requirement": "- Learning Observations / Referrals / Follow-ups → Student Support",
       "status": "Verify"
     },
     {
       "id": "7.035",
       "section": "7",
       "context": "7. Unified architecture / Target structure / Navigation compatibility",
-      "requirement": "- Staff Availability / Relief Management \u2192 Relief & Workforce",
+      "requirement": "- Staff Availability / Relief Management → Relief & Workforce",
       "status": "Verify"
     },
     {
       "id": "7.036",
       "section": "7",
       "context": "7. Unified architecture / Target structure / Navigation compatibility",
-      "requirement": "- Department / Year Level Overview \u2192 Reports & Analytics",
+      "requirement": "- Department / Year Level Overview → Reports & Analytics",
       "status": "Verify"
     },
     {
@@ -4402,287 +4488,287 @@
     {
       "id": "8.002",
       "section": "8",
-      "context": "8. Implementation phases / Phase 1 \u2014 Platform foundation",
+      "context": "8. Implementation phases / Phase 1 — Platform foundation",
       "requirement": "- Inspect current routes, permission checks and data models.",
       "status": "Verify"
     },
     {
       "id": "8.003",
       "section": "8",
-      "context": "8. Implementation phases / Phase 1 \u2014 Platform foundation",
+      "context": "8. Implementation phases / Phase 1 — Platform foundation",
       "requirement": "- Establish the canonical navigation registry.",
       "status": "Verify"
     },
     {
       "id": "8.004",
       "section": "8",
-      "context": "8. Implementation phases / Phase 1 \u2014 Platform foundation",
+      "context": "8. Implementation phases / Phase 1 — Platform foundation",
       "requirement": "- Create shared design and workspace components.",
       "status": "Verify"
     },
     {
       "id": "8.005",
       "section": "8",
-      "context": "8. Implementation phases / Phase 1 \u2014 Platform foundation",
+      "context": "8. Implementation phases / Phase 1 — Platform foundation",
       "requirement": "- Implement route aliases.",
       "status": "Verify"
     },
     {
       "id": "8.006",
       "section": "8",
-      "context": "8. Implementation phases / Phase 1 \u2014 Platform foundation",
+      "context": "8. Implementation phases / Phase 1 — Platform foundation",
       "requirement": "- Standardise personal account menus.",
       "status": "Verify"
     },
     {
       "id": "8.007",
       "section": "8",
-      "context": "8. Implementation phases / Phase 1 \u2014 Platform foundation",
+      "context": "8. Implementation phases / Phase 1 — Platform foundation",
       "requirement": "- Introduce reusable role-aware navigation.",
       "status": "Verify"
     },
     {
       "id": "8.008",
       "section": "8",
-      "context": "8. Implementation phases / Phase 1 \u2014 Platform foundation",
+      "context": "8. Implementation phases / Phase 1 — Platform foundation",
       "requirement": "- Establish tests for access and navigation.",
       "status": "Verify"
     },
     {
       "id": "8.009",
       "section": "8",
-      "context": "8. Implementation phases / Phase 2 \u2014 Core people and teaching workspaces",
+      "context": "8. Implementation phases / Phase 2 — Core people and teaching workspaces",
       "requirement": "- Staff Management across authorised accounts.",
       "status": "Verify"
     },
     {
       "id": "8.010",
       "section": "8",
-      "context": "8. Implementation phases / Phase 2 \u2014 Core people and teaching workspaces",
+      "context": "8. Implementation phases / Phase 2 — Core people and teaching workspaces",
       "requirement": "- Student Management across authorised accounts.",
       "status": "Verify"
     },
     {
       "id": "8.011",
       "section": "8",
-      "context": "8. Implementation phases / Phase 2 \u2014 Core people and teaching workspaces",
+      "context": "8. Implementation phases / Phase 2 — Core people and teaching workspaces",
       "requirement": "- Class Management.",
       "status": "Verify"
     },
     {
       "id": "8.012",
       "section": "8",
-      "context": "8. Implementation phases / Phase 2 \u2014 Core people and teaching workspaces",
+      "context": "8. Implementation phases / Phase 2 — Core people and teaching workspaces",
       "requirement": "- Daily Schedule.",
       "status": "Verify"
     },
     {
       "id": "8.013",
       "section": "8",
-      "context": "8. Implementation phases / Phase 2 \u2014 Core people and teaching workspaces",
+      "context": "8. Implementation phases / Phase 2 — Core people and teaching workspaces",
       "requirement": "- Master Timetable.",
       "status": "Verify"
     },
     {
       "id": "8.014",
       "section": "8",
-      "context": "8. Implementation phases / Phase 2 \u2014 Core people and teaching workspaces",
+      "context": "8. Implementation phases / Phase 2 — Core people and teaching workspaces",
       "requirement": "Preserve and extend the successful Staff and Student Finder designs.",
       "status": "Verify"
     },
     {
       "id": "8.015",
       "section": "8",
-      "context": "8. Implementation phases / Phase 3 \u2014 Student services",
+      "context": "8. Implementation phases / Phase 3 — Student services",
       "requirement": "- Attendance.",
       "status": "Verify"
     },
     {
       "id": "8.016",
       "section": "8",
-      "context": "8. Implementation phases / Phase 3 \u2014 Student services",
+      "context": "8. Implementation phases / Phase 3 — Student services",
       "requirement": "- Student Movements.",
       "status": "Verify"
     },
     {
       "id": "8.017",
       "section": "8",
-      "context": "8. Implementation phases / Phase 3 \u2014 Student services",
+      "context": "8. Implementation phases / Phase 3 — Student services",
       "requirement": "- Classroom Management.",
       "status": "Verify"
     },
     {
       "id": "8.018",
       "section": "8",
-      "context": "8. Implementation phases / Phase 3 \u2014 Student services",
+      "context": "8. Implementation phases / Phase 3 — Student services",
       "requirement": "- Student Support.",
       "status": "Verify"
     },
     {
       "id": "8.019",
       "section": "8",
-      "context": "8. Implementation phases / Phase 3 \u2014 Student services",
+      "context": "8. Implementation phases / Phase 3 — Student services",
       "requirement": "Unify overlapping workflows and ensure correct permission enforcement.",
       "status": "Verify"
     },
     {
       "id": "8.020",
       "section": "8",
-      "context": "8. Implementation phases / Phase 4 \u2014 Operations and analytics",
+      "context": "8. Implementation phases / Phase 4 — Operations and analytics",
       "requirement": "- Dashboard for all account types.",
       "status": "Verify"
     },
     {
       "id": "8.021",
       "section": "8",
-      "context": "8. Implementation phases / Phase 4 \u2014 Operations and analytics",
+      "context": "8. Implementation phases / Phase 4 — Operations and analytics",
       "requirement": "- Relief & Workforce.",
       "status": "Verify"
     },
     {
       "id": "8.022",
       "section": "8",
-      "context": "8. Implementation phases / Phase 4 \u2014 Operations and analytics",
+      "context": "8. Implementation phases / Phase 4 — Operations and analytics",
       "requirement": "- Alerts & Notices.",
       "status": "Verify"
     },
     {
       "id": "8.023",
       "section": "8",
-      "context": "8. Implementation phases / Phase 4 \u2014 Operations and analytics",
+      "context": "8. Implementation phases / Phase 4 — Operations and analytics",
       "requirement": "- Reports & Analytics.",
       "status": "Verify"
     },
     {
       "id": "8.024",
       "section": "8",
-      "context": "8. Implementation phases / Phase 4 \u2014 Operations and analytics",
+      "context": "8. Implementation phases / Phase 4 — Operations and analytics",
       "requirement": "Connect dashboard statistics and alerts to their relevant workspaces.",
       "status": "Verify"
     },
     {
       "id": "8.025",
       "section": "8",
-      "context": "8. Implementation phases / Phase 5 \u2014 Administration and system",
+      "context": "8. Implementation phases / Phase 5 — Administration and system",
       "requirement": "- Timetable Management.",
       "status": "Verify"
     },
     {
       "id": "8.026",
       "section": "8",
-      "context": "8. Implementation phases / Phase 5 \u2014 Administration and system",
+      "context": "8. Implementation phases / Phase 5 — Administration and system",
       "requirement": "- Account Management.",
       "status": "Verify"
     },
     {
       "id": "8.027",
       "section": "8",
-      "context": "8. Implementation phases / Phase 5 \u2014 Administration and system",
+      "context": "8. Implementation phases / Phase 5 — Administration and system",
       "requirement": "- Roles & Permissions.",
       "status": "Verify"
     },
     {
       "id": "8.028",
       "section": "8",
-      "context": "8. Implementation phases / Phase 5 \u2014 Administration and system",
+      "context": "8. Implementation phases / Phase 5 — Administration and system",
       "requirement": "- Leadership Assignments.",
       "status": "Verify"
     },
     {
       "id": "8.029",
       "section": "8",
-      "context": "8. Implementation phases / Phase 5 \u2014 Administration and system",
+      "context": "8. Implementation phases / Phase 5 — Administration and system",
       "requirement": "- Audit & Activity.",
       "status": "Verify"
     },
     {
       "id": "8.030",
       "section": "8",
-      "context": "8. Implementation phases / Phase 5 \u2014 Administration and system",
+      "context": "8. Implementation phases / Phase 5 — Administration and system",
       "requirement": "- OneSchool Import Centre.",
       "status": "Verify"
     },
     {
       "id": "8.031",
       "section": "8",
-      "context": "8. Implementation phases / Phase 5 \u2014 Administration and system",
+      "context": "8. Implementation phases / Phase 5 — Administration and system",
       "requirement": "- Settings.",
       "status": "Verify"
     },
     {
       "id": "8.032",
       "section": "8",
-      "context": "8. Implementation phases / Phase 5 \u2014 Administration and system",
+      "context": "8. Implementation phases / Phase 5 — Administration and system",
       "requirement": "Address existing imported-school integration gaps.",
       "status": "Verify"
     },
     {
       "id": "8.033",
       "section": "8",
-      "context": "8. Implementation phases / Phase 6 \u2014 Final platform consistency",
+      "context": "8. Implementation phases / Phase 6 — Final platform consistency",
       "requirement": "- Imported and legacy workspace consistency review.",
       "status": "Verify"
     },
     {
       "id": "8.034",
       "section": "8",
-      "context": "8. Implementation phases / Phase 6 \u2014 Final platform consistency",
+      "context": "8. Implementation phases / Phase 6 — Final platform consistency",
       "requirement": "- Account-by-account testing.",
       "status": "Verify"
     },
     {
       "id": "8.035",
       "section": "8",
-      "context": "8. Implementation phases / Phase 6 \u2014 Final platform consistency",
+      "context": "8. Implementation phases / Phase 6 — Final platform consistency",
       "requirement": "- Responsive visual review.",
       "status": "Verify"
     },
     {
       "id": "8.036",
       "section": "8",
-      "context": "8. Implementation phases / Phase 6 \u2014 Final platform consistency",
+      "context": "8. Implementation phases / Phase 6 — Final platform consistency",
       "requirement": "- Dark mode review.",
       "status": "Verify"
     },
     {
       "id": "8.037",
       "section": "8",
-      "context": "8. Implementation phases / Phase 6 \u2014 Final platform consistency",
+      "context": "8. Implementation phases / Phase 6 — Final platform consistency",
       "requirement": "- Accessibility review.",
       "status": "Verify"
     },
     {
       "id": "8.038",
       "section": "8",
-      "context": "8. Implementation phases / Phase 6 \u2014 Final platform consistency",
+      "context": "8. Implementation phases / Phase 6 — Final platform consistency",
       "requirement": "- Performance review.",
       "status": "Verify"
     },
     {
       "id": "8.039",
       "section": "8",
-      "context": "8. Implementation phases / Phase 6 \u2014 Final platform consistency",
+      "context": "8. Implementation phases / Phase 6 — Final platform consistency",
       "requirement": "- Full regression testing.",
       "status": "Verify"
     },
     {
       "id": "8.040",
       "section": "8",
-      "context": "8. Implementation phases / Phase 6 \u2014 Final platform consistency",
+      "context": "8. Implementation phases / Phase 6 — Final platform consistency",
       "requirement": "- Production publication and live smoke tests.",
       "status": "Verify"
     },
     {
       "id": "8.041",
       "section": "8",
-      "context": "8. Implementation phases / Phase 6 \u2014 Final platform consistency",
+      "context": "8. Implementation phases / Phase 6 — Final platform consistency",
       "requirement": "Each phase may be divided into smaller pull requests when necessary.",
       "status": "Verify"
     },
     {
       "id": "8.042",
       "section": "8",
-      "context": "8. Implementation phases / Phase 6 \u2014 Final platform consistency",
+      "context": "8. Implementation phases / Phase 6 — Final platform consistency",
       "requirement": "Every pull request must leave the application functional.",
       "status": "Verify"
     },
@@ -5249,13 +5335,13 @@
       "heading": "4.2 Daily Schedule",
       "increment": "R3",
       "evidence_to_review": "index.html; school-sandbox.js: renderWorkspace",
-      "note": "Schedule parity requires acceptance review."
+      "note": "R3 implementation supplied; source-mode limits documented in REMAINING_IMPLEMENTATION.md. Browser/role release evidence required before acceptance."
     },
     "4.3": {
       "heading": "4.3 Master Timetable",
       "increment": "R3",
       "evidence_to_review": "school-workspaces.js: timetableRender",
-      "note": "Resource views, indicators and profile links remain partial."
+      "note": "R3 implementation supplied; source-mode limits documented in REMAINING_IMPLEMENTATION.md. Browser/role release evidence required before acceptance."
     },
     "4.4": {
       "heading": "4.4 Staff Management",
