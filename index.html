@@ -5629,7 +5629,7 @@ function rfPeopleOpenService(action,target,ctx){
  if(!kind||student&&!ctx.people.some(p=>p.id===target)||!student&&!ctx.classes.some(c=>c.code===target))return false;
  const vm=rfP3Projection(kind);if(!vm||action==='class-seating'&&!vm.seating?.classes.some(c=>c.code===target))return false;
  const page=kind==='attendance'?(demoRole==='teacher'?'attendance-overview':'attendance'):kind==='movements'?'movements':kind==='support'?(demoRole==='staff'?['referrals','observations','tasks','followups'].find(m=>rfuCan(m)):'student-support'):'classroom-management';if(!page)return false;
- rfPeopleReturn={actor:demoRole+':'+rfuActor,student,page:demoRole==='teacher'?state.page:demoRole==='admin'?adminPage:rfuPage};
+ rfPeopleReturn=(demoRole==='teacher'&&state.page==='timetable'||demoRole==='staff'&&rfuPage==='schedule')?null:{actor:demoRole+':'+rfuActor,student,page:demoRole==='teacher'?state.page:demoRole==='admin'?adminPage:rfuPage};
  const st=rfP3State(kind);st.tab=action==='class-seating'?'seating':student?kind==='attendance'?'students':kind==='movements'?'history':Object.keys(vm.views).find(k=>k!=='caseload')||'caseload':kind==='attendance'?'daily':'records';st.query=target;st.date='';st.status='';st.recordFilter=action==='class-seating'?null:{column:student?0:kind==='attendance'?1:2,value:student?ctx.people.find(p=>p.id===target).name+' · '+target:target,label:target};if(action==='class-seating')st.classCode=target;
  if(demoRole==='teacher')state.page=page;else if(demoRole==='admin')adminPage=page;else rfuPage=page;render();return true;
 }
