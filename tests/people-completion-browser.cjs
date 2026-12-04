@@ -48,6 +48,15 @@ const M=require('../school-sandbox.js'),{fixture,KEY,DAY,NOW}=require('./admin-d
   for(const id of ['teacher','hod','ylc','business','office','aide','learning','relief','guidance']){
    stage='training '+id;const c=await browser.newContext({viewport:{width:1440,height:1000}}),p=await c.newPage();monitor(p);await p.clock.setFixedTime(new Date(NOW));await p.goto(url);await p.locator('#demo-username').fill(id);await p.locator('#demo-password').fill(id);await p.locator('#demo-login-form button[type=submit]').click();
    const attr=id==='teacher'?'data-nav':'data-rfu-page',nav=route=>p.locator('.nav-primary ['+attr+'='+route+']');
+   // Measure real synchronous menu dispatch plus the next painted frame; no brittle CI wall-clock limit.
+   if(id==='teacher'){
+    const timings={};for(let repeat=0;repeat<3;repeat++)for(const route of ['home','timetable','finder','search','attendance-overview','classroom-management']){
+     if(!await nav(route).count())continue;
+     const ms=await p.evaluate(async route=>{const b=document.querySelector('.nav-primary [data-nav="'+route+'"]');if(!b)throw new Error('Missing menu '+route);const start=performance.now();b.click();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));return Math.round(performance.now()-start)},route);
+     (timings[route]??=[]).push(ms);
+    }
+    console.log('NAVIGATION_TIMINGS_MS '+JSON.stringify(timings));
+   }
    if(await nav(id==='teacher'?'search':'students').count()){await nav(id==='teacher'?'search':'students').click();await reviewStudent(p,id)}
    if(await nav('staff').count()){await nav('staff').click();await p.locator('[data-rfsf-summary=active]').click();if(await p.locator('[data-rfsf-pick]').count()){await p.locator('[data-rfsf-pick]').first().click();assert.equal(await p.getByRole('tab',{name:'Account',exact:true}).count(),0);if(await p.getByRole('tab',{name:'Workforce',exact:true}).count())await p.getByRole('tab',{name:'Workforce',exact:true}).click()}}
    const classes=nav(id==='teacher'?'finder':'classes');if(await classes.count()){await classes.click();await reviewClass(p,id)}await c.close();
