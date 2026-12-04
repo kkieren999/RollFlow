@@ -15,6 +15,7 @@
   "workspace-navigation.js",
   "styles/staff-finder.css",
   "workspace-ui.js",
+  "render-read-cache.js",
   "styles/workspace-ui.css",
   "school-workspaces.js",
   "styles/school-workspaces.css",

@@ -261,7 +261,7 @@
  .roll-heading .period{font-size:10px}
 }
 </style>
-<link rel="stylesheet" href="styles/admin-dashboard.css?v=command-centre-1"><script src="admin-dashboard.js?v=command-centre-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=student-finder-1"><script src="workspace-ui.js?v=phase6-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=phase4-1"></script>
+<link rel="stylesheet" href="styles/admin-dashboard.css?v=command-centre-1"><script src="admin-dashboard.js?v=command-centre-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=student-finder-1"><script src="render-read-cache.js?v=nav-performance-1"></script><script src="workspace-ui.js?v=phase6-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=phase4-1"></script>
 <script src="student-services.js?v=people-1"></script><link rel="stylesheet" href="styles/student-services.css?v=phase5-1"><script src="school-workspaces.js?v=people-2"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=people-1"><script src="staff-finder.js?v=people-1"></script><script src="school-sandbox.js?v=people-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=phase5-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=search-first-2"><script defer src="smart-select.js?v=search-first-2"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=phase1-1">
 </head>
 <body><div id="app"></div>
@@ -3748,8 +3748,12 @@ function rfuReferredStudents(){return rfuAssignedStudents('guidance').slice(0,4)
 function rfuClassAllowed(c,g,id){const cfg=rfuConfig(id);return g.scope==='school'||g.scope==='faculty'&&String(c.subject||'').toLowerCase()===cfg.faculty.toLowerCase()||g.scope==='year'&&String(c.year)===cfg.year||g.scope==='assigned'&&(g.role==='teaching'?rfTeachingClassCodes(id):rfuAssignedClasses(id)).includes(c.code)}
 function rfuClasses(module,id=rfuActor){const grants=rfuGrants(id,module);return rfuActiveClasses().filter(c=>grants.some(g=>rfuClassAllowed(c,g,id)))}
 function rfuStudents(module,id=rfuActor){
- const grants=rfuGrants(id,module),cfg=rfuConfig(id),assigned=new Set(rfuAssignedStudents(id)),referred=new Set(rfuReferredStudents()),classCodes=new Set(rfuClasses(module,id).map(c=>c.code)),today=brisbaneToday(),classIds=new Set(planning.enrolments.filter(e=>classCodes.has(e.classCode)&&e.start<=today&&(!e.end||e.end>=today)).map(e=>e.studentId));
- return previewStudents.filter(p=>p.status==='active'&&grants.some(g=>g.scope==='school'||g.scope==='year'&&String(p.year)===cfg.year||g.scope==='faculty'&&classIds.has(p.id)||g.scope==='assigned'&&(g.role==='teaching'?rfTeachingStudentIds(id):assigned).has(p.id)||g.scope==='referred'&&referred.has(p.id)))
+ const grants=rfuGrants(id,module);if(!grants.length)return [];
+ if(grants.some(g=>g.scope==='school'))return previewStudents.filter(p=>p.status==='active');
+ const cfg=rfuConfig(id),has=(scope,teaching=false)=>grants.some(g=>g.scope===scope&&(scope!=='assigned'||(g.role==='teaching')===teaching));
+ const assigned=has('assigned')?new Set(rfuAssignedStudents(id)):new Set(),teaching=has('assigned',true)?rfTeachingStudentIds(id):new Set(),referred=has('referred')?new Set(rfuReferredStudents()):new Set();
+ const today=brisbaneToday(),classCodes=has('faculty')?new Set(rfuClasses(module,id).map(c=>c.code)):new Set(),classIds=has('faculty')?new Set(planning.enrolments.filter(e=>classCodes.has(e.classCode)&&e.start<=today&&(!e.end||e.end>=today)).map(e=>e.studentId)):new Set();
+ return previewStudents.filter(p=>p.status==='active'&&grants.some(g=>g.scope==='year'&&String(p.year)===cfg.year||g.scope==='faculty'&&classIds.has(p.id)||g.scope==='assigned'&&(g.role==='teaching'?teaching:assigned).has(p.id)||g.scope==='referred'&&referred.has(p.id)))
 }
 function rfuStudentName(id){const p=previewStudents.find(p=>p.id===id);return p?p.first+' '+p.last:id}
 function rfuStaff(module){const grants=rfuGrants(rfuActor,module),cfg=rfuConfig(),all=[...previewStaff,...RFU_IDENTITIES.filter(p=>!previewStaff.some(q=>q.username===p.id)).map(p=>({id:'RFU-'+p.id,username:p.id,first:p.name.split(' ')[0],last:p.name.split(' ').slice(1).join(' '),faculty:['aide','learning','guidance'].includes(p.id)?'Learning Support':p.id==='hod'?'Mathematics':'School Operations',role:RFU_ROLES[p.role].label,active:true}))];return all.filter(p=>p.active&&grants.some(g=>g.scope==='school'||g.scope==='faculty'&&p.faculty===cfg.faculty))}
@@ -5309,7 +5313,7 @@ setInterval(rfCheckLegacyAccess,1000);
 /* Phase 2 adapters preserve role grants and intersect class/student scopes. */
 const rfP2=window.RollFlowSchoolWorkspaces;
 let rfP2Classes=rfP2.classState(),rfP2Master=rfP2.timetableState(brisbaneToday()),rfP2MasterBrowse=false,rfP2LegacyTools=false;
-function rfP2LegacyContext(master=false){
+function rfP2LegacyContext(master=false,purpose='classes'){
  const admin=demoRole==='admin',today=brisbaneToday(),studentRows=admin?previewStudents:rfuStudents('students'),staffRows=admin?previewStaff:rfuStaff('staff');
  const classRows=master&&rfuCan('master')||admin?planning.classes.filter(c=>c.active):rfuClasses('classes'),studentIds=new Set(studentRows.map(p=>p.id));
  const staff=staffRows.map(p=>({id:p.username||p.id,name:p.first+' '+p.last,code:p.id,username:p.username,groups:[p.faculty].filter(Boolean),roles:[p.role].filter(Boolean),status:p.active?'active':'inactive'}));
@@ -5318,11 +5322,19 @@ function rfP2LegacyContext(master=false){
  const allowed=new Set(classes.map(c=>c.code)),selected=!master&&rfP2Classes.selected&&rfP2.validDate(rfP2Classes.classDay)?rfP2Classes.classDay:!master&&rfP2.validDate(rfP2Classes.date)?rfP2Classes.date:rfP2.validDate(rfP2Master.date)?rfP2Master.date:today;
  const lessons=rfP2.days(selected,true).flatMap(date=>rfRoomSlots(date).filter(l=>allowed.has(l.classCode)).map(l=>{const c=classRows.find(c=>c.code===l.classCode),p=planning.periods.find(p=>rfRoomPeriod(p.code)===rfRoomPeriod(l.period));return {id:JSON.stringify([date,l.classCode,l.period]),date,period:p?.label||l.period,start:p?.start||'',end:p?.end||'',code:l.classCode,year:c?.year,subject:c?.subject,room:rfRoomEffective(l.classCode,date,l.period,l.room),staffId:l.teacher,originalStaffId:l.teacher,status:'Allocated'}}));
  if(master){for(const id of new Set(lessons.map(l=>l.staffId)))if(!staff.some(p=>p.id===id))staff.push({id,name:planTeacherName(id)})}
- const canAttendance=admin||rfuCan('attendance'),attendance=canAttendance?{students:{},classes:{}}:null;
- if(attendance){const attIds=new Set(rfuStudents('attendance').map(p=>p.id)),attCodes=new Set(rfuClasses('attendance').map(c=>c.code)),attStudents=studentRows.filter(p=>admin||attIds.has(p.id)),attClasses=classRows.filter(c=>admin||attCodes.has(c.code)),codes=new Set(attClasses.map(c=>c.code)),sem=rfStudentSemester(today),data=rfAdminAttendanceAggregate(rfAttendanceSources(codes),attStudents,attClasses,planning.enrolments,sem.start,today);for(const r of data.students)attendance.students[r.student.id]={P:r.P,A:r.A,L:r.L};for(const r of data.classes||[])attendance.classes[r.klass.code]={P:r.P,A:r.A,L:r.L}}
+ const canAttendance=!master&&!['staff','navigation'].includes(purpose)&&(admin||rfuCan('attendance')),attendance=canAttendance?{students:{},classes:{}}:null;
+ let attentionCodes;
+ if(attendance){
+  const attIds=new Set(rfuStudents('attendance').map(p=>p.id)),attCodes=new Set(rfuClasses('attendance').map(c=>c.code)),attStudents=studentRows.filter(p=>admin||attIds.has(p.id)),attClasses=classRows.filter(c=>admin||attCodes.has(c.code)),codes=new Set(attClasses.map(c=>c.code)),sem=rfStudentSemester(today),sources=rfAttendanceSources(codes),data=rfAdminAttendanceAggregate(sources,attStudents,attClasses,planning.enrolments,sem.start,today);
+  for(const r of data.students)attendance.students[r.student.id]={P:r.P,A:r.A,L:r.L};for(const r of data.classes||[])attendance.classes[r.klass.code]={P:r.P,A:r.A,L:r.L};
+  if(purpose==='classes'){
+   const submitted=new Set(rfRollSourceViews(sources).flatMap(source=>Object.keys(source.submitted||{}))),missing=new Set();
+   for(const day of rfP2.days(today,true)){if(day>today)continue;for(const l of rfRoomSlots(day)){if(!codes.has(l.classCode)||submitted.has(rfRollKey(day,l.classCode,l.period)))continue;const bell=planning.periods.find(p=>rfRoomPeriod(p.code)===rfRoomPeriod(l.period));if(day===today&&bell&&Date.now()<Date.parse(day+'T'+bell.start+':00+10:00')+15*60000)continue;missing.add(l.classCode)}}attentionCodes=[...missing];
+  }
+ }
  const staffNames=[...new Set(classes.flatMap(c=>c.staffIds))].map(id=>({id,name:planTeacherName(id)}));
  const canMoves=admin||rfuCan('movements'),canSupport=admin||['observations','referrals','tasks','followups'].some(m=>rfuCan(m)),canWork=admin||['workforce','availability','relief','supervision'].some(m=>rfuCan(m));
- const attentionCodes=attendance?[...new Set((rfP3Projection('attendance')?.views.missing.rows||[]).map(r=>r.cells[1]))].filter(code=>allowed.has(code)):undefined;
+
  const ctx={attentionCodes,mode:'demo',school:'Rivergum State High School',today,staffNames,scopeLabel:master?'School-wide timetable':'Current responsibility only',canClasses:admin||rfuCan('classes'),canStudents:admin||rfuCan('students'),canStaff:admin||rfuCan('staff'),classes,people,staff,lessons,attendance,profileTabs:{staff:canWork?['workforce']:[],students:[...(canMoves?['movements']:[]),...(canSupport?['support']:[]),'history']}};
  ctx.profileExtras=(kind,id,day,week)=>{
   if(kind==='staff'){
@@ -5345,7 +5357,7 @@ function rfP2LegacyContext(master=false){
  return ctx;
 }
 function rfP2Directory(kind){
- const ctx=rfP2LegacyContext();if(kind==='classes')return rfP2ClassContent(ctx);
+ const ctx=rfP2LegacyContext(false,kind);if(kind==='classes')return rfP2ClassContent(ctx);
  const vm=rfP2.finderProjection(kind,{...ctx,people:kind==='staff'?ctx.staff:ctx.people});
  if(kind==='students'&&demoRole==='teacher'){
   const profile=vm.profile;vm.profile=(id,day,week)=>{const result=profile(id,day,week);if(result&&getPerson(id))result.headerActions=[{action:'teaching-tools',label:'Student teaching tools',icon:'person',id}];return result};
@@ -5357,7 +5369,7 @@ function rfP2ClassContent(ctx=rfP2LegacyContext()){
  return rfP2.classRender({...ctx,actions:demoRole==='admin'?[{id:'add-class',label:'+ Add class'}]:[],classActions:c=>demoRole==='admin'?[{id:'manage-class',label:'Manage class and enrolments'}]:demoRole==='teacher'&&schoolClasses.some(x=>x.id===c.code)?[{id:'class-tools',label:'Class teaching tools'}]:[]},rfP2Classes);
 }
 function rfP2LegacyAction(action,target){
- const ctx=rfP2LegacyContext();
+ const ctx=rfP2LegacyContext(false,'navigation');
  if(action==='class'&&ctx.canClasses&&ctx.classes.some(c=>c.code===target)){rfP2Classes.selected=target;rfP2Classes.tab='overview';rfP2LegacyTools=false;if(demoRole==='teacher')state.page='finder';else if(demoRole==='admin'){adminPage='classes';planMode='list'}else rfuPage='classes';}
  else if(action==='student'&&ctx.canStudents&&ctx.people.some(p=>p.id===target)){rfStudentState.selected=target;rfStudentState.tab='overview';if(demoRole==='teacher')state.page='search';else if(demoRole==='admin')adminPage='students';else rfuPage='students'}
  else if(rfPeopleOpenService(action,target,ctx))return;
@@ -5501,7 +5513,7 @@ function rfP4Projection(kind){
  const admin=demoRole==='admin'&&!rfAdminTeachingPage(adminPage),today=brisbaneToday(),reportModule=['department','yearlevel'].includes(rfuPage)?rfuPage:'reports';if(!admin&&!rfuCan(kind==='reports'?reportModule:kind==='workforce'?rfuPage==='availability'?'availability':rfuPage==='relief'?'relief':'workforce':kind==='alerts'?'alerts':'dashboard'))return null;
  const row=(id,date,status,cells,actions=[])=>({id,date,status,cells,search:[...cells],actions}),view=(label,headers,rows,actions=false)=>({label,headers,rows,actions}),nav=(target,label='Open workspace')=>({id:'navigate',target,label}),rows=m=>admin?rfuRecords().filter(r=>r.module===m):rfuRows(m),can=m=>admin||rfuCan(m);
  const vm={kind,title:({dashboard:(admin?'School':rfuRoleText())+' dashboard',workforce:'Relief & Workforce',reports:'Reports & Analytics',alerts:'Alerts & Notices'})[kind],contextLabel:'Training school · '+(admin?'administrator':rfuRoleText())+' · '+today,metrics:[],views:{}};
- const attendance=can('attendance')?rfP3Projection('attendance'):null,missing=attendance?.views.missing.rows||[],active=r=>!['Complete','Reviewed','Resolved','Allocated','Approved','Cancelled','Recorded'].includes(r.status),work= ['workforce','availability','relief','supervision'].filter(can).flatMap(m=>rows(m).map(r=>({...r,source:m}))),support=['tasks','followups','referrals'].filter(can).flatMap(m=>rows(m).map(r=>({...r,source:m}))),move=can('movements')?rfAdminMovementRows().filter(r=>!r.sample&&!r.returnedAt&&(admin||new Set(rfuStudents('movements').map(p=>p.id)).has(r.studentId))):[];
+ const needsConditions=['dashboard','alerts'].includes(kind),attendance=needsConditions&&can('attendance')?rfP3Projection('attendance'):null,missing=attendance?.views.missing.rows||[],active=r=>!['Complete','Reviewed','Resolved','Allocated','Approved','Cancelled','Recorded'].includes(r.status),work= ['workforce','availability','relief','supervision'].filter(can).flatMap(m=>rows(m).map(r=>({...r,source:m}))),support=['tasks','followups','referrals'].filter(can).flatMap(m=>rows(m).map(r=>({...r,source:m}))),move=needsConditions&&can('movements')?rfAdminMovementRows().filter(r=>!r.sample&&!r.returnedAt&&(admin||new Set(rfuStudents('movements').map(p=>p.id)).has(r.studentId))):[];
  const conditions=[...missing.map(r=>({id:'roll:'+r.id,date:r.date,status:'Warning',cells:['Attendance','Outstanding roll',r.cells.slice(0,3).join(' · ')],target:'attendance'})),...work.filter(r=>r.source==='relief'&&active(r)).map(r=>({id:'relief:'+r.id,date:r.date,status:'Warning',cells:['Workforce','Open relief request',r.title+' · '+r.date],target:'relief'})),...support.filter(r=>active(r)&&r.date&&r.date<today).map(r=>({id:'support:'+r.id,date:r.date,status:'Warning',cells:['Support','Past-dated open '+r.source,r.title+' · '+r.date],target:r.source})),...move.filter(r=>Number.isFinite(Date.parse(r.date+'T'+r.time+':00+10:00'))&&Date.now()-Date.parse(r.date+'T'+r.time+':00+10:00')>15*60000).map(r=>({id:'movement:'+r.id,date:r.date,status:'Warning',cells:['Movements','Open movement over 15 minutes',rfuStudentName(r.studentId)+' · '+r.destination],target:'movements'}))];
  const acks=rfuRead(RF_OPS_ACKS,[]),alerts=conditions.map(r=>({...r,signature:JSON.stringify(r.cells),ack:acks.find(a=>a.actor===rfuActor&&a.id===r.id&&a.signature===JSON.stringify(r.cells))?.at})),notices=rfOps.visible(rfP4Notices(),rfuActor,today,admin);
  if(kind==='dashboard'){
@@ -5616,6 +5628,15 @@ const rfPeopleOldRender=render;
 render=function(){rfPeopleOldRender();if(rfPeopleReturn&&rfPeopleReturn.actor!==demoRole+':'+rfuActor)rfPeopleReturn=null;if(rfPeopleReturn&&rfP3Kind()&&!app.querySelector('[data-people-return]'))app.querySelector('.rf-service-workspace')?.insertAdjacentHTML('afterbegin','<button type="button" class="rfsf-button" data-people-return>Back to '+(rfPeopleReturn.student?'student':'class')+' profile</button>')};
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-people-return]');if(!b||!rfPeopleReturn)return;e.preventDefault();e.stopImmediatePropagation();const back=rfPeopleReturn;rfPeopleReturn=null;if(back.actor!==demoRole+':'+rfuActor)return;if(demoRole==='teacher')state.page=back.page;else if(demoRole==='admin')adminPage=back.page;else rfuPage=back.page;render()},true);
 window.RollFlowWorkspaceUI.connectNavigationFocus(window,'.nav-primary button,.rf-compact-tabs button,.brand-home');
+// Cached reads exist only inside this synchronous render. Actions always recheck live data.
+const rfRenderReads=window.RollFlowRenderReads.create({context:()=>[demoRole,rfuActor]});
+rfuConfig=rfRenderReads.memo(rfuConfig);rfuGrants=rfRenderReads.memo(rfuGrants);
+rfTeachingMode=rfRenderReads.memo(rfTeachingMode);rfTeachingClassCodes=rfRenderReads.memo(rfTeachingClassCodes);rfTeachingStudentIds=rfRenderReads.memo(rfTeachingStudentIds);
+rfuAssignedClasses=rfRenderReads.memo(rfuAssignedClasses);rfuAssignedStudents=rfRenderReads.memo(rfuAssignedStudents);rfuReferredStudents=rfRenderReads.memo(rfuReferredStudents);
+rfuClasses=rfRenderReads.memo(rfuClasses);rfuStudents=rfRenderReads.memo(rfuStudents);rfuStaff=rfRenderReads.memo(rfuStaff);rfuRecords=rfRenderReads.memo(rfuRecords);
+rfP2LegacyContext=rfRenderReads.memo(rfP2LegacyContext);rfP3Projection=rfRenderReads.memo(rfP3Projection);rfP4Projection=rfRenderReads.memo(rfP4Projection);rfP5Projection=rfRenderReads.memo(rfP5Projection);
+const rfUncachedWrite=rfuWrite;rfuWrite=function(...args){rfRenderReads.clear();return rfUncachedWrite(...args)};
+const rfUncachedRender=render;render=function(){return rfRenderReads.run(()=>rfUncachedRender())};
 var rfPeriodReady=true;
 render();
 })();
