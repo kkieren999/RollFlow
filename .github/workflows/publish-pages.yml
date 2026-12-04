@@ -15,6 +15,7 @@ on:
       - 'staff-finder.js'
       - 'workspace-navigation.js'
       - 'workspace-ui.js'
+      - 'render-read-cache.js'
       - 'school-workspaces.js'
       - 'student-services.js'
       - 'operations-workspaces.js'
