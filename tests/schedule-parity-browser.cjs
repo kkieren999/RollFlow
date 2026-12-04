@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright-core'),{startPublicServer}=require('./public-server.cjs'),M=require('../school-sandbox.js'),{fixture,KEY,DAY,NOW}=require('./admin-dashboard.cjs');
 const out=process.env.RF_SCHEDULE_REVIEW||'schedule-parity-review';
-(async()=>{const {server,url}=await startPublicServer();let browser,stage='launch';const errors=[];fs.mkdirSync(out,{recursive:true});const monitor=p=>{p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(stage+': '+e.message))};
+(async()=>{const {server,url}=await startPublicServer();let browser,lastPage,stage='launch';const errors=[];fs.mkdirSync(out,{recursive:true});const monitor=p=>{lastPage=p;p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(stage+': '+e.message))};
 const fit=async(p,label)=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),label+' overflow');
 const openDetails=async p=>{const card=p.locator('[data-rfw-lesson-card]').first();await card.locator('summary').click();return card};
 try{browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
@@ -26,4 +26,4 @@ for(const role of ['teacher','principal','hod','business','admin']){
  assert.equal(await p.evaluate(key=>localStorage.getItem(key),KEY),raw,'Read navigation preserves imported records');await c.close();
 }
 assert.deepEqual(errors,[]);console.log('PASS schedule/timetable browser: training and imported role scopes, resource views, density, profiles and return filters, original roll actions, independent authority, viewport themes and snapshot preservation.');
-}catch(e){console.error('Schedule stage:',stage);throw e}finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e.stack);process.exitCode=1});
+}catch(e){console.error('Schedule stage:',stage);if(lastPage&&!lastPage.isClosed()){await lastPage.screenshot({path:path.join(out,'failure.png'),animations:'disabled'});fs.writeFileSync(path.join(out,'failure.txt'),await lastPage.locator('body').innerText())}throw e}finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e.stack);process.exitCode=1});
