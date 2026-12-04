@@ -88,7 +88,15 @@ jobs:
           npm install --no-save --no-audit --no-fund playwright-core@1.56.1
           node tests/phase6-release.cjs
       - uses: actions/configure-pages@v5
+      - name: Check for an existing Pages artifact
+        id: pages-artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          count="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" --jq '[.artifacts[] | select(.name == "github-pages" and .expired == false)] | length')"
+          echo "count=$count" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v3
+        if: steps.pages-artifact.outputs.count == '0'
         with:
           path: _site
       - name: Confirm Pages artifact is visible to deployment API
