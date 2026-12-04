@@ -1865,742 +1865,954 @@
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance",
       "requirement": "**Purpose:** Consolidate Attendance Overview and Attendance Review into a unified attendance workspace.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.002",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Internal tabs",
       "requirement": "1. Overview",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.003",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Internal tabs",
       "requirement": "2. Daily Attendance",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.004",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Internal tabs",
       "requirement": "3. Class Attendance",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.005",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Internal tabs",
       "requirement": "4. Student Attendance",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.006",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Internal tabs",
       "requirement": "5. Missing Rolls",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.007",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Internal tabs",
       "requirement": "6. Drafts & Approvals",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.008",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Internal tabs",
       "requirement": "7. Trends",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.009",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Summary cards",
       "requirement": "- Attendance percentage.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.010",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Summary cards",
       "requirement": "- Present.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.011",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Summary cards",
       "requirement": "- Absent.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.012",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Summary cards",
       "requirement": "- Late.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.013",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Summary cards",
       "requirement": "- Rolls submitted.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.014",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Summary cards",
       "requirement": "- Rolls outstanding.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.015",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Summary cards",
       "requirement": "- Drafts awaiting review.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.016",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Features",
       "requirement": "- Date, year, faculty, class and student filters.",
-      "status": "Verify"
+      "status": "Partial",
+      "implementation": "Date/range, year, subject, class and student filters are verified. Independent imported faculty mapping is not supplied; subject is used explicitly.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.017",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Features",
       "requirement": "- Daily and historical attendance.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.018",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Features",
       "requirement": "- Attendance trends.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.019",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Features",
       "requirement": "- Students below a configurable attendance threshold.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.020",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Features",
       "requirement": "- Drill-down from statistics to underlying records.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.021",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Features",
       "requirement": "- Review outstanding or incomplete rolls.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.022",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Features",
       "requirement": "- Draft attendance workflows.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.023",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Features",
       "requirement": "- Authorised corrections with recorded reasons.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.024",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Permissions",
       "requirement": "- Teacher: submit and review authorised teaching rolls.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.025",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Permissions",
       "requirement": "- Aide: prepare drafts where permitted.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.026",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Permissions",
       "requirement": "- Leadership: review authorised records and approve where permitted.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.027",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Permissions",
       "requirement": "- Administration: school-wide monitoring and authorised corrections.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.028",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Permissions",
       "requirement": "- HOD / YLC: scoped attendance review.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.029",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Permissions",
       "requirement": "Calculate percentages from actual eligible attendance records. Do not count missing rolls as absences.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.8.030",
       "section": "4.8",
       "context": "4. Individual menu development specifications / 4.8 Attendance / Permissions",
       "requirement": "Preserve existing attendance submission protections and historical records.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.9.001",
       "section": "4.9",
       "context": "4. Individual menu development specifications / 4.9 Student Movements",
       "requirement": "**Purpose:** Provide one unified interface for student passes and movements around the school.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.9.002",
       "section": "4.9",
       "context": "4. Individual menu development specifications / 4.9 Student Movements / Internal tabs",
       "requirement": "1. Overview",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.9.003",
       "section": "4.9",
       "context": "4. Individual menu development specifications / 4.9 Student Movements / Internal tabs",
       "requirement": "2. Active Passes",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.9.004",
       "section": "4.9",
       "context": "4. Individual menu development specifications / 4.9 Student Movements / Internal tabs",
       "requirement": "3. Create Pass",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.9.005",
       "section": "4.9",
       "context": "4. Individual menu development specifications / 4.9 Student Movements / Internal tabs",
       "requirement": "4. Movement History",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.9.006",
       "section": "4.9",
       "context": "4. Individual menu development specifications / 4.9 Student Movements / Internal tabs",
       "requirement": "5. Destinations",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.9.007",
       "section": "4.9",
       "context": "4. Individual menu development specifications / 4.9 Student Movements / Internal tabs",
       "requirement": "6. Exceptions",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.9.008",
       "section": "4.9",
       "context": "4. Individual menu development specifications / 4.9 Student Movements / Features",
       "requirement": "- Active student passes.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.9.009",
       "section": "4.9",
       "context": "4. Individual menu development specifications / 4.9 Student Movements / Features",
       "requirement": "- Time elapsed since departure.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.9.010",
       "section": "4.9",
       "context": "4. Individual menu development specifications / 4.9 Student Movements / Features",
       "requirement": "- Student, class, destination and issuing staff.",
-      "status": "Verify"
+      "status": "Partial",
+      "implementation": "Imported passes carry dated lesson class and issuer. Existing training records may lack class/issuer metadata; recorded fields are shown and new training passes retain their issuing identity. Historical missing values are not invented.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.9.011",
       "section": "4.9",
       "context": "4. Individual menu development specifications / 4.9 Student Movements / Features",
       "requirement": "- Expected return where supported.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Conditional feature: the original brief says \"where supported\". Neither movement model supplies an expected-return field; no expected time is fabricated. Actual elapsed duration and existing overdue rules are implemented.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.9.012",
       "section": "4.9",
       "context": "4. Individual menu development specifications / 4.9 Student Movements / Features",
       "requirement": "- Mark student returned.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.9.013",
       "section": "4.9",
       "context": "4. Individual menu development specifications / 4.9 Student Movements / Features",
       "requirement": "- Overdue pass indicators.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.9.014",
       "section": "4.9",
       "context": "4. Individual menu development specifications / 4.9 Student Movements / Features",
       "requirement": "- Student movement history.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.9.015",
       "section": "4.9",
       "context": "4. Individual menu development specifications / 4.9 Student Movements / Features",
       "requirement": "- Date and destination filters.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.9.016",
       "section": "4.9",
       "context": "4. Individual menu development specifications / 4.9 Student Movements / Features",
       "requirement": "- Search by student.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.9.017",
       "section": "4.9",
       "context": "4. Individual menu development specifications / 4.9 Student Movements / Features",
       "requirement": "- Links to student profiles.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.9.018",
       "section": "4.9",
       "context": "4. Individual menu development specifications / 4.9 Student Movements / Permissions",
       "requirement": "Teachers can issue and return passes within existing authority.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.9.019",
       "section": "4.9",
       "context": "4. Individual menu development specifications / 4.9 Student Movements / Permissions",
       "requirement": "Leadership can review relevant movements within scope.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.9.020",
       "section": "4.9",
       "context": "4. Individual menu development specifications / 4.9 Student Movements / Permissions",
       "requirement": "Administrators can manage destinations and school-wide records.",
-      "status": "Verify"
+      "status": "Partial",
+      "implementation": "Imported administrators retain destination add/remove and school-wide return tools. The legacy administrator movement register remains read-only and does not gain new operational mutations.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.9.021",
       "section": "4.9",
       "context": "4. Individual menu development specifications / 4.9 Student Movements / Permissions",
       "requirement": "A user may only close or modify movements where authorised.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.9.022",
       "section": "4.9",
       "context": "4. Individual menu development specifications / 4.9 Student Movements / Permissions",
       "requirement": "Preserve historical destination names when destinations are renamed or removed.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.001",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management",
       "requirement": "**Purpose:** Provide teachers and authorised staff with a central classroom management workspace.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.002",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management / Internal tabs",
       "requirement": "1. Overview",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.003",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management / Internal tabs",
       "requirement": "2. My Classes",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.004",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management / Internal tabs",
       "requirement": "3. Classroom Actions",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.005",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management / Internal tabs",
       "requirement": "4. Behaviour Records",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.006",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management / Internal tabs",
       "requirement": "5. Seating Plans",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.007",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management / Internal tabs",
       "requirement": "6. Class Lists",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.008",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management / Features",
       "requirement": "- Select a class or student.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.009",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management / Features",
       "requirement": "- Access frequently used classroom actions.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.010",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management / Features",
       "requirement": "- Record behaviour or classroom incidents.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.011",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management / Features",
       "requirement": "- Record positive acknowledgements where configured.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.012",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management / Features",
       "requirement": "- Record responses.",
-      "status": "Verify"
+      "status": "Partial",
+      "implementation": "Training response choices are retained. Imported classroom records have action kind and note, without a separate response dictionary.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.013",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management / Features",
       "requirement": "- Create follow-up actions.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.014",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management / Features",
       "requirement": "- Refer eligible concerns to Student Support.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.015",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management / Features",
       "requirement": "- Review relevant previous classroom actions.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.016",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management / Features",
       "requirement": "- View or manage supported seating plans.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.017",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management / Features",
       "requirement": "- Display printable class lists.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.018",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management / Design",
       "requirement": "Optimise for fast use during lessons.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.019",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management / Design",
       "requirement": "Avoid requiring excessive navigation or typing for routine actions.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.020",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management / Design",
       "requirement": "Use the same classroom action components from student profiles and class profiles.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.021",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management / Permissions",
       "requirement": "The administrator configures available action types and response choices.",
-      "status": "Verify"
+      "status": "Partial",
+      "implementation": "Training configuration remains available where already authorised. Imported classroom action kinds remain a fixed model contract without administrator action/response dictionaries.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.022",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management / Permissions",
       "requirement": "Teachers and other authorised staff record actions within their scope.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.023",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management / Permissions",
       "requirement": "Leadership reviews permitted records.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.024",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management / Permissions",
       "requirement": "Keep sensitive support cases separate from ordinary classroom activity.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.10.025",
       "section": "4.10",
       "context": "4. Individual menu development specifications / 4.10 Classroom Management / Permissions",
       "requirement": "Do not fabricate functionality where existing seating plan or class list support is incomplete.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.001",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support",
       "requirement": "**Purpose:** Consolidate learning observations, student referrals, support tasks and follow-ups.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.002",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Internal tabs",
       "requirement": "1. Overview",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.003",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Internal tabs",
       "requirement": "2. My Caseload",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.004",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Internal tabs",
       "requirement": "3. Observations",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.005",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Internal tabs",
       "requirement": "4. Referrals",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.006",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Internal tabs",
       "requirement": "5. Support Tasks",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.007",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Internal tabs",
       "requirement": "6. Follow-ups",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.008",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Internal tabs",
       "requirement": "7. Resolved Cases",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.009",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Summary cards",
       "requirement": "- Open referrals.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.010",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Summary cards",
       "requirement": "- Assigned cases.",
-      "status": "Verify"
+      "status": "Partial",
+      "implementation": "Imported assigned cases use validated case owners. Training queues retain operational record ownership; a unified case-owner data model across both modes remains unsupported.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.011",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Summary cards",
       "requirement": "- Outstanding follow-ups.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.012",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Summary cards",
       "requirement": "- Overdue tasks.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.013",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Summary cards",
       "requirement": "- Recently resolved cases.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.014",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Features",
       "requirement": "- Search and filter authorised students and cases.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.015",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Features",
       "requirement": "- Assign case owners where authorised.",
-      "status": "Verify"
+      "status": "Partial",
+      "implementation": "Imported authorised case allocation retains eligible-owner checks. Training module record assignment does not gain imported case-owner semantics.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.016",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Features",
       "requirement": "- Record observations.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.017",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Features",
       "requirement": "- Submit referrals.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.018",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Features",
       "requirement": "- Review referrals.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.019",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Features",
       "requirement": "- Track task status and due dates.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.020",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Features",
       "requirement": "- Maintain case activity history.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.021",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Features",
       "requirement": "- Link authorised cases to student profiles.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.022",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Features",
       "requirement": "- Clearly distinguish classroom actions from confidential support records.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.023",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Permissions",
       "requirement": "Teachers can submit referrals and manage their own authorised follow-ups.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.024",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Permissions",
       "requirement": "Aides can complete assigned tasks and record permitted observations.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.025",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Permissions",
       "requirement": "Learning Support Teachers manage assigned support work.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.026",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Permissions",
       "requirement": "Guidance Officers manage authorised referrals and caseloads.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.027",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Permissions",
       "requirement": "Leadership reviews or allocates cases within existing authority.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.028",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Permissions",
       "requirement": "Administrators can configure action options and manage eligible operational queues.",
-      "status": "Verify"
+      "status": "Partial",
+      "implementation": "Existing imported operational queue management is retained. General imported classroom/support action-option configuration is not supplied.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.11.029",
       "section": "4.11",
       "context": "4. Individual menu development specifications / 4.11 Student Support / Permissions",
       "requirement": "Confidential notes and case details must be protected by record-level permissions. They must not leak through search results, dashboard cards or student profile summaries.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "R4 supported student-service review and existing operational transitions implemented and verified in applicable authorised contexts.",
+      "evidence": "PR #111; candidate e7992c9902f59f505cf4e58a8bf529451e1fd0a0; all 23 suites passed in run 47258202225. Includes student-services-completion, phase3, people-completion, access-invalidation and navigation-performance. Final release evidence is recorded in PR #111."
     },
     {
       "id": "4.12.001",
@@ -5371,25 +5583,25 @@
       "heading": "4.8 Attendance",
       "increment": "R4",
       "evidence_to_review": "student-services.js; school-sandbox.js: schoolServiceProjection",
-      "note": "Richer filters, trends, configurable thresholds and drill-down require completion."
+      "note": "R4 supported implementation verified in PR #111 (candidate e7992c9, run 47258202225). Source/model-dependent Partial rows remain explicit; final publication evidence is in the PR."
     },
     "4.9": {
       "heading": "4.9 Student Movements",
       "increment": "R4",
       "evidence_to_review": "student-services.js; school-sandbox.js: schoolServiceProjection",
-      "note": "Destination filtering and live indicators need full acceptance review."
+      "note": "R4 supported implementation verified in PR #111 (candidate e7992c9, run 47258202225). Source/model-dependent Partial rows remain explicit; final publication evidence is in the PR."
     },
     "4.10": {
       "heading": "4.10 Classroom Management",
       "increment": "R4",
       "evidence_to_review": "student-services.js; school-sandbox.js: schoolServiceProjection",
-      "note": "Existing records/seating/class lists retained; action configuration and transitions require review."
+      "note": "R4 supported implementation verified in PR #111 (candidate e7992c9, run 47258202225). Source/model-dependent Partial rows remain explicit; final publication evidence is in the PR."
     },
     "4.11": {
       "heading": "4.11 Student Support",
       "increment": "R4",
       "evidence_to_review": "student-services.js; school-sandbox.js: schoolCaseProjection",
-      "note": "Case workflows exist; full link/filter/history acceptance remains."
+      "note": "R4 supported implementation verified in PR #111 (candidate e7992c9, run 47258202225). Source/model-dependent Partial rows remain explicit; final publication evidence is in the PR."
     },
     "4.12": {
       "heading": "4.12 Relief & Workforce",
@@ -5490,5 +5702,12 @@
     "pr": 110,
     "suites": 22,
     "note": "Final release verification and publication evidence are recorded in PR #110. Source-dependent Partial rows remain open."
+  },
+  "r4_verified_candidate": {
+    "sha": "e7992c9902f59f505cf4e58a8bf529451e1fd0a0",
+    "run": 47258202225,
+    "pr": 111,
+    "suites": 23,
+    "note": "Final release verification/publication evidence is recorded in PR #111; source-dependent Partial rows are not declared fulfilled."
   }
 }
