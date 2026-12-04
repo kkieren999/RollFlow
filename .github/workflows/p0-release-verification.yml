@@ -55,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [student-services-completion, schedule-parity, navigation-performance, people-completion, phase6, phase5, phase4, phase3, phase2, workspace-ui, access-invalidation, imported-personal, workspace-navigation, school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard, staff-finder, student-finder]
+        suite: [operations-completion, student-services-completion, schedule-parity, navigation-performance, people-completion, phase6, phase5, phase4, phase3, phase2, workspace-ui, access-invalidation, imported-personal, workspace-navigation, school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard, staff-finder, student-finder]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -88,6 +88,7 @@ jobs:
           RF_SM110_FIXTURES: ${{ runner.temp }}/sm110-fixtures
         run: |
           case "$SUITE" in
+            operations-completion) node tests/operations-completion.cjs && node tests/operations-completion-browser.cjs ;;
             student-services-completion) node tests/student-services-completion.cjs && RF_SERVICES_REVIEW=student-services-review node tests/student-services-completion-browser.cjs ;;
             schedule-parity) node tests/schedule-parity.cjs && RF_SCHEDULE_REVIEW=schedule-parity-review node tests/schedule-parity-browser.cjs ;;
             navigation-performance) git fetch --depth=1 origin 39f8c9e4a54787a7c324f695eb8dcb196420229a && node tests/render-read-cache.cjs && RF_NAV_PERF_DIR=navigation-performance node tests/navigation-performance-browser.cjs ;;
@@ -234,6 +235,15 @@ jobs:
         with:
           name: rollflow-phase4-screenshots
           path: phase4-screenshots/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload R5 operations completion review
+        if: always() && matrix.suite == 'operations-completion'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rollflow-operations-completion-review
+          path: operations-completion-review/
           if-no-files-found: warn
           retention-days: 14
 
