@@ -8,3 +8,5 @@ assert.throws(()=>cache.run(()=>{read(2);throw Error('render failed')}));value=7
 const ids=cache.memo(set=>[...set]);cache.run(()=>{const a=new Set(['A']),b=new Set(['B']);assert.deepEqual(ids(a),['A']);assert.deepEqual(ids(b),['B']);ids(a).push('foreign');assert.deepEqual(ids(a),['A'],'Consumers cannot mutate a cached array by sorting or pushing')});
 let fail=true;const retry=cache.memo(()=>{if(fail)throw Error('unavailable');return 'fresh'});cache.run(()=>{assert.throws(retry);fail=false;assert.equal(retry(),'fresh')});
 console.log('PASS render read lifetime: fresh action reads, identity/context separation, object keys, array isolation, mutation invalidation, nested renders and exception cleanup.');
+
+let context=['identity'];const variable=create({context:()=>context}),scoped=variable.memo((...args)=>args.length);variable.run(()=>{assert.equal(scoped('scope'),1);context=['identity','scope'];assert.equal(scoped(),0,'Context and argument boundaries cannot alias')});
