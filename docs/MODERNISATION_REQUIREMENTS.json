@@ -610,387 +610,387 @@
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule",
       "requirement": "**Purpose:** Provide a personal view of the user's school day and teaching responsibilities.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.2.002",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Internal views",
       "requirement": "- Today / selected day",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.2.003",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Internal views",
       "requirement": "- Weekly Schedule",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.2.004",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Internal views",
       "requirement": "- My Duties",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.2.005",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Internal views",
       "requirement": "- Outstanding Attendance, where authorised",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.2.006",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
       "requirement": "- Chronological lesson cards.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.2.007",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
       "requirement": "- Current and upcoming lesson indicators.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.2.008",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
       "requirement": "- Class name, code, room and lesson time.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.2.009",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
       "requirement": "- Student count where authorised.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.2.010",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
       "requirement": "- Attendance submission status.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.2.011",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
       "requirement": "- Relief and supervision allocations.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Partial",
+      "implementation": "Training teaching, relief and class supervision allocations are retained; imported relief ownership is verified. The imported model has no separate supervision/duty feed.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.2.012",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
       "requirement": "- Room changes.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Partial",
+      "implementation": "Training temporary room changes remain available and indicated; imported dated source rooms are preserved, but the imported model has no temporary room overlay.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.2.013",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
       "requirement": "- School events and scheduling exceptions.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Partial",
+      "implementation": "Training source events/exceptions are shown for the selected range. Imported reports do not supply a school events/exception feed.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.2.014",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
       "requirement": "- Previous day, next day and Today controls.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.2.015",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
       "requirement": "- Date picker.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.2.016",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Features",
       "requirement": "- Expandable lesson details.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.2.017",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Actions",
       "requirement": "- Take attendance.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.2.018",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Actions",
       "requirement": "- Continue an unfinished roll.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.2.019",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Actions",
       "requirement": "- View class details.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.2.020",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Actions",
       "requirement": "- Open classroom management.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.2.021",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Actions",
       "requirement": "- Review assigned duties.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.2.022",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Permissions",
       "requirement": "Teaching authority must determine whether attendance can be submitted.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.2.023",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Permissions",
       "requirement": "Teacher aides may prepare drafts if permitted, but must not gain teaching authority merely through access to the schedule.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.2.024",
       "section": "4.2",
       "context": "4. Individual menu development specifications / 4.2 Daily Schedule / Permissions",
       "requirement": "Administrators and leadership staff with teaching responsibilities must be able to access their personal teaching schedule independently of their administrative role.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.3.001",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable",
       "requirement": "**Purpose:** Provide a consistent visual representation of the school timetable.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.3.002",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Internal views",
       "requirement": "- School Timetable",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.3.003",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Internal views",
       "requirement": "- Year Level",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.3.004",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Internal views",
       "requirement": "- Staff",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.3.005",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Internal views",
       "requirement": "- Classes",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.3.006",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Internal views",
       "requirement": "- Rooms",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.3.007",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
       "requirement": "- Day and week navigation.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.3.008",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
       "requirement": "- Year, faculty, class, staff and room filters.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Partial",
+      "implementation": "Year, subject, class, staff and room filters are implemented. Imported subject is the available grouping; independent faculty mapping remains unavailable.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.3.009",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
       "requirement": "- Compact and comfortable display modes.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.3.010",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
       "requirement": "- Current period highlighting.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.3.011",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
       "requirement": "- Search and highlight matching allocations.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.3.012",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
       "requirement": "- Expandable lesson information.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.3.013",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
       "requirement": "- Room and staffing conflict indicators.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.3.014",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
       "requirement": "- Relief and room-change indicators.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Partial",
+      "implementation": "Training relief and temporary room overlays are indicated; imported relief is indicated, but no imported temporary room overlay exists.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.3.015",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Features",
       "requirement": "- Direct links to authorised class and staff profiles.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.3.016",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Permissions",
       "requirement": "The timetable must be a shared viewing interface.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.3.017",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Permissions",
       "requirement": "Administrators with timetable editing authority may access additional management actions. Other users should see only their authorised information.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.3.018",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Permissions",
       "requirement": "Keep timetable editing within Timetable Management rather than overloading the viewing workspace.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.3.019",
       "section": "4.3",
       "context": "4. Individual menu development specifications / 4.3 Master Timetable / Permissions",
       "requirement": "Preserve existing timetable functionality and imported timetable accuracy.",
-      "status": "Verify",
-      "implementation": "R3 schedule/timetable completion batch: source-supported UI implemented; full candidate browser verification pending.",
-      "evidence": "tests/schedule-parity.cjs; tests/schedule-parity-browser.cjs; existing phase2, access-invalidation, shared-workspace and navigation-performance suites; REMAINING_IMPLEMENTATION.md"
+      "status": "Complete",
+      "implementation": "R3 supported schedule/timetable behaviour implemented and verified for the applicable authorised training and imported contexts.",
+      "evidence": "PR #110; candidate 6df446411ae1bcb93df0d44118b152171f0484a6; all 22 suites passed in run 47253594920, including schedule-parity, phase2, access-invalidation, shared-workspace and navigation-performance. Final release evidence is recorded in PR #110."
     },
     {
       "id": "4.4.001",
@@ -5335,13 +5335,13 @@
       "heading": "4.2 Daily Schedule",
       "increment": "R3",
       "evidence_to_review": "index.html; school-sandbox.js: renderWorkspace",
-      "note": "R3 implementation supplied; source-mode limits documented in REMAINING_IMPLEMENTATION.md. Browser/role release evidence required before acceptance."
+      "note": "R3 supported-mode implementation verified in candidate 6df4464 (run 47253594920). Partial rows retain explicit imported source-model gaps; final release evidence in PR #110."
     },
     "4.3": {
       "heading": "4.3 Master Timetable",
       "increment": "R3",
       "evidence_to_review": "school-workspaces.js: timetableRender",
-      "note": "R3 implementation supplied; source-mode limits documented in REMAINING_IMPLEMENTATION.md. Browser/role release evidence required before acceptance."
+      "note": "R3 supported-mode implementation verified in candidate 6df4464 (run 47253594920). Partial rows retain explicit imported source-model gaps; final release evidence in PR #110."
     },
     "4.4": {
       "heading": "4.4 Staff Management",
@@ -5483,5 +5483,12 @@
     }
   },
   "batch1_verified_candidate": "b089f09000ea0c2444f5904af3012a8664f379c2; people completion suite passed in run 47199905614. Final revised candidate still requires all gates.",
-  "release_policy": "Complete rows describe implemented behaviour with candidate test evidence. Final merged-build and live publication evidence is recorded in PR #106. Other Verify/Partial rows remain open."
+  "release_policy": "Complete rows describe implemented behaviour with candidate test evidence. Final merged-build and live publication evidence is recorded in PR #106. Other Verify/Partial rows remain open.",
+  "r3_verified_candidate": {
+    "sha": "6df446411ae1bcb93df0d44118b152171f0484a6",
+    "run": 47253594920,
+    "pr": 110,
+    "suites": 22,
+    "note": "Final release verification and publication evidence are recorded in PR #110. Source-dependent Partial rows remain open."
+  }
 }

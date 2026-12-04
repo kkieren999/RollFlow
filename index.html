@@ -4682,7 +4682,7 @@ function rfScheduleContext(){
  const main=app.querySelector('.content-shell>main');if(!main)return;
  const route=demoRole==='admin'?adminPage:demoRole==='teacher'&&!rfuTeacherExtra?state.page:rfuPage,today=brisbaneToday();
  const schedule=['timetable','schedule'].includes(route),master=route==='master',ops=['workforce','relief','availability','supervision'].includes(route),attendance=['attendance','attendance-overview','approvals'].includes(route),dashboard=route==='dashboard'&&demoRole==='staff'&&!rfuCan('schedule')&&!rfuCan('master');
- if(schedule&&demoRole!=='admin'||master||ops||attendance||dashboard){
+ if((schedule&&demoRole!=='admin'||master||ops||attendance||dashboard)&&!(master&&typeof rfP2MasterBrowse!=='undefined'&&rfP2MasterBrowse)){
   const date=demoRole==='teacher'?state.date||today:rfUnifiedState.date||today;
   const week=schedule&&(demoRole==='teacher'?workspace.settings.timetableView==='week':rfUnifiedState.view==='week');
   const monday=dateOffset(date,-((new Date(date+'T12:00:00Z').getUTCDay()+6)%7));
@@ -5651,7 +5651,7 @@ function rfR3ScheduleTools(){
   const cards=[...main.querySelectorAll('.day-lesson')],ownStudentIds=new Set(rfuStudents('students').map(p=>p.id));
   for(const card of cards){const code=card.dataset.timetableClass,day=card.dataset.timetableDate,period=card.dataset.rfPeriod;
    if(code&&day){const c=planning.classes.find(c=>c.code===code),count=rfTeachingRoster(code,day).filter(p=>ownStudentIds.has(p.id)).length,details=document.createElement('details');details.className='rfw-schedule-detail';details.innerHTML='<summary>Lesson details</summary><p>'+esc(code+' · '+day+' · '+(c?.subject||'Class'))+'</p>'+(rfuCan('students')?'<p>'+count+' authorised students</p>':'')+'<div class="rfw-controls">'+(rfuClasses('classes').some(c=>c.code===code)?'<button type="button" class="rfsf-button" data-rf-r3-date="'+esc(day)+'" data-rf-r3-class="'+esc(code)+'">View class profile</button>':'')+(rfClassroomAllowed()?'<button type="button" class="rfsf-button" data-rf-r3-date="'+esc(day)+'" data-rf-r3-classroom="'+esc(code)+'">Open classroom management</button>':'')+'</div>';card.querySelector('.lesson-details')?.append(details);
-    if(day===brisbaneToday()&&card.dataset.rfRollStatus==='pending'){const p=planning.periods.find(p=>rfRoomPeriod(p.code)===rfRoomPeriod(period));if(p?.start&&rfUnifiedTimeNow()<p.start)card.querySelector('.lesson-status')?.insertAdjacentHTML('beforeend',' · Upcoming')}
+    if(day>=brisbaneToday()&&card.dataset.rfRollStatus==='pending'){const p=planning.periods.find(p=>rfRoomPeriod(p.code)===rfRoomPeriod(period));if(day>brisbaneToday()||p?.start&&rfUnifiedTimeNow()<p.start)card.querySelector('.lesson-status')?.insertAdjacentHTML('beforeend',' · Upcoming')}
    }
    const duty=card.classList.contains('rf-assigned-supervision')||!code&&!!card.querySelector('.lesson-time')&&card.querySelector('.lesson-time').textContent.includes('Duty');
    const outstanding=card.dataset.rfRollStatus==='overdue'||card.classList.contains('roll-overdue');
