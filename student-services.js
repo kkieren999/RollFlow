@@ -13,6 +13,8 @@ function rowMatches(r,s){
  const m=r.meta||{},record=!s.recordFilter||r.reviewResolved||(s.recordFilter.metaKey&&m[s.recordFilter.metaKey]!==undefined?m[s.recordFilter.metaKey]===s.recordFilter.metaValue:r.cells?.[s.recordFilter.column]===s.recordFilter.value);
  return record&&(r.reviewResolved||(!s.date||r.date===s.date)&&(!s.from||!r.date||r.date>=s.from)&&(!s.to||!r.date||r.date<=s.to)&&filterKeys.every(k=>!s[k]||String(m[metaKey[k]||k]??'')===s[k]))&&(!s.status||r.status===s.status)&&norm(s.query).trim().split(/\s+/).filter(Boolean).every(w=>norm((r.search||r.cells||[]).join(' ')).includes(w));
 }
+const movementClock=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Brisbane',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function movementTime(value){const stamp=Date.parse(value);return Number.isFinite(stamp)?movementClock.format(new Date(stamp)):value||'Not recorded'}
 function elapsed(departedAt,returnedAt,now=Date.now()){
  const start=Date.parse(departedAt),end=returnedAt?Date.parse(returnedAt):now;
  return Number.isFinite(start)&&Number.isFinite(end)&&end>=start?Math.floor((end-start)/60000):null;
@@ -115,5 +117,5 @@ function connect(document,get){
  },true);
  document.addEventListener('keydown',e=>{const b=e.target.closest?.('[data-service-tab]'),c=b&&context(b);if(!c||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const list=tabs(attendanceReview(c.vm,c.state)),i=list.findIndex(([id])=>id===b.dataset.serviceTab),j=e.key==='Home'?0:e.key==='End'?list.length-1:(i+(e.key==='ArrowRight'?1:-1)+list.length)%list.length;c.state.tab=list[j][0];c.state.status='';update(c,'[data-service-tab="'+c.state.tab+'"]')},true);
 }
-const api=Object.freeze({state,matching,csv,chrome,result,seating,enhance,connect,attendanceReview,serviceReview,elapsed,validDate});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowStudentServices=api;
+const api=Object.freeze({state,matching,csv,chrome,result,seating,enhance,connect,attendanceReview,serviceReview,elapsed,validDate,movementTime});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowStudentServices=api;
 })(typeof window!=='undefined'?window:globalThis);
