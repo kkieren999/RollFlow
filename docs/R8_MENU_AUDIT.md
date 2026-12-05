@@ -40,6 +40,7 @@ Personal account tools are covered by the imported-personal and shared-workspace
 - Reports progressively render 100 records at a time, including all-recorded date selections. Show More reveals the next batch. CSV retains all matching records; printing uses the displayed records and explicitly identifies that scope.
 - Previous-period report comparisons now include labelled paired charts, alongside exact values and units in the comparison table. Measures use independent scales; missing rates are not graphed as zero.
 - Print actions use the neutral label “Print displayed records” across service and system reviews.
+- Administrator dashboards retain the original command centre search and statistics without duplicating them in the shared review chrome. Role dashboards retain their scoped summaries and search; review tabs and all existing command-centre actions remain available.
 
 ## Acceptance boundary and remaining work
 
