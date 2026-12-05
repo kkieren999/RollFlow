@@ -526,14 +526,18 @@
       "section": "4.1",
       "context": "4. Individual menu development specifications / 4.1 Dashboard / Proposed layout",
       "requirement": "- Quick access to commonly used workspaces.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in index.html rfP4Projection; school-sandbox.js schoolOperationsProjection.",
+      "evidence": "PR #112 and production fix PR #113; final Pages run 47404446837 passed all 24 suites. tests/operations-completion.cjs and operations-completion-browser.cjs verify authorised search, quick actions and actionable metrics."
     },
     {
       "id": "4.1.009",
       "section": "4.1",
       "context": "4. Individual menu development specifications / 4.1 Dashboard / Proposed layout",
       "requirement": "- Search across authorised records.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in index.html rfP4Projection; school-sandbox.js schoolOperationsProjection.",
+      "evidence": "PR #112 and production fix PR #113; final Pages run 47404446837 passed all 24 suites. tests/operations-completion.cjs and operations-completion-browser.cjs verify authorised search, quick actions and actionable metrics."
     },
     {
       "id": "4.1.010",
@@ -603,7 +607,9 @@
       "section": "4.1",
       "context": "4. Individual menu development specifications / 4.1 Dashboard / Account differences",
       "requirement": "Every dashboard statistic must link to the appropriate filtered workspace where supported.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in index.html rfP4Projection; school-sandbox.js schoolOperationsProjection.",
+      "evidence": "PR #112 and production fix PR #113; final Pages run 47404446837 passed all 24 suites. tests/operations-completion.cjs and operations-completion-browser.cjs verify authorised search, quick actions and actionable metrics."
     },
     {
       "id": "4.2.001",
@@ -2903,7 +2909,9 @@
       "section": "4.12",
       "context": "4. Individual menu development specifications / 4.12 Relief & Workforce / Features",
       "requirement": "- Staff workload indicators.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in school-sandbox.js schoolOperationsProjection; training rfP4Projection.",
+      "evidence": "PR #112/113; final Pages run 47404446837. operations-completion and phase4 verify scoped recorded workforce load; external availability is not inferred."
     },
     {
       "id": "4.12.014",
@@ -3106,7 +3114,9 @@
       "section": "4.13",
       "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Features",
       "requirement": "- Date and category filters.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in student-services.js filters; school-sandbox.js schoolOperationAlerts and schoolP4Action; index.html rfP4Action.",
+      "evidence": "PR #112/113; Pages run 47404446837; operations-completion and phase4 model/browser suites verify category/range review, exact issues, scope and acknowledgement semantics."
     },
     {
       "id": "4.13.017",
@@ -3120,7 +3130,9 @@
       "section": "4.13",
       "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Features",
       "requirement": "- Deep links to relevant workspaces.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in student-services.js filters; school-sandbox.js schoolOperationAlerts and schoolP4Action; index.html rfP4Action.",
+      "evidence": "PR #112/113; Pages run 47404446837; operations-completion and phase4 model/browser suites verify category/range review, exact issues, scope and acknowledgement semantics."
     },
     {
       "id": "4.13.019",
@@ -3141,28 +3153,36 @@
       "section": "4.13",
       "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Permissions",
       "requirement": "Alerts must be generated and displayed only for the user's authorised scope.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in student-services.js filters; school-sandbox.js schoolOperationAlerts and schoolP4Action; index.html rfP4Action.",
+      "evidence": "PR #112/113; Pages run 47404446837; operations-completion and phase4 model/browser suites verify category/range review, exact issues, scope and acknowledgement semantics."
     },
     {
       "id": "4.13.022",
       "section": "4.13",
       "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Permissions",
       "requirement": "Acknowledging an alert must not falsely mark the underlying issue as resolved.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in student-services.js filters; school-sandbox.js schoolOperationAlerts and schoolP4Action; index.html rfP4Action.",
+      "evidence": "PR #112/113; Pages run 47404446837; operations-completion and phase4 model/browser suites verify category/range review, exact issues, scope and acknowledgement semantics."
     },
     {
       "id": "4.13.023",
       "section": "4.13",
       "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Permissions",
       "requirement": "Do not create fictitious live notifications or imply email/SMS delivery where no integration exists.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in student-services.js filters; school-sandbox.js schoolOperationAlerts and schoolP4Action; index.html rfP4Action.",
+      "evidence": "PR #112/113; Pages run 47404446837; operations-completion and phase4 model/browser suites verify category/range review, exact issues, scope and acknowledgement semantics."
     },
     {
       "id": "4.13.024",
       "section": "4.13",
       "context": "4. Individual menu development specifications / 4.13 Alerts & Notices / Permissions",
       "requirement": "Reuse existing operational alert logic.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in student-services.js filters; school-sandbox.js schoolOperationAlerts and schoolP4Action; index.html rfP4Action.",
+      "evidence": "PR #112/113; Pages run 47404446837; operations-completion and phase4 model/browser suites verify category/range review, exact issues, scope and acknowledgement semantics."
     },
     {
       "id": "4.14.001",
@@ -3232,7 +3252,9 @@
       "section": "4.14",
       "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Features",
       "requirement": "- Date range selection.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in student-services.js reportReview/reportPeriod; imported/training reportData adapters.",
+      "evidence": "PR #114; merged production run 47461865450 passed all 25 suites. reports-completion model/browser tests verify ranges, cohort scope, daily trends, comparison values, drill-down, CSV, print action and confidentiality. R8 separately checks progressive rendering and comparison chart presentation."
     },
     {
       "id": "4.14.011",
@@ -3246,14 +3268,18 @@
       "section": "4.14",
       "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Features",
       "requirement": "- Summary statistics.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in student-services.js reportReview/reportPeriod; imported/training reportData adapters.",
+      "evidence": "PR #114; merged production run 47461865450 passed all 25 suites. reports-completion model/browser tests verify ranges, cohort scope, daily trends, comparison values, drill-down, CSV, print action and confidentiality. R8 separately checks progressive rendering and comparison chart presentation."
     },
     {
       "id": "4.14.013",
       "section": "4.14",
       "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Features",
       "requirement": "- Trends over time.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in student-services.js reportReview/reportPeriod; imported/training reportData adapters.",
+      "evidence": "PR #114; merged production run 47461865450 passed all 25 suites. reports-completion model/browser tests verify ranges, cohort scope, daily trends, comparison values, drill-down, CSV, print action and confidentiality. R8 separately checks progressive rendering and comparison chart presentation."
     },
     {
       "id": "4.14.014",
@@ -3267,70 +3293,90 @@
       "section": "4.14",
       "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Features",
       "requirement": "- Drill-down to authorised records.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in student-services.js reportReview/reportPeriod; imported/training reportData adapters.",
+      "evidence": "PR #114; merged production run 47461865450 passed all 25 suites. reports-completion model/browser tests verify ranges, cohort scope, daily trends, comparison values, drill-down, CSV, print action and confidentiality. R8 separately checks progressive rendering and comparison chart presentation."
     },
     {
       "id": "4.14.016",
       "section": "4.14",
       "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Features",
       "requirement": "- Print-friendly reports.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in student-services.js reportReview/reportPeriod; imported/training reportData adapters.",
+      "evidence": "PR #114; merged production run 47461865450 passed all 25 suites. reports-completion model/browser tests verify ranges, cohort scope, daily trends, comparison values, drill-down, CSV, print action and confidentiality. R8 separately checks progressive rendering and comparison chart presentation."
     },
     {
       "id": "4.14.017",
       "section": "4.14",
       "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Features",
       "requirement": "- CSV export only where authorised and supported.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in student-services.js reportReview/reportPeriod; imported/training reportData adapters.",
+      "evidence": "PR #114; merged production run 47461865450 passed all 25 suites. reports-completion model/browser tests verify ranges, cohort scope, daily trends, comparison values, drill-down, CSV, print action and confidentiality. R8 separately checks progressive rendering and comparison chart presentation."
     },
     {
       "id": "4.14.018",
       "section": "4.14",
       "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Account differences",
       "requirement": "Administrators and leadership receive relevant school-level reports.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in student-services.js reportReview/reportPeriod; imported/training reportData adapters.",
+      "evidence": "PR #114; merged production run 47461865450 passed all 25 suites. reports-completion model/browser tests verify ranges, cohort scope, daily trends, comparison values, drill-down, CSV, print action and confidentiality. R8 separately checks progressive rendering and comparison chart presentation."
     },
     {
       "id": "4.14.019",
       "section": "4.14",
       "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Account differences",
       "requirement": "HODs receive faculty reports.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in student-services.js reportReview/reportPeriod; imported/training reportData adapters.",
+      "evidence": "PR #114; merged production run 47461865450 passed all 25 suites. reports-completion model/browser tests verify ranges, cohort scope, daily trends, comparison values, drill-down, CSV, print action and confidentiality. R8 separately checks progressive rendering and comparison chart presentation."
     },
     {
       "id": "4.14.020",
       "section": "4.14",
       "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Account differences",
       "requirement": "YLCs receive year-level reports.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in student-services.js reportReview/reportPeriod; imported/training reportData adapters.",
+      "evidence": "PR #114; merged production run 47461865450 passed all 25 suites. reports-completion model/browser tests verify ranges, cohort scope, daily trends, comparison values, drill-down, CSV, print action and confidentiality. R8 separately checks progressive rendering and comparison chart presentation."
     },
     {
       "id": "4.14.021",
       "section": "4.14",
       "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Account differences",
       "requirement": "Business Managers receive workforce and operational reporting.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in student-services.js reportReview/reportPeriod; imported/training reportData adapters.",
+      "evidence": "PR #114; merged production run 47461865450 passed all 25 suites. reports-completion model/browser tests verify ranges, cohort scope, daily trends, comparison values, drill-down, CSV, print action and confidentiality. R8 separately checks progressive rendering and comparison chart presentation."
     },
     {
       "id": "4.14.022",
       "section": "4.14",
       "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Account differences",
       "requirement": "Teachers receive teaching-related reporting only when authorised.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in student-services.js reportReview/reportPeriod; imported/training reportData adapters.",
+      "evidence": "PR #114; merged production run 47461865450 passed all 25 suites. reports-completion model/browser tests verify ranges, cohort scope, daily trends, comparison values, drill-down, CSV, print action and confidentiality. R8 separately checks progressive rendering and comparison chart presentation."
     },
     {
       "id": "4.14.023",
       "section": "4.14",
       "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Account differences",
       "requirement": "Do not expose sensitive individual information through aggregate reports or exports.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in student-services.js reportReview/reportPeriod; imported/training reportData adapters.",
+      "evidence": "PR #114; merged production run 47461865450 passed all 25 suites. reports-completion model/browser tests verify ranges, cohort scope, daily trends, comparison values, drill-down, CSV, print action and confidentiality. R8 separately checks progressive rendering and comparison chart presentation."
     },
     {
       "id": "4.14.024",
       "section": "4.14",
       "context": "4. Individual menu development specifications / 4.14 Reports & Analytics / Account differences",
       "requirement": "Do not display invented statistics where historical data is unavailable.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in student-services.js reportReview/reportPeriod; imported/training reportData adapters.",
+      "evidence": "PR #114; merged production run 47461865450 passed all 25 suites. reports-completion model/browser tests verify ranges, cohort scope, daily trends, comparison values, drill-down, CSV, print action and confidentiality. R8 separately checks progressive rendering and comparison chart presentation."
     },
     {
       "id": "4.15.001",
@@ -3372,14 +3418,18 @@
       "section": "4.15",
       "context": "4. Individual menu development specifications / 4.15 Account Management / Features",
       "requirement": "- Search by name, username or staff ID.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js complete; imported schoolSystemProjection/schoolP5Action; training rfP5Projection/rfP5Action.",
+      "evidence": "PR #115; merged production run 47463393595 passed all 26 suites. system-completion and phase5 model/browser tests verify role/status filters, existing account controls, activity references and administrator gates."
     },
     {
       "id": "4.15.007",
       "section": "4.15",
       "context": "4. Individual menu development specifications / 4.15 Account Management / Features",
       "requirement": "- Filter account status and assigned role.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js complete; imported schoolSystemProjection/schoolP5Action; training rfP5Projection/rfP5Action.",
+      "evidence": "PR #115; merged production run 47463393595 passed all 26 suites. system-completion and phase5 model/browser tests verify role/status filters, existing account controls, activity references and administrator gates."
     },
     {
       "id": "4.15.008",
@@ -3393,7 +3443,9 @@
       "section": "4.15",
       "context": "4. Individual menu development specifications / 4.15 Account Management / Features",
       "requirement": "- Review assigned roles.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js complete; imported schoolSystemProjection/schoolP5Action; training rfP5Projection/rfP5Action.",
+      "evidence": "PR #115; merged production run 47463393595 passed all 26 suites. system-completion and phase5 model/browser tests verify role/status filters, existing account controls, activity references and administrator gates."
     },
     {
       "id": "4.15.010",
@@ -3421,28 +3473,36 @@
       "section": "4.15",
       "context": "4. Individual menu development specifications / 4.15 Account Management / Features",
       "requirement": "- Review available account activity.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js complete; imported schoolSystemProjection/schoolP5Action; training rfP5Projection/rfP5Action.",
+      "evidence": "PR #115; merged production run 47463393595 passed all 26 suites. system-completion and phase5 model/browser tests verify role/status filters, existing account controls, activity references and administrator gates."
     },
     {
       "id": "4.15.014",
       "section": "4.15",
       "context": "4. Individual menu development specifications / 4.15 Account Management / Permissions",
       "requirement": "Restrict account administration to authorised administrators.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js complete; imported schoolSystemProjection/schoolP5Action; training rfP5Projection/rfP5Action.",
+      "evidence": "PR #115; merged production run 47463393595 passed all 26 suites. system-completion and phase5 model/browser tests verify role/status filters, existing account controls, activity references and administrator gates."
     },
     {
       "id": "4.15.015",
       "section": "4.15",
       "context": "4. Individual menu development specifications / 4.15 Account Management / Permissions",
       "requirement": "Separate employment records from authentication and role configuration.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js complete; imported schoolSystemProjection/schoolP5Action; training rfP5Projection/rfP5Action.",
+      "evidence": "PR #115; merged production run 47463393595 passed all 26 suites. system-completion and phase5 model/browser tests verify role/status filters, existing account controls, activity references and administrator gates."
     },
     {
       "id": "4.15.016",
       "section": "4.15",
       "context": "4. Individual menu development specifications / 4.15 Account Management / Permissions",
       "requirement": "Do not claim that the existing demonstration login is production-grade authentication.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js complete; imported schoolSystemProjection/schoolP5Action; training rfP5Projection/rfP5Action.",
+      "evidence": "PR #115; merged production run 47463393595 passed all 26 suites. system-completion and phase5 model/browser tests verify role/status filters, existing account controls, activity references and administrator gates."
     },
     {
       "id": "4.15.017",
@@ -3470,7 +3530,9 @@
       "section": "4.16",
       "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Internal tabs",
       "requirement": "2. Permission Matrix",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js permission matrix/boundaries; schoolSystemProjection access preview; existing authority handlers.",
+      "evidence": "PR #115; production run 47463393595. system-completion, phase5, phase3 and access-invalidation suites cover presentation boundaries, independent contexts and enforced actions."
     },
     {
       "id": "4.16.004",
@@ -3561,63 +3623,81 @@
       "section": "4.16",
       "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Permission model",
       "requirement": "- Module access.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js permission matrix/boundaries; schoolSystemProjection access preview; existing authority handlers.",
+      "evidence": "PR #115; production run 47463393595. system-completion, phase5, phase3 and access-invalidation suites cover presentation boundaries, independent contexts and enforced actions."
     },
     {
       "id": "4.16.017",
       "section": "4.16",
       "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Permission model",
       "requirement": "- Record-level scope.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js permission matrix/boundaries; schoolSystemProjection access preview; existing authority handlers.",
+      "evidence": "PR #115; production run 47463393595. system-completion, phase5, phase3 and access-invalidation suites cover presentation boundaries, independent contexts and enforced actions."
     },
     {
       "id": "4.16.018",
       "section": "4.16",
       "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Permission model",
       "requirement": "- Field-level visibility.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js permission matrix/boundaries; schoolSystemProjection access preview; existing authority handlers.",
+      "evidence": "PR #115; production run 47463393595. system-completion, phase5, phase3 and access-invalidation suites cover presentation boundaries, independent contexts and enforced actions."
     },
     {
       "id": "4.16.019",
       "section": "4.16",
       "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Permission model",
       "requirement": "- Permitted action.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js permission matrix/boundaries; schoolSystemProjection access preview; existing authority handlers.",
+      "evidence": "PR #115; production run 47463393595. system-completion, phase5, phase3 and access-invalidation suites cover presentation boundaries, independent contexts and enforced actions."
     },
     {
       "id": "4.16.020",
       "section": "4.16",
       "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Permission model",
       "requirement": "- Teaching authority.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js permission matrix/boundaries; schoolSystemProjection access preview; existing authority handlers.",
+      "evidence": "PR #115; production run 47463393595. system-completion, phase5, phase3 and access-invalidation suites cover presentation boundaries, independent contexts and enforced actions."
     },
     {
       "id": "4.16.021",
       "section": "4.16",
       "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Permission model",
       "requirement": "- Expiry or temporary delegation.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js permission matrix/boundaries; schoolSystemProjection access preview; existing authority handlers.",
+      "evidence": "PR #115; production run 47463393595. system-completion, phase5, phase3 and access-invalidation suites cover presentation boundaries, independent contexts and enforced actions."
     },
     {
       "id": "4.16.022",
       "section": "4.16",
       "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Permission model",
       "requirement": "Role templates must not silently grant more access than the existing model.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js permission matrix/boundaries; schoolSystemProjection access preview; existing authority handlers.",
+      "evidence": "PR #115; production run 47463393595. system-completion, phase5, phase3 and access-invalidation suites cover presentation boundaries, independent contexts and enforced actions."
     },
     {
       "id": "4.16.023",
       "section": "4.16",
       "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Permission model",
       "requirement": "Do not merge separate imported-school delegated contexts into unrestricted school-wide authority.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js permission matrix/boundaries; schoolSystemProjection access preview; existing authority handlers.",
+      "evidence": "PR #115; production run 47463393595. system-completion, phase5, phase3 and access-invalidation suites cover presentation boundaries, independent contexts and enforced actions."
     },
     {
       "id": "4.16.024",
       "section": "4.16",
       "context": "4. Individual menu development specifications / 4.16 Roles & Permissions / Permission model",
       "requirement": "A hidden button is not sufficient permission enforcement. The corresponding read, write and navigation handlers must also enforce scope.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js permission matrix/boundaries; schoolSystemProjection access preview; existing authority handlers.",
+      "evidence": "PR #115; production run 47463393595. system-completion, phase5, phase3 and access-invalidation suites cover presentation boundaries, independent contexts and enforced actions."
     },
     {
       "id": "4.17.001",
@@ -3638,28 +3718,36 @@
       "section": "4.17",
       "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Internal tabs",
       "requirement": "2. School Leadership",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in school-sandbox.js schoolSystemProjection leadership views, schoolP5Action, schoolSetLeadership and responsibility switcher.",
+      "evidence": "PR #115; production run 47463393595. system-completion and phase5 tests verify groups, coverage, assignment history/editor context and lifecycle; imported-personal and phase6 cover responsibility navigation. Coverage is descriptive, not a staffing rule."
     },
     {
       "id": "4.17.004",
       "section": "4.17",
       "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Internal tabs",
       "requirement": "3. Departments",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in school-sandbox.js schoolSystemProjection leadership views, schoolP5Action, schoolSetLeadership and responsibility switcher.",
+      "evidence": "PR #115; production run 47463393595. system-completion and phase5 tests verify groups, coverage, assignment history/editor context and lifecycle; imported-personal and phase6 cover responsibility navigation. Coverage is descriptive, not a staffing rule."
     },
     {
       "id": "4.17.005",
       "section": "4.17",
       "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Internal tabs",
       "requirement": "4. Year Levels",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in school-sandbox.js schoolSystemProjection leadership views, schoolP5Action, schoolSetLeadership and responsibility switcher.",
+      "evidence": "PR #115; production run 47463393595. system-completion and phase5 tests verify groups, coverage, assignment history/editor context and lifecycle; imported-personal and phase6 cover responsibility navigation. Coverage is descriptive, not a staffing rule."
     },
     {
       "id": "4.17.006",
       "section": "4.17",
       "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Internal tabs",
       "requirement": "5. Assignment History",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in school-sandbox.js schoolSystemProjection leadership views, schoolP5Action, schoolSetLeadership and responsibility switcher.",
+      "evidence": "PR #115; production run 47463393595. system-completion and phase5 tests verify groups, coverage, assignment history/editor context and lifecycle; imported-personal and phase6 cover responsibility navigation. Coverage is descriptive, not a staffing rule."
     },
     {
       "id": "4.17.007",
@@ -3701,42 +3789,54 @@
       "section": "4.17",
       "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Features",
       "requirement": "- Edit or remove assignments.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in school-sandbox.js schoolSystemProjection leadership views, schoolP5Action, schoolSetLeadership and responsibility switcher.",
+      "evidence": "PR #115; production run 47463393595. system-completion and phase5 tests verify groups, coverage, assignment history/editor context and lifecycle; imported-personal and phase6 cover responsibility navigation. Coverage is descriptive, not a staffing rule."
     },
     {
       "id": "4.17.013",
       "section": "4.17",
       "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Features",
       "requirement": "- Identify assignment gaps or conflicts.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in school-sandbox.js schoolSystemProjection leadership views, schoolP5Action, schoolSetLeadership and responsibility switcher.",
+      "evidence": "PR #115; production run 47463393595. system-completion and phase5 tests verify groups, coverage, assignment history/editor context and lifecycle; imported-personal and phase6 cover responsibility navigation. Coverage is descriptive, not a staffing rule."
     },
     {
       "id": "4.17.014",
       "section": "4.17",
       "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Permissions",
       "requirement": "Only authorised administrators may create or modify assignments.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in school-sandbox.js schoolSystemProjection leadership views, schoolP5Action, schoolSetLeadership and responsibility switcher.",
+      "evidence": "PR #115; production run 47463393595. system-completion and phase5 tests verify groups, coverage, assignment history/editor context and lifecycle; imported-personal and phase6 cover responsibility navigation. Coverage is descriptive, not a staffing rule."
     },
     {
       "id": "4.17.015",
       "section": "4.17",
       "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Permissions",
       "requirement": "Leadership assignments determine review scope but must not automatically grant teaching authority or unrestricted administrative editing.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in school-sandbox.js schoolSystemProjection leadership views, schoolP5Action, schoolSetLeadership and responsibility switcher.",
+      "evidence": "PR #115; production run 47463393595. system-completion and phase5 tests verify groups, coverage, assignment history/editor context and lifecycle; imported-personal and phase6 cover responsibility navigation. Coverage is descriptive, not a staffing rule."
     },
     {
       "id": "4.17.016",
       "section": "4.17",
       "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Permissions",
       "requirement": "Preserve the existing imported-school leadership model.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in school-sandbox.js schoolSystemProjection leadership views, schoolP5Action, schoolSetLeadership and responsibility switcher.",
+      "evidence": "PR #115; production run 47463393595. system-completion and phase5 tests verify groups, coverage, assignment history/editor context and lifecycle; imported-personal and phase6 cover responsibility navigation. Coverage is descriptive, not a staffing rule."
     },
     {
       "id": "4.17.017",
       "section": "4.17",
       "context": "4. Individual menu development specifications / 4.17 Leadership Assignments / Permissions",
       "requirement": "Provide a clear workspace or responsibility switcher for staff with multiple responsibilities.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in school-sandbox.js schoolSystemProjection leadership views, schoolP5Action, schoolSetLeadership and responsibility switcher.",
+      "evidence": "PR #115; production run 47463393595. system-completion and phase5 tests verify groups, coverage, assignment history/editor context and lifecycle; imported-personal and phase6 cover responsibility navigation. Coverage is descriptive, not a staffing rule."
     },
     {
       "id": "4.18.001",
@@ -3792,21 +3892,27 @@
       "section": "4.18",
       "context": "4. Individual menu development specifications / 4.18 Audit & Activity / Features",
       "requirement": "- Filter by date, user, action and record type.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js auditViews/complete; imported/training audit projections.",
+      "evidence": "PR #115; production run 47463393595. system-completion verifies structured filter intersection, Brisbane calendar dates, source privacy and related-account navigation; phase5 covers retained local history."
     },
     {
       "id": "4.18.009",
       "section": "4.18",
       "context": "4. Individual menu development specifications / 4.18 Audit & Activity / Features",
       "requirement": "- Search activity records.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js auditViews/complete; imported/training audit projections.",
+      "evidence": "PR #115; production run 47463393595. system-completion verifies structured filter intersection, Brisbane calendar dates, source privacy and related-account navigation; phase5 covers retained local history."
     },
     {
       "id": "4.18.010",
       "section": "4.18",
       "context": "4. Individual menu development specifications / 4.18 Audit & Activity / Features",
       "requirement": "- Display actor, timestamp, action and affected record.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js auditViews/complete; imported/training audit projections.",
+      "evidence": "PR #115; production run 47463393595. system-completion verifies structured filter intersection, Brisbane calendar dates, source privacy and related-account navigation; phase5 covers retained local history."
     },
     {
       "id": "4.18.011",
@@ -3834,28 +3940,36 @@
       "section": "4.18",
       "context": "4. Individual menu development specifications / 4.18 Audit & Activity / Requirements",
       "requirement": "Do not combine separate school datasets.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js auditViews/complete; imported/training audit projections.",
+      "evidence": "PR #115; production run 47463393595. system-completion verifies structured filter intersection, Brisbane calendar dates, source privacy and related-account navigation; phase5 covers retained local history."
     },
     {
       "id": "4.18.015",
       "section": "4.18",
       "context": "4. Individual menu development specifications / 4.18 Audit & Activity / Requirements",
       "requirement": "Do not fabricate historic audit events.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js auditViews/complete; imported/training audit projections.",
+      "evidence": "PR #115; production run 47463393595. system-completion verifies structured filter intersection, Brisbane calendar dates, source privacy and related-account navigation; phase5 covers retained local history."
     },
     {
       "id": "4.18.016",
       "section": "4.18",
       "context": "4. Individual menu development specifications / 4.18 Audit & Activity / Requirements",
       "requirement": "Clearly identify unavailable activity sources.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js auditViews/complete; imported/training audit projections.",
+      "evidence": "PR #115; production run 47463393595. system-completion verifies structured filter intersection, Brisbane calendar dates, source privacy and related-account navigation; phase5 covers retained local history."
     },
     {
       "id": "4.18.017",
       "section": "4.18",
       "context": "4. Individual menu development specifications / 4.18 Audit & Activity / Requirements",
       "requirement": "The current browser-local activity history is not a tamper-proof production audit system. Label it accurately.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js auditViews/complete; imported/training audit projections.",
+      "evidence": "PR #115; production run 47463393595. system-completion verifies structured filter intersection, Brisbane calendar dates, source privacy and related-account navigation; phase5 covers retained local history."
     },
     {
       "id": "4.19.001",
@@ -4128,28 +4242,36 @@
       "section": "4.20",
       "context": "4. Individual menu development specifications / 4.20 Settings / Requirements",
       "requirement": "Separate school-wide settings from personal preferences.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js configuration availability; schoolSaveSystemSettings; original training configuration handlers.",
+      "evidence": "PR #115; production run 47463393595. system-completion and phase5 verify supported settings mapping, source-managed/unavailable labels and existing shared mutation stores."
     },
     {
       "id": "4.20.019",
       "section": "4.20",
       "context": "4. Individual menu development specifications / 4.20 Settings / Requirements",
       "requirement": "Reuse existing configuration logic rather than creating duplicate settings stores.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js configuration availability; schoolSaveSystemSettings; original training configuration handlers.",
+      "evidence": "PR #115; production run 47463393595. system-completion and phase5 verify supported settings mapping, source-managed/unavailable labels and existing shared mutation stores."
     },
     {
       "id": "4.20.020",
       "section": "4.20",
       "context": "4. Individual menu development specifications / 4.20 Settings / Requirements",
       "requirement": "Where a setting is also accessible from its operational workspace, both entry points must use the same source of truth.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js configuration availability; schoolSaveSystemSettings; original training configuration handlers.",
+      "evidence": "PR #115; production run 47463393595. system-completion and phase5 verify supported settings mapping, source-managed/unavailable labels and existing shared mutation stores."
     },
     {
       "id": "4.20.021",
       "section": "4.20",
       "context": "4. Individual menu development specifications / 4.20 Settings / Requirements",
       "requirement": "Complete imported-school settings integration where supported. Otherwise hide or clearly mark unavailable functionality.",
-      "status": "Verify"
+      "status": "Complete",
+      "implementation": "Supported behaviour reviewed in system-workspaces.js configuration availability; schoolSaveSystemSettings; original training configuration handlers.",
+      "evidence": "PR #115; production run 47463393595. system-completion and phase5 verify supported settings mapping, source-managed/unavailable labels and existing shared mutation stores."
     },
     {
       "id": "5.001",
