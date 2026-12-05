@@ -8,7 +8,7 @@ This release closes the supported browser-local demonstration work in one final 
 
 - Imported header notifications show only unacknowledged alerts and active unread notices for the current responsibility. Teaching, primary leadership and delegated contexts are recalculated independently. Opening the bell does not acknowledge records. Signed-out teaching entry pages expose no administrator count.
 - Class rosters optionally show existing generated training portraits. No portrait is invented for imported records and external image URLs are excluded. Large rosters render progressively; scoped CSV retains the full authorised list and print captions identify the displayed scope.
-- The import reconciliation stage now previews students, classes and dated lessons as well as proposed staff. Each preview uses the existing pagination. Previewing never publishes the draft or bypasses validation, replacement acknowledgements or archive rules.
+- The import reconciliation stage now previews students, classes and dated lessons as well as proposed staff. Each preview uses the existing pagination; page changes retain the open section and focus its summary. Previewing never publishes the draft or bypasses validation, replacement acknowledgements or archive rules.
 - The Pages workflow now runs the changed workflows against the actual live origin after checking the exact release stamp, in disposable browser contexts containing generated fictional records only.
 
 ## Acceptance evidence

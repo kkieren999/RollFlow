@@ -1333,9 +1333,12 @@ function exclusionConfirmation(m){
 }
 function schoolImportRecordPreview(m){
  const counts=new Map();for(const r of m.memberships)counts.set(r.code,(counts.get(r.code)||0)+1);
- const preview=(id,title,headers,rows)=>'<details class="school-import-preview"><summary>'+esc(title)+' · '+rows.length+' records</summary>'+pagedTable(id,headers,rows)+'</details>';
+ const preview=(id,title,headers,rows)=>'<details class="school-import-preview" data-preview-id="'+id+'"'+(directoryPages.has(id)?' open':'')+'><summary>'+esc(title)+' · '+rows.length+' records</summary>'+pagedTable(id,headers,rows)+'</details>';
  return '<h3>Preview validated source records</h3><p>Review the proposed students, classes and dated lessons below. These are draft records; publication still requires the existing confirmation.</p>'+preview('review-students','Preview students',['Student ID','Name','Year','Home group'],m.students.map(p=>[esc(p.id),esc(p.first+' '+p.last),esc(schoolYearLabel(p.year)),esc(p.group||'Not recorded')]))+preview('review-classes','Preview classes',['Class','Subject','Year','Memberships'],m.classes.map(c=>[esc(c.code),esc(c.subject),esc(schoolYearLabel(c.year)),counts.get(c.code)||0]))+preview('review-lessons','Preview dated lessons',['Date','Period','Class','Time','Staff ID','Room'],m.lessons.map(l=>[esc(l.date),esc(l.period),esc(l.code),esc(l.start+'–'+l.end),esc(l.staff||'Unassigned'),esc(l.room||'Not assigned')]));
 }
+// Source preview pagination must reopen its rebuilt section and retain a
+// useful keyboard destination, without publishing or changing the draft.
+document.addEventListener('click',e=>{const button=e.target.closest?.('.school-import-preview [data-page-id]');if(!button||session||!draft||step!==2||!['review-students','review-classes','review-lessons'].includes(button.dataset.pageId))return;const page=Number(button.dataset.pageNumber);if(button.disabled||!Number.isInteger(page)||page<0)return;e.preventDefault();e.stopImmediatePropagation();const id=button.dataset.pageId;directoryPages.set(id,page);render();app.querySelector('[data-preview-id="'+id+'"] summary')?.focus({preventScroll:true})},true);
 function panel(body){return window.RollFlowWorkspaceUI.panel({bodyHtml:body,className:"panel"})}
 function wizardNav(){
  const labels=["School information & reports","Review dates and periods","Validate, reconcile & publish","Configure staff accounts","Staff rehearsal & readiness"];
