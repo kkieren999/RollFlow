@@ -1080,7 +1080,7 @@ function schoolOperationsProjection(model,kind,options={},now=new Date(),selecte
  if(kind==='workforce'&&!workforce&&mode!=='teacher'||kind==='reports'&&!reports||!['dashboard','workforce','alerts','reports'].includes(kind))return null;
  const name=id=>{const p=index.staff.get(id);return p?p.first+' '+p.last:id||'Unassigned'},student=id=>{const p=index.students.get(id);return p?p.first+' '+p.last:id},row=(id,date,status,cells,actions=[])=>({id,date,status,cells,search:[...cells],actions}),view=(label,headers,rows,actions=false)=>({label,headers,rows,actions}),go=target=>({id:'navigate',target,label:'Open workspace'});
  const titles={dashboard:role==='teacher'?'My dashboard':(LEADERSHIP_ROLES[role]?.label||'School')+' operational summary',workforce:'Relief & Workforce',alerts:'Alerts & Notices',reports:'Reports & Analytics'};
- const vm={kind,title:titles[kind],today,day,contextLabel:'Imported school · '+(admin?'administrator':mode==='delegated'?'selected delegated responsibility':mode==='teacher'?'own allocations':LEADERSHIP_ROLES[role].label)+' · '+day,workflowLabel:kind==='alerts'?'Notices & settings':kind==='reports'?'Report guide':'Current workflows',metrics:[],views:{}};
+ const vm={summaryInWorkflow:admin&&kind==='dashboard',kind,title:titles[kind],today,day,contextLabel:'Imported school · '+(admin?'administrator':mode==='delegated'?'selected delegated responsibility':mode==='teacher'?'own allocations':LEADERSHIP_ROLES[role].label)+' · '+day,workflowLabel:kind==='alerts'?'Notices & settings':kind==='reports'?'Report guide':'Current workflows',metrics:[],views:{}};
  const alerts=schoolOperationAlerts(model,options,now),notices=schoolOps.visible(schoolServiceArray(model,'notices'),actor,today,admin),openNotices=notices.filter(n=>n.status==='Active'&&!n.acknowledgedAt);
  const safeMarks=l=>Object.entries(model.attendance[l.key]||{}).filter(([id,m])=>ids.has(id)&&['Present','Absent','Late'].includes(m));
  const count=ls=>{const v={Present:0,Absent:0,Late:0,total:0};for(const l of ls)for(const [,m]of safeMarks(l)){v[m]++;v.total++}return v},rate=v=>v.total?((v.Present+v.Late)*100/v.total).toFixed(1)+'%':'Not recorded';
@@ -2053,6 +2053,7 @@ renderWorkspace=function(){
  let root=app;
  if(session){const head=app.querySelector('.workspace-heading')?.closest('.panel');if(!head)return;root=document.createElement('div');while(head.nextSibling)root.append(head.nextSibling);app.append(root);if(kind!=='dashboard'&&kind!=='workforce'||schoolP3Options().mode==='teacher'||delegationMode)root.innerHTML=schoolP4Workflow(kind)}
  else if(kind==='reports'||kind==='alerts')root.innerHTML=(app.querySelector('#notice')?.outerHTML||'')+schoolP4Workflow(kind);
+ if(!session&&kind==='dashboard')vm.summaryInWorkflow=true;
  schoolServices.enhance(root,vm,schoolP4States[kind]??=schoolServices.state());
 };
 
