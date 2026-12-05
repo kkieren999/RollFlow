@@ -49,7 +49,7 @@ function reportReview(vm,s){
  views.comparison=view('Period comparison',['Measure',p.start+' to '+p.end,p.previousStart+' to '+p.previousEnd,'Change'],comparisons);
  const drill=s.reportDrill;
  if(drill){const [dimension,value]=drill;
-  if(['classFilter','student','day'].includes(dimension)&&data.attendance){const st={...selection,[dimension==='day'?'date':dimension]:value};const detail=attendanceReview({kind:'attendance',attendanceData:data.attendance,views:{}},st);views.detail=view('Selected attendance records',detail.views.daily.headers,detail.views.daily.rows.map(r=>({...r,actions:[]})));}
+  if(['classFilter','student','day'].includes(dimension)&&data.attendance){const key=dimension==='day'?'date':dimension,st={...selection,[key]:value};const detail=attendanceReview({kind:'attendance',attendanceData:data.attendance,views:{}},st),conflict=selection[key]&&selection[key]!==value;views.detail=view('Selected attendance records',detail.views.daily.headers,conflict?[]:detail.views.daily.rows.map(r=>({...r,actions:[]})));}
   else {let rows=selected;if(dimension==='event'){try{const [area,type,status]=JSON.parse(value);rows=rows.filter(r=>r.area===area&&r.type===type&&r.status===status)}catch{rows=[]}}else if(dimension==='event-day')rows=rows.filter(r=>r.date===value);else rows=[];views.detail=view('Selected activity records',['Date','Area','Type','Recorded status','Reference'],rows.map(r=>local(r.id,r.date,[r.date,r.area,r.type,r.status,r.reference])));}
  }
  if(!p.valid)for(const v of Object.values(views))v.rows=[];

@@ -5,6 +5,7 @@ let s={...UI.state(),from:DAY,to:DAY,year:'7'},v=UI.reportReview(vm,s);
 assert.equal(v.views.students.rows[0].cells[4],'100.0%');assert.equal(v.views.comparison.rows[0].cells[2],'0.0%');assert.equal(v.views.comparison.rows[0].cells[3],'100.0 percentage points');
 assert.equal(v.views.rolls.rows.length,2);assert.equal(v.views.students.rows.length,1);assert(v.reviewNote.includes('Undated activity excluded: 0'));
 s={...s,year:'',reportDrill:['student','a'],tab:'detail'};v=UI.reportReview(vm,s);assert.equal(v.views.detail.rows[0].cells[4],1);assert(UI.result(vm,s).includes('Selected attendance records'));
+assert.equal(UI.reportReview(vm,{...s,student:'b'}).views.detail.rows.length,0,'A previous drill-down cannot override a newly selected student');
 v=UI.reportReview(vm,{...s,from:'2026-12-02'});assert(Object.values(v.views).every(x=>!x.rows.length));
 v=UI.reportReview(vm,{...UI.state(),from:DAY,to:DAY});assert(v.reviewNote.includes('Undated activity excluded: 1'));assert.equal(v.views.workforce.rows[0].cells[2],1);assert.equal(v.views.support.rows.length,0);
 assert.equal(UI.reportPeriod(vm,{from:'2026-03-01',to:'2026-03-07'}).previousStart,'2026-02-22');
