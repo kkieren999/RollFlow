@@ -41,6 +41,7 @@ Personal account tools are covered by the imported-personal and shared-workspace
 - Previous-period report comparisons now include labelled paired charts, alongside exact values and units in the comparison table. Measures use independent scales; missing rates are not graphed as zero.
 - Print actions use the neutral label “Print displayed records” across service and system reviews.
 - Administrator dashboards retain the original command centre search and statistics without duplicating them in the shared review chrome. Role dashboards retain their scoped summaries and search; review tabs and all existing command-centre actions remain available.
+- Shared service reviews remove inherited empty heading-only cards when their heading is already supplied by the workspace. Forms, guidance, identified sections and operational controls are preserved.
 
 ## Acceptance boundary and remaining work
 

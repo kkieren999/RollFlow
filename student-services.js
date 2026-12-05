@@ -142,6 +142,7 @@ function enhance(root,vm,s){
  if(!root||!vm||root.querySelector(':scope > .rf-service-workspace'))return;
  const wrapper=document.createElement('div');wrapper.className='rf-service-workspace';wrapper.dataset.serviceKind=vm.kind;
  const workflow=document.createElement('div');workflow.dataset.serviceWorkflow='';workflow.id='rf-service-workflow-panel';workflow.setAttribute('role','tabpanel');workflow.setAttribute('aria-labelledby','rf-service-tab-'+s.tab);const notices=[];while(root.firstChild){const node=root.firstChild;if(node.nodeType===1&&(node.id==='notice'||node.matches('p.v31-message,p[role=alert],p[role=status]'))){notices.push(node);root.removeChild(node)}else workflow.append(node)}
+ for(const panel of workflow.querySelectorAll(':scope > .panel,:scope > .v31-panel')){const heading=panel.firstElementChild;if(panel.children.length===1&&heading?.matches('h1,h2')&&!heading.id&&!panel.id&&panel.textContent.trim()===heading.textContent.trim())panel.remove()}
  wrapper.innerHTML=chrome(vm,s);for(const node of notices)wrapper.prepend(node);workflow.hidden=!['overview','workflows'].includes(s.tab);wrapper.append(workflow);root.append(wrapper);
 }
 function connect(document,get){
