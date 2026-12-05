@@ -1118,6 +1118,10 @@ function schoolOperationsProjection(model,kind,options={},now=new Date(),selecte
  }else if(kind==='reports'){
   const attendance=has('attendance')?schoolServiceProjection(model,'attendance',options,now,index)?.attendanceData:null;
   const events=[];
+  if(workforce){
+   for(const a of model.absences||[])if(staffIds.has(a.staffId))events.push({id:'absence:'+a.id,date:a.date,area:'workforce',type:'Staff absence',status:a.cancelledAt?'Cancelled':'Recorded',reference:a.id||a.staffId,meta:{}});
+   for(const a of model.reliefAssignments||[]){const l=index.lessons.get(a.lessonKey);if(l&&keys.has(l.key))events.push({id:'cover:'+a.id,date:l.date,area:'workforce',type:'Relief allocation',status:a.cancelledAt?'Cancelled':'Allocated',reference:a.id||l.key,meta:{classCode:l.code,year:String(index.classes.get(l.code)?.year??''),subject:index.classes.get(l.code)?.subject||''}});}
+  }
   if(workforce){for(const l of lessons)events.push({id:'lesson:'+l.key,date:l.date,area:'workforce',type:'Lesson allocation',status:schoolNeedsCover(model,l,index)&&!schoolCover(model,l.key,index)?'Uncovered':schoolCover(model,l.key,index)?'Covered':'Allocated',reference:l.code+' · '+l.period,meta:{classCode:l.code,year:String(index.classes.get(l.code)?.year??''),subject:index.classes.get(l.code)?.subject||''}});}
   if(has('support'))for(const r of model.support||[])if(ids.has(r.studentId))events.push({id:'support:'+r.id,date:r.at&&Number.isFinite(Date.parse(r.at))?schoolToday(new Date(r.at)):r.date||'',area:'support',type:r.kind,status:schoolCaseState(r)||r.status,reference:r.id,meta:{studentId:r.studentId,year:String(index.students.get(r.studentId)?.year??'')}});
   vm.reportData={attendance,events};
