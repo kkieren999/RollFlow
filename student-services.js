@@ -153,6 +153,7 @@ function connect(document,get){
  // loses focus. Batch the structural update so blur cannot remove the same bar twice.
  const pendingUpdates=new WeakMap();
  function update(c,focus){let task=pendingUpdates.get(c.host);if(task){task.c=c;if(focus)task.focus=focus;return}task={c,focus};pendingUpdates.set(c.host,task);queueMicrotask(()=>{try{if(task.c.host.isConnected)updateNow(task.c,task.focus)}finally{pendingUpdates.delete(c.host)}})}
+ function selectTab(c,id){if(!tabs(serviceReview(c.vm,c.state)).some(([key])=>key===id))return;const s=c.state;s.tab=id;s.status='';s.limit=100;if(id==='destinations')s.query='';if(id==='seating'&&s.classFilter)s.classCode=s.classFilter;update(c,'[data-service-tab="'+id+'"]')}
  document.addEventListener('input',e=>{if(!e.target.matches?.('[data-service-filter=query]'))return;const c=context(e.target);if(!c)return;e.stopImmediatePropagation();c.state.query=e.target.value.slice(0,150);c.state.limit=100;c.host.querySelector('[data-service-results]').innerHTML=result(c.vm,c.state)},true);
  document.addEventListener('change',e=>{const c=context(e.target);if(!c)return;const k=e.target.dataset.serviceFilter;if(e.target.hasAttribute('data-service-directory')){e.stopImmediatePropagation();const item=c.vm.directory?.find(x=>x.key===e.target.value);if(item)c.action('dashboard-search',item.key);return}if(k&&['date','status','from','to','threshold',...filterKeys].includes(k)){if(['date','from','to'].includes(k)&&e.target.value&&!validDate(e.target.value))return;if(k==='threshold'&&(!Number.isInteger(Number(e.target.value))||Number(e.target.value)<1||Number(e.target.value)>100))return;e.stopImmediatePropagation();c.state[k]=k==='threshold'?Number(e.target.value):e.target.value;c.state.limit=100;update(c,'[data-service-filter="'+k+'"]')}else if(e.target.hasAttribute('data-service-seat-class')){e.stopImmediatePropagation();c.state.classCode=e.target.value;c.state.seatStamp='';update(c,'[data-service-seat-class]')}else if(e.target.hasAttribute('data-service-columns')){e.stopImmediatePropagation();c.state.columns=Number(e.target.value);update(c,'[data-service-columns]')}},true);
  document.addEventListener('click',e=>{
@@ -162,7 +163,7 @@ function connect(document,get){
   if(d.serviceQuick!==undefined){const a=c.vm.quickActions?.[Number(d.serviceQuick)];if(a)c.action(a.action||'navigate',a.target||'');return}
   if(d.serviceProfile){if(c.vm.profileStudentIds?.includes(d.serviceProfile))c.action('student-profile',d.serviceProfile);return}
   if(b.hasAttribute('data-service-print')){if(serviceReview(c.vm,s).views?.[s.tab]?.download)window.print();return}
-  if(d.serviceTab){if(!tabs(serviceReview(c.vm,c.state)).some(([id])=>id===d.serviceTab))return;s.tab=d.serviceTab;s.status='';s.limit=100;if(s.tab==='destinations')s.query='';if(s.tab==='seating'&&s.classFilter)s.classCode=s.classFilter;update(c,'[data-service-tab="'+s.tab+'"]')}
+  if(d.serviceTab)selectTab(c,d.serviceTab)
   else if(b.hasAttribute('data-service-clear')){Object.assign(s,{role:'',actor:'',eventAction:'',recordType:'',reportDrill:null,query:'',date:'',status:'',recordFilter:null,limit:100,from:'',to:'',year:'',subject:'',classFilter:'',student:'',destination:'',issuer:'',owner:'',priority:'',category:''});update(c,'[data-service-filter=query]')}
   else if(b.hasAttribute('data-service-more')){s.limit+=100;update(c)}
   else if(d.serviceAction==='report-drill'){const vm=serviceReview(c.vm,s),row=Object.values(vm.views).flatMap(v=>v.rows).find(r=>r.actions?.some(a=>a.id==='report-drill'&&a.target===d.serviceTarget));if(row){try{s.reportDrill=JSON.parse(d.serviceTarget);s.tab='detail';s.query='';s.status='';update(c)}catch{}}return}
@@ -175,7 +176,7 @@ function connect(document,get){
    else if(b.hasAttribute('data-service-seat-save'))c.action('save-seats',cls.code,{order:s.seatOrder.slice(),columns:s.columns});
   }
  },true);
- document.addEventListener('keydown',e=>{const b=e.target.closest?.('[data-service-tab]'),c=b&&context(b);if(!c||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const list=tabs(serviceReview(c.vm,c.state)),i=list.findIndex(([id])=>id===b.dataset.serviceTab),j=e.key==='Home'?0:e.key==='End'?list.length-1:(i+(e.key==='ArrowRight'?1:-1)+list.length)%list.length;c.state.tab=list[j][0];c.state.status='';update(c,'[data-service-tab="'+c.state.tab+'"]')},true);
+ document.addEventListener('keydown',e=>{const b=e.target.closest?.('[data-service-tab]'),c=b&&context(b);if(!c||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const list=tabs(serviceReview(c.vm,c.state)),i=list.findIndex(([id])=>id===b.dataset.serviceTab),j=e.key==='Home'?0:e.key==='End'?list.length-1:(i+(e.key==='ArrowRight'?1:-1)+list.length)%list.length;selectTab(c,list[j][0])},true);
 }
 const api=Object.freeze({reportReview,reportPeriod,state,matching,csv,chrome,result,seating,enhance,connect,attendanceReview,serviceReview,elapsed,validDate,movementTime});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowStudentServices=api;
 })(typeof window!=='undefined'?window:globalThis);

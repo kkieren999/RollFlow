@@ -44,10 +44,17 @@ function enhanceEditor(root,{kind=''}={}){
 }
 // A route render replaces its trigger. Keep keyboard users at the destination.
 function connectNavigationFocus(win,selector){
+ const doc=win.document;
+ // Keep the shortcut outside #app so ordinary route renders preserve it.
+ // Imported pages already provide their own skip link and target.
+ let skip=doc.querySelector('.skip-link,.rf-skip-workspace'),created=false;
+ if(!skip){skip=doc.createElement('button');skip.type='button';skip.className='rf-skip-workspace';skip.textContent='Skip to workspace';doc.body.prepend(skip);created=true}
+ const skipToWorkspace=e=>{e.preventDefault();const target=[...doc.querySelectorAll('.content-shell main.main,.content-shell .main,main #app,main,#app')].find(el=>el.getClientRects().length&&!el.closest('[inert]'));if(!target)return;target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'})};
+ skip.addEventListener('click',skipToWorkspace);
  const onClick=e=>{const trigger=e.target.closest?.(selector);if(e.detail!==0||!trigger||trigger.disabled)return;
   win.requestAnimationFrame(()=>win.requestAnimationFrame(()=>{const doc=win.document,heading=['.page-bar h1','#app [data-service-kind] .rf-service-heading h2','#app .rf-staff-finder h2','#app h1'].map(s=>doc.querySelector(s)).find(el=>el&&el.getClientRects().length);if(!heading)return;heading.tabIndex=-1;heading.focus({preventScroll:true})}));
  };
- win.addEventListener('click',onClick,true);return ()=>win.removeEventListener('click',onClick,true);
+ win.addEventListener('click',onClick,true);return ()=>{win.removeEventListener('click',onClick,true);skip.removeEventListener('click',skipToWorkspace);if(created)skip.remove()};
 }
 const api=Object.freeze({escape:esc,state,panel,table,tabs,dateRange,enhanceEditor,connectNavigationFocus});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;

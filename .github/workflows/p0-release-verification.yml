@@ -55,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [editor-cleanup, acceptance, system-completion, reports-completion, operations-completion, student-services-completion, schedule-parity, navigation-performance, people-completion, phase6, phase5, phase4, phase3, phase2, workspace-ui, access-invalidation, imported-personal, workspace-navigation, school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard, staff-finder, student-finder]
+        suite: [navigation-acceptance, editor-cleanup, acceptance, system-completion, reports-completion, operations-completion, student-services-completion, schedule-parity, navigation-performance, people-completion, phase6, phase5, phase4, phase3, phase2, workspace-ui, access-invalidation, imported-personal, workspace-navigation, school-model, imported-browser, browser-capacity, public-login, shared-workspace, package-preview, smart-select, admin-dashboard, staff-finder, student-finder]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -88,6 +88,7 @@ jobs:
           RF_SM110_FIXTURES: ${{ runner.temp }}/sm110-fixtures
         run: |
           case "$SUITE" in
+            navigation-acceptance) RF_NAV_ACCEPTANCE_DIR=navigation-acceptance-review node tests/navigation-acceptance-browser.cjs ;;
             editor-cleanup) RF_EDITOR_DIR=editor-review node tests/editor-cleanup-browser.cjs ;;
             acceptance) node tests/acceptance.cjs && RF_ACCEPTANCE_DIR=acceptance-review node tests/acceptance-browser.cjs ;;
             system-completion) node tests/system-completion.cjs && node tests/system-completion-browser.cjs ;;
@@ -239,6 +240,15 @@ jobs:
         with:
           name: rollflow-phase4-screenshots
           path: phase4-screenshots/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload navigation acceptance review
+        if: always() && matrix.suite == 'navigation-acceptance'
+        uses: actions/upload-artifact@v4
+        with:
+          name: rollflow-navigation-acceptance-review
+          path: navigation-acceptance-review/
           if-no-files-found: warn
           retention-days: 14
 
