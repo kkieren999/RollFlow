@@ -1058,6 +1058,12 @@ function schoolOperationAlerts(model,options,now=new Date()){
  const mode='delegated:'+options.delegationId,roleModel={...c.roleModel,alertAcknowledgements:(model.alertAcknowledgements||[]).filter(a=>a.actor===c.actor&&a.mode===mode).map(a=>({...a,mode:'leadership'}))};
  return schoolOperationalAlerts(roleModel,c.actor,'leadership',now,c.index);
 }
+function schoolNotificationSummary(model,options,now=new Date(),index=schoolIndex(model)){
+ const c=schoolOperationContext(model,options,now,index);if(!c)return null;
+ const alerts=schoolOperationAlerts(model,options,now).filter(a=>!a.acknowledgedAt).length;
+ const notices=schoolOps.visible(schoolServiceArray(model,'notices'),c.actor,schoolToday(now),c.admin).filter(n=>n.status==='Active'&&!n.acknowledgedAt).length;
+ return {alerts,notices,total:alerts+notices};
+}
 function schoolNoticeAction(model,options,action,input,now=new Date()){
  const c=schoolOperationContext(model,options,now);if(!c)fail('The current responsibility is unavailable.');
  const rows=schoolServiceArray(model,'notices'),identities=model.staff.map(p=>p.id),today=schoolToday(now);schoolOps.validate(rows,identities);
@@ -1233,6 +1239,7 @@ function schoolSystemProjection(model,kind,options,now=new Date(),index=schoolIn
 }
 
 if(typeof module!=="undefined")module.exports={schoolSystemProjection,schoolSetAccountState,schoolSaveSystemSettings,schoolSystemValidate,schoolTrackSystemChange,schoolOperationsProjection,schoolOperationContext,schoolOperationAlerts,schoolOperationAcknowledge,schoolNoticeAction,schoolServiceProjection,schoolClassroomRecord,schoolCompleteClassroom,schoolSaveSeating,schoolSaveAttendanceDraft,schoolCorrectAttendance,schoolCreateSupportTask,SCHOOL_CLASSROOM_KINDS,schoolWorkspaceProjection,schoolStudentFinderProjection,schoolStaffFinderProjection,schoolAdminDashboardProjection,encodeSchool,decodeSchool,csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,restoreSnapshot,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,schoolAbsence,schoolCover,schoolLessonOwner,schoolNeedsCover,schoolAvailableRelief,schoolRecordAbsence,schoolCancelAbsence,schoolAssignRelief,schoolCancelRelief,LEADERSHIP_ROLES,schoolLeadershipAssignment,schoolSetLeadership,schoolLeadershipScope,schoolLeadershipSnapshot,schoolCaseState,schoolCaseManager,schoolCaseCandidates,schoolCaseProjection,schoolOpenReferral,schoolUpdateCase,CASE_PRIORITIES,ALERT_RULES,schoolAlertSettings,schoolSetAlertSettings,schoolOperationalAlerts,schoolAcknowledgeAlert,DELEGATED_ACTIONS,schoolDelegations,schoolSetDelegation,schoolRevokeDelegation,schoolDelegatedContext,schoolCanDelegate,schoolDelegatedAction,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
+if(typeof module!=="undefined")module.exports.schoolNotificationSummary=schoolNotificationSummary;
 if(typeof document==="undefined")return;
 // The parent admin shell needs only the pure read-only model, not another app.
 if(document.currentScript?.hasAttribute("data-rollflow-model-only")){
@@ -2129,7 +2136,17 @@ const schoolR4Render=render;render=function(){schoolR4Render();if(schoolR4Prepar
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-school-service-return],[data-school-case-all]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();if(b.hasAttribute('data-school-case-all')){schoolR4Case='';render();return}const back=schoolR4Return;if(!back||back.stamp!==JSON.stringify([session,leaderMode,delegationMode,delegationId]))return;schoolR4Return=null;if(!session){const q=new URLSearchParams({view:back.page,serviceState:back.state||'{}',theme:dark?'dark':'light'});if(params.get('embedded')==='1')q.set('embedded','1');location.assign('school-sandbox.html?'+q);return}if(delegationMode)schoolP2DelegatedPage=back.page;else if(leaderMode&&schoolLeadershipAssignment(model,session))leaderPage=back.page;else staffPage=back.page;render()},true);
 const schoolRenderReads=window.RollFlowRenderReads.create({context:()=>[model,session,leaderMode,delegationMode,delegationId]});
 schoolIndex=schoolRenderReads.memo(schoolIndex);schoolP2Context=schoolRenderReads.memo(schoolP2Context);schoolP3VM=schoolRenderReads.memo(schoolP3VM);schoolP4VM=schoolRenderReads.memo(schoolP4VM);schoolP5VM=schoolRenderReads.memo(schoolP5VM);
-const schoolUncachedRender=render;render=function(){return schoolRenderReads.run(()=>schoolUncachedRender())};
+function schoolRenderNotificationBell(){
+ document.getElementById('school-notification-bell')?.remove();
+ if(!model||params.get('embedded')==='1'||!session&&view==='rehearsal')return;
+ const counts=schoolNotificationSummary(model,schoolP3Options());if(!counts)return;
+ const button=document.createElement('button');button.type='button';button.id='school-notification-bell';button.className='school-notification-bell';
+ button.setAttribute('aria-label','Alerts and notices: '+counts.total+' unacknowledged items in current responsibility');button.title='Alerts & Notices · current responsibility';
+ button.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>'+counts.total+'</span>';
+ document.querySelector('.school-header-actions')?.prepend(button);
+}
+document.addEventListener('click',e=>{if(!e.target.closest?.('#school-notification-bell'))return;e.preventDefault();e.stopImmediatePropagation();try{checkCurrent();if(!session&&view==='rehearsal')fail('Sign in to review your alerts.');const counts=schoolNotificationSummary(model,schoolP3Options());if(!counts)fail('The current responsibility is unavailable.');schoolPersonalPage='';schoolP4States.alerts={...schoolServices.state(),tab:counts.alerts?'action':'notices',status:counts.alerts?'':'Active'};if(!session){schoolP2AdminNavigate('alerts','');return}if(delegationMode)schoolP2DelegatedPage='alerts';else if(leaderMode&&schoolLeadershipAssignment(model,session))leaderPage='alerts';else staffPage='alerts';render();const heading=app.querySelector('.rf-service-heading h2,h1');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}}catch(err){message(err.message,true);showNotice()}},true);
+const schoolUncachedRender=render;render=function(){return schoolRenderReads.run(()=>{const result=schoolUncachedRender();schoolRenderNotificationBell();return result})};
 window.RollFlowWorkspaceUI.connectNavigationFocus(window,'.workspace-nav button,[data-act=teacher-mode],[data-act=leader-mode],[data-act=enter-delegated],[data-act=exit-delegated]');
 render();
 })();

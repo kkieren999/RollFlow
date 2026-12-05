@@ -5318,7 +5318,7 @@ function rfP2LegacyContext(master=false,purpose='classes'){
  const admin=demoRole==='admin',today=brisbaneToday(),studentRows=admin?previewStudents:rfuStudents('students'),staffRows=admin?previewStaff:rfuStaff('staff');
  const classRows=master&&rfuCan('master')||admin?planning.classes.filter(c=>c.active):rfuClasses('classes'),studentIds=new Set(studentRows.map(p=>p.id));
  const staff=staffRows.map(p=>({id:p.username||p.id,name:p.first+' '+p.last,code:p.id,username:p.username,groups:[p.faculty].filter(Boolean),roles:[p.role].filter(Boolean),status:p.active?'active':'inactive'}));
- const people=studentRows.map(p=>({id:p.id,name:p.first+' '+p.last,preferred:p.preferred||'',code:p.id,groups:[rfMasterYearLabel(String(p.year))],roles:[p.group].filter(Boolean),status:p.status||'active'}));
+ const people=studentRows.map(p=>({id:p.id,name:p.first+' '+p.last,preferred:p.preferred||'',code:p.id,groups:[rfMasterYearLabel(String(p.year))],roles:[p.group].filter(Boolean),status:p.status||'active',portraitSrc:p.portrait&&getPerson(p.id)?avatarSvg(getPerson(p.id)):''}));
  const ownCodes=new Set(rfTeachingClassCodes(rfuActor)),staffByClass=new Map(),studentsByClass=new Map();
  for(const l of planning.slots)if(l.active){if(!staffByClass.has(l.classCode))staffByClass.set(l.classCode,[]);staffByClass.get(l.classCode).push(l.teacher)}
  for(const e of planning.enrolments)if(e.start<=today&&(!e.end||e.end>=today)&&studentIds.has(e.studentId)){if(!studentsByClass.has(e.classCode))studentsByClass.set(e.classCode,[]);studentsByClass.get(e.classCode).push(e.studentId)}
