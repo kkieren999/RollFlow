@@ -30,6 +30,7 @@ function enhanceEditor(root,{kind=''}={}){
   form.classList.add('rf-editor-form');
   for(const label of form.querySelectorAll('label')){label.classList.add('rf-editor-field');if(label.querySelector('textarea,input[type=file],select[multiple]'))label.classList.add('rf-editor-wide');if(label.querySelector('input[type=checkbox],input[type=radio]'))label.classList.add('rf-editor-choice')}
   const buttons=[...form.children].filter(el=>el.matches('button,input[type=submit]'));
+  form.querySelectorAll(':scope > .v31-form-actions,:scope > .actions').forEach(actions=>actions.classList.add('rf-editor-actions'));
   if(buttons.length){const actions=doc.createElement('div');actions.className='rf-editor-actions';for(const button of buttons)actions.append(button);form.append(actions)}
  }
  const wizard=root.querySelector('.wizard-nav');if(wizard){wizard.classList.add('rf-editor-stepper');return}
