@@ -14,7 +14,7 @@ The [original brief](docs/ORIGINAL_MODERNISATION_BRIEF.md) is preserved with a [
 | R4 | Student services | Combined attendance range/cohort/resource filters, eligible-record rates, trends/thresholds/drill-down, movement filters/elapsed/issuer metadata, scoped profile returns and existing classroom-to-support/case transitions implemented; candidate verification passed in PR #111; final release evidence is recorded there. |
 | R5 | Dashboards, workforce and alerts | Candidate implementation complete: actionable filtered metrics, authorised dashboard record search, role-aware quick access, workforce workload indicators, alert category/date filtering and exact issue links. Final merged-build publication evidence remains to be recorded. |
 | R6 | Reports and analytics | Implemented date ranges, 7/30-day and all-recorded presets, cohort/resource filters, eligible attendance trends, previous-period comparisons, record drill-down, filtered CSV and print context in both data modes. Release verification pending. |
-| R7 | Administration and system | Full account/permission/leadership/audit/settings acceptance remains. |
+| R7 | Administration and system | Supported completion batch: account role/status review and activity links, visible training restrictions, permission matrix/boundaries, imported leadership groups/coverage/history and editor context, structured audit filters and related accounts, configuration availability. Release checks pending; final requirement acceptance and explicit source-model exclusions remain in R8. |
 | R8 | Final original-prompt acceptance | Resolve each ledger row, review role/data-mode coverage, regression tests, responsive themes and exact live publication. |
 
 ## First completion batch
