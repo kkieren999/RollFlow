@@ -19,6 +19,8 @@ The [original brief](docs/ORIGINAL_MODERNISATION_BRIEF.md) is preserved with a [
 
 ## First completion batch
 
+Subsequent editor cleanup: Timetable Management, OneSchool Import Centre (including unpublished setup), Settings and shared account/permission/leadership forms now use the editor presentation described in [docs/EDITOR_UI_CLEANUP.md](docs/EDITOR_UI_CLEANUP.md). Existing handlers and source-model limits remain. The release PR records its 28-suite verification and publication; original-spec Verify/Partial rows are not changed by a presentation update.
+
 Shared staff profiles add recorded workforce information only when the current context already has workforce authority. Account controls remain administrator-only. Shared student profiles add available movement/support metadata and recorded activity within existing scopes. Notes and correction reasons are excluded. Preferred names and recorded enrolment status are retained without inventing absent source fields.
 
 Class Management adds My Classes and Accessible Classes browse counts, recorded active status where available, teacher/room/day/period filters, current Enrolments, and authorised links to existing classroom and seating workflows. Mixed-cohort seating remains unavailable when the complete roster is outside the current scope. Class-list CSV uses the classroom-authorised roster intersected with directory access and neutralises spreadsheet formulas. Print layout uses the selected class profile. Existing administrative enrolment editors and source-managed imported membership publication remain the writing workflows.
