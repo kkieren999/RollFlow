@@ -2069,8 +2069,8 @@ function schoolP5Guide(kind){return panel('<h2>'+esc(kind==='audit'?'System acti
 function schoolP5Action(action,target){
  try{checkCurrent();const kind=schoolP5Kind(),vm=schoolP5VM(kind);if(!vm)return;
   const allowed=Object.values(vm.views).some(v=>v.rows.some(r=>r.actions?.some(a=>a.id===action&&a.target===target)));if(!allowed)return;
-  if(action==='system-activity'&&kind==='accounts'){Object.assign(schoolP5State('audit'),schoolServices.state(),{tab:'activity',query:target});schoolP2AdminNavigate('audit','');return}
-  if(action==='system-account'&&kind==='audit'){schoolP5Account=target;schoolP5State('accounts').tab='workflows';schoolP2AdminNavigate('accounts','');return}
+  if(action==='system-activity'&&kind==='accounts'){schoolP2AdminNavigate('audit',target);return}
+  if(action==='system-account'&&kind==='audit'){schoolP2AdminNavigate('accounts',target);return}
   if(action==='review-leadership'&&kind==='leadership'){const a=model.leadership.find(a=>a.staffId===target);if(!a||!model.staff.some(p=>p.id===target&&p.active))return;roleChoice=a.role;schoolP5State(kind).tab='workflows';render();const f=document.getElementById('leadership-assignment');if(f){f.elements.staff.value=target;if(f.elements.scope)f.elements.scope.value=a.subject??String(a.year??'')}return}
   if(action!=='review-account'||kind!=='accounts'||!vm.views.accounts.rows.some(r=>r.id===target))return;schoolP5Account=target;schoolP5State(kind).tab='workflows';render()
  }catch(err){message(err.message,true);showNotice()}
@@ -2089,7 +2089,7 @@ document.addEventListener('change',e=>{if(e.target.id!=='school-system-staff'||s
 const schoolP5OldWorkspace=renderWorkspace;
 renderWorkspace=function(){
  schoolP5OldWorkspace();if(!model)return;
- const stamp=JSON.stringify([session,model.schoolProfile]);if(stamp!==schoolP5Stamp){schoolP5Stamp=stamp;schoolP5States={};schoolP5Account=''}
+ const stamp=JSON.stringify([session,model.schoolProfile]);if(stamp!==schoolP5Stamp){schoolP5Stamp=stamp;schoolP5States={};schoolP5Account='';if(!session&&view==='audit'&&routeQuery)Object.assign(schoolP5State('audit'),{tab:'activity',query:routeQuery});if(!session&&view==='accounts'&&model.staff.some(p=>p.id===routeQuery)){schoolP5Account=routeQuery;schoolP5State('accounts').tab='workflows'}}
  const kind=schoolP5Kind(),vm=schoolP5VM(kind);if(!vm)return;
  if(kind==='accounts')app.insertAdjacentHTML('beforeend',schoolP5AccountForm());
  else if(kind==='settings'||kind==='audit')app.innerHTML=(app.querySelector('#notice')?.outerHTML||'')+(kind==='settings'?schoolP5Settings():schoolP5Guide(kind));
