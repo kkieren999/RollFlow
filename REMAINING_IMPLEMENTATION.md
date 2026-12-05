@@ -19,6 +19,8 @@ The [original brief](docs/ORIGINAL_MODERNISATION_BRIEF.md) is preserved with a [
 
 ## First completion batch
 
+Subsequent keyboard/navigation acceptance: service tabs now share click/arrow transitions, including pagination reset, destination searches and selected seating classes. Training adds Skip to workspace; imported pages reuse their existing shortcut. See [docs/NAVIGATION_ACCEPTANCE.md](docs/NAVIGATION_ACCEPTANCE.md). A dedicated browser gate checks draft preservation, focus, mobile menu containment and snapshot immutability, alongside all 28 previous suites. Requirement-level acceptance remains open pending individual evidence reconciliation.
+
 Subsequent editor cleanup: Timetable Management, OneSchool Import Centre (including unpublished setup), Settings and shared account/permission/leadership forms now use the editor presentation described in [docs/EDITOR_UI_CLEANUP.md](docs/EDITOR_UI_CLEANUP.md). Existing handlers and source-model limits remain. The release PR records its 28-suite verification and publication; original-spec Verify/Partial rows are not changed by a presentation update.
 
 Shared staff profiles add recorded workforce information only when the current context already has workforce authority. Account controls remain administrator-only. Shared student profiles add available movement/support metadata and recorded activity within existing scopes. Notes and correction reasons are excluded. Preferred names and recorded enrolment status are retained without inventing absent source fields.
