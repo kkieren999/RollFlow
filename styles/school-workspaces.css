@@ -13,3 +13,10 @@
 @media print{.rf-timetable-workspace-p2 .rfw-controls{display:none!important}.rfw-week{grid-template-columns:1fr!important}.rfw-lesson{break-inside:avoid}.rfw-days{overflow:visible}}
 
 .day-lesson[hidden]{display:none!important}.rfw-schedule-detail{max-width:100%;margin-top:6px}.rfw-schedule-detail summary{cursor:pointer;padding:6px 0;min-height:32px}.rfw-schedule-detail p{white-space:normal}
+/* The retained day-view adapter injects white cards after the shared theme.
+   Override that specific surface without changing timetable geometry or states. */
+body[data-theme="Dark"] .rf-timetable-workspace .day-lesson,
+body[data-theme="Dark"] .rf-modern-page[data-rf-modern="timetable"] .rf-timetable-workspace[data-rf-layout] .day-lesson{background:var(--rf-surface,#203744);color:var(--rf-text,#f0f7f9);border-color:var(--rf-border,#48616d)}
+body[data-theme="Dark"] .rf-modern-page[data-rf-modern="timetable"] .rf-timetable-workspace[data-rf-layout] .day-lesson.lesson-current{background:var(--rf-success-bg,#214532)}
+body[data-theme="Dark"] .rf-modern-page[data-rf-modern="timetable"] .rf-timetable-workspace[data-rf-layout] .day-lesson.schedule-cover{background:#382f4c}
+.rf-modern-page[data-rf-modern="timetable"] .rf-timetable-workspace .day-lesson :is(.lesson-time span,.lesson-details p,.lesson-status){color:var(--rf-muted,#586c79)}

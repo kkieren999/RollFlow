@@ -42,6 +42,7 @@ Personal account tools are covered by the imported-personal and shared-workspace
 - Print actions use the neutral label “Print displayed records” across service and system reviews.
 - Administrator dashboards retain the original command centre search and statistics without duplicating them in the shared review chrome. Role dashboards retain their scoped summaries and search; review tabs and all existing command-centre actions remain available.
 - Shared service reviews remove inherited empty heading-only cards when their heading is already supplied by the workspace. Forms, guidance, identified sections and operational controls are preserved.
+- Screenshot review caught pale lesson text on white Daily Schedule cards in dark mode. The retained card surface now follows shared theme tokens, including current/cover states. The targeted contrast contract now samples lesson times, titles, metadata and status text in addition to service headings.
 
 ## Acceptance boundary and remaining work
 
