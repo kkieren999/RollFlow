@@ -88,7 +88,7 @@ jobs:
           RF_SM110_FIXTURES: ${{ runner.temp }}/sm110-fixtures
         run: |
           case "$SUITE" in
-            final-supported) node tests/final-supported.cjs && RF_FINAL_DIR=final-supported-review node tests/final-supported-browser.cjs ;;
+            final-supported) node tests/requirements-review.cjs && node tests/final-supported.cjs && RF_FINAL_DIR=final-supported-review node tests/final-supported-browser.cjs ;;
             navigation-acceptance) RF_NAV_ACCEPTANCE_DIR=navigation-acceptance-review node tests/navigation-acceptance-browser.cjs ;;
             editor-cleanup) RF_EDITOR_DIR=editor-review node tests/editor-cleanup-browser.cjs ;;
             acceptance) node tests/acceptance.cjs && RF_ACCEPTANCE_DIR=acceptance-review node tests/acceptance-browser.cjs ;;

@@ -1,5 +1,7 @@
 # Phase 6 final review — fictional RollFlow workspace
 
+Current successor: [docs/FINAL_SUPPORTED_ACCEPTANCE.md](docs/FINAL_SUPPORTED_ACCEPTANCE.md) and PR #119 record the final supported acceptance, 30-suite gate and post-deployment live workflow verification. The earlier phase evidence below remains historical; 32 original source/model requirements stay explicitly Partial.
+
 This review records completion of the sixth implementation milestone for the public browser-local fictional demonstration. It did not verify every original requirement. The subsequent requirement audit and remaining work are tracked in REMAINING_IMPLEMENTATION.md. It does not certify accessibility conformance, server-side authentication, production RBAC or readiness for real school records. The release keeps the existing `4.0.0-rc.2` version and exact Git build stamps.
 
 ## Review coverage
