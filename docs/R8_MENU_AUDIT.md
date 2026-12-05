@@ -2,6 +2,8 @@
 
 This audit separates a modern workspace from original-specification acceptance. A shared heading, tabs or passing smoke check does not establish that every original requirement is complete. `MODERNISATION_REQUIREMENTS.json` remains the authority for requirement statuses; Verify and Partial remain open.
 
+The subsequent requirement-by-requirement supported acceptance is recorded in `FINAL_SUPPORTED_ACCEPTANCE.md` and PR #119: 703 supported/conditional Complete, 32 explicit Partial, 0 Verify. The boundary below describes this earlier audit stage; the final review supplies the current dispositions without claiming the remaining source/model gaps are fulfilled.
+
 ## Scope and evidence
 
 Baseline: R7 production commit `18acd9d44d9f6b283248854a49b0046c3dc7e938`. All 20 canonical destinations are inventoried below. `tests/acceptance-browser.cjs` visits imported administrator destinations, every exposed shared service tab, available training administrator destinations and the teacher Daily Schedule. It captures each main view at 1440px light/dark, 820px light and 390px dark, plus retained workflow views. `coverage.json` records actual visited pages, DOM checks and errors; screenshots are uploaded as `rollflow-r8-acceptance-review`.

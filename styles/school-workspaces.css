@@ -20,3 +20,4 @@ body[data-theme="Dark"] .rf-modern-page[data-rf-modern="timetable"] .rf-timetabl
 body[data-theme="Dark"] .rf-modern-page[data-rf-modern="timetable"] .rf-timetable-workspace[data-rf-layout] .day-lesson.lesson-current{background:var(--rf-success-bg,#214532)}
 body[data-theme="Dark"] .rf-modern-page[data-rf-modern="timetable"] .rf-timetable-workspace[data-rf-layout] .day-lesson.schedule-cover{background:#382f4c}
 .rf-modern-page[data-rf-modern="timetable"] .rf-timetable-workspace .day-lesson :is(.lesson-time span,.lesson-details p,.lesson-status){color:var(--rf-muted,#586c79)}
+.rfw-roster-person{display:flex;align-items:center;gap:12px}.rfw-roster-portrait{width:42px;height:54px;object-fit:contain;border:1px solid var(--rf-border,#d6e1dc);border-radius:6px;flex:none}

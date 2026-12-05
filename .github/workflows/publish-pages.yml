@@ -116,3 +116,8 @@ jobs:
       - name: Deploy public fictional site
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify live accepted workflows
+        env:
+          RF_LIVE_URL: ${{ steps.deployment.outputs.page_url }}
+          RF_EXPECT_SHA: ${{ github.sha }}
+        run: node tests/final-live-browser.cjs

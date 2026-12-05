@@ -4,7 +4,7 @@ This checklist is the hand-off record for the phased platform work. The first fo
 
 ## Original-prompt acceptance
 
-The checklist below records implementation milestones, not full specification acceptance. The original brief audit found remaining requirements after Phase 6. Follow [REMAINING_IMPLEMENTATION.md](REMAINING_IMPLEMENTATION.md) and [the requirement ledger](docs/MODERNISATION_REQUIREMENTS.json); their Verify/Partial rows must not be reported as complete.
+The checklist below records implementation milestones, not full specification acceptance. The final supported acceptance review is in [docs/FINAL_SUPPORTED_ACCEPTANCE.md](docs/FINAL_SUPPORTED_ACCEPTANCE.md). All 735 original ledger rows have dispositions: 703 supported/conditional Complete and 32 explicit Partial. Partial does not mean fulfilled; production installation/authentication/shared storage remain separate. Final release gates and live evidence are recorded in PR #119.
 
 ## Implementation milestones
 

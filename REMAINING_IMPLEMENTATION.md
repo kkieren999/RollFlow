@@ -2,6 +2,14 @@
 
 The six earlier phases were implementation milestones. They did not fulfil every original requirement. Their passing regression suites establish tested behaviour, not full specification acceptance.
 
+## Current supported acceptance
+
+The final supported-work release is documented in [docs/FINAL_SUPPORTED_ACCEPTANCE.md](docs/FINAL_SUPPORTED_ACCEPTANCE.md) and PR #119. All 735 original requirement rows now have a reviewed disposition: 703 Complete within supported/conditional scope, 32 explicitly Partial, and 0 Verify. This replaces the earlier unreviewed inventory; it does not claim the 32 source/model limitations are implemented. The permission inventory remains in PLATFORM_MODERNISATION.md.
+
+This final increment adds imported responsibility-scoped header notifications, optional recorded roster portraits, progressive large rosters and paged pre-publication previews of students/classes/lessons. All previous suites remain required, with a final-supported gate for 30 total. Screenshot review, exact stamped bundle checks, publication and the changed workflows on the actual live origin are required for release completion. Final evidence is recorded in PR #119.
+
+After those release gates pass, no further supported-modernisation build is scheduled in this plan. Extending the itemised source/data models and production Windows/intranet installation, server authentication/shared storage or external notification delivery are separate decisions and projects.
+
 The [original brief](docs/ORIGINAL_MODERNISATION_BRIEF.md) is preserved with a [requirement-by-requirement ledger](docs/MODERNISATION_REQUIREMENTS.json). Each prose requirement, list item and relevant table row has a stable ID, source context and explicit status. Section metadata identifies the owning increment and existing code to review. Verify does not mean Complete. Conditional exclusions need a reason grounded in the brief and data model.
 
 ## Delivery order
@@ -15,7 +23,7 @@ The [original brief](docs/ORIGINAL_MODERNISATION_BRIEF.md) is preserved with a [
 | R5 | Dashboards, workforce and alerts | Published in PR #112/113; final Pages run 47404446837 passed all 24 suites. Actionable metrics, scoped record search, quick access, workload indicators and exact alert links are live. Source limits remain below. |
 | R6 | Reports and analytics | Published in PR #114; Pages run 47461865450 passed all 25 suites. Date ranges, trends, comparison values, drill-down, filtered CSV and print context are live. R8 adds comparison charts and progressive rendering/print-scope corrections. |
 | R7 | Administration and system | Published in PR #115; Pages run 47463393595 passed all 26 suites. Account/activity review, matrix/boundaries, leadership coverage/history/editor context, structured audit filters and settings availability are live. Source-model exclusions remain explicit. |
-| R8 | Final original-prompt acceptance | Added the 20-menu/tab acceptance and screenshot gate, report/print corrections and selective evidence-ledger reconciliation. See docs/R8_MENU_AUDIT.md. Release review is separate from full specification acceptance: 462 Verify and 16 Partial rows remain; none are silently accepted by passing tests. |
+| R8 | Final original-prompt acceptance | Initial menu audit and subsequent editor/keyboard improvements are published. The final supported acceptance in PR #119 reconciles all 735 original rows: 703 supported/conditional Complete and 32 explicit Partial, with no Verify rows. See docs/FINAL_SUPPORTED_ACCEPTANCE.md for evidence, release gates and source/model exclusions. This is scoped acceptance, not full original-brief or production sign-off. |
 
 ## First completion batch
 
