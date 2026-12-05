@@ -19,6 +19,28 @@ function tabs({items=[],selected='',label='Profile sections',prefix='rfsf',class
 function dateRange({day='',week=false}={}){
  return '<section class="rfsf-panel rfsf-dates"><label>School day<input type="date" data-rfsf-day value="'+esc(day)+'"></label><div class="rfsf-segments"><button type="button" data-rfsf-range="day" aria-pressed="'+(!week)+'">Day</button><button type="button" data-rfsf-range="week" aria-pressed="'+Boolean(week)+'">Week</button></div><button type="button" class="rfsf-button" data-rfsf-today>Today</button></section>';
 }
+// Reuse the real editor nodes: native form associations, values, validation,
+// event handlers and existing confirmation steps must remain intact.
+function enhanceEditor(root,{kind=''}={}){
+ if(!root||!['system-timetable','system-imports','system-settings','system-accounts','system-roles','system-leadership'].includes(kind)||root.hasAttribute('data-rf-editor')&&root.querySelector('.rf-editor-form,.rf-editor-section'))return;
+ root.dataset.rfEditor=kind;root.classList.add('rf-system-editor');
+ const doc=root.ownerDocument,sections=[...root.children].filter(el=>el.matches('section,.panel,.v31-panel,.rf-workspace-panel,.wizard-progress'));
+ for(const section of sections){section.classList.add('rf-editor-section');const heading=section.querySelector('h1,h2,h3');if(heading)heading.classList.add('rf-editor-heading')}
+ for(const form of root.querySelectorAll('form')){
+  form.classList.add('rf-editor-form');
+  for(const label of form.querySelectorAll('label')){label.classList.add('rf-editor-field');if(label.querySelector('textarea,input[type=file],select[multiple]'))label.classList.add('rf-editor-wide');if(label.querySelector('input[type=checkbox],input[type=radio]'))label.classList.add('rf-editor-choice')}
+  const buttons=[...form.children].filter(el=>el.matches('button,input[type=submit]'));
+  if(buttons.length){const actions=doc.createElement('div');actions.className='rf-editor-actions';for(const button of buttons)actions.append(button);form.append(actions)}
+ }
+ const wizard=root.querySelector('.wizard-nav');if(wizard){wizard.classList.add('rf-editor-stepper');return}
+ const targets=sections.map(section=>({section,heading:section.querySelector('h1,h2,h3')})).filter(x=>x.heading);
+ if(targets.length<2)return;
+ const nav=doc.createElement('nav');nav.className='rf-editor-task-nav';nav.setAttribute('aria-label','Editor tasks');
+ const caption=doc.createElement('span');caption.className='rf-editor-task-label';caption.textContent='Jump to';nav.append(caption);
+ targets.forEach(({section,heading},i)=>{if(!section.id)section.id='rf-editor-'+kind+'-'+i;const button=doc.createElement('button');button.type='button';button.dataset.rfEditorJump=section.id;button.textContent=heading.textContent.trim();nav.append(button)});
+ nav.addEventListener('click',e=>{const button=e.target.closest('[data-rf-editor-jump]');if(!button||!nav.contains(button))return;const target=targets.find(x=>x.section.id===button.dataset.rfEditorJump);if(!target)return;e.preventDefault();nav.querySelectorAll('[aria-current]').forEach(el=>el.removeAttribute('aria-current'));button.setAttribute('aria-current','location');target.section.scrollIntoView({block:'start',behavior:'auto'});target.heading.tabIndex=-1;target.heading.focus({preventScroll:true})});
+ root.insertBefore(nav,sections[0]);
+}
 // A route render replaces its trigger. Keep keyboard users at the destination.
 function connectNavigationFocus(win,selector){
  const onClick=e=>{const trigger=e.target.closest?.(selector);if(e.detail!==0||!trigger||trigger.disabled)return;
@@ -26,7 +48,7 @@ function connectNavigationFocus(win,selector){
  };
  win.addEventListener('click',onClick,true);return ()=>win.removeEventListener('click',onClick,true);
 }
-const api=Object.freeze({escape:esc,state,panel,table,tabs,dateRange,connectNavigationFocus});
+const api=Object.freeze({escape:esc,state,panel,table,tabs,dateRange,enhanceEditor,connectNavigationFocus});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.RollFlowWorkspaceUI=api;
 })(typeof window!=='undefined'?window:globalThis);

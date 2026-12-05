@@ -18,7 +18,7 @@ The existing phase6 suite separately exercises all 13 training identities, impor
 | Staff Management | Modern shared finder and profiles | Existing authorised record/account editors |
 | Student Management | Modern shared finder and profiles | Restricted tabs and existing administration editors |
 | Class Management | Modern finder and class profiles | Existing enrolment tools and roster-authorised seating |
-| Timetable Management | Mixed: modern review plus retained planning/publication tools | Manual training planning differs from source-managed imported snapshots |
+| Timetable Management | Modern shared review/editor presentation | Original planning/publication logic retained; manual training planning differs from source-managed imported snapshots |
 | Attendance | Modern shared review plus retained marking/correction forms | Role-specific drafts, approvals and eligible recorded marks |
 | Student Movements | Modern shared review plus retained pass tools | Historic metadata may be unavailable; no invented expected return |
 | Classroom Management | Modern shared review/seating plus retained action forms | Imported action/response dictionaries unavailable |
@@ -30,10 +30,12 @@ The existing phase6 suite separately exercises all 13 training identities, impor
 | Roles & Permissions | Modern matrix/preview plus retained delegation editor | Independent contexts and existing grants preserved |
 | Leadership Assignments | Modern grouped review/coverage/history plus retained editor | Imported subject grouping, one primary role per staff identity |
 | Audit & Activity | Modern structured review | Recorded local history only; related-account links do not reconstruct absent history |
-| OneSchool Import Centre | Mixed: modern review plus retained setup wizard | Source validation/publication and supported history retained |
-| Settings | Mixed: modern review/availability plus existing configuration forms | Personal/source-managed/unavailable settings explicitly distinguished |
+| OneSchool Import Centre | Modern shared review/editor presentation and wizard steps | Original source validation/publication and supported history retained, including unpublished setup |
+| Settings | Modern shared review/editor presentation with grouped configuration | Personal/source-managed/unavailable settings explicitly distinguished; original stores and confirmation rules retained |
 
 Personal account tools are covered by the imported-personal and shared-workspace suites: My Profile, My Preferences, Help & Support, Sign out, identity isolation and transient-state clearing.
+
+The subsequent mixed-editor cleanup is documented in `EDITOR_UI_CLEANUP.md`. These presentation updates do not change the requirement-level acceptance boundary below.
 
 ## R8 corrections
 
