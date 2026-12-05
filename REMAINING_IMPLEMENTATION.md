@@ -13,7 +13,7 @@ The [original brief](docs/ORIGINAL_MODERNISATION_BRIEF.md) is preserved with a [
 | R3 | Daily Schedule and Master Timetable parity | Resource views, class/resource filters, density, visible-scope conflict and current/upcoming indicators, relief/room overlays, expandable details, profile return paths and personal duties/outstanding views implemented. Candidate model/browser/role/theme verification passed in PR #110; source limits below apply. |
 | R4 | Student services | Combined attendance range/cohort/resource filters, eligible-record rates, trends/thresholds/drill-down, movement filters/elapsed/issuer metadata, scoped profile returns and existing classroom-to-support/case transitions implemented; candidate verification passed in PR #111; final release evidence is recorded there. |
 | R5 | Dashboards, workforce and alerts | Candidate implementation complete: actionable filtered metrics, authorised dashboard record search, role-aware quick access, workforce workload indicators, alert category/date filtering and exact issue links. Final merged-build publication evidence remains to be recorded. |
-| R6 | Reports and analytics | Date ranges, trends, comparisons, drill-down and print parity remain. |
+| R6 | Reports and analytics | Implemented date ranges, 7/30-day and all-recorded presets, cohort/resource filters, eligible attendance trends, previous-period comparisons, record drill-down, filtered CSV and print context in both data modes. Release verification pending. |
 | R7 | Administration and system | Full account/permission/leadership/audit/settings acceptance remains. |
 | R8 | Final original-prompt acceptance | Resolve each ledger row, review role/data-mode coverage, regression tests, responsive themes and exact live publication. |
 

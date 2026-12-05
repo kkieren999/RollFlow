@@ -5580,11 +5580,14 @@ function rfP4Projection(kind){
   vm.alertSignatures=Object.fromEntries(alerts.map(r=>[r.id,r.signature]));vm.filterOptions={category:[...new Set(ar.map(r=>r.meta.category))].sort()};vm.metricLinks=[{tab:'all'},{tab:'action'},{tab:'notices',status:'Active'}];
  }else if(kind==='reports'){
   const download=v=>({...v,download:true,downloadLabel:'Download filtered report CSV',filename:'rollflow-scoped-report.csv'}),ops=!admin&&rfuGrants(rfuActor,reportModule).every(g=>g.scope==='operations');
+  vm.today=today;vm.reportData={events:[...work,...(!ops?support:[])].map(r=>({id:r.source+':'+r.id,date:r.date||'',area:work.includes(r)?'workforce':'support',type:r.source,status:r.status,reference:r.id,meta:{...(r.classCode?{classCode:r.classCode}:{}),...(r.studentId?{studentId:r.studentId}:{})}}))};
   if(!ops){
    const classes=admin?planning.classes.filter(c=>c.active):rfuClasses(reportModule),people=admin?previewStudents.filter(p=>p.status==='active'):rfuStudents(reportModule),sem=rfStudentSemester(today),d=rfAdminAttendanceAggregate(rfAttendanceSources(new Set(classes.map(c=>c.code))),people,classes,planning.enrolments,sem.start,today),rate=r=>r.total?((r.P+r.L)*100/r.total).toFixed(1)+'%':'Not recorded';
    vm.views.attendance=download(view('Class attendance',['Class','Present','Late','Absent','Attendance'],d.classes.map(r=>row(r.klass.code,'','Summary',[r.klass.code,r.P,r.L,r.A,rate(r)]))));
    vm.views.students=download(view('Student attendance',['Student','ID','Year','Present','Late','Absent','Attendance'],d.students.map(r=>row(r.student.id,'','Summary',[r.student.first+' '+r.student.last,r.student.id,r.student.year,r.P,r.L,r.A,rate(r)]))));
    vm.metrics=[['Report period',sem.start+' to '+today],['Authorised students',people.length],['Classes',classes.length]];
+   const history=rfAdminAttendanceAggregate(rfAttendanceSources(new Set(classes.map(c=>c.code))),people,classes,planning.enrolments,'2000-01-01',today,true),members=new Map();for(const e of planning.enrolments){if(!members.has(e.classCode))members.set(e.classCode,new Set());members.get(e.classCode).add(e.studentId)}
+   vm.reportData.attendance={students:people.map(p=>({id:p.id,name:p.first+' '+p.last,year:p.year})),classes:classes.map(c=>({code:c.code,subject:c.subject,year:c.year,studentIds:[...(members.get(c.code)||[])]})),records:history.records.map(r=>({...r,status:'Submitted',actions:[]}))};
   }
   if(work.length)vm.views.workforce=download(view('Workforce summary',['Area','Status','Count'],Object.entries(work.reduce((a,r)=>{const k=r.source+'|'+r.status;a[k]=(a[k]||0)+1;return a},{})).map(([k,n])=>row(k,'','Summary',[...k.split('|'),n]))));
   if(!ops&&support.length)vm.views.support=download(view('Support summary',['Area','Status','Count'],Object.entries(support.reduce((a,r)=>{const k=r.source+'|'+r.status;a[k]=(a[k]||0)+1;return a},{})).map(([k,n])=>row(k,'','Summary',[...k.split('|'),n]))));

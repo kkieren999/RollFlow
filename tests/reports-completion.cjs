@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict'),UI=require('../student-services.js'),M=require('../school-sandbox.js');
+const {fixture,DAY,NOW}=require('./admin-dashboard.cjs');
+const vm={kind:'reports',today:'2026-12-01',views:{},reportData:{attendance:{students:[{id:'a',name:'A',year:7},{id:'b',name:'B',year:8}],classes:[{code:'x',subject:'English',studentIds:['a','b']}],records:[{id:'old',date:'2026-11-30',code:'x',status:'Submitted',marks:{a:'A',b:'P'}},{id:'new',date:'2026-12-01',code:'x',status:'Submitted',marks:{a:'P',b:'L'}},{id:'missing',date:'2026-12-01',code:'x',status:'Not submitted',marks:{}}]},events:[{id:'w',date:'2026-12-01',area:'workforce',type:'Cover',status:'Recorded',reference:'w'},{id:'u',date:'',area:'support',type:'Referral',status:'Open',reference:'u'}]}};
+let s={...UI.state(),from:DAY,to:DAY,year:'7'},v=UI.reportReview(vm,s);
+assert.equal(v.views.students.rows[0].cells[4],'100.0%');assert.equal(v.views.comparison.rows[0].cells[2],'0.0%');assert.equal(v.views.comparison.rows[0].cells[3],'100.0 percentage points');
+assert.equal(v.views.rolls.rows.length,2);assert.equal(v.views.students.rows.length,1);assert(v.reviewNote.includes('Undated activity excluded: 0'));
+s={...s,year:'',reportDrill:['student','a'],tab:'detail'};v=UI.reportReview(vm,s);assert.equal(v.views.detail.rows[0].cells[4],1);assert(UI.result(vm,s).includes('Selected attendance records'));
+assert.equal(UI.reportReview(vm,{...s,student:'b'}).views.detail.rows.length,0,'A previous drill-down cannot override a newly selected student');
+v=UI.reportReview(vm,{...s,from:'2026-12-02'});assert(Object.values(v.views).every(x=>!x.rows.length));
+v=UI.reportReview(vm,{...UI.state(),from:DAY,to:DAY});assert(v.reviewNote.includes('Undated activity excluded: 1'));assert.equal(v.views.workforce.rows[0].cells[2],1);assert.equal(v.views.support.rows.length,0);
+assert.equal(UI.reportPeriod(vm,{from:'2026-03-01',to:'2026-03-07'}).previousStart,'2026-02-22');
+const m=fixture(),before=JSON.stringify(m),admin=M.schoolOperationsProjection(m,'reports',{actor:null,mode:'admin'},new Date(NOW),DAY);assert(admin.reportData.attendance);assert(!JSON.stringify(admin.reportData).includes('confidential note'));
+for(const [role,scope]of [['hod','English'],['ylc','7'],['business','']]){const school=M.schoolSetLeadership(m,'DEMO-T003',role,scope,new Date(NOW)),r=M.schoolOperationsProjection(school,'reports',{actor:'DEMO-T003',mode:'leadership'},new Date(NOW),DAY);assert(r);if(role==='business')assert(!r.reportData.attendance);if(role==='hod')assert(r.reportData.attendance.classes.every(c=>c.subject==='English'));if(role==='ylc')assert(r.reportData.attendance.students.every(p=>p.year===7));}
+assert.equal(JSON.stringify(m),before);console.log('PASS R6 reports: range arithmetic, eligible marks, prior-period comparison, cohort isolation, drill-down, invalid ranges, dated/undated activity, confidentiality and immutable projections.');
