@@ -3876,7 +3876,7 @@ function rfuContent(){
 }
 function rfuWorkspace(){
  const actor=rfuIdentity(rfuActor),allowed=RFU_MODULES.filter(m=>!['calendar','supervision'].includes(m[0])&&rfuCan(m[0]));
- if(!allowed.some(m=>m[0]===rfuPage)&&rfuPage!=='dashboard')rfuPage='dashboard';
+ if(!allowed.some(m=>m[0]===rfuPage)&&rfuPage!=='dashboard')rfuPage=rfTeachingScheduleOnly()?'schedule':'dashboard';
  const groups=[...new Set(allowed.map(m=>m[3]))],nav=groups.map(group=>'<div class="nav-group-label">'+esc(group)+'</div>'+allowed.filter(m=>m[3]===group).map(([id,label,icon])=>'<button type="button" class="nav-item '+(id===rfuPage?'active':'')+'" data-rfu-page="'+id+'" '+(id===rfuPage?'aria-current="page"':'')+'><span class="nav-icon">'+navSvg(icon)+'</span><span class="nav-text">'+esc(label)+'</span></button>').join('')).join('');
  const role=rfuRoleText(),name=actor?.name||'Training user',initials=name.split(' ').map(x=>x[0]).slice(0,2).join(''),title=RFU_MODULES.find(m=>m[0]===rfuPage)?.[1]||'Dashboard';
  const expired=rfuConfig().expires&&rfuConfig().expires<brisbaneToday();
@@ -3974,8 +3974,10 @@ document.head.appendChild(rfCompactStyle);
 // Each group has a preferred landing route and optional companion routes.
 // Only buttons supplied by the existing permission-filtered renderer are used.
 function rfCompactGroups(kind,ids,roles=[]){
- return window.RollFlowWorkspaceNavigation.groupsForRoutes(kind==='admin'&&rfHasConnectedFictionalSchool()?'imported-admin':kind,ids);
+ const scheduleOnly=kind==='teacher'||kind==='staff'&&roles.length>0&&roles.every(r=>['teacher','aide'].includes(r));
+ return window.RollFlowWorkspaceNavigation.groupsForRoutes(kind==='admin'&&rfHasConnectedFictionalSchool()?'imported-admin':kind,scheduleOnly?ids.filter(id=>!['home','dashboard'].includes(id)):ids);
 }
+function rfTeachingScheduleOnly(){const roles=rfuConfig().roles;return demoRole==='teacher'||demoRole==='staff'&&roles.length>0&&roles.every(r=>['teacher','aide'].includes(r))}
 function rfCompactNavigation(){
  const side=app.querySelector('.permanent-sidebar'),primary=side?.querySelector('.nav-primary'),utility=side?.querySelector('.nav-utility'),content=side?.nextElementSibling;
  if(!primary||!content||!demoRole)return;
@@ -4067,6 +4069,7 @@ function rfPersonalSave(p){
 }
 function rfPersonalHomeOptions(){
  const opts=[['default','Default workspace']];
+ if(rfTeachingScheduleOnly())return [['default','Daily Schedule']];
  if(demoRole==='admin')return [...opts,...rfVisibleAdminSections().flatMap(x=>x[1]).map(([id,label])=>[id,label])];
  return [...opts,...RFU_MODULES.filter(m=>!['calendar','supervision'].includes(m[0])&&rfuCan(m[0])).map(([id,label])=>[id,label])];
 }
@@ -4178,7 +4181,7 @@ document.addEventListener('keydown',e=>{
  const menu=document.querySelector('.rf-compact-account[open]');if(menu){menu.open=false;menu.querySelector('summary')?.focus()}
 });
 // Schedule-based staff land on their actual schedule, not a duplicate dashboard.
-// Track identity changes so deliberately opening the dashboard remains possible.
+// Teacher and aide identities always start in Daily Schedule.
 let rfCompactLastActor=null;
 const rfCompactPreviousRender=render;
 render=function(){
@@ -4192,6 +4195,11 @@ render=function(){
    else if(demoRole==='admin')adminPage='dashboard';
    else if(rfuCan('schedule')&&rfuPage==='dashboard')rfuPage='schedule';
   }
+  if(rfTeachingScheduleOnly()){if(demoRole==='teacher'){state.page='timetable';rfuTeacherExtra=false}else rfuPage='schedule'}
+ }
+ if(rfTeachingScheduleOnly()){
+  if(identity!==null&&demoRole==='teacher'&&state.page==='home'){state.page='timetable';rfuTeacherExtra=false}
+  if(demoRole==='staff'&&rfuPage==='dashboard')rfuPage='schedule';
  }
  rfCompactPreviousRender();
  rfCompactNavigation();
@@ -5693,13 +5701,13 @@ window.RollFlowWorkspaceUI.connectNavigationFocus(window,'.nav-primary button,.r
 let rfR3Return=null,rfR3ScheduleView='lessons';
 function rfR3MasterAction(action,target){const ctx=rfP2LegacyContext(false,'navigation');if(action==='class'&&ctx.canClasses&&ctx.classes.some(c=>c.code===target)||action==='staff'&&ctx.canStaff&&ctx.staff.some(p=>p.id===target)){rfR3Return={stamp:JSON.stringify([demoRole,rfuActor]),page:'master'};rfP2LegacyAction(action,target)}}
 function rfR3ScheduleTools(){
+ rfR3ScheduleView='lessons';
  if(rfPersonalPage)return;
  const main=app.querySelector('.content-shell>main');if(!main)return;
  const teacher=demoRole==='teacher'&&!rfuTeacherExtra&&state.page==='timetable',support=demoRole==='staff'&&rfuPage==='schedule'&&rfuCan('schedule');
  if(teacher||support){
   const date=teacher?state.date:rfUnifiedState.date||brisbaneToday(),week=teacher?workspace.settings.timetableView==='week':rfUnifiedState.view==='week',dates=rfP2.days(date,week),canAttendance=rfuCan('attendance');
   const host=main.querySelector(teacher?'.rf-timetable-workspace':'.rf-unified-root')||main;
-  const controls=document.createElement('section');controls.className='rfsf-panel rf-r3-schedule-tools';controls.innerHTML='<div class="rfw-controls" role="group" aria-label="Schedule views">'+[['lessons','Lessons'],['duties','My Duties'],...(canAttendance?[['outstanding','Outstanding Attendance']]:[])].map(([id,label])=>'<button type="button" class="rfsf-button" data-rf-r3-view="'+id+'" aria-pressed="'+(rfR3ScheduleView===id)+'">'+label+'</button>').join('')+'</div>';host.prepend(controls);
   const cards=[...main.querySelectorAll('.day-lesson')],ownStudentIds=new Set(rfuStudents('students').map(p=>p.id));
   for(const card of cards){const code=card.dataset.timetableClass,day=card.dataset.timetableDate,period=card.dataset.rfPeriod;
    if(code&&day){const c=planning.classes.find(c=>c.code===code),count=rfTeachingRoster(code,day).filter(p=>ownStudentIds.has(p.id)).length,details=document.createElement('details');details.className='rfw-schedule-detail';details.innerHTML='<summary>Lesson details</summary><p>'+esc(code+' · '+day+' · '+(c?.subject||'Class'))+'</p>'+(rfuCan('students')?'<p>'+count+' authorised students</p>':'')+'<div class="rfw-controls">'+(rfuClasses('classes').some(c=>c.code===code)?'<button type="button" class="rfsf-button" data-rf-r3-date="'+esc(day)+'" data-rf-r3-class="'+esc(code)+'">View class profile</button>':'')+(rfClassroomAllowed()?'<button type="button" class="rfsf-button" data-rf-r3-date="'+esc(day)+'" data-rf-r3-classroom="'+esc(code)+'">Open classroom management</button>':'')+'</div>';card.querySelector('.lesson-details')?.append(details);
@@ -5707,16 +5715,15 @@ function rfR3ScheduleTools(){
    }
    const duty=card.classList.contains('rf-assigned-supervision')||!code&&!!card.querySelector('.lesson-time')&&card.querySelector('.lesson-time').textContent.includes('Duty');
    const outstanding=card.dataset.rfRollStatus==='overdue'||card.classList.contains('roll-overdue');
-   card.hidden=rfR3ScheduleView==='duties'?!duty:rfR3ScheduleView==='outstanding'?!outstanding:false;
+   card.hidden=false;
   }
-  if(rfR3ScheduleView!=='lessons'&&!cards.some(c=>!c.hidden))controls.insertAdjacentHTML('beforeend','<p role="status">No '+(rfR3ScheduleView==='duties'?'assigned duties':'outstanding attendance')+' for the selected dates.</p>');
  }
  if(rfR3Return){if(rfR3Return.stamp!==JSON.stringify([demoRole,rfuActor])){rfR3Return=null;return}const route=demoRole==='teacher'?state.page:demoRole==='admin'?adminPage:rfuPage;if(['finder','classes','staff','classroom-management'].includes(route))main.insertAdjacentHTML('afterbegin','<div class="rfw-return"><button type="button" class="rfsf-button" data-rf-r3-return>Back to '+(rfR3Return.page==='master'?'Master Timetable':'Daily Schedule')+'</button></div>')}
 }
 const rfR3Render=render;render=function(){rfR3Render();rfR3ScheduleTools()};
 const rfR3Clear=rfClearLegacyAccessState;rfClearLegacyAccessState=function(){rfR3Return=null;rfR3ScheduleView='lessons';rfR3Clear()};
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-rf-r3-view],[data-rf-r3-class],[data-rf-r3-classroom],[data-rf-r3-return]');if(!b||rfPersonalPage)return;e.preventDefault();e.stopImmediatePropagation();const d=b.dataset;
- if(d.rfR3View){if(['lessons','duties'].includes(d.rfR3View)||d.rfR3View==='outstanding'&&rfuCan('attendance')){rfR3ScheduleView=d.rfR3View;render()}return}
+ if(d.rfR3View)return;
  if(b.hasAttribute('data-rf-r3-return')){const back=rfR3Return;if(!back||back.stamp!==JSON.stringify([demoRole,rfuActor]))return;if(back.page==='master'){if(!rfuCan('master'))return;if(demoRole==='teacher')state.page='master';else if(demoRole==='admin')adminPage='master';else rfuPage='master'}else{if(!rfuCan('schedule'))return;if(demoRole==='teacher')state.page='timetable';else rfuPage='schedule'}render();return}
  const code=d.rfR3Class||d.rfR3Classroom,date=d.rfR3Date;if(!rfP2.validDate(date))return;if(!rfTeachingSlots(rfuActor,date).some(l=>l.classCode===code)&&!(demoRole==='teacher'&&scheduledClassesFor(date).some(c=>c.id===code)))return;rfR3Return={stamp:JSON.stringify([demoRole,rfuActor]),page:'schedule'};if(d.rfR3Class)rfP2LegacyAction('class',code);else if(rfClassroomAllowed())rfPeopleOpenService('classroom-records',code,rfP2LegacyContext(false,'navigation'));
 },true);

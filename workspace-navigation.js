@@ -8,7 +8,7 @@
 
   const modules = [
     ['dashboard', 'Dashboard', 'house', 'Workspace', [], ['dashboard'], ['dashboard'], 'shared'],
-    ['daily-schedule', 'Daily Schedule', 'calendar-days', 'Workspace', ['today', 'week', 'duties', 'outstanding-attendance'], ['schedule'], ['timetable', 'teaching-schedule'], 'shared'],
+    ['daily-schedule', 'Daily Schedule', 'calendar-days', 'Workspace', ['today', 'week'], ['schedule'], ['timetable', 'teaching-schedule'], 'shared'],
     ['master-timetable', 'Master Timetable', 'calendar-days', 'Workspace', ['school', 'year-level', 'staff', 'classes', 'rooms'], ['master'], ['master-timetable', 'master'], 'shared'],
     ['staff-management', 'Staff Management', 'users', 'School Management', ['overview', 'timetable', 'classes', 'responsibilities', 'workforce', 'account'], ['staff'], ['staff-directory', 'staff'], 'shared'],
     ['student-management', 'Student Management', 'users', 'School Management', ['overview', 'attendance', 'timetable', 'classes-enrolments', 'movements', 'support-actions', 'activity-history'], ['students'], ['student-search', 'students'], 'shared'],
@@ -51,7 +51,7 @@
     workforce: { admin: { moduleId: 'relief-workforce' } },
     availability: { admin: { moduleId: 'relief-workforce', tab: 'staff-availability' } },
     relief: { admin: { moduleId: 'relief-workforce', tab: 'relief-allocations' } },
-    supervision: { admin: { moduleId: 'relief-workforce', tab: 'supervision-duties' }, teacher: { moduleId: 'daily-schedule', tab: 'duties' } },
+    supervision: { admin: { moduleId: 'relief-workforce', tab: 'supervision-duties' }, teacher: { moduleId: 'daily-schedule' } },
     reports: { admin: { moduleId: 'reports-analytics' }, staff: { moduleId: 'reports-analytics' } },
     department: { admin: { moduleId: 'reports-analytics', tab: 'department-reports' }, staff: { moduleId: 'reports-analytics', tab: 'department-reports' } },
     yearlevel: { admin: { moduleId: 'reports-analytics', tab: 'year-level-reports' }, staff: { moduleId: 'reports-analytics', tab: 'year-level-reports' } },
