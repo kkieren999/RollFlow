@@ -1269,7 +1269,7 @@ const params=new URLSearchParams(location.search),view=params.get("view")||"wiza
 const staffFinderState=window.RollFlowStaffFinder.state();let staffFinderVM=null;
 const studentFinderState=window.RollFlowStudentFinder.state();let studentFinderVM=null;
 const routeDate=validDashboardDate(params.get("date"))?params.get("date"):"";
-const routeQuery=["staff","accounts","students","classes","master","timetable","classroom-management","movements","support"].includes(view)?String(params.get("query")||"").slice(0,150):"";
+const routeQuery=["staff","accounts","students","classes","master","timetable","classroom-management","movements","support","audit"].includes(view)?String(params.get("query")||"").slice(0,150):"";
 if(view==="staff"&&routeQuery)staffFinderState.selected=routeQuery;
 if(view==="students"&&routeQuery){studentFinderState.selected=routeQuery;studentFinderState.query=routeQuery;}
 let directoryExact=routeQuery,attendanceDate=view==="attendance"?routeDate:"",dashboardDay=routeDate,dashboardCustom=false,dashboardVM=null;
