@@ -77,6 +77,86 @@ function elapsed(departedAt,returnedAt,now=Date.now()){
  const start=Date.parse(departedAt),end=returnedAt?Date.parse(returnedAt):now;
  return Number.isFinite(start)&&Number.isFinite(end)&&end>=start?Math.floor((end-start)/60000):null;
 }
+const exceptionMarks={P:'Present',L:'Late',A:'Unexplained absent',explained:'Explained absent',conflict:'Conflicting marks',missing:'Missing mark',pending:'Roll not submitted'};
+function exceptionDay(vm,s){return validDate(s.exceptionDay)&&s.exceptionDay<=vm.today&&s.exceptionDay>=(vm.exceptionQueue.firstDay||'')?s.exceptionDay:vm.today}
+function attendanceExceptions(vm,s){
+ const {records,students}=vm.attendanceData,config=vm.exceptionQueue;
+ const day=exceptionDay(vm,s);
+ const people=new Map(students.map(p=>[p.id,p])),timeline=new Map(),rolls=new Map(),movements=new Map();
+ for(const movement of config.movements||[]){
+  if(movement?.date!==day||!['arrival','departure'].includes(movement.kind)||!people.has(movement.student)||!Array.isArray(movement.lessons)||!attendanceMovementTimeValid(movement.time))continue;
+  if(!movements.has(movement.student))movements.set(movement.student,[]);
+  movements.get(movement.student).push(movement);
+ }
+ const lessons=records.filter(r=>r.date===day&&r.period),lessonIds=new Set(lessons.map(r=>r.id)),explanations=new Map();
+ for(const x of vm.absenceRecord?.explanations||[]){
+  if(!x||!lessonIds.has(x.lessonKey)||!people.has(x.studentId))continue;
+  if(!explanations.has(x.lessonKey))explanations.set(x.lessonKey,new Set());
+  explanations.get(x.lessonKey).add(x.studentId);
+ }
+ const periods=[...new Set(lessons.map(r=>r.period))].sort((a,b)=>(config.periods[a]?.start||'').localeCompare(config.periods[b]?.start||'')||a.localeCompare(b,'en-AU',{numeric:true}));
+ for(const lesson of lessons){
+  const roster=[...new Set(config.roster(lesson))].filter(id=>people.has(id));
+  const submitted=lesson.status==='Submitted',explained=explanations.get(lesson.id),conflicts=new Set(lesson.conflicts||[]);
+  const entries=roster.map(id=>{
+   const events=movements.get(id)||[],slot=lesson.start?lesson:config.periods[lesson.period];
+   const relevant=events.filter(r=>r.lessons.some(l=>l.id===lesson.id));
+   const event=relevant[0],outsideLesson=events.length===1&&event&&(
+    event.kind==='arrival'&&slot?.end&&event.time>=slot.end||event.kind==='departure'&&slot?.start&&event.time<=slot.start);
+   const raw=lesson.marks[id],mark=!submitted?'pending':conflicts.has(id)?'conflict':raw==='A'&&(explained?.has(id)||outsideLesson)?'explained':['P','L','A'].includes(raw)?raw:'missing';
+   const notes=relevant.map(r=>(r.kind==='arrival'?'Arrived at ':'Left at ')+attendanceMovementTime(r.time));
+   const entry={student:people.get(id),mark,lesson,notes};
+   if(!timeline.has(id))timeline.set(id,[]);
+   timeline.get(id).push(entry);
+   return entry;
+  });
+  if(submitted)rolls.set(lesson.id,{lesson,entries});
+ }
+ const byName=(a,b)=>a.student.name.localeCompare(b.student.name)||a.student.id.localeCompare(b.student.id);
+ for(const roll of rolls.values())roll.entries.sort(byName);
+ const studentsToCheck=[...timeline.values()].filter(entries=>entries.some(p=>p.mark==='A'&&entries.some(q=>q.mark==='P'&&q.lesson.period!==p.lesson.period))).sort((a,b)=>byName(a[0],b[0]));
+ const rollsToCheck=[...rolls.values()].filter(r=>r.entries.some(e=>e.mark==='missing')).sort((a,b)=>periods.indexOf(a.lesson.period)-periods.indexOf(b.lesson.period)||a.lesson.code.localeCompare(b.lesson.code));
+ return {day,periods,studentsToCheck,rollsToCheck,rolls};
+}
+function exceptionPeriod(vm,period){return vm.exceptionQueue.periods[period]?.label||(/^\d+$/.test(period)?'Period '+period:period)}
+function exceptionRollButton(vm,lesson,label,student){
+ return '<button type="button" data-exception-roll="'+esc(lesson.id)+'"'+(student?' data-exception-student="'+esc(student.id)+'"':'')+' aria-label="'+esc(label+' · '+lesson.code+' · '+exceptionPeriod(vm,lesson.period)+(student?' · '+student.name:''))+'">'+esc(label)+'</button>';
+}
+function exceptionControls(vm,s){
+ const day=exceptionDay(vm,s);
+ return '<div class="rf-service-controls"><label>School day<input type="date" data-service-filter="exceptionDay" max="'+esc(vm.today)+'" value="'+esc(day)+'"></label></div>';
+}
+function exceptionResult(vm,s){
+ const {periods,studentsToCheck,rollsToCheck}=attendanceExceptions(vm,s);
+ const label=p=>exceptionPeriod(vm,p),studentRows=studentsToCheck.map(entries=>{
+  const student=entries[0].student;
+  return ['<strong>'+esc(student.name)+'</strong><small>'+esc(student.id)+'</small>',...periods.map(period=>{
+   const marks=entries.filter(e=>e.lesson.period===period);
+   return marks.map(({mark,lesson,notes})=>'<div class="rf-exception-mark" data-mark="'+mark+'"><strong>'+esc(exceptionMarks[mark])+'</strong><small>'+esc(lesson.code)+'</small>'+notes.map(note=>'<small>'+esc(note)+'</small>').join('')+(mark==='A'?exceptionRollButton(vm,lesson,'Open roll',student):'')+'</div>').join('')||'—';
+  })];
+ });
+ const rollRows=rollsToCheck.map(({lesson,entries})=>{
+  const missing=entries.filter(e=>e.mark==='missing');
+  return [esc(lesson.code),esc(label(lesson.period)),esc(missing.length+' of '+entries.length),exceptionRollButton(vm,lesson,'Open roll')];
+ });
+ return '<div class="rf-exception-queue"><p>Check the roll and confirm what happened before recording an outcome.</p>'+
+  '<section aria-label="Attendance to check"><h2>Present and absent on the same day <span>'+studentRows.length+'</span></h2>'+
+  (studentRows.length?UI.table({headers:['Student',...periods.map(label)],rowsHtml:studentRows,label:'Attendance by period'}):'<p>No students flagged for this school day.</p>')+'</section>'+
+  '<section aria-label="Rolls with missing marks"><h2>Submitted rolls with missing marks <span>'+rollRows.length+'</span></h2>'+
+  (rollRows.length?UI.table({headers:['Class','Period','Missing marks','Action'],rowsHtml:rollRows,label:'Submitted rolls with missing marks'}):'<p>No submitted rolls with missing marks for this school day.</p>')+'</section></div>';
+}
+function openExceptionRoll(trigger,vm,roll,studentId){
+ const {lesson,entries}=roll,doc=trigger.ownerDocument,dialog=doc.createElement('dialog');
+ dialog.className='rf-ui-dialog rf-exception-dialog';
+ dialog.setAttribute('aria-labelledby','rf-exception-roll-title');
+ dialog.innerHTML='<header class="rf-ui-header"><div class="rf-ui-header-copy"><h2 id="rf-exception-roll-title">'+esc(lesson.code)+' · '+esc(exceptionPeriod(vm,lesson.period))+'</h2><p>'+esc(lesson.date)+' · Submitted roll</p></div><button type="button" class="rf-ui-close" aria-label="Close roll">×</button></header>'+
+  '<div class="rf-exception-roll-table">'+UI.table({headers:['Student','Mark'],rowsHtml:entries.map(({student,mark,notes})=>['<strong'+(student.id===studentId?' data-exception-highlight':'')+'>'+esc(student.name)+'</strong><small>'+esc(student.id)+'</small>',esc(exceptionMarks[mark])+notes.map(note=>'<small>'+esc(note)+'</small>').join('')]),label:'Submitted roll marks'})+'</div>';
+ trigger.closest('.rf-service-workspace').append(dialog);
+ dialog.querySelector('button').addEventListener('click',()=>dialog.close());
+ dialog.addEventListener('close',()=>{dialog.remove();if(trigger.isConnected)trigger.focus({preventScroll:true})},{once:true});
+ dialog.showModal();
+ dialog.querySelector('[data-exception-highlight]')?.scrollIntoView({block:'nearest'});
+}
 const absenceReasons=Object.freeze(['Medical appointment','Illness','Family reasons','Other']);
 const absenceDateLabel=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Brisbane',weekday:'short',day:'numeric',month:'short',year:'numeric'});
 function absenceRows(vm,student){
@@ -215,7 +295,7 @@ function comparisonChart(rows){
 function matching(view,s){return (view.rows||[]).filter(r=>rowMatches(r,s))}
 const csvCell=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
 function csv(headers,rows){return '\uFEFF'+[headers,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n'}
-function tabs(vm){return [['overview','Overview'],['workflows',vm.workflowLabel||'Current workflows'],...Object.entries(vm.views||{}).map(([id,v])=>[id,v.label]),...(vm.seating?[['seating','Seating plans']]:[])]}
+function tabs(vm){return [['overview','Overview'],...(vm.exceptionQueue?[['exceptions','Exceptions']]:[]),['workflows',vm.workflowLabel||'Current workflows'],...Object.entries(vm.views||{}).map(([id,v])=>[id,v.label]),...(vm.seating?[['seating','Seating plans']]:[])]}
 const movementTabs=[['active','Live'],['history','History'],['destinations','Destinations']];
 function serviceTabs(vm){
  if(vm.movementWorkspace)return movementTabs.filter(([id])=>vm.views[id]);
@@ -499,6 +579,7 @@ function controls(vm,s){
 }
 function result(vm,s){
  if(vm.staffUpdates)return staffUpdateFeed(vm,s);
+ if(s.tab==='exceptions'&&vm.exceptionQueue)return exceptionResult(vm,s);
  if(vm.movementWorkspace)return movementResult(vm,s);
  vm=serviceReview(vm,s);
  if(s.tab==='seating')return seating(vm,s);
@@ -510,11 +591,11 @@ function result(vm,s){
 function chrome(vm,s,hasPageHeading){
  if(vm.staffUpdates)return staffUpdateChrome(vm,s,hasPageHeading);
  if(vm.movementWorkspace)return movementChrome(vm,s,hasPageHeading);
- vm=serviceReview(vm,s);
+ if(s.tab!=='exceptions'||!vm.exceptionQueue)vm=serviceReview(vm,s);
  const list=tabs(vm);if(!list.some(([id])=>id===s.tab))s.tab='overview';
  const directory=s.tab==='overview'&&!vm.summaryInWorkflow&&vm.directory?.length?'<div class="rf-service-controls rf-service-directory"><label>Search authorised records<select data-service-directory><option value="">Find a student, staff member, class or room…</option>'+vm.directory.map(x=>'<option value="'+esc(x.key)+'">'+esc(x.label+' · '+x.detail)+'</option>').join('')+'</select></label></div>':'';
  const quick=s.tab==='overview'&&!vm.summaryInWorkflow&&vm.quickActions?.length?'<div class="rf-service-quick" aria-label="Quick access">'+vm.quickActions.map((a,i)=>'<button type="button" data-service-quick="'+i+'">'+esc(a.label)+'</button>').join('')+'</div>':'';
- return '<section class="rf-service-bar"><div class="rf-service-heading"><h2>'+esc(vm.title||labels[vm.kind]||vm.kind)+'</h2><span>'+esc(vm.contextLabel||'Current responsibility')+'</span></div><div class="rf-service-tabs" role="tablist" aria-label="'+esc(vm.title||labels[vm.kind]||vm.kind)+' sections">'+list.map(([id,label])=>'<button type="button" role="tab" data-service-tab="'+id+'" id="rf-service-tab-'+id+'" aria-controls="'+(["overview","workflows"].includes(id)?"rf-service-workflow-panel":"rf-service-panel")+'" aria-selected="'+(id===s.tab)+'" tabindex="'+(id===s.tab?0:-1)+'">'+esc(label)+'</button>').join('')+'</div>'+directory+(s.tab==='overview'&&!vm.summaryInWorkflow?'<div class="rf-service-metrics">'+(vm.metrics||[]).map(([label,n],i)=>vm.metricLinks?.[i]?'<button type="button" data-service-metric="'+i+'"><span>'+esc(label)+'</span><strong>'+esc(n)+'</strong></button>':'<div><span>'+esc(label)+'</span><strong>'+esc(n)+'</strong></div>').join('')+'</div>'+quick:'')+(s.tab==='students'&&hasAbsenceRecord(vm,s)?'':reviewControls(vm,s)+(vm.reviewNote?'<p>'+esc(vm.reviewNote)+'</p>':'')+controls(vm,s))+'</section><section id="rf-service-panel" role="tabpanel" aria-labelledby="rf-service-tab-'+s.tab+'" class="rf-service-results" data-service-results '+(['overview','workflows'].includes(s.tab)?'hidden':'')+'>'+result(vm,s)+'</section>';
+ return '<section class="rf-service-bar"><div class="rf-service-heading"><h2>'+esc(vm.title||labels[vm.kind]||vm.kind)+'</h2><span>'+esc(vm.contextLabel||'Current responsibility')+'</span></div><div class="rf-service-tabs" role="tablist" aria-label="'+esc(vm.title||labels[vm.kind]||vm.kind)+' sections">'+list.map(([id,label])=>'<button type="button" role="tab" data-service-tab="'+id+'" id="rf-service-tab-'+id+'" aria-controls="'+(["overview","workflows"].includes(id)?"rf-service-workflow-panel":"rf-service-panel")+'" aria-selected="'+(id===s.tab)+'" tabindex="'+(id===s.tab?0:-1)+'">'+esc(label)+'</button>').join('')+'</div>'+directory+(s.tab==='overview'&&!vm.summaryInWorkflow?'<div class="rf-service-metrics">'+(vm.metrics||[]).map(([label,n],i)=>vm.metricLinks?.[i]?'<button type="button" data-service-metric="'+i+'"><span>'+esc(label)+'</span><strong>'+esc(n)+'</strong></button>':'<div><span>'+esc(label)+'</span><strong>'+esc(n)+'</strong></div>').join('')+'</div>'+quick:'')+(s.tab==='exceptions'&&vm.exceptionQueue?exceptionControls(vm,s):s.tab==='students'&&hasAbsenceRecord(vm,s)?'':reviewControls(vm,s)+(vm.reviewNote?'<p>'+esc(vm.reviewNote)+'</p>':'')+controls(vm,s))+'</section><section id="rf-service-panel" role="tabpanel" aria-labelledby="rf-service-tab-'+s.tab+'" class="rf-service-results" data-service-results '+(['overview','workflows'].includes(s.tab)?'hidden':'')+'>'+result(vm,s)+'</section>';
 }
 function enhance(root,vm,s){
  if(!root||!vm||root.querySelector(':scope > .rf-service-workspace'))return;
@@ -585,7 +666,7 @@ function connect(document,get){
   if(disclosure.hasAttribute('data-movement-filters'))c.state.movementFiltersOpen=disclosure.open;
   else c.state.movementDayOpen=disclosure.open;
  },true);
- document.addEventListener('change',e=>{const c=context(e.target);if(!c)return;const day=e.target.closest('[data-movement-day]');if(day)c.state.movementDayOpen=day.open;const k=e.target.dataset.serviceFilter;if(c.vm.movementWorkspace&&e.target.matches('[data-movement-exception-filter]')){c.state.movementExceptions=e.target.checked;c.state.limit=100;update(c,'[data-movement-exception-filter]');return}if(e.target.hasAttribute('data-service-directory')){e.stopImmediatePropagation();const item=c.vm.directory?.find(x=>x.key===e.target.value);if(item)c.action('dashboard-search',item.key);return}if(k&&['date','status','from','to','threshold',...filterKeys].includes(k)){if(['date','from','to'].includes(k)&&e.target.value&&!validDate(e.target.value))return;if(k==='threshold'&&(!Number.isInteger(Number(e.target.value))||Number(e.target.value)<1||Number(e.target.value)>100))return;e.stopImmediatePropagation();c.state[k]=k==='threshold'?Number(e.target.value):e.target.value;c.state.limit=100;update(c,'[data-service-filter="'+k+'"]')}else if(e.target.hasAttribute('data-service-seat-class')){e.stopImmediatePropagation();c.state.classCode=e.target.value;c.state.seatStamp='';update(c,'[data-service-seat-class]')}else if(e.target.hasAttribute('data-service-columns')){e.stopImmediatePropagation();c.state.columns=Number(e.target.value);update(c,'[data-service-columns]')}},true);
+ document.addEventListener('change',e=>{const c=context(e.target);if(!c)return;const day=e.target.closest('[data-movement-day]');if(day)c.state.movementDayOpen=day.open;const k=e.target.dataset.serviceFilter;if(c.vm.movementWorkspace&&e.target.matches('[data-movement-exception-filter]')){c.state.movementExceptions=e.target.checked;c.state.limit=100;update(c,'[data-movement-exception-filter]');return}if(e.target.hasAttribute('data-service-directory')){e.stopImmediatePropagation();const item=c.vm.directory?.find(x=>x.key===e.target.value);if(item)c.action('dashboard-search',item.key);return}if(k&&['exceptionDay','date','status','from','to','threshold',...filterKeys].includes(k)){if(['exceptionDay','date','from','to'].includes(k)&&e.target.value&&!validDate(e.target.value))return;if(k==='threshold'&&(!Number.isInteger(Number(e.target.value))||Number(e.target.value)<1||Number(e.target.value)>100))return;e.stopImmediatePropagation();c.state[k]=k==='threshold'?Number(e.target.value):e.target.value;c.state.limit=100;update(c,'[data-service-filter="'+k+'"]')}else if(e.target.hasAttribute('data-service-seat-class')){e.stopImmediatePropagation();c.state.classCode=e.target.value;c.state.seatStamp='';update(c,'[data-service-seat-class]')}else if(e.target.hasAttribute('data-service-columns')){e.stopImmediatePropagation();c.state.columns=Number(e.target.value);update(c,'[data-service-columns]')}},true);
  document.addEventListener('submit',e=>{
   const dialog=e.target.closest?.('.rf-absence-dialog');if(!dialog)return;
   e.preventDefault();e.stopImmediatePropagation();
@@ -609,7 +690,14 @@ function connect(document,get){
   update(c,s.absenceStudent?'[data-absence-back]':'[data-service-tab=students]');
  },true);
  document.addEventListener('click',e=>{
-  const b=e.target.closest?.('[data-staff-update],[data-staff-update-close],[data-staff-update-clear],[data-movement-issue],[data-movement-exceptions],[data-report-period],[data-service-tab],[data-service-clear],[data-service-more],[data-service-action],[data-service-seat],[data-service-seat-save],[data-service-seat-reset],[data-service-download],[data-service-metric],[data-service-quick],[data-service-profile],[data-service-print]'),c=b&&context(b);if(!c)return;e.preventDefault();e.stopImmediatePropagation();const d=b.dataset,s=c.state;
+  const b=e.target.closest?.('[data-exception-roll],[data-staff-update],[data-staff-update-close],[data-staff-update-clear],[data-movement-issue],[data-movement-exceptions],[data-report-period],[data-service-tab],[data-service-clear],[data-service-more],[data-service-action],[data-service-seat],[data-service-seat-save],[data-service-seat-reset],[data-service-download],[data-service-metric],[data-service-quick],[data-service-profile],[data-service-print]'),c=b&&context(b);if(!c)return;e.preventDefault();e.stopImmediatePropagation();const d=b.dataset,s=c.state;
+  if(d.exceptionRoll){
+   if(s.tab!=='exceptions'||!c.vm.exceptionQueue)return;
+   const queue=attendanceExceptions(c.vm,s),roll=queue.rolls.get(d.exceptionRoll);
+   const match=queue.studentsToCheck.some(entries=>entries.some(({student,mark,lesson})=>student.id===d.exceptionStudent&&mark==='A'&&lesson.id===d.exceptionRoll));
+   if(roll&&(match||!d.exceptionStudent&&queue.rollsToCheck.includes(roll)))openExceptionRoll(b,c.vm,roll,d.exceptionStudent);
+   return;
+  }
   if(b.hasAttribute('data-staff-update-clear')){s.staffUpdateFilter='';update(c,'[data-service-tab="'+s.tab+'"]');return}
   if(b.hasAttribute('data-staff-update-close')){b.closest('dialog')?.close();return}
   if(d.staffUpdate){
@@ -935,5 +1023,5 @@ function mountSupport(root,get,save,{settings=false,initialStudent='',initialOpe
  paint();
  if(initialOpen&&vm.canSubmit&&vm.types.length)newRequest(vm,initialStudent);
 }
-const api=Object.freeze({attendanceMovementRecord,attendanceMovementNotes,attendanceMovementBadge,mountAttendanceMovements,attendanceMovementTimeValid,supportData,supportWorkspace,supportMutation,mountSupport,supportLegacyTools,reportReview,reportPeriod,state,matching,csv,chrome,result,seating,enhance,connect,attendanceReview,serviceReview,absenceReasons,recordAbsenceExplanation,elapsed,validDate,movementTime,movementLiveRows});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowStudentServices=api;
+const api=Object.freeze({attendanceMovementRecord,attendanceMovementNotes,attendanceMovementBadge,mountAttendanceMovements,attendanceMovementTimeValid,supportData,supportWorkspace,supportMutation,mountSupport,supportLegacyTools,reportReview,reportPeriod,state,matching,csv,chrome,result,seating,enhance,connect,attendanceReview,attendanceExceptions,serviceReview,absenceReasons,recordAbsenceExplanation,elapsed,validDate,movementTime,movementLiveRows});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowStudentServices=api;
 })(typeof window!=='undefined'?window:globalThis);

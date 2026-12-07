@@ -46,6 +46,25 @@ const repeat=model.preparePublication(school,model.build({...model.SAMPLE,timeta
 assert.equal(repeat.classroomRecords.length,school.classroomRecords.length);assert.equal(repeat.seatingPlans.length,1);
 const replacement=model.preparePublication(school,model.build(model.SAMPLE),{...school.schoolProfile,name:'Different fictional school'});assert.equal(replacement.classroomRecords.length,0);assert(replacement.archivedOperations.some(r=>r.kind==='classroomRecords'));assert(replacement.archivedOperations.some(r=>r.kind==='seatingPlans'));
 assert.match(UI.csv(['Name'],[['=FORMULA()']]),/'=FORMULA/);assert.equal(UI.matching({rows:[{cells:['Ávery','Late'],date:DAY,status:'Late'}]},{query:'avery',date:DAY,status:'Late'}).length,1);
+// A roll can have both an absence exception and a missing mark for a different student.
+const queueSchool=fixture(),second=queueSchool.lessons.find(l=>l.date===DAY&&l.code===lesson.code&&l.period!==lesson.period);
+queueSchool.attendance[second.key]={[roster[0]]:'Absent'};
+const queueVM=project(queueSchool,'attendance',{}),queue=UI.attendanceExceptions(queueVM,{});
+assert.deepEqual(queue.studentsToCheck.map(entries=>entries.map(e=>e.mark)),[['P','A']]);
+assert.deepEqual(queue.rollsToCheck.map(r=>r.lesson.id),[second.key]);
+assert.deepEqual(queue.rolls.get(second.key).entries.filter(e=>e.mark==='missing').map(e=>e.student.id),[roster[1]]);
+assert(!project(queueSchool,'attendance',own).exceptionQueue,'Teachers do not have the Exceptions tab');
+const officeSchool=model.schoolSetLeadership(queueSchool,'DEMO-T003','office','',now);
+assert(project(officeSchool,'attendance',{actor:'DEMO-T003',mode:'leadership'}).exceptionQueue);
+const scopedSchool={...mixed,attendance:queueSchool.attendance};
+const scoped=UI.attendanceExceptions(project(scopedSchool,'attendance',{actor:'DEMO-T003',mode:'leadership'}),{});
+assert(!scoped.rolls.get(second.key).entries.some(e=>e.student.id==='QA-MIXED'));
+const record=queueVM.attendanceData.records.find(r=>r.id===second.key);
+queueVM.absenceRecord.explanations=[{studentId:roster[0],lessonKey:second.key}];
+assert.equal(UI.attendanceExceptions(queueVM,{}).studentsToCheck.length,0,'Explained absence does not flag a student');
+record.conflicts=[roster[1]];
+assert.equal(UI.attendanceExceptions(queueVM,{}).rollsToCheck.length,0,'A conflicting mark is not an empty mark');
+assert.equal(UI.attendanceExceptions(queueVM,{exceptionDay:'2026-11-30'}).rolls.size,0);
 console.log('PASS Phase 3 model/privacy/draft/correction/seating/task, independent role, mixed-cohort, restore/reimport, CSV and filtering checks.');
 
 const early=model.schoolServiceProjection({...fixture(),attendance:{},attendanceReceipts:{}},'attendance',own,new Date(DAY+'T07:00:00+10:00'));assert.equal(early.views.missing.rows.length,0,'Lessons before the attendance grace window are pending, not missing');
