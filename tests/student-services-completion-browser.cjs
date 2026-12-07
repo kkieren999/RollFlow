@@ -40,14 +40,14 @@ for(const role of ['teacher','hod','aide','admin']){stage='training '+role;const
  }}if(role==='teacher'){const studentId=await page.locator('[data-rf-overview-student]').first().getAttribute('data-rf-overview-student');assert(studentId,'A visible authorised student is available for the legacy fixture');await page.evaluate(({now,id})=>{const raw=JSON.parse(localStorage.getItem('rollflow_teacher_2026_v1')||'{}');raw.movements=[{id:'R4-LEGACY-TIMED',studentId:id,classId:'',destination:'Library',date:'2026-12-01',time:'11:00',departedISO:new Date(Date.parse(now)-20*60000).toISOString(),returnedAt:null,issuedBy:'teacher'}];localStorage.setItem('rollflow_teacher_2026_v1',JSON.stringify(raw))},{now:NOW,id:studentId});await page.reload();if(await page.locator('#demo-login-form').count()){await page.locator('#demo-username').fill('teacher');await page.locator('#demo-password').fill('teacher');await page.locator('#demo-login-form button[type=submit]').click()}await page.locator('.nav-primary [data-rf-module=student-movements]').click();await page.locator('[data-movement-exceptions]').click();assert.match(await page.locator('[data-service-results]').innerText(),/20 min/);assert.match(await page.locator('[data-service-results]').innerText(),/Overdue/)
  await page.evaluate(now=>{
   const key='rollflow_teacher_swilliams_2026_v1',stored=JSON.parse(localStorage.getItem(key)||'{}');
-  stored.movements=[{id:'OTHER-LIVE',studentId:'S8002',destination:'Fictional other room',date:'2026-12-01',departedISO:new Date(Date.parse(now)-40*60000).toISOString(),issuedBy:'swilliams',returnedAt:null}];
+  stored.movements=[{id:'OTHER-LIVE',studentId:'S11002',destination:'Fictional other room',date:'2026-12-01',departedISO:new Date(Date.parse(now)-40*60000).toISOString(),issuedBy:'swilliams',returnedAt:null}];
   localStorage.setItem(key,JSON.stringify(stored));
  },NOW);
  await page.locator('.nav-primary [data-rf-module=daily-schedule]').click();
  await page.locator('.nav-primary [data-rf-module=student-movements]').click();await tab(page,'active').click();
  const legacyRows=page.locator('[data-service-results] tbody tr');
  assert.equal(await legacyRows.count(),2);assert.match(await legacyRows.first().innerText(),/Your pass/);
- assert.match(await legacyRows.last().innerText(),/Fictional other room/);assert.doesNotMatch(await legacyRows.last().innerText(),/S8002/);
+ assert.match(await legacyRows.last().innerText(),/Fictional other room/);assert.doesNotMatch(await legacyRows.last().innerText(),/S11002/);
  assert.equal(await legacyRows.last().locator('[data-service-action]').count(),0);
  await tab(page,'history').click();assert.doesNotMatch(await page.locator('[data-service-results]').innerText(),/Fictional other room/);
  }await context.close()}

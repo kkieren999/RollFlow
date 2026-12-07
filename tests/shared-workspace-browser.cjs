@@ -148,7 +148,7 @@ async function run(){
     assert.equal(await page.locator('.rf-compact-tabs').count(),0,id+' daily schedule has no redundant tabs');
     if(id==='teacher'){
      await page.locator('[data-date]').fill('2026-11-25');
-     assert.equal(await page.locator('[data-timetable-class]').count(),4,'Alex Wednesday has home group and three classes');
+     assert.equal(await page.locator('[data-timetable-class]').count(),5,'Alex Wednesday has home group and four classes');
      assert(await page.locator('[data-rf-duty]').count()>0,'Alex Wednesday library duty');
      const heights=await page.locator('.day-lessons .rf-timetable-card').evaluateAll(xs=>xs.map(x=>x.getBoundingClientRect().height));
      assert(heights.every(h=>h<160),'Daily cards should not stretch: '+heights.join(','));
@@ -284,7 +284,7 @@ async function run(){
   try{
    async function login(id){await page.goto(url);await page.locator('#demo-username').fill(id);await page.locator('#demo-password').fill(id);await page.locator('#demo-login-form button[type="submit"]').click();await page.locator('.rf-compact-account summary').waitFor()}
    async function logout(){await page.locator('.rf-compact-account summary').click();await page.locator('.rf-compact-account-panel [data-demo-signout]').click();await page.locator('#demo-login-form').waitFor()}
-   await page.clock.setFixedTime(new Date('2026-11-25T08:00:00+10:00'));
+   await page.clock.setFixedTime(new Date('2026-11-24T08:00:00+10:00'));
    await login('business');await page.locator('.nav-primary [data-rfu-page="workforce"]').click();
    await page.locator('.rf-duty-management summary').click();
    await smartChoose(page.locator('#rf-duty-form [name="owner"]'),'teacher');
@@ -318,10 +318,10 @@ async function run(){
    const card=page.locator('[data-timetable-class="'+assigned.code+'"][data-rf-period="'+assigned.period+'"]');
    assert.equal(await card.count(),1,'Supervision replaces spare in assigned period');
    assert.match(await card.innerText(),/SUPERVISION/);
-   const spare=page.locator('.rf-planning-slot[data-rf-motion="2026-11-25|spare|'+assigned.period+'"]');
+   const spare=page.locator('.rf-planning-slot[data-rf-motion="2026-11-24|spare|'+assigned.period+'"]');
    assert.equal(await spare.count(),0,'Assigned period no longer displays a spare');
    await page.locator('[data-timetable-view="week"]').click();
-   const weekCard=page.locator('.rf-week-slot[data-rf-period="'+assigned.period+'"] [data-timetable-class="'+assigned.code+'"][data-timetable-date="2026-11-25"] .rf-admin-supervision-badge');
+   const weekCard=page.locator('.rf-week-slot[data-rf-period="'+assigned.period+'"] [data-timetable-class="'+assigned.code+'"][data-timetable-date="2026-11-24"] .rf-admin-supervision-badge');
    assert.equal(await weekCard.count(),1,'Supervision is in the correct teaching period and date in weekly view');
    await page.locator('[data-timetable-view="day"]').click();
    assert.match(await page.locator('[data-rf-duty]').allInnerTexts().then(x=>x.join(' ')),/QA allocated playground duty/);
