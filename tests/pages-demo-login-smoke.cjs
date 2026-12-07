@@ -248,7 +248,7 @@ async function test() {
     assert.equal(await page.locator('.rf-compact-tabs [data-nav="follow-ups"]').count(),0,'The retired Student Support menu stays hidden');
     await page.getByRole('button',{name:'New request',exact:true}).click();
     const supportRequest=page.getByRole('dialog',{name:'New support request'});
-    await supportRequest.getByText('Find a class or student to get started',{exact:true}).waitFor();
+    await supportRequest.getByText('Find a student to get started',{exact:true}).waitFor();
     assert.equal(await supportRequest.getByRole('searchbox').count(),1);
     assert.equal(await supportRequest.locator('[data-support-add],[data-support-select-lesson]').count(),0);
     await supportRequest.getByRole('button',{name:'Cancel',exact:true}).click();
@@ -747,25 +747,22 @@ async function test() {
     const staffFinder=page.locator('.rf-staff-finder');
     assert.equal(await staffFinder.locator('[data-rfsf-pick]').count(),0);
     await staffFinder.locator('[data-rfsf-summary=active]').click();
-    for (const mode of ['list','table']) {
-      await staffFinder.locator('[data-rfsf-mode="'+mode+'"]').click();
-      for (const id of ['STF001','STF002','STF003']) {
-        await staffFinder.locator('[data-rfsf-pick="'+id+'"]').click();
-        await staffFinder.locator('[data-rfsf-tab=account]').click();
-        assert.equal(await staffFinder.getByText('Built-in training access',{exact:true}).count(),1);
-        assert.equal(await staffFinder.locator('[data-admin-toggle="'+id+'"]').count(),0,'Built-in staff must not be deactivatable: '+id);
-        await staffFinder.locator('.rfsf-profile-actions [data-admin-edit="'+id+'"]').click();
-        assert(await page.locator('#v31-preview-staff [name="username"]').evaluate(el=>el.readOnly),'Built-in username must be protected: '+id);
-        assert(await page.locator('#v31-preview-staff [name="role"]').isDisabled(),'Built-in role must be protected: '+id);
-        assert(await page.locator('#v31-preview-staff [name="active"]').isDisabled(),'Built-in active status must be protected: '+id);
-        await page.locator('#v31-preview-staff [data-admin-cancel]').click();
-        await staffFinder.locator('[data-rfsf-back]').click();
-      }
-      await staffFinder.locator('[data-rfsf-pick=STF004]').click();
+    for (const id of ['STF001','STF002','STF003']) {
+      await staffFinder.locator('[data-rfsf-pick="'+id+'"]').click();
       await staffFinder.locator('[data-rfsf-tab=account]').click();
-      assert.equal(await staffFinder.locator('[data-admin-toggle=STF004]').count(),1,'Ordinary activation control remains available');
+      assert.equal(await staffFinder.getByText('Built-in training access',{exact:true}).count(),1);
+      assert.equal(await staffFinder.locator('[data-admin-toggle="'+id+'"]').count(),0,'Built-in staff must not be deactivatable: '+id);
+      await staffFinder.locator('.rfsf-profile-actions [data-admin-edit="'+id+'"]').click();
+      assert(await page.locator('#v31-preview-staff [name="username"]').evaluate(el=>el.readOnly),'Built-in username must be protected: '+id);
+      assert(await page.locator('#v31-preview-staff [name="role"]').isDisabled(),'Built-in role must be protected: '+id);
+      assert(await page.locator('#v31-preview-staff [name="active"]').isDisabled(),'Built-in active status must be protected: '+id);
+      await page.locator('#v31-preview-staff [data-admin-cancel]').click();
       await staffFinder.locator('[data-rfsf-back]').click();
     }
+    await staffFinder.locator('[data-rfsf-pick=STF004]').click();
+    await staffFinder.locator('[data-rfsf-tab=account]').click();
+    assert.equal(await staffFinder.locator('[data-admin-toggle=STF004]').count(),1,'Ordinary activation control remains available');
+    await staffFinder.locator('[data-rfsf-back]').click();
     await openRoute(page,'data-admin-page','movements');
     await movementTab('destinations').click();
     assert.equal((await page.locator('#rf-admin-destinations-title').innerText()).trim(),

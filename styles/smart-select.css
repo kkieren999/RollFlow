@@ -45,13 +45,12 @@ body .rf-smart-select .rf-smart-field :is(.rf-smart-clear,.rf-smart-toggle):hove
 }
 .rf-smart-select [hidden] {display:none!important}
 .rf-smart-select .rf-smart-status {padding:8px 12px;font-size:12px;line-height:1.4;color:var(--smart-muted);background:var(--smart-hover);border-bottom:1px solid var(--smart-border)}
-.rf-smart-select .rf-smart-list {position:relative;max-height:290px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
-.rf-smart-select .rf-smart-option {box-sizing:border-box;padding:10px 12px;cursor:pointer;border-bottom:1px solid var(--smart-border);line-height:1.35;overflow-wrap:anywhere;min-height:40px}
-.rf-smart-select .rf-smart-option:last-child {border-bottom:0}
+.rf-smart-select .rf-smart-list {padding:6px;position:relative;max-height:290px;overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+.rf-smart-select .rf-smart-option {cursor:pointer;min-height:56px;line-height:1.35}
 .rf-smart-select .rf-smart-option:hover,.rf-smart-select .rf-smart-option.rf-smart-highlight {background:var(--smart-hover);box-shadow:inset 3px 0 var(--smart-focus)}
 .rf-smart-select .rf-smart-option[aria-selected=true] .rf-smart-name {color:var(--smart-focus)}
 .rf-smart-select .rf-smart-name {display:block;font-weight:600;font-size:14px}
-.rf-smart-select .rf-smart-detail {display:block;font-size:12px;color:var(--smart-muted);margin-top:3px}
+.rf-smart-select .rf-smart-detail {display:block;font-size:12px;color:var(--smart-muted);margin-top:0}
 .rf-smart-select .rf-smart-error {font-size:12px;color:var(--smart-danger);margin-top:5px;line-height:1.4}
 .rf-smart-select .rf-smart-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @container rf-smart-field (max-width:220px) {

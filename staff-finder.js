@@ -8,7 +8,7 @@ const icons={search:'<circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.4 15.4 4.
 const icon=name=>'<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(icons[name]||icons.chevron)+'</svg>';
 const tabs=[['overview','Overview'],['timetable','Timetable'],['classes','Classes'],['responsibilities','Responsibilities'],['workforce','Workforce'],['account','Account']];
 const availableTabs=vm=>tabs.filter(([key])=>!vm.tabs||vm.tabs.includes(key));
-const state=()=>({query:'',faculty:'',status:'all',role:'',teaching:'',selected:'',tab:'overview',day:'',week:false,mode:'list',limit:12});
+const state=()=>({query:'',faculty:'',status:'all',role:'',teaching:'',selected:'',tab:'overview',day:'',week:false,limit:12});
 const dateValid=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T12:00:00Z'))&&new Date(v+'T12:00:00Z').toISOString().slice(0,10)===v;
 function dates(day,week=false){
  if(!dateValid(day))return [];
@@ -38,9 +38,8 @@ function results(vm,s){
  const narrowed=!!(s.query.trim()||s.faculty||s.role||s.teaching||s.status!=='all'),all=matches(vm,s),visible=all.slice(0,s.limit);
  if(!narrowed)return '<div class="rfsf-empty"><span>'+icon('empty')+'</span><strong>Find a staff member to get started</strong><p>Enter a name, staff code or username, or choose a specific filter. The full staff list stays hidden.</p></div>';
  if(!all.length)return '<div class="rfsf-empty"><span>'+icon('search')+'</span><strong>No matching staff found</strong><p>Try another name, staff code or filter.</p></div>';
- const chooser='<div class="rfsf-results-toolbar"><strong>'+all.length+' matching staff '+(all.length===1?'member':'members')+'</strong><div class="rfsf-segments" aria-label="Results layout"><button type="button" data-rfsf-mode="list" aria-pressed="'+(s.mode==='list')+'">'+icon('list')+' List</button><button type="button" data-rfsf-mode="table" aria-pressed="'+(s.mode==='table')+'">'+icon('table')+' Table</button></div></div>';
- const name=p=>'<button type="button" class="rfsf-name" data-rfsf-pick="'+esc(p.id)+'">'+avatar(p)+'<span><strong>'+esc(p.name)+'</strong><small>'+esc([p.code,p.username].filter(Boolean).join(' · '))+'</small></span></button>';
- const layout=s.mode==='table'?'<div class="rfsf-table-wrap" role="region" aria-label="Staff search results" tabindex="0"><table><thead><tr><th scope="col">Staff member</th><th scope="col">'+esc(vm.groupLabel)+'</th><th scope="col">Responsibilities</th><th scope="col">Status</th></tr></thead><tbody>'+visible.map(p=>'<tr><td>'+name(p)+'</td><td>'+esc(p.groups.join(' · ')||'—')+'</td><td>'+esc(p.roles.join(' · ')||'—')+'</td><td>'+statusBadge(p)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="rfsf-results-list">'+visible.map(p=>'<button class="rfsf-result" type="button" data-rfsf-pick="'+esc(p.id)+'">'+avatar(p)+'<span class="rfsf-result-person"><strong>'+esc(p.name)+'</strong><small>'+esc([p.code,p.groups.join(' · ')].filter(Boolean).join(' · '))+'</small>'+(p.roles.length?'<small>'+esc(p.roles.join(' · '))+'</small>':'')+'</span>'+statusBadge(p)+icon('chevron')+'</button>').join('')+'</div>';
+ const chooser='<div class="rfsf-results-toolbar"><strong>'+all.length+' matching staff '+(all.length===1?'member':'members')+'</strong></div>';
+ const layout='<div class="rfsf-results-list">'+visible.map(p=>'<button class="rfsf-result" type="button" data-rfsf-pick="'+esc(p.id)+'">'+avatar(p)+'<span class="rfsf-result-person"><strong>'+esc(p.name)+'</strong><small>'+esc([p.code,p.groups.join(' · ')].filter(Boolean).join(' · '))+'</small>'+(p.roles.length?'<small>'+esc(p.roles.join(' · '))+'</small>':'')+'</span>'+statusBadge(p)+icon('chevron')+'</button>').join('')+'</div>';
  return chooser+layout+(all.length>visible.length?'<button type="button" class="rfsf-button" data-rfsf-more>Show more ('+(all.length-visible.length)+' remaining)</button>':'');
 }
 function field(x){return '<div class="rfsf-field"><small>'+esc(x.label)+'</small><strong>'+esc(x.value??'—')+'</strong>'+(x.detail?'<small>'+esc(x.detail)+'</small>':'')+'</div>'}
@@ -68,12 +67,11 @@ function connect(document,get){
  document.addEventListener('input',e=>{if(!e.target.matches?.('[data-rfsf-query]'))return;const c=context(e);if(c){e.stopImmediatePropagation();c.state.query=e.target.value.slice(0,150);c.state.limit=12;update(c,e.target.closest('.rf-staff-finder'))}},true);
  document.addEventListener('change',e=>{const c=context(e);if(!c)return;const k=e.target.dataset.rfsfFilter;if(['faculty','status','role','teaching'].includes(k)){c.state[k]=e.target.value;c.state.limit=12;update(c,e.target.closest('.rf-staff-finder'));const chips=e.target.closest('.rf-staff-finder').querySelectorAll('[data-rfsf-summary]');for(const b of chips)b.setAttribute('aria-pressed',String(b.dataset.rfsfSummary===c.state.status));}else if(e.target.hasAttribute('data-rfsf-day')&&dateValid(e.target.value)){c.state.day=e.target.value;c.render();focus('[data-rfsf-day]')}},true);
  document.addEventListener('click',e=>{
-  const b=e.target.closest?.('[data-rfsf-pick],[data-rfsf-back],[data-rfsf-tab],[data-rfsf-mode],[data-rfsf-more],[data-rfsf-clear],[data-rfsf-summary],[data-rfsf-action],[data-rfsf-range],[data-rfsf-today]'),c=b&&context(e);if(!c)return;
+  const b=e.target.closest?.('[data-rfsf-pick],[data-rfsf-back],[data-rfsf-tab],[data-rfsf-more],[data-rfsf-clear],[data-rfsf-summary],[data-rfsf-action],[data-rfsf-range],[data-rfsf-today]'),c=b&&context(e);if(!c)return;
   e.preventDefault();e.stopImmediatePropagation();const s=c.state,d=b.dataset;
   if(d.rfsfPick){if(c.vm.entries.some(p=>p.id===d.rfsfPick)){s.selected=d.rfsfPick;s.tab='overview';s.day=c.vm.today;s.week=false;c.render();focus('[data-rfsf-back]')}return}
   if(b.hasAttribute('data-rfsf-back')){s.selected='';s.tab='overview';c.render();focus('[data-rfsf-query]');return}
   if(d.rfsfTab&&availableTabs(c.vm).some(([k])=>k===d.rfsfTab)){s.tab=d.rfsfTab;c.render();focus('[data-rfsf-tab="'+s.tab+'"]');return}
-  if(d.rfsfMode&&['list','table'].includes(d.rfsfMode)){s.mode=d.rfsfMode;update(c,b.closest('.rf-staff-finder'));focus('[data-rfsf-mode="'+s.mode+'"]');return}
   if(b.hasAttribute('data-rfsf-more')){const old=s.limit;s.limit+=12;update(c,b.closest('.rf-staff-finder'));const picks=document.querySelectorAll('.rf-staff-finder [data-rfsf-pick]');picks[old]?.focus({preventScroll:true});return}
   if(b.hasAttribute('data-rfsf-clear')){s.query='';s.limit=12;const el=b.closest('.rf-staff-finder');el.querySelector('[data-rfsf-query]').value='';update(c,el);focus('[data-rfsf-query]');return}
   if(d.rfsfSummary){s.status=d.rfsfSummary;s.query='';s.faculty='';s.role='';s.teaching='';s.limit=12;c.render();focus('[data-rfsf-summary="'+s.status+'"]');return}
@@ -112,7 +110,7 @@ function groupedTabs(shown,selected){
    return buttons?'<div role="group" aria-label="'+esc(label)+'"><span class="rfstu-section-label" aria-hidden="true">'+esc(label)+'</span>'+buttons+'</div>':'';
   }).join('')+'</div>';
 }
-const state=()=>({query:'',faculty:'',status:'all',role:'',classCode:'',selected:'',tab:'overview',day:'',week:false,mode:'list',limit:12});
+const state=()=>({query:'',faculty:'',status:'all',role:'',classCode:'',selected:'',tab:'overview',day:'',week:false,limit:12});
 const dateValid=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T12:00:00Z'))&&new Date(v+'T12:00:00Z').toISOString().slice(0,10)===v;
 function dates(day,week=false){
  if(!dateValid(day))return [];
@@ -142,10 +140,9 @@ function results(vm,s){
  const narrowed=!!(s.query.trim()||s.faculty||s.role||s.classCode||s.status!=='all'),all=matches(vm,s),visible=all.slice(0,s.limit);
  if(!narrowed)return '<div class="rfsf-empty"><span>'+icon('empty')+'</span><strong>Find a student to get started</strong><p>Enter a name, student ID or preferred name, or choose a specific filter. The full student list stays hidden.</p></div>';
  if(!all.length)return '<div class="rfsf-empty"><span>'+icon('search')+'</span><strong>No matching students found</strong><p>Try another name, student ID or filter.</p></div>';
- const chooser='<div class="rfsf-results-toolbar"><strong>'+all.length+' matching '+(all.length===1?'student':'students')+'</strong><div class="rfsf-segments" aria-label="Results layout"><button type="button" data-rfsf-mode="list" aria-pressed="'+(s.mode==='list')+'">'+icon('list')+' List</button><button type="button" data-rfsf-mode="table" aria-pressed="'+(s.mode==='table')+'">'+icon('table')+' Table</button></div></div>';
+ const chooser='<div class="rfsf-results-toolbar"><strong>'+all.length+' matching '+(all.length===1?'student':'students')+'</strong></div>';
  const picked=p=>' data-rfsf-pick="'+esc(p.id)+'" aria-pressed="'+(p.id===s.selected)+'"';
- const name=p=>'<button type="button" class="rfsf-name"'+picked(p)+'>'+avatar(p)+'<span><strong>'+esc(p.name)+'</strong><small>'+esc([p.code,p.preferred].filter(Boolean).join(' · '))+'</small></span></button>';
- const layout=s.mode==='table'?'<div class="rfsf-table-wrap" role="region" aria-label="Student search results" tabindex="0"><table><thead><tr><th scope="col">Student</th><th scope="col">'+esc(vm.groupLabel)+'</th><th scope="col">Home group</th><th scope="col">Status</th></tr></thead><tbody>'+visible.map(p=>'<tr><td>'+name(p)+'</td><td>'+esc(p.groups.join(' · ')||'—')+'</td><td>'+esc(p.roles.join(' · ')||'—')+'</td><td>'+statusBadge(p)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="rfsf-results-list">'+visible.map(p=>'<button class="rfsf-result" type="button"'+picked(p)+'>'+avatar(p)+'<span class="rfsf-result-person"><strong>'+esc(p.name)+'</strong><small>'+esc([p.code,p.groups.join(' · '),p.roles.join(' · ')].filter(Boolean).join(' · '))+'</small>' + '</span>'+statusBadge(p)+icon('chevron')+'</button>').join('')+'</div>';
+ const layout='<div class="rfsf-results-list">'+visible.map(p=>'<button class="rfsf-result" type="button"'+picked(p)+'>'+avatar(p)+'<span class="rfsf-result-person"><strong>'+esc(p.name)+'</strong><small>'+esc([p.code,p.groups.join(' · '),p.roles.join(' · ')].filter(Boolean).join(' · '))+'</small>' + '</span>'+statusBadge(p)+icon('chevron')+'</button>').join('')+'</div>';
  return chooser+layout+(all.length>visible.length?'<button type="button" class="rfsf-button" data-rfsf-more>Show more ('+(all.length-visible.length)+' remaining)</button>':'');
 }
 function field(x){return '<div class="rfsf-field"><small>'+esc(x.label)+'</small><strong>'+esc(x.value??'—')+'</strong>'+(x.detail?'<small>'+esc(x.detail)+'</small>':'')+'</div>'}
@@ -254,7 +251,7 @@ function connect(document,get){
  document.addEventListener('input',e=>{if(!e.target.matches?.('[data-rfsf-query]'))return;const c=context(e);if(c){e.stopImmediatePropagation();c.state.query=e.target.value.slice(0,150);c.state.limit=12;update(c,e.target.closest('.rf-staff-finder'))}},true);
  document.addEventListener('change',e=>{const c=context(e);if(!c)return;const k=e.target.dataset.rfsfFilter;if(['faculty','status','role','classCode'].includes(k)){c.state[k]=e.target.value;c.state.limit=12;update(c,e.target.closest('.rf-staff-finder'));}else if(e.target.hasAttribute('data-rfsf-day')&&dateValid(e.target.value)){c.state.day=e.target.value;updateProfile(c,rootOf(e.target),'[data-rfsf-day]')}},true);
  document.addEventListener('click',e=>{
-  const b=e.target.closest?.('[data-rfsf-pick],[data-rfsf-back],[data-rfsf-tab],button[data-rfsf-mode],[data-rfsf-more],[data-rfsf-clear],[data-rfsf-action],[data-rfstu-issue],[data-rfstu-pass-close],[data-rfsf-range],[data-rfsf-today]'),c=b&&context(e);if(!c)return;
+  const b=e.target.closest?.('[data-rfsf-pick],[data-rfsf-back],[data-rfsf-tab],[data-rfsf-more],[data-rfsf-clear],[data-rfsf-action],[data-rfstu-issue],[data-rfstu-pass-close],[data-rfsf-range],[data-rfsf-today]'),c=b&&context(e);if(!c)return;
   e.preventDefault();e.stopImmediatePropagation();const s=c.state,d=b.dataset,root=rootOf(b);
   if(d.rfsfPick){if(c.vm.entries.some(p=>p.id===d.rfsfPick))choose(c,root,d.rfsfPick,b);return}
   if(b.hasAttribute('data-rfsf-back')){dismiss(c,root);return}
@@ -265,7 +262,6 @@ function connect(document,get){
   }
   if(b.hasAttribute('data-rfstu-issue')){issuePass(c,root);return}
   if(d.rfsfTab&&availableTabs(c.vm).some(([k])=>k===d.rfsfTab)){s.tab=d.rfsfTab;updateProfile(c,root,'[data-rfsf-tab="'+s.tab+'"]');return}
-  if(d.rfsfMode&&['list','table'].includes(d.rfsfMode)){s.mode=d.rfsfMode;update(c,b.closest('.rf-staff-finder'));focus('[data-rfsf-mode="'+s.mode+'"]');return}
   if(b.hasAttribute('data-rfsf-more')){const old=s.limit;s.limit+=12;update(c,b.closest('.rf-staff-finder'));const picks=document.querySelectorAll('.rf-staff-finder [data-rfsf-pick]');picks[old]?.focus({preventScroll:true});return}
   if(b.hasAttribute('data-rfsf-clear')){s.query='';s.limit=12;const el=b.closest('.rf-staff-finder');el.querySelector('[data-rfsf-query]').value='';update(c,el);focus('[data-rfsf-query]');return}
   if(d.rfsfRange){s.week=d.rfsfRange==='week';updateProfile(c,root,'[data-rfsf-range="'+d.rfsfRange+'"]');return}
