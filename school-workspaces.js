@@ -90,9 +90,15 @@ function timetableRender(ctx,s){
  }else{
   const detail=l=>{
    const indicator=lessonIndicator(ctx,l),conflicts=[...(flags.get(l.id)||[])],badges=[indicator,l.status,l.relief?'Relief allocation':'',l.roomChanged?'Room changed':'',...conflicts.map(k=>k+' conflict in visible scope')].filter(Boolean);
-   const cls=ctx.canClasses&&ctx.classes?.some(c=>c.code===l.code)&&(!ctx.profileClassCodes||ctx.profileClassCodes.includes(l.code)),staff=ctx.canStaff&&ctx.staff?.some(p=>p.id===l.staffId)&&(!ctx.profileStaffIds||ctx.profileStaffIds.includes(l.staffId));
+   const roll=ctx.schedule?ctx.lessonActions?.(l)?.find(action=>action.id==='roll'):null;
+   if(ctx.schedule&&s.week){
+    const name=l.code+' · '+(l.name||l.subject||'');
+    const rollButton=roll?'<button type="button" class="rf-week-roll" data-rfw-lesson="'+esc(l.id)+'" data-rfw-action="roll" aria-label="'+esc(roll.label+' for '+l.code+' on '+l.date)+'"></button>':'';
+    return '<article class="rfw-lesson '+(indicator==='In progress'?'rfw-current':'')+'" data-rfw-lesson-card="'+esc(l.id)+'">'+
+     '<strong>'+esc(l.start+'–'+l.end+' · '+l.period)+'</strong><h4>'+hl(name)+'</h4><p>'+hl(l.room||'Room not assigned')+'</p>'+
+     '<div class="rfw-indicators">'+badges.map(v=>'<span>'+esc(v)+'</span>').join('')+'</div>'+rollButton+'</article>';
+   }
    if(compactDay){
-    const lessonActions=ctx.lessonActions?.(l)||[],roll=lessonActions.find(action=>action.id==='roll');
     const status=l.status==='Submitted'?'Submitted':l.outstanding?'Roll overdue':l.status==='Draft'?'Draft saved':indicator;
     return '<article class="rfw-lesson rf-imported-day-row '+(l.relief?'rf-imported-relief ':'')+(indicator==='In progress'?'rfw-current':'')+'" data-rfw-lesson-card="'+esc(l.id)+'">'+
      '<div class="rf-imported-day-time"><strong>'+esc(l.start+'–'+l.end)+'</strong><small>'+esc(l.period)+'</small></div>'+
@@ -102,6 +108,7 @@ function timetableRender(ctx,s){
      '<div class="rf-imported-day-action">'+(status?'<small>'+esc(status)+'</small>':'')+
       (roll?button(roll.label,'data-rfw-lesson="'+esc(l.id)+'" data-rfw-action="roll"'):'')+'</div></article>';
    }
+   const cls=ctx.canClasses&&ctx.classes?.some(c=>c.code===l.code)&&(!ctx.profileClassCodes||ctx.profileClassCodes.includes(l.code)),staff=ctx.canStaff&&ctx.staff?.some(p=>p.id===l.staffId)&&(!ctx.profileStaffIds||ctx.profileStaffIds.includes(l.staffId));
    return '<article class="rfw-lesson '+(indicator==='In progress'?'rfw-current':'')+'" data-rfw-lesson-card="'+esc(l.id)+'"><strong>'+esc(l.start+'–'+l.end+' · '+l.period)+'</strong><h4>'+hl(l.code+' · '+(l.name||l.subject||''))+'</h4><p>'+hl(l.room||'Room not assigned')+' · '+hl(person(ctx,l.staffId))+'</p><div class="rfw-indicators">'+badges.map(v=>'<span>'+esc(v)+'</span>').join('')+'</div><details><summary>Lesson details</summary><dl class="rfw-fields"><dt>School day</dt><dd>'+esc(l.date)+'</dd><dt>Original staff</dt><dd>'+esc(person(ctx,l.originalStaffId))+'</dd>'+(l.roomChanged?'<dt>Original room</dt><dd>'+esc(l.originalRoom||'Not recorded')+'</dd>':'')+(Number.isInteger(l.studentCount)?'<dt>Authorised students</dt><dd>'+l.studentCount+'</dd>':'')+'</dl><div class="rfw-controls">'+(cls?button('View class profile','data-rfw-lesson="'+esc(l.id)+'" data-rfw-action="class"'):'')+(staff?button('View staff profile','data-rfw-lesson="'+esc(l.id)+'" data-rfw-action="staff"'):'')+(ctx.lessonActions?.(l)||[]).map(a=>button(a.label,'data-rfw-lesson="'+esc(l.id)+'" data-rfw-action="'+esc(a.id)+'"')).join('')+'</div></details></article>';
   };
   if(ctx.tableView&&!s.week&&(!s.view||s.view==='school')){
