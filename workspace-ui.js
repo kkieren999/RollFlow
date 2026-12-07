@@ -48,6 +48,30 @@ root.document?.addEventListener('click',event=>{
 function dateRange({day='',week=false}={}){
  return '<section class="rfsf-panel rfsf-dates"><label>School day<input type="date" data-rfsf-day value="'+esc(day)+'"></label><div class="rfsf-segments"><button type="button" data-rfsf-range="day" aria-pressed="'+(!week)+'">Day</button><button type="button" data-rfsf-range="week" aria-pressed="'+Boolean(week)+'">Week</button></div><button type="button" class="rfsf-button" data-rfsf-today>Today</button></section>';
 }
+function showRollSuccess(returnToSchedule){
+ const doc=root.document;
+ if(doc.querySelector('.rf-roll-success[open]'))return;
+ const dialog=doc.createElement('dialog');
+ dialog.className='rf-roll-success';
+ dialog.setAttribute('aria-labelledby','rf-roll-success-title');
+ dialog.setAttribute('aria-describedby','rf-roll-success-detail');
+ dialog.innerHTML='<span class="rf-roll-success-icon" aria-hidden="true">'+
+  '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></span>'+
+  '<h2 id="rf-roll-success-title" tabindex="-1" autofocus>Roll marked successfully</h2>'+
+  '<p id="rf-roll-success-detail">Returning to Daily Schedule…</p><span class="rf-roll-success-progress" aria-hidden="true"></span>';
+ dialog.addEventListener('cancel',event=>event.preventDefault());
+ doc.body.append(dialog);
+ dialog.showModal();
+ const timer=root.setTimeout(()=>{
+  if(!dialog.open||!dialog.isConnected)return;
+  dialog.close();
+  dialog.remove();
+  if(!returnToSchedule())return;
+  const heading=doc.querySelector('.rf-workspace-heading h1');
+  if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}
+ },4000);
+ dialog.addEventListener('close',()=>{root.clearTimeout(timer);dialog.remove()},{once:true});
+}
 // Reuse the real editor nodes: native form associations, values, validation,
 // event handlers and existing confirmation steps must remain intact.
 function enhanceEditor(root,{kind=''}={}){
@@ -85,7 +109,7 @@ function connectNavigationFocus(win,selector){
  };
  win.addEventListener('click',onClick,true);return ()=>{win.removeEventListener('click',onClick,true);skip.removeEventListener('click',skipToWorkspace);if(created)skip.remove()};
 }
-const api=Object.freeze({escape:esc,pageHeading,state,panel,table,tabs,finderIcon,finderSearchControl,finderSearch,dateRange,enhanceEditor,connectNavigationFocus});
+const api=Object.freeze({escape:esc,pageHeading,state,panel,table,tabs,finderIcon,finderSearchControl,finderSearch,dateRange,showRollSuccess,enhanceEditor,connectNavigationFocus});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.RollFlowWorkspaceUI=api;
 })(typeof window!=='undefined'?window:globalThis);

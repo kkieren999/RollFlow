@@ -1611,6 +1611,7 @@ function schoolSavePersonal(values){
  catch(err){message("Personal preferences could not be saved. "+err.message,true);showNotice();return false}
 }
 function schoolEndSession(text="Signed out of simulated staff identity.",error=false){
+ document.querySelector('.rf-roll-success[open]')?.close();
  session=null;schoolPersonalPage="";schoolPersonalIdentity="";
  delegationMode=false;delegationId="";delegationDay="";delegationRoll="";delegationCover="";delegationCase="";permissionDraft=null;
  leaderMode=true;leaderPage="overview";leaderDate="";staffPage="schedule";staffDate="";lessonKey="";correctingKey="";
@@ -1825,7 +1826,19 @@ app.addEventListener("submit",async e=>{
   else if(formId==="destination"&&view==="movements"&&!session){persist(schoolChangeDestination(model,"add",d.get("name")));message("Destination added.")}
   else if(formId==="movement"&&session){persist(schoolIssueMovement(model,session,d.get("lesson"),d.get("student"),d.get("destination")));schoolP3State("movements").movementIssueOpen=false;schoolP3State("movements").tab="active";message("Pass issued.")}
   else if(formId==="support"&&session){persist(d.get("kind")==="Referral"?schoolOpenReferral(model,session,d.get("student"),d.get("note"),d.get("priority"),d.get("due")):d.get("kind")==="Follow-up"?schoolCreateSupportTask(model,session,d.get("student"),d.get("note"),d.get("due")):schoolAddSupport(model,session,d.get("student"),d.get("kind"),d.get("note")));message("Support record saved.")}
-  else if(formId==="roll"){const u=model.staff.find(s=>s.id===session&&s.active&&s.changed),students=u&&roster(model,u.id,lessonKey);if(!students?.length)fail("No matched students in this class roll. Review the imported memberships.");const existing=!!model.attendance[lessonKey];if(existing&&correctingKey!==lessonKey)fail("This roll is already submitted. Choose Correct submitted roll.");const marks=Object.create(null);for(const s of students){const v=d.get(s.id);if(!["Present","Absent","Late"].includes(v))fail("Mark each fictional student before saving.");marks[s.id]=v}persist(schoolSaveAttendance(model,session,lessonKey,marks,d.get("reason")));correctingKey="";message(existing?"Attendance correction saved. Previous marks retained in history.":"Fictional attendance saved in this browser.")}
+  else if(formId==="roll"){const u=model.staff.find(s=>s.id===session&&s.active&&s.changed),students=u&&roster(model,u.id,lessonKey);if(!students?.length)fail("No matched students in this class roll. Review the imported memberships.");const existing=!!model.attendance[lessonKey];if(existing&&correctingKey!==lessonKey)fail("This roll is already submitted. Choose Correct submitted roll.");const marks=Object.create(null);for(const s of students){const v=d.get(s.id);if(!["Present","Absent","Late"].includes(v))fail("Mark each fictional student before saving.");marks[s.id]=v}persist(schoolSaveAttendance(model,session,lessonKey,marks,d.get("reason")));correctingKey="";
+  if(existing)message("Attendance correction saved. Previous marks retained in history.");
+  else {
+   const actor=session,date=schoolR3Return?.page==='schedule'?schoolR3Return.date||staffDate:staffDate;
+   message("");
+   window.RollFlowWorkspaceUI.showRollSuccess(()=>{
+    if(session!==actor||schoolP3Options().mode!=='teacher')return false;
+    schoolR3Return=null;staffPage='schedule';staffDate=date;schoolP2Schedule.date=date;
+    render();
+    return true;
+   });
+   return;
+  }}
  }catch(err){
   const movementMessage=formId==="movement"&&f.closest("dialog[open]")?.querySelector("[data-movement-message]");
   if(movementMessage){movementMessage.textContent=err.message;return}
