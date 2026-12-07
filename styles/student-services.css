@@ -41,7 +41,7 @@
   gap: 10px;
   padding: 12px 20px;
   border-radius: 10px;
-  background: var(--rf-brand-primary, #007b97);
+  background: var(--rf-brand-emerald);
   color: white;
 }
 
@@ -179,7 +179,7 @@
 }
 
 .rf-movement-workspace tr.rf-movement-own-pass {
-  --rf-own-pass-outline: var(--rf-brand-primary, #00758b);
+  --rf-own-pass-outline: var(--rf-action);
 }
 
 .rf-movement-workspace tr.rf-movement-own-pass td {
@@ -340,7 +340,7 @@
 }
 
 .rf-update-row.rf-update-priority {
-  border-inline-start-color: #cb8438;
+  border-inline-start-color: var(--rf-status-warning);
 }
 
 .rf-update-row h4 {

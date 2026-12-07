@@ -7,6 +7,8 @@
   "sm110-reader.js",
   "smart-select.js",
   "styles/rollflow-design.css",
+  "styles/rollflow-tokens.css",
+  "rollflow-brand.js",
   "styles/school-sandbox.css",
   "styles/smart-select.css",
   "admin-dashboard.js",

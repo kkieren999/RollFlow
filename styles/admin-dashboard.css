@@ -2,8 +2,8 @@
 .rf-admin-dashboard {
   --dash-surface:var(--rf-surface,#fff);--dash-text:var(--rf-ink,var(--rf-text,#243a48));--dash-muted:var(--rf-muted,#526762);
   --dash-border:var(--rf-line,var(--rf-border,#d6e1dc));--dash-soft:var(--rf-soft,var(--rf-context,#f5f7f8));--dash-hover:var(--rf-soft,var(--rf-hover,#edf4f0));
-  --dash-action:var(--rf-accent,var(--rf-focus,#193a80));--dash-focus:var(--rf-accent,var(--rf-focus,#0076a8));
-  --dash-good:var(--rf-accent,var(--rf-success-text,#166534));--dash-good-bg:var(--rf-soft,var(--rf-success-bg,#e4f4e8));
+  --dash-action:var(--rf-action);--dash-focus:var(--rf-focus);
+  --dash-good:var(--rf-success-text);--dash-good-bg:var(--rf-success-bg);
   --dash-warn:var(--rf-warning-ink,var(--rf-warning-text,#8a4b10));--dash-warn-bg:var(--rf-warning,var(--rf-warning-bg,#fff1d6));
   --dash-bad:var(--rf-danger,var(--rf-danger-text,#991b1b));--dash-bad-bg:var(--rf-danger-bg,#fee7e7);
   display:grid;gap:16px;min-width:0;color:var(--dash-text);font:inherit;
@@ -25,7 +25,7 @@
 .rf-admin-dashboard .rf-dash-badge.rf-dash-success{background:var(--dash-good-bg);color:var(--dash-good)}
 .rf-admin-dashboard .rf-dash-badge.rf-dash-warning{background:var(--dash-warn-bg);color:var(--dash-warn)}
 .rf-admin-dashboard .rf-dash-badge.rf-dash-danger{background:var(--dash-bad-bg);color:var(--dash-bad)}
-.rf-admin-dashboard .rf-dash-badge.rf-dash-info{background:var(--dash-soft);color:var(--dash-action)}
+.rf-admin-dashboard .rf-dash-badge.rf-dash-info{background:var(--rf-info-bg);color:var(--rf-info-text)}
 .rf-admin-dashboard .rf-dash-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;border:1px solid var(--dash-border);border-radius:7px;padding:7px 10px;background:var(--dash-surface);color:var(--dash-text);font-size:12px;font-weight:650;white-space:normal}
 .rf-admin-dashboard .rf-dash-button:hover{background:var(--dash-hover)}
 .rf-dash-button svg,.rf-dash-line svg,.rf-dash-forward svg,.rf-dash-attention-row>svg,.rf-dash-quick>svg{flex:none;width:14px;height:14px;color:var(--dash-muted)}

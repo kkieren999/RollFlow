@@ -644,6 +644,7 @@ function preparePublication(previous,draft,profile){
  const sameStudent=id=>sameIdentity(index.students.get(id),oldIndex.students.get(id));
  const sameStaff=id=>sameIdentity(index.staff.get(id),oldIndex.staff.get(id));
  if(sameSchool){
+  const accent=schoolBrand.schoolAccent(previous.schoolAccent);if(accent)next.schoolAccent=accent;
   next.destinations=[...schoolDestinations(previous)];
   next.alertSettings=schoolAlertSettings(previous);
   next.staff=next.staff.map(s=>{const old=oldIndex.staff.get(s.id);return old&&old.first===s.first&&old.last===s.last?{...s,active:old.active,changed:old.changed}:s});
@@ -1167,6 +1168,7 @@ function schoolOperationsProjection(model,kind,options={},now=new Date(),selecte
  return vm;
 }
 
+const schoolBrand=typeof module!=='undefined'&&module.exports?require('./rollflow-brand.js'):window.RollFlowBrand;
 const schoolSystem=typeof module!=='undefined'&&module.exports?require('./system-workspaces.js'):window.RollFlowSystemWorkspaces;
 function schoolSystemAdmin(options){if(options?.actor!==null||options?.mode!=='admin')fail('Administrator context is required for this system workspace.')}
 function schoolSystemEvent(model,action,subject,detail='',now=new Date(),category='operations',actor=null){
@@ -1200,7 +1202,14 @@ function schoolSaveSystemSettings(model,options,input,now=new Date()){
  schoolSystemAdmin(options);if(!Array.isArray(input.destinations)||!input.destinations.length||input.destinations.length>30)fail('Provide 1–30 movement destinations.');
  let candidate=schoolSetAlertSettings(model,null,input.alerts),destinations=[];
  for(const raw of input.destinations){const name=String(raw).trim().replace(/\s+/g,' ');if(name.length<2||name.length>50||/[<>\x00-\x1f]/.test(name)||destinations.some(d=>d.toLowerCase()===name.toLowerCase()))fail('Movement destinations must be unique names of 2–50 characters.');destinations.push(name)}
- candidate={...candidate,destinations};return schoolSystemEvent(candidate,'Updated school settings',model.schoolProfile?.name||'Fictional school','Alert thresholds and movement destinations',now,'settings');
+ candidate={...candidate,destinations};
+ if(Object.hasOwn(input,'schoolAccent')){
+  const raw=String(input.schoolAccent??'').trim(),accent=schoolBrand.schoolAccent(raw);
+  if(raw&&!accent)fail('Enter a six-digit hex accent with at least 3:1 contrast against RollFlow Midnight Navy (#172C3D), or leave it blank.');
+  if(accent)candidate.schoolAccent=accent;
+  else delete candidate.schoolAccent;
+ }
+ return schoolSystemEvent(candidate,'Updated school settings',model.schoolProfile?.name||'Fictional school','Alert thresholds, movement destinations and school accent',now,'settings');
 }
 function schoolTrackSystemChange(previous,next,now=new Date(),actor=null){
  if(next.systemActivity!==previous?.systemActivity&&next.systemActivity?.length)return next;
@@ -2141,7 +2150,7 @@ function schoolP5AccountForm(){
 }
 function schoolP5Settings(){
  const settings=schoolAlertSettings(model);
- return panel('<h2>Edit school settings</h2><p>School name and academic year are managed through reviewed source publication. Personal appearance preferences are in each staff account menu.</p><button type="button" class="secondary" data-system-open="wizard">Open School Setup Wizard</button><form id="school-system-settings" class="rf-operations-form"><fieldset><legend>Attendance and operational alerts</legend>'+Object.entries(ALERT_RULES).map(([k,r])=>'<label>'+esc(r.label)+'<input type="number" name="'+k+'" required min="'+r.min+'" max="'+r.max+'" step="1" value="'+settings[k]+'"></label>').join('')+'</fieldset><fieldset><legend>Movement destinations</legend><label>Destinations (one per line)<textarea name="destinations" required maxlength="1550">'+esc(schoolDestinations(model).join('\n'))+'</textarea></label><p class="rf-editor-help">Use unique destination names. Existing passes keep their recorded destination when this list changes.</p></fieldset><button type="submit">Save school settings</button></form>')+
+ return panel('<h2>Edit school settings</h2><p>School name and academic year are managed through reviewed source publication. Personal appearance preferences are in each staff account menu.</p><button type="button" class="secondary" data-system-open="wizard">Open School Setup Wizard</button><form id="school-system-settings" class="rf-operations-form"><fieldset><legend>School branding</legend><label>School accent (optional)<input type="text" name="schoolAccent" maxlength="7" placeholder="#168A38" aria-describedby="school-accent-help" value="'+esc(schoolBrand.schoolAccent(model.schoolAccent))+'"></label><p id="school-accent-help" class="rf-editor-help">Colours the divider under the RollFlow header. Use a six-digit hex code with at least 3:1 contrast against Midnight Navy (#172C3D). Clear the field to use RollFlow Green.</p></fieldset><fieldset><legend>Attendance and operational alerts</legend>'+Object.entries(ALERT_RULES).map(([k,r])=>'<label>'+esc(r.label)+'<input type="number" name="'+k+'" required min="'+r.min+'" max="'+r.max+'" step="1" value="'+settings[k]+'"></label>').join('')+'</fieldset><fieldset><legend>Movement destinations</legend><label>Destinations (one per line)<textarea name="destinations" required maxlength="1550">'+esc(schoolDestinations(model).join('\n'))+'</textarea></label><p class="rf-editor-help">Use unique destination names. Existing passes keep their recorded destination when this list changes.</p></fieldset><button type="submit">Save school settings</button></form>')+
  panel('<h2>Snapshot backup and recovery</h2><p>Export a backup before replacing this fictional school. A snapshot includes its recorded operational and system history; older snapshots do not acquire missing historical events.</p><button type="button" class="secondary" data-act="backup">Export current fictional snapshot</button><form id="restore"><fieldset><legend>Restore a fictional school</legend><label>RollFlow JSON snapshot<input type="file" name="snapshot" accept=".json,application/json" required></label><label><input type="checkbox" name="confirm" required> I confirm this file contains only fictional data and replaces the current school.</label></fieldset><button type="submit">Restore snapshot</button></form><p class="rf-editor-help">Recent system activity is limited to 5,000 events and publication history to 200 entries.</p>');
 }
 function schoolP5Guide(kind){return panel('<h2>'+esc(kind==='audit'?'System activity review':kind==='timetable'?'Source-managed timetable':'System workspace')+'</h2><p>'+esc(kind==='audit'?'Review recorded changes by category. Correction reasons, case notes and passwords are excluded from this review. This browser-local history is not tamper-resistant. Events start from this release; older records appear only where existing histories are available. Recent system events are limited to 5,000.':kind==='timetable'?'Imported lessons, rooms and period times come from validated source reports. Use the setup wizard to review and republish source changes; relief allocations stay in Relief & Workforce. Overlap review shows up to 2,000 staff/room pairs. Publishing preserves compatible operational records and archives incompatible ones.':'Each role context remains independent; teaching authority is checked separately from leadership and delegated grants.')+'</p>'+(kind==='timetable'?'<button type="button" data-system-open="wizard">Review and publish source reports</button>':''));}
@@ -2161,7 +2170,7 @@ document.addEventListener('submit',e=>{
  try{checkCurrent();const d=new FormData(e.target);if(session||schoolPersonalPage||schoolP5Kind()!==(id==='school-system-account'?'accounts':'settings'))fail('This administrator form is unavailable in the current workspace.');
   const options={actor:null,mode:'admin'};
   if(id==='school-system-account'){if(!['true','false'].includes(d.get('active')))fail('Choose a valid status.');persist(schoolSetAccountState(model,options,[d.get('staff')],d.get('active')==='true',d.get('reason')));message('Fictional account status saved.');}
-  else {persist(schoolSaveSystemSettings(model,options,{alerts:Object.fromEntries(Object.keys(ALERT_RULES).map(k=>[k,d.get(k)])),destinations:String(d.get('destinations')||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean)}));message('School settings saved.');}render();
+  else {persist(schoolSaveSystemSettings(model,options,{schoolAccent:d.get('schoolAccent'),alerts:Object.fromEntries(Object.keys(ALERT_RULES).map(k=>[k,d.get(k)])),destinations:String(d.get('destinations')||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean)}));message('School settings saved.');}render();
  }catch(err){message(err.message,true);showNotice()}
 },true);
 document.addEventListener('change',e=>{if(e.target.id!=='school-system-staff'||schoolP5Kind()!=='accounts')return;e.stopImmediatePropagation();schoolP5Account=e.target.value;render()},true);
@@ -2260,7 +2269,7 @@ function schoolRenderNotificationBell(){
  document.querySelector('.school-header-actions')?.prepend(button);
 }
 document.addEventListener('click',e=>{if(!e.target.closest?.('#school-notification-bell,[data-school-day-updates]'))return;e.preventDefault();e.stopImmediatePropagation();try{checkCurrent();if(!session&&view==='rehearsal')fail('Sign in to review your alerts.');const counts=schoolNotificationSummary(model,schoolP3Options());if(!counts)fail('The current responsibility is unavailable.');schoolPersonalPage='';schoolP4States.alerts={...schoolServices.state(),tab:'all'};if(!session){schoolP2AdminNavigate('alerts','');return}if(delegationMode)schoolP2DelegatedPage='alerts';else if(leaderMode&&schoolLeadershipAssignment(model,session))leaderPage='alerts';else staffPage='alerts';render();const heading=app.querySelector('.rf-service-heading h2')||app.querySelector('h1');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}}catch(err){message(err.message,true);showNotice()}},true);
-const schoolUncachedRender=render;render=function(){return schoolRenderReads.run(()=>{const result=schoolUncachedRender();schoolRenderNotificationBell();return result})};
+const schoolUncachedRender=render;render=function(){return schoolRenderReads.run(()=>{schoolBrand.applySchoolAccent(document.documentElement,model?.schoolAccent);const result=schoolUncachedRender();schoolRenderNotificationBell();return result})};
 window.RollFlowWorkspaceUI.connectNavigationFocus(window,'.workspace-nav button,[data-act=teacher-mode],[data-act=leader-mode],[data-act=enter-delegated],[data-act=exit-delegated]');
 render();
 })();

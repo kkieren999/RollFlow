@@ -1,15 +1,23 @@
 <!doctype html>
 <html lang="en-AU">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RollFlow Design System v1.0</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="styles/rollflow-tokens.css?v=brand-5-1">
+<title>RollFlow 5.0 Design System</title>
 <link rel="stylesheet" href="styles/rollflow-design.css">
-<link rel="stylesheet" href="styles/smart-select.css?v=search-first-2"><script defer src="smart-select.js?v=search-first-2"></script>
+<link rel="stylesheet" href="styles/smart-select.css?v=brand-5-1"><script defer src="smart-select.js?v=search-first-2"></script>
 <style>
-body{margin:0;background:var(--rf-canvas);color:var(--rf-text);font:14px/1.5 system-ui,sans-serif}
-.gallery{max-width:1100px;margin:auto;padding:24px;display:grid;gap:20px}
+body{margin:0;background:var(--rf-canvas);color:var(--rf-text);font:var(--rf-type-base)/1.5 var(--rf-font)}
+.gallery{max-width:1100px;margin:auto;padding:var(--rf-space-6);display:grid;gap:var(--rf-space-5)}
 .gallery-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1,h2,h3,p{margin:0}h1{font-size:28px}h2{font-size:18px}.gallery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
 .swatch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px}
-.swatch{display:grid;gap:4px}.swatch span{height:44px;border:1px solid var(--rf-border);border-radius:8px}
+ .swatch{display:grid;gap:var(--rf-space-1);min-width:0;overflow-wrap:anywhere}.swatch span{height:44px;border:1px solid var(--rf-border);border-radius:var(--rf-control-radius)}
+.swatch code{font-size:11px}.design-statuses{display:flex;gap:var(--rf-space-2);flex-wrap:wrap}.design-statuses span{padding:4px 8px;border-radius:var(--rf-control-radius)}
+.token-example{display:grid;gap:6px;padding:10px;border:1px solid var(--rf-border);border-radius:var(--rf-control-radius)}
+.example-nav{display:flex;gap:var(--rf-space-2);flex-wrap:wrap;padding:12px;background:var(--rf-brand-navy);border-radius:var(--rf-control-radius);color:var(--rf-brand-white)}
+.example-nav a{color:inherit;padding:6px 9px}.example-nav [aria-current]{background:var(--rf-brand-emerald);border-radius:var(--rf-control-radius)}
+.gallery li+li{margin-top:var(--rf-space-2)}.gallery ul{padding-inline-start:var(--rf-space-5);margin:0}
+.type-scale{display:grid;gap:var(--rf-space-1)}.type-scale b{display:inline-block;min-width:8ch}
+
 .rf-ui-card{display:grid;gap:12px}.gallery-table{border-collapse:collapse;width:100%;font-size:13px}.gallery-table th,.gallery-table td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--rf-border)}.gallery-table th{color:var(--rf-muted);background:var(--rf-context)}
 .notice{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--rf-border)}.notice>div{display:grid;flex:1}
 .demo-actions{display:flex;flex-wrap:wrap;gap:8px}.gallery input[type=radio]{accent-color:var(--rf-action)}.gallery .rf-ui-stack>p{margin:0}
@@ -18,16 +26,43 @@ h1,h2,h3,p{margin:0}h1{font-size:28px}h2{font-size:18px}.gallery-grid{display:gr
 <script src="workspace-ui.js?v=phase6-1"></script>
 </head>
 <body><main class="gallery">
-<header class="gallery-top"><div><h1>RollFlow Design System</h1><p class="rf-ui-muted">v1.0 · Internal developer reference · Example data only</p></div><button type="button" class="rf-ui-button" id="theme">Switch to dark mode</button></header>
-<section class="rf-ui-card"><h2>Design tokens</h2><div class="swatch-grid" id="swatches"></div><p class="rf-ui-muted">Use semantic CSS variables, 4px spacing increments and the shared component classes rather than page-specific hard-coded styles.</p></section>
-<div class="gallery-grid">
-<section class="rf-ui-card"><h2>Typography &amp; controls</h2><h3 style="font-size:22px">Dialog heading</h3><strong>Card heading</strong><p>Standard body copy.</p><small class="rf-ui-muted">Secondary information</small><div class="demo-actions"><button class="rf-ui-button rf-ui-button--primary" id="open">Open example dialog</button><button class="rf-ui-button" id="reset">Reset example</button><button class="rf-ui-button" disabled>Disabled</button></div><label class="rf-ui-field">Search<input type="search" placeholder="Search class, teacher or room"></label><label class="rf-ui-field">Example select<select><option>Mathematics</option><option>English</option></select></label><label class="rf-ui-field">Staff member<select id="example-staff" data-smart-select="staff"><option value="">Choose staff</option><option value="QA-T01" data-smart-detail="QA-T01 · Teacher">Fictional Avery Nguyen</option><option value="QA-T02" data-smart-detail="QA-T02 · Deputy Principal">Fictional Jordan Example</option><option value="QA-T03" data-smart-detail="QA-T03 · Teacher">Fictional Taylor Example</option></select></label><small class="rf-ui-muted">Search-first Smart Select for staff, students, classes and rooms; short lists keep the native select.</small></section>
+<header class="gallery-top"><div><h1>RollFlow 5.0 Design System</h1><p>Every part of your school, connected.</p><p class="rf-ui-muted">The unified school management platform.</p></div><button type="button" class="rf-ui-button" id="theme">Switch to dark mode</button></header>
+<section class="rf-ui-card"><h2>Product identity</h2><p>RollFlow is the permanent product name. The platform covers Students, Staff, Timetables, Attendance, Wellbeing and Leadership.</p>
+<p>Use the Admin Command Centre, Staff Management and Student Management as the reference for shared layouts. School names and logos can sit alongside RollFlow. An optional school accent colours the divider on the fixed Midnight Navy header.</p>
+<nav class="example-nav" aria-label="Navigation example"><a href="#components" aria-current="true">Dashboard</a><a href="#components">Staff Management</a><a href="#components">Student Management</a></nav></section>
+<section class="rf-ui-card"><h2>Permanent palette</h2><div class="swatch-grid" id="swatches"></div></section>
+<section class="rf-ui-card"><h2>Functional colours</h2><div class="swatch-grid" id="functional-swatches"></div>
+<div class="design-statuses" aria-label="Status examples">
+<span style="color:var(--rf-success-text);background:var(--rf-success-bg)">✓ Submitted</span>
+<span style="color:var(--rf-info-text);background:var(--rf-info-bg)">ℹ Scheduled</span>
+<span style="color:var(--rf-warning-text);background:var(--rf-warning-bg)">! Needs attention</span>
+<span style="color:var(--rf-danger-text);background:var(--rf-danger-bg)">× Overdue</span>
+<span style="color:var(--rf-support-text);background:var(--rf-support-bg)">Support referral</span>
+<span style="color:var(--rf-neutral-text);background:var(--rf-neutral-bg)">Archived</span>
+</div>
+<p>Use each semantic text and surface pair for readable labels. Primary actions use Deep Emerald with white text in light mode and a light green action surface with navy text in dark mode. RollFlow Green remains the brand and success swatch.</p></section>
+<section class="rf-ui-card"><h2>Theme surfaces</h2><div class="swatch-grid" id="theme-swatches"></div>
+<p>Light and dark modes use the same components and roles. Keep foregrounds, backgrounds, borders and focus indicators paired to the chosen theme.</p></section>
+<div class="gallery-grid" id="components">
+<section class="rf-ui-card"><h2>Typography &amp; controls</h2>
+<p>Inter with a system sans-serif fallback. Use sentence case for headings, labels and actions.</p><div class="type-scale">
+<span style="font-size:var(--rf-type-2xl)">Page heading · 28px</span><span style="font-size:var(--rf-type-xl)">Dialog heading · 22px</span><span style="font-size:var(--rf-type-md)">Card heading · 16px</span><span>Body · 14px</span><small class="rf-ui-muted">Supporting text · 12px</small></div><div class="demo-actions"><button class="rf-ui-button rf-ui-button--primary" id="open">Open example dialog</button><button class="rf-ui-button" id="reset">Reset example</button><button class="rf-ui-button" disabled>Disabled</button></div><label class="rf-ui-field">Search<input type="search" placeholder="Search class, teacher or room"></label><label class="rf-ui-field">Example select<select><option>Mathematics</option><option>English</option></select></label><label class="rf-ui-field">Staff member<select id="example-staff" data-smart-select="staff"><option value="">Choose staff</option><option value="QA-T01" data-smart-detail="QA-T01 · Teacher">Fictional Avery Nguyen</option><option value="QA-T02" data-smart-detail="QA-T02 · Deputy Principal">Fictional Jordan Example</option><option value="QA-T03" data-smart-detail="QA-T03 · Teacher">Fictional Taylor Example</option></select></label><small class="rf-ui-muted">Search-first Smart Select for staff, students, classes and rooms; short lists keep the native select.</small></section>
 <section class="rf-ui-card"><h2>Context &amp; status</h2><div class="rf-ui-context"><strong>MAT072D — Mathematics</strong><small>Thursday 26 November · Period 2</small></div><span class="rf-ui-status rf-ui-status--success">✓ Available</span><span class="rf-ui-status rf-ui-status--warning">⇄ Temporary room change</span><span class="rf-ui-status rf-ui-status--danger">! Unavailable</span><details class="rf-ui-disclosure"><summary><span>Duration<small>This lesson only</small></span></summary><div class="rf-ui-disclosure-content"><p>Additional options are revealed only when needed.</p></div></details></section>
 <section class="rf-ui-card"><h2>Lesson card</h2><small class="rf-ui-muted">Period 2 · 10:15 am</small><strong>Mathematics</strong><span class="rf-ui-muted">MAT072D · Room <u>C04</u> <span class="rf-ui-status rf-ui-status--warning">⇄</span></span><div class="rf-ui-footer"><span class="rf-ui-status rf-ui-status--success">✓ Submitted</span><button class="rf-ui-button" type="button" data-preview>View example</button></div></section>
 <section class="rf-ui-card"><h2>Notifications</h2><div class="notice"><span class="rf-ui-icon" aria-hidden="true">⇄</span><div><strong>Room change</strong><small class="rf-ui-muted">MAT072D · B12 → C04</small></div></div><div class="notice"><span class="rf-ui-icon" aria-hidden="true">✓</span><div><strong>Attendance submitted</strong><small class="rf-ui-muted">Period 2 · Mathematics</small></div></div><p class="rf-ui-muted">Use icons and text together; never rely on colour alone.</p></section>
 <section class="rf-ui-card"><h2>Tables &amp; empty states</h2><table class="gallery-table"><thead><tr><th>Class</th><th>Room</th><th>Status</th></tr></thead><tbody><tr><td>MAT072D</td><td>C04</td><td>Available</td></tr><tr><td>ENG081A</td><td>B08</td><td>Occupied</td></tr></tbody></table><div class="rf-ui-context"><strong>No matching records</strong><small>Try a different search or clear the filters.</small></div></section>
-<section class="rf-ui-card"><h2>Interaction standards</h2><p>Use native controls for short lists and the shared search-first Smart Select for long entity lists. Keep descriptive labels, visible focus, one main action, and clear error text. Keep the weekly grid geometry and attendance status colours intact.</p><p class="rf-ui-muted">This page is a reference only. It contains no real school data, permissions or operational actions.</p><a href="index.html">Return to RollFlow</a></section>
+<section class="rf-ui-card"><h2>Interaction and responsive layouts</h2><ul>
+<li>Use labelled controls and shared button styles for default, hover, focus, selected and disabled states. Pair icons with text for important actions and status changes.</li>
+<li>Use the 4px spacing scale and shared card, field and dialog radii. Keep one main action per card or dialog.</li>
+<li>Keep navigation labels visible on desktop. Use the workspace menu on smaller screens, stack forms and cards when space is limited, and let wide tables scroll within their own region.</li>
+<li>Use the WCAG 2.2 AA contrast targets of 4.5:1 for normal text and 3:1 for large text and required control boundaries. Validate school accents against the navy header at 3:1 or higher.</li>
+</ul><p><a href="https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html">Text contrast</a> · <a href="https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html">Control and graphic contrast</a></p></section>
 </div>
+<section class="rf-ui-card"><h2>5.0 migration audit</h2><ul>
+<li><strong>Shared foundation.</strong> The application shells, Command Centre, staff and student directories, Smart Select and shared controls use the central theme tokens.</li>
+<li><strong>Progressive migration.</strong> Older inline CSS in the application shell and CSS for the timetable, setup screens and attendance-specific widgets still contain literal colours and spacing. Convert these at the component source as each workspace is modernised.</li>
+<li><strong>Release checks.</strong> Check desktop and narrow layouts, both themes, navigation and keyboard focus, labelled status colours and school-accent fallback on each phase.</li>
+</ul><a href="index.html">Return to RollFlow</a></section>
 <section class="rf-ui-card"><h2>Shared workspace components</h2><div id="workspace-components"></div></section>
 </main>
 <dialog class="rf-ui-dialog" id="demo" aria-labelledby="demo-title"><form class="rf-ui-stack" id="demo-form">
@@ -40,8 +75,21 @@ h1,h2,h3,p{margin:0}h1{font-size:28px}h2{font-size:18px}.gallery-grid{display:gr
 <footer class="rf-ui-footer"><button type="button" class="rf-ui-button" id="cancel">Cancel</button><button type="submit" class="rf-ui-button rf-ui-button--primary" id="confirm">Confirm room change</button></footer>
 </form></dialog>
 <script>
-const q=id=>document.getElementById(id),form=q('demo-form'),dialog=q('demo'),swatches=[['Primary','--school-primary'],['Secondary','--school-secondary'],['Canvas','--rf-canvas'],['Surface','--rf-surface'],['Context','--rf-context'],['Border','--rf-border'],['Text','--rf-text'],['Muted','--rf-muted'],['Success','--rf-success-text'],['Warning','--rf-warning-text']];
-q('swatches').innerHTML=swatches.map(([name,token])=>'<div class="swatch"><span style="background:var('+token+')"></span><strong>'+name+'</strong><small class="rf-ui-muted">'+token+'</small></div>').join('');
+const q=id=>document.getElementById(id),form=q('demo-form'),dialog=q('demo');
+const palettes={
+ swatches:[['RollFlow Green','--rf-brand-green'],['Midnight Navy','--rf-brand-navy'],['Deep Emerald','--rf-brand-emerald'],['Soft Mint','--rf-brand-mint'],['Cloud Grey','--rf-brand-cloud'],['White','--rf-brand-white'],['Slate Grey','--rf-brand-slate']],
+ 'functional-swatches':[['Success','--rf-status-success'],['Information','--rf-status-info'],['Warning','--rf-status-warning'],['Critical','--rf-status-critical'],['Support','--rf-status-support'],['Neutral','--rf-status-neutral']],
+ 'theme-swatches':[['Canvas','--rf-canvas'],['Surface','--rf-surface'],['Context','--rf-context'],['Border','--rf-border'],['Text','--rf-text'],['Muted','--rf-muted'],['Primary action','--rf-action'],['Focus','--rf-focus']]
+};
+const tokens=getComputedStyle(document.documentElement);
+for(const [id,swatches] of Object.entries(palettes)){
+ q(id).innerHTML=swatches.map(([name,token])=>{
+  const value=tokens.getPropertyValue(token).trim();
+  const hex=/^var\((--[\w-]+)\)$/.test(value)?tokens.getPropertyValue(value.slice(4,-1)).trim():value;
+  return '<div class="swatch"><span style="background:var('+token+')" aria-hidden="true"></span><strong>'+name+'</strong>'+
+   (id==='theme-swatches'?'':'<code>'+hex+'</code>')+'<small class="rf-ui-muted">'+token+'</small></div>';
+ }).join('');
+}
 q('theme').onclick=()=>{const dark=document.body.dataset.theme==='Dark';document.body.dataset.theme=dark?'Light':'Dark';q('theme').textContent=dark?'Switch to dark mode':'Switch to light mode'};
 q('open').onclick=()=>dialog.showModal();document.querySelector('[data-preview]').onclick=()=>dialog.showModal();q('close').onclick=q('cancel').onclick=()=>dialog.close();
 function sync(){const scope=form.elements.scope.value;q('scope-label').textContent=scope==='single'?'This lesson only':scope==='day'?'Remaining lessons today':'Until '+q('end').value;q('end-wrap').hidden=scope!=='range';q('end').disabled=scope!=='range';q('confirm').textContent=scope==='single'?'Confirm room change':'Review affected lessons';q('feedback').hidden=true}

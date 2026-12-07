@@ -1,28 +1,4 @@
-/* RollFlow design system v1.0 — shared primitives and scoped compatibility adapters.
-   Keep attendance colours, timetable grid geometry and role-specific functionality intact.
-   Load after legacy styles; use existing school brand and theme variables. */
-:root {
-  --school-primary:#193a80; --school-secondary:#0076a8; --school-on-brand:#fff;
-  --school-tint:#eaf4fb; --rf-canvas:#edf0f2; --rf-surface:#fff;
-  --rf-context:#f9fbfb; --rf-border:#dbe4e6; --rf-text:#243a48; --rf-muted:#586c79;
-  --rf-success-text:#166534; --rf-success-bg:#e4f4e8; --rf-warning-text:#8a4b10;
-  --rf-warning-bg:#fff1d6; --rf-danger-text:#991b1b; --rf-danger-bg:#fee7e7; --rf-hover:#edf4f8;
-  --rf-space-1:4px; --rf-space-2:8px; --rf-space-3:12px; --rf-space-4:16px;
-  --rf-space-5:20px; --rf-space-6:24px; --rf-space-8:32px;
-  --rf-type-xs:12px; --rf-type-sm:13px; --rf-type-base:14px; --rf-type-md:16px;
-  --rf-type-lg:18px; --rf-type-xl:22px; --rf-type-2xl:28px;
-  --rf-card-radius:12px; --rf-control-radius:8px; --rf-dialog-radius:14px;
-  --rf-control-height:42px; --rf-dialog-shadow:0 16px 48px rgb(17 35 50 / 18%);
-  --rf-action:var(--school-primary); --rf-action-text:var(--school-on-brand);
-  --rf-focus:var(--school-secondary); --rf-icon-bg:var(--school-tint); --rf-icon-ink:var(--school-primary);
-}
-body[data-theme="Dark"] {
-  --rf-canvas:#182c39; --rf-surface:#203744; --rf-context:#304956; --rf-border:#48616d;
-  --rf-text:#f0f7f9; --rf-muted:#c0d1db; --rf-success-text:#a2e7b1; --rf-success-bg:#214532;
-  --rf-warning-text:#ffd89b; --rf-warning-bg:#493820; --rf-danger-text:#ffb7b7; --rf-danger-bg:#512b32;
-  --rf-hover:#304956; --rf-action:#36649f; --rf-action-text:#fff; --rf-focus:#a6ddf3;
-  --rf-icon-bg:#304b60; --rf-icon-ink:#e7f7ff;
-}
+/* Shared RollFlow component primitives and progressively migrated legacy controls. */
 .rf-ui-card,.rf-ui-context,.rf-ui-compare-panel,.rf-ui-disclosure,.rf-ui-dialog {box-sizing:border-box;min-width:0;color:var(--rf-text)}
 .rf-ui-card,.rf-ui-compare-panel,.rf-ui-disclosure {background:var(--rf-surface);border:1px solid var(--rf-border);border-radius:var(--rf-card-radius);padding:var(--rf-space-4)}
 .rf-ui-context {display:grid;gap:var(--rf-space-1);padding:var(--rf-space-3) var(--rf-space-4);background:var(--rf-context);border-radius:var(--rf-card-radius);overflow-wrap:anywhere}
@@ -64,7 +40,7 @@ body .rf-room-dialog .rf-ui-room-select {font-size:22px;font-weight:650;padding:
 .rf-ui-button,body .rf-room-dialog .rf-ui-button {box-sizing:border-box;min-height:var(--rf-control-height);padding:8px 14px;border:1px solid var(--rf-border);border-radius:var(--rf-control-radius);background:var(--rf-surface);color:var(--rf-text);font:inherit;font-weight:600;cursor:pointer;line-height:1.3}
 .rf-ui-button:hover:not(:disabled) {background:var(--rf-hover)}
 .rf-ui-button--primary,body .rf-room-dialog .rf-ui-button--primary {background:var(--rf-action);color:var(--rf-action-text);border-color:var(--rf-action)}
-.rf-ui-button--primary:hover:not(:disabled),body .rf-room-dialog .rf-ui-button--primary:hover:not(:disabled) {filter:brightness(1.12);background:var(--rf-action)}
+.rf-ui-button--primary:hover:not(:disabled),body .rf-room-dialog .rf-ui-button--primary:hover:not(:disabled) {background:var(--rf-action-hover);border-color:var(--rf-action-hover)}
 .rf-ui-footer .rf-ui-button--primary {flex:1 1 150px}
 .rf-ui-button:disabled {opacity:.5;cursor:not-allowed}
 .rf-ui-dialog :focus-visible,.rf-ui-button:focus-visible,.rf-ui-disclosure summary:focus-visible {outline:2px solid var(--rf-focus);outline-offset:3px}

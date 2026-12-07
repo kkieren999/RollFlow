@@ -9,6 +9,7 @@ on:
       - 'setup-preview.html'
       - 'school-sandbox.html'
       - 'school-sandbox.js'
+      - 'rollflow-brand.js'
       - 'sm110-reader.js'
       - 'smart-select.js'
       - 'admin-dashboard.js'
