@@ -15,7 +15,7 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NEXT,N
  await tab(p,'classroom','seating').click();await p.waitForFunction(()=>document.activeElement?.getAttribute('data-service-tab')==='seating');await p.getByRole('region',{name:'Seating plan; scroll horizontally to review all seats',exact:true}).focus();assert.equal(await p.evaluate(()=>document.activeElement.getAttribute('role')),'region');const seats=p.locator('[data-service-seat]'),before=await seats.evaluateAll(xs=>xs.map(x=>x.dataset.serviceSeat));await seats.nth(0).click();await seats.nth(1).click();await p.locator('[data-service-columns]').selectOption('4');await p.locator('[data-service-seat-save]').click();const saved=await p.evaluate(key=>JSON.parse(localStorage.getItem(key)),KEY);assert.deepEqual(saved.seatingPlans[0].order,[before[1],before[0]]);assert.equal(saved.seatingPlans[0].columns,4);
  for(const width of [1440,820,390]){await p.setViewportSize({width,height:1000});await fit(p,'seating '+width);await capture(p,'imported-seating-'+width)}
  await p.setViewportSize({width:1440,height:1000});await tab(p,'classroom','class-lists').click();assert.match(await p.locator('[data-service-results]').innerText(),/DEMO-S001/);assert(!await p.locator('[data-service-results]').innerText().then(t=>t.includes('DEMO-S003')));
- stage='imported teacher task';await p.locator('[data-staff-page=support]').click();await p.locator('.rf-support-existing > summary').click();await p.locator('#support [name=student]').selectOption('DEMO-S001');await p.locator('#support [name=kind]').selectOption('Follow-up');await p.locator('#support [name=due]').fill(DAY);await p.locator('#support [name=note]').fill('Fictional task due today');await p.locator('#support button:not([type=button])').click();await tab(p,'support','tasks').click();assert.match(await p.locator('[data-service-results]').innerText(),/Fictional task due today/);await p.locator('[data-service-results] [data-service-action=complete-support]').click();assert.match(await p.locator('#notice').innerText(),/completed/);
+ stage='imported teacher task';await p.locator('[data-staff-page=support]').click();await p.locator('#support [name=student]').selectOption('DEMO-S001');await p.locator('#support [name=kind]').selectOption('Follow-up');await p.locator('#support [name=due]').fill(DAY);await p.locator('#support [name=note]').fill('Fictional task due today');await p.locator('#support button:not([type=button])').click();await tab(p,'support','tasks').click();assert.match(await p.locator('[data-service-results]').innerText(),/Fictional task due today/);await p.locator('[data-service-results] [data-service-action=complete-support]').click();assert.match(await p.locator('#notice').innerText(),/completed/);
  stage='imported teacher movements';await p.locator('[data-staff-page=movements]').click();await tab(p,'movements','active').click();assert.match(await p.locator('[data-service-results]').innerText(),/Toilet/);await p.locator('[data-service-action=return-pass]').click();assert.match(await p.locator('#notice').innerText(),/Pass returned/);
  await c.close();
  stage='activity session creation and shared roll';
@@ -201,11 +201,19 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NEXT,N
   assert(await dialog.locator('[name=subject]').evaluate(el=>el.required));
   assert.match(await dialog.locator('[data-support-lesson-label]').innerText(),/DEMO-ENG7/);
   assert.match(await dialog.locator('[data-support-lesson-time]').innerText(),/Period 1/);
-  await dialog.locator('[data-support-change-lesson]').click();
-  await dialog.locator('[data-support-lesson]').selectOption('');
+  const classSearch=dialog.getByRole('searchbox',{name:'Search classes by code, name, subject or teacher'});
+  await dialog.getByText('Find a class to get started',{exact:true}).waitFor();
+  assert.equal(await dialog.locator('[data-support-select-lesson]').count(),0);
+  await dialog.getByRole('button',{name:'No lesson',exact:true}).click();
   assert.match(await dialog.locator('[data-support-lesson-label]').innerText(),/General referral/);
-  const lesson=dialog.locator('[data-support-lesson] option').filter({hasText:'DEMO-ENG7'}).first();
-  await dialog.locator('[data-support-lesson]').selectOption(await lesson.getAttribute('value'));
+  for(const query of ['English','DEMO-ENG7',fixture().staff.find(p=>p.id==='DEMO-T001').last]){
+   await classSearch.fill(query);
+   assert.match(await dialog.locator('[data-support-select-lesson]').first().innerText(),/DEMO-ENG7/);
+  }
+  await dialog.getByRole('button',{name:'Clear class search'}).click();
+  assert.equal(await dialog.locator('[data-support-select-lesson]').count(),0);
+  await classSearch.fill('DEMO-ENG7');
+  await classSearch.press('Enter');
   assert.match(await dialog.locator('[data-support-lesson-time]').innerText(),/Period 1/);
   const enrolled=fixture().students.filter(student=>['DEMO-S001','DEMO-S002'].includes(student.id));
   for(const {id,first,last} of enrolled){
@@ -234,9 +242,9 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NEXT,N
   await signIn('teacher');await openSupport();
   const supportNav=page.getByRole('navigation',{name:'Student Support sections'});
   const heading=page.locator('.content-shell > .rf-workspace-heading');
-  assert.deepEqual(await supportNav.getByRole('button').allTextContents(),['Student Support','Learning Observations','Student Referrals','My Follow-ups']);
+  assert.equal(await supportNav.count(),0);
+  assert.equal(await page.getByText('Existing records & tools',{exact:true}).count(),0);
   assert.equal(await heading.getByRole('heading',{level:1}).innerText(),'Student Support');
-  assert(await supportNav.evaluate(nav=>nav.previousElementSibling?.matches('.rf-workspace-heading')),'Support navigation sits immediately below the shared page heading');
   const requestButton=page.locator('.rf-support-inbox-navigation').getByRole('button',{name:'New request',exact:true});
   assert(await requestButton.isVisible());
   assert.equal(await heading.getByRole('button',{name:'New request',exact:true}).count(),0);
@@ -395,7 +403,7 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NEXT,N
     await studentDetails.getByLabel('Close',{exact:true}).click();
     continue;
    }
-   if(kind==='support')await page.locator('.rf-support-existing > summary').click();const root=page.locator('[data-service-kind='+kind+']');await root.waitFor();let view=kind==='attendance'?'missing':kind==='movements'?'active':kind==='classroom'?'class-lists':'referrals';if(!await tab(page,kind,view).count())view=await root.locator('[data-service-tab]:not([data-service-tab=overview]):not([data-service-tab=workflows])').first().getAttribute('data-service-tab');if(id==='aide'&&kind==='support')assert.equal(await tab(page,kind,'referrals').count(),0,'Unassigned referral view stays hidden');await tab(page,kind,view).click();await root.locator('[data-service-results]').waitFor();await tab(page,kind,view).press('Home');assert.equal(await tab(page,kind,kind==='movements'?'active':'overview').getAttribute('aria-selected'),'true');
+   const root=page.locator('[data-service-kind='+kind+']');await root.waitFor();let view=kind==='attendance'?'missing':kind==='movements'?'active':kind==='classroom'?'class-lists':'referrals';if(!await tab(page,kind,view).count())view=await root.locator('[data-service-tab]:not([data-service-tab=overview]):not([data-service-tab=workflows])').first().getAttribute('data-service-tab');if(id==='aide'&&kind==='support')assert.equal(await tab(page,kind,'referrals').count(),0,'Unassigned referral view stays hidden');await tab(page,kind,view).click();await root.locator('[data-service-results]').waitFor();await tab(page,kind,view).press('Home');assert.equal(await tab(page,kind,kind==='movements'?'active':'overview').getAttribute('aria-selected'),'true');
    if(['teacher','hod','admin','guidance'].includes(id)){await tab(page,kind,view).click();for(const width of [1440,390]){await page.setViewportSize({width,height:1000});await fit(page,id+' '+kind);await capture(page,'training-'+id+'-'+kind+'-'+width)}await page.setViewportSize({width:1440,height:1000})}
   }
   await context.close();

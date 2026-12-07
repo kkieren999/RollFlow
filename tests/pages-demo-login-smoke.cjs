@@ -202,7 +202,7 @@ async function test() {
     await toolsPassDialog.waitFor({state:'detached'});
     await page.locator('#overlay [data-action="closeDrawer"]').click();
     await openRoute(page,'data-nav','student-support');
-    await page.getByText('Existing records & tools',{exact:true}).click();
+
     await page.locator('#rf-support-search').fill('S7001');
     await page.locator('[data-rf-support-select="S7001"]').click();
     await page.locator('[data-rf-support-action="support"][data-rf-support-type="Behaviour support"]').click();
