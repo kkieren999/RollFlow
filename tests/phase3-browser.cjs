@@ -281,13 +281,32 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NEXT,N
   };
   const leader=await enter('principal');
   await leader.getByRole('button',{name:'Class Creator',exact:true}).click();
-  await leader.setViewportSize({width:390,height:950});
-  await fit(leader,'Class Creator periods on mobile');
   const form=leader.locator('.rf-activity-form'),days=form.locator('[data-activity-day]');
+  const firstPeriod=days.first().getByRole('checkbox',{name:/Period 1/});
+  const allDay=days.first().getByRole('checkbox',{name:'All day'});
+  const fieldPositions=()=>form.evaluate(el=>{
+   const origin=el.getBoundingClientRect();
+   return ['[data-activity-staff]','[name=room]','.rf-ui-footer'].map(selector=>{
+    const rect=el.querySelector(selector).getBoundingClientRect();
+    return [rect.x-origin.x,rect.y-origin.y,rect.width];
+   });
+  });
+  for(const width of [1440,390]){
+   await leader.setViewportSize({width,height:950});
+   await fit(leader,'Class Creator periods at width '+width);
+   const before=await fieldPositions();
+   await firstPeriod.check();
+   assert.deepEqual(await fieldPositions(),before,'Selecting the first period must not shift the fields below the picker');
+   await allDay.check();
+   assert.deepEqual(await fieldPositions(),before,'Choosing All day must keep the form aligned');
+   await allDay.uncheck();
+   await firstPeriod.uncheck();
+   assert.deepEqual(await fieldPositions(),before,'Clearing periods must keep the form aligned');
+  }
   await form.getByRole('searchbox',{name:'Student name, ID or class'}).fill('S7001');
   await form.locator('[data-activity-results=students]').getByRole('checkbox').check();
   await form.getByLabel('Class name').fill('Maths enrichment');
-  await days.first().getByRole('checkbox',{name:/Period 1/}).check();
+  await firstPeriod.check();
   await days.first().getByRole('checkbox',{name:/Period 3/}).check();
   await form.getByRole('button',{name:'Add day'}).click();
   await days.nth(1).getByLabel('Date').fill(NEXT);
