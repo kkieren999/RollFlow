@@ -860,14 +860,26 @@ async function test() {
         label+' workspace exceeds viewport: '+JSON.stringify(result));
       assert(result.xOverflow <= 3, label+' page has horizontal overflow: '+JSON.stringify(result));
     }
+    async function assertClassroomPopupFits({width,height}) {
+      const bounds=await classroomDialog.boundingBox();
+      assert(bounds&&bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=width&&bounds.y+bounds.height<=height,'Classroom popup exceeds viewport');
+      assert.equal(bounds.width,Math.min(760,width-24),'Classroom popup uses the available width');
+      assert(await classroomDialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Classroom popup has no horizontal overflow');
+    }
+    for (const width of [390,320]) {
+      const phoneSize={width,height:844};
+      await page.setViewportSize(phoneSize);
+      await openRoute(page,'data-nav','classroom-management');
+      await assertClassroomPopupFits(phoneSize);
+      await classroomDialog.getByRole('button',{name:'Close',exact:true}).click();
+    }
     const deviceSizes = [{width:1920,height:1200},{width:1024,height:768},{width:768,height:1024},{width:820,height:1180}];
     for (const size of deviceSizes) {
       await page.setViewportSize(size);
       for (const route of ['home','timetable','finder','search','movements','alerts','profile','preferences','help','attendance-overview','classroom-management','student-support']) {
         await openRoute(page,'data-nav',route);
         if(route==='classroom-management'){
-          const bounds=await classroomDialog.boundingBox();
-          assert(bounds&&bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=size.width&&bounds.y+bounds.height<=size.height,'Classroom popup exceeds viewport');
+          await assertClassroomPopupFits(size);
           await classroomDialog.getByRole('button',{name:'Close',exact:true}).click();
         }
         await assertWorkspaceFits('Teacher '+route+' '+JSON.stringify(size), '.content-shell>.main');
