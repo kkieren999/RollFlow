@@ -97,10 +97,11 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NEXT,N
   const other=await activityContext.newPage();monitor(other);await other.clock.setFixedTime(new Date(NOW));
   await other.goto(url+'school-sandbox.html?view=rehearsal');await login(other,'DEMO-T003');
   await other.locator('[data-activity-session]').getByRole('button',{name:'Open roll'}).click();
-  const roll=other.getByRole('dialog',{name:'Science excursion'});
-  await roll.locator('[data-activity-student=DEMO-S002][data-activity-mark=A]').click();
-  for(const id of ['DEMO-S001','DEMO-S003'])await roll.locator('[data-activity-student='+id+'][data-activity-mark=P]').click();
-  await roll.getByRole('button',{name:'Submit roll'}).click();
+  const roll=other.locator('[data-activity-roll]');
+  await roll.getByRole('heading',{name:'Take Attendance'}).waitFor();
+  await roll.locator('[name=DEMO-S002]').selectOption('A');
+  for(const id of ['DEMO-S001','DEMO-S003'])await roll.locator('[name='+id+']').selectOption('P');
+  await roll.getByRole('button',{name:'Save fictional attendance'}).click();
   await normal.getByText('Present at Science excursion',{exact:true}).waitFor();
   await normal.getByText('Absent from Science excursion',{exact:true}).waitFor();
   assert.deepEqual(await normal.locator('select').evaluateAll(xs=>xs.map(x=>x.value)),['','']);
@@ -377,7 +378,28 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NEXT,N
   const session=teacher.locator('[data-activity-session]').filter({hasText:'Maths enrichment'});
   await session.getByText('Period 1, Period 3',{exact:true}).waitFor();
   await session.getByRole('button',{name:'Open roll'}).click();
-  await teacher.getByRole('dialog',{name:'Maths enrichment'}).getByRole('button',{name:'Present',exact:true}).waitFor();
+  const activity=teacher.locator('[data-activity-roll]');
+  await activity.getByRole('heading',{name:'Maths enrichment'}).waitFor();
+  await activity.getByRole('heading',{name:'Take Attendance'}).waitFor();
+  await activity.locator('.student-grid [data-activity-student=S7001]').click();
+  assert.equal(await activity.locator('[data-activity-count-mark=P]').innerText(),'1');
+  assert(await activity.getByRole('button',{name:'Save',exact:true}).isEnabled());
+  await activity.getByRole('button',{name:'Back to Daily Schedule'}).click();
+  const lookup=teacher.locator('.rf-daily-roll-picker');
+  await lookup.locator('summary').click();
+  const another=lookup.locator('select option').filter({hasText:'Sarah Williams'}).first();
+  const value=await another.getAttribute('value');
+  const [,code,date,period]=JSON.parse(value);
+  await teacher.evaluate(pin=>localStorage.setItem('rollflow_supervision_pins_v1_teacher',JSON.stringify([pin])),{code,date,period});
+  await teacher.reload();
+  await teacher.locator('.nav-primary [data-rf-module=daily-schedule]').click();
+  const pinned=teacher.locator('.rf-pinned-lesson[data-timetable-class="'+code+'"]').first();
+  assert.notEqual(await pinned.evaluate(el=>getComputedStyle(el).boxShadow),'none');
+  await pinned.getByRole('button',{name:/Open roll/}).click();
+  await teacher.getByRole('heading',{name:'Take Attendance'}).first().waitFor();
+  const firstPhoto=teacher.locator('[data-photo-mark]').first();
+  await firstPhoto.click();
+  assert.match(await firstPhoto.getAttribute('aria-label'),/Present/);
   await shared.close();
  }
  for(const id of ['admin','principal','deputy','hod','ylc','business','office','teacher','swilliams','learning','aide','relief','guidance']){

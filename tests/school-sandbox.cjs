@@ -627,6 +627,15 @@ console.log('Absence explanation scope, original marks, duplicate protection, sn
  const unavailable=schoolRecordAbsence(school,'DEMO-T002',otherDate,now);
  assert.throws(()=>schoolCreateActivity(unavailable,'DEMO-T001',input,'activity:1',now),/available for all selected periods/);
  const created=schoolCreateActivity(school,'DEMO-T001',input,'activity:1',now);
+ const coverTeacher='DEMO-T002';
+ const openLesson=school.lessons.find(l=>l.staff==='DEMO-T001'&&l.date===date);
+ const freshSchool={...school,attendance:{},attendanceReceipts:{}};
+ const fullMarks={'DEMO-S001':'Present','DEMO-S002':'Absent'};
+ assert.throws(()=>schoolSaveAttendance(freshSchool,coverTeacher,openLesson.key,fullMarks,'',now),/unavailable/);
+ const covered=schoolSaveAttendance(freshSchool,coverTeacher,openLesson.key,fullMarks,'',now,{dailyCoverage:true});
+ assert.equal(covered.attendanceReceipts[openLesson.key].staffId,coverTeacher);
+ assert.equal(schoolLessonOwner(covered,openLesson),'DEMO-T001');
+ assert.throws(()=>schoolSaveAttendance(covered,coverTeacher,openLesson.key,fullMarks,'',now,{dailyCoverage:true}),/unavailable/);
  assert.deepEqual(created.activitySessions.map(({date,start,allDay})=>[date,start,allDay]),[[date,'09:00',true],[otherDate,'09:30',true]]);
  const marked=schoolSubmitActivity(created,'DEMO-T002','activity:1',{'DEMO-S002':'P'},now);
  assert.equal(marked.activitySessions[1].receipt,undefined);
@@ -650,6 +659,11 @@ console.log('Absence explanation scope, original marks, duplicate protection, sn
  const unassigned=schoolCreateActivity(school,'DEMO-T001',input,'activity:1',now);
  assert.deepEqual(restoreSnapshot(JSON.stringify({profile,school:unassigned})).school.activitySessions[0].teachers,[]);
  const assigned=schoolAssignActivity(unassigned,'DEMO-T001','activity:1',['DEMO-T002'],now);
+ const covering=schoolSubmitActivity(assigned,'DEMO-T001','activity:1',{'DEMO-S001':'P','DEMO-S002':'A'},now,{dailyCoverage:true});
+ assert.deepEqual(covering.activitySessions[0].teachers,['DEMO-T002']);
+ assert.equal(covering.activitySessions[0].receipt.actor,'DEMO-T001');
+ assert.equal(covering.activitySessions[0].receipt.coverage,true);
+ assert.deepEqual(restoreSnapshot(JSON.stringify({profile,school:covering})).school.activitySessions,covering.activitySessions);
  const absent=schoolRecordAbsence(assigned,'DEMO-T002',date,now);
  assert.throws(()=>schoolAssignActivity(absent,'DEMO-T001','activity:1',['DEMO-T002'],now),/available teacher/);
  assert.throws(()=>schoolSubmitActivity(absent,'DEMO-T002','activity:1',{'DEMO-S001':'P','DEMO-S002':'A'},now),/unavailable/);
