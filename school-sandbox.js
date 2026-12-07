@@ -257,6 +257,7 @@ const LEADERSHIP_ROLES=Object.freeze({
 // Additional role assignments are independent contexts. Never union scopes and grants.
 const DELEGATED_ACTIONS=Object.freeze({
  "attendance.correct":{label:"Correct submitted attendance",roles:["principal","deputy","hod","ylc","office"]},
+ "attendance.explain":{label:"Record student absence explanations",roles:["principal","deputy","hod","ylc","office","attendance-officer"]},
  "workforce.cover":{label:"Assign or cancel lesson cover",roles:["principal","deputy","hod","business","office"]},
  "workforce.absence":{label:"Record or restore full-day absences",roles:["principal","deputy","business","office"]},
  "movement.return":{label:"Return an open student movement",roles:["principal","deputy","ylc","office"]},
@@ -730,6 +731,11 @@ function preparePublication(previous,draft,profile){
    next.archivedAttendance.push({key,lesson:oldLesson||null,marks,receipt:previous.attendanceReceipts?.[key]||null,schoolProfile:oldProfile||null,reason:!sameSchool?"School or academic year changed":!newLesson?"Lesson changed or removed":"Class roster changed"});
   }
  }
+ for(const r of schoolServiceArray(previous,'absenceExplanations')){
+  const keep=sameSchool&&sameStudent(r.studentId)&&(r.actor===null||sameStaff(r.actor))&&Object.hasOwn(next.attendance[r.lessonKey]||{},r.studentId);
+  if(keep)(next.absenceExplanations??=[]).push(r);
+  else next.archivedOperations.push({kind:'absence-explanation',schoolProfile:oldProfile||null,record:r});
+ }
  return schoolRecordPublication(next,previous);
 }
 // A backup is a complete local snapshot. Reject malformed or truncated files before
@@ -776,6 +782,12 @@ function restoreSnapshot(raw){
     if(field==='attendanceDrafts'&&(r.id!==JSON.stringify([r.staffId,r.lessonKey])||m.attendance[r.lessonKey]||!r.marks||typeof r.marks!=='object'||Array.isArray(r.marks)||!Object.keys(r.marks).length||Object.entries(r.marks).some(([id,v])=>!roster.has(id)||!['Present','Absent','Late'].includes(v))||!Number.isFinite(Date.parse(r.updatedAt))))fail('Snapshot contains an invalid attendance draft.');
    }
   }
+ }
+ const explained=new Set();
+ for(const r of schoolServiceArray(m,'absenceExplanations')){
+  const identity=JSON.stringify([r?.studentId,r?.lessonKey]),lesson=lessons.get(r?.lessonKey);
+  if(!r||!lesson||!rosters.get(lesson.code)?.has(r.studentId)||!Object.hasOwn(m.attendance[r.lessonKey]||{},r.studentId)||r.actor!==null&&!staff.has(r.actor)||!schoolServicesUI.absenceReasons.includes(r.reason)||typeof r.note!=='string'||r.note.length>500||!Number.isFinite(Date.parse(r.at))||explained.has(identity))fail('Snapshot contains an invalid attendance explanation.');
+  explained.add(identity);
  }
  schoolOps.validate(schoolServiceArray(m,'notices'),m.staff.map(p=>p.id));schoolSystemValidate(m);
  return {profile:{name:p.name,year:p.year},school:m};
@@ -1023,6 +1035,14 @@ function schoolRecordAttendanceMovement(model,actor,mode,fields,now=new Date(),i
  const entry=schoolServicesUI.attendanceMovementRecord(access.records,fields,{...access,id});
  return {...model,attendanceMovements:[...access.records,entry]};
 }
+
+function schoolRecordAbsenceExplanation(model,options,student,fields,now=new Date()){
+ const vm=schoolServiceProjection(model,'attendance',options,now);
+ if(!vm)fail('This attendance workspace is unavailable.');
+ const entries=schoolServicesUI.recordAbsenceExplanation(vm,student,fields,options.actor,now);
+ const next={...model,absenceExplanations:[...schoolServiceArray(model,'absenceExplanations'),...entries]};
+ return schoolSystemEvent(next,'Recorded absence explanation','Student attendance',entries.length+' attendance periods',now,'attendance',options.actor);
+}
 function schoolServiceProjection(model,kind,{actor=null,mode='admin',delegationId=''}={},now=new Date(),index=schoolIndex(model)){
  const admin=actor===null&&mode==='admin',today=schoolToday(now);let scope=null,roleModel=model;
  if(!admin){
@@ -1052,6 +1072,8 @@ function schoolServiceProjection(model,kind,{actor=null,mode='admin',delegationI
   vm.views={daily:view('Class rolls',['Date','Class','Period','Status','Present','Late','Absent'],rolls,true),classes:aggregate('class','Class attendance'),students:aggregate('student','Student attendance'),missing:view('Missing rolls',['Date','Class','Period','Status','Present','Late','Absent'],rolls.filter(r=>r.status==='Not submitted'),true),drafts:view('Drafts',['Date','Class','Period','Saved by','Marked students'],draft,true),corrections:view('Correction history',['Recorded','Class','Student','Before','After','Reason'],corrections)};
   const eligibleRosters=new Map([...codes].map(code=>[code,(index.byClass.get(code)||[]).filter(p=>ids.has(p.id)).map(p=>p.id)])),rollMap=new Map(rolls.map(r=>[r.id,r]));
   vm.attendanceData={students:model.students.filter(p=>ids.has(p.id)).map(p=>({id:p.id,name:name(p.id),year:p.year})),classes:model.classes.filter(c=>codes.has(c.code)).map(c=>({code:c.code,subject:c.subject,year:c.year,studentIds:eligibleRosters.get(c.code)||[]})),records:lessons.map(l=>({id:l.key,date:l.date,code:l.code,period:l.period,status:rollMap.get(l.key).status,actions:rollMap.get(l.key).actions,marks:model.attendance[l.key]?Object.fromEntries((eligibleRosters.get(l.code)||[]).filter(id=>['Present','Absent','Late'].includes(model.attendance[l.key]?.[id])).map(id=>[id,({Present:'P',Absent:'A',Late:'L'})[model.attendance[l.key][id]]])):{}}))};
+  const writable=admin||mode==='leadership'&&scope.assignment?.role==='attendance-officer'||mode==='delegated'&&scope.assignment.grants.includes('attendance.explain');
+  vm.absenceRecord={writable,canWrite:r=>writable&&keys.has(r.id),explanations:schoolServiceArray(model,'absenceExplanations'),start:r=>index.lessons.get(r.id)?.start||'',name:staff};
   for(const r of draft){const record=schoolServiceArray(model,'attendanceDrafts').find(d=>d.id===r.id),l=index.lessons.get(record?.lessonKey);r.meta={classCode:l?.code,studentIds:Object.keys(record?.marks||{}).filter(id=>ids.has(id))}}
   vm.metrics=[['Submitted rolls',rolls.filter(r=>r.status==='Submitted').length],['Missing rolls',rolls.filter(r=>r.status==='Not submitted').length],['Drafts',draft.length],['Corrections',corrections.length]];vm.workflowLabel='Mark & review';
   if(!admin&&mode!=='teacher'){delete vm.views.drafts;vm.metrics=vm.metrics.filter(([label])=>label!=='Drafts')}
@@ -1320,7 +1342,7 @@ function schoolSystemProjection(model,kind,options,now=new Date(),index=schoolIn
  return schoolSystem.complete(vm);
 }
 
-if(typeof module!=="undefined")module.exports={schoolSystemProjection,schoolSetAccountState,schoolSaveSystemSettings,schoolSystemValidate,schoolTrackSystemChange,schoolOperationsProjection,schoolOperationContext,schoolOperationAlerts,schoolOperationAcknowledge,schoolNoticeAction,schoolServiceProjection,schoolClassroomRecord,schoolCompleteClassroom,schoolSaveSeating,schoolSaveAttendanceDraft,schoolCorrectAttendance,schoolCreateSupportTask,SCHOOL_CLASSROOM_KINDS,schoolWorkspaceProjection,schoolStudentFinderProjection,schoolStaffFinderProjection,schoolAdminDashboardProjection,encodeSchool,decodeSchool,csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,restoreSnapshot,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,schoolAbsence,schoolCover,schoolLessonOwner,schoolNeedsCover,schoolAvailableRelief,schoolRecordAbsence,schoolCancelAbsence,schoolAssignRelief,schoolCancelRelief,LEADERSHIP_ROLES,schoolLeadershipAssignment,schoolSetLeadership,schoolLeadershipScope,schoolLeadershipSnapshot,schoolCaseState,schoolCaseManager,schoolCaseCandidates,schoolCaseProjection,schoolOpenReferral,schoolUpdateCase,CASE_PRIORITIES,ALERT_RULES,schoolAlertSettings,schoolSetAlertSettings,schoolOperationalAlerts,schoolAcknowledgeAlert,DELEGATED_ACTIONS,schoolDelegations,schoolSetDelegation,schoolRevokeDelegation,schoolDelegatedContext,schoolCanDelegate,schoolDelegatedAction,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
+if(typeof module!=="undefined")module.exports={schoolSystemProjection,schoolSetAccountState,schoolSaveSystemSettings,schoolSystemValidate,schoolTrackSystemChange,schoolOperationsProjection,schoolOperationContext,schoolOperationAlerts,schoolOperationAcknowledge,schoolNoticeAction,schoolServiceProjection,schoolRecordAbsenceExplanation,schoolClassroomRecord,schoolCompleteClassroom,schoolSaveSeating,schoolSaveAttendanceDraft,schoolCorrectAttendance,schoolCreateSupportTask,SCHOOL_CLASSROOM_KINDS,schoolWorkspaceProjection,schoolStudentFinderProjection,schoolStaffFinderProjection,schoolAdminDashboardProjection,encodeSchool,decodeSchool,csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,restoreSnapshot,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,schoolAbsence,schoolCover,schoolLessonOwner,schoolNeedsCover,schoolAvailableRelief,schoolRecordAbsence,schoolCancelAbsence,schoolAssignRelief,schoolCancelRelief,LEADERSHIP_ROLES,schoolLeadershipAssignment,schoolSetLeadership,schoolLeadershipScope,schoolLeadershipSnapshot,schoolCaseState,schoolCaseManager,schoolCaseCandidates,schoolCaseProjection,schoolOpenReferral,schoolUpdateCase,CASE_PRIORITIES,ALERT_RULES,schoolAlertSettings,schoolSetAlertSettings,schoolOperationalAlerts,schoolAcknowledgeAlert,DELEGATED_ACTIONS,schoolDelegations,schoolSetDelegation,schoolRevokeDelegation,schoolDelegatedContext,schoolCanDelegate,schoolDelegatedAction,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
 if(typeof module!=="undefined")module.exports.schoolNotificationSummary=schoolNotificationSummary;
 if(typeof module!=="undefined")module.exports.schoolRecordAttendanceMovement=schoolRecordAttendanceMovement;
 if(typeof document==="undefined")return;
@@ -1359,7 +1381,7 @@ const params=new URLSearchParams(location.search),view=params.get("view")||"wiza
 const staffFinderState=window.RollFlowStaffFinder.state();let staffFinderVM=null;
 const studentFinderState=window.RollFlowStudentFinder.state();let studentFinderVM=null;
 const routeDate=validDashboardDate(params.get("date"))?params.get("date"):"";
-const routeQuery=["staff","accounts","students","classes","master","timetable","classroom-management","movements","support","audit"].includes(view)?String(params.get("query")||"").slice(0,150):"";
+const routeQuery=["staff","accounts","students","classes","master","timetable","classroom-management","movements","support","audit","attendance"].includes(view)?String(params.get("query")||"").slice(0,150):"";
 if(view==="staff"&&routeQuery)staffFinderState.selected=routeQuery;
 if(view==="students"&&routeQuery){studentFinderState.selected=routeQuery;studentFinderState.query=routeQuery;}
 let directoryExact=routeQuery,attendanceDate=view==="attendance"?routeDate:"",dashboardDay=routeDate,dashboardCustom=false,dashboardVM=null;
@@ -2097,7 +2119,7 @@ function schoolMountSupport(root,settings=false){
 function schoolP3Options(){return {actor:session||null,mode:!session?'admin':delegationMode?'delegated':leaderMode&&schoolLeadershipAssignment(model,session)?'leadership':'teacher',delegationId}}
 function schoolP3Kind(){const page=schoolP2Page();return ({attendance:'attendance',movements:'movements',support:'support','student-actions':'support','classroom-management':'classroom'})[page]||''}
 function schoolP3VM(kind=schoolP3Kind()){return model&&kind?schoolServiceProjection(model,kind,schoolP3Options()):null}
-function schoolP3State(kind){if(!schoolP3States[kind]){const st=schoolServices.state();if(!session&&routeQuery){st.query=routeQuery;const tab=params.get('tab');if(['records','history','referrals','seating'].includes(tab))st.tab=tab;if(tab==='seating')st.classCode=routeQuery;else if(params.get('back')==='classes')st.recordFilter={column:2,value:routeQuery,label:routeQuery}}schoolP3States[kind]=st}return schoolP3States[kind]}
+function schoolP3State(kind){if(!schoolP3States[kind]){const st=schoolServices.state();if(!session&&routeQuery){st.query=routeQuery;const tab=params.get('tab');if(['records','history','referrals','seating'].includes(tab))st.tab=tab;if(tab==='students'&&kind==='attendance'&&params.get('back')==='students'){st.tab='students';st.absenceStudent=routeQuery}else if(tab==='seating')st.classCode=routeQuery;else if(params.get('back')==='classes')st.recordFilter={column:2,value:routeQuery,label:routeQuery}}schoolP3States[kind]=st}return schoolP3States[kind]}
 function schoolP3ClassroomContent(){
  const opts=schoolP3Options(),index=schoolIndex(model),scope=opts.mode==='teacher'?schoolStaffScope(model,session,index):null;
  const lessons=(scope?.lessons||[]).filter(l=>canMarkLesson(l)).sort((a,b)=>b.date.localeCompare(a.date)||a.start.localeCompare(b.start));
@@ -2121,6 +2143,14 @@ function schoolP3CorrectionForm(){
  return panel('<h2>Correct submitted attendance</h2><p>'+esc(l.date+' · '+l.code+' · '+l.period)+'</p><form data-school-correction>'+table(['Student','Attendance'],students.map(p=>[esc(p.first+' '+p.last+' · '+p.id),'<select name="mark:'+esc(p.id)+'" aria-label="Attendance correction for '+esc(p.id)+'">'+['Present','Absent','Late'].map(mark=>'<option '+(marks[p.id]===mark?'selected':'')+'>'+mark+'</option>').join('')+'</select>']))+'<label>Correction reason<textarea name="reason" required maxlength="500"></textarea></label><button>Save scoped attendance correction</button></form>');
 }
 function schoolP3Action(action,target,fields){
+ if(action==='save-absence-explanation'){
+  checkCurrent();
+  if(schoolP3Kind()!=='attendance'||schoolPersonalPage||schoolP3State('attendance').absenceStudent!==target)fail('Open the student attendance record first.');
+  persist(schoolRecordAbsenceExplanation(model,schoolP3Options(),target,fields));
+  Object.assign(schoolP3State('attendance'),{absenceSavedRange:[fields.from,fields.scope==='range'?fields.to:fields.from],absenceNotice:'Explanation saved for '+fields.periods.length+(fields.periods.length===1?' period.':' periods.')});
+  render();return;
+ }
+
  try{
   checkCurrent();const kind=schoolP3Kind(),vm=schoolP3VM(kind),opts=schoolP3Options();if(!vm)fail('This service is not available in the current responsibility.');
   if(action==='save-seats'){if(kind!=='classroom'||opts.mode!=='teacher')fail('Seating changes require your teaching responsibility.');persist(schoolSaveSeating(model,session,target,fields.order,Number(fields.columns)));message('Seating plan saved.');}
@@ -2316,7 +2346,7 @@ function schoolPeopleOpenService(action,target,ctx){
  const page=kind==='classroom'?'classroom-management':kind;
  if(!session){const q=new URLSearchParams({view:page,query:target,tab:action==='class-seating'?'seating':student?kind==='attendance'?'students':kind==='movements'?'history':'referrals':kind==='attendance'?'daily':'records',back:student?'students':'classes',record:target,...(!student?{filters:JSON.stringify(schoolP2Classes)}:{})});if(params.get('embedded')==='1')q.set('embedded','1');if(typeof schoolR4Return!=='undefined'&&schoolR4Return){q.set('fromService',schoolR4Return.page);q.set('serviceState',schoolR4Return.state||'{}')}if(schoolR3Return){q.set('fromTimetable',schoolR3Return.page);q.set('scheduleState',JSON.stringify(schoolR3Return.page==='schedule'?schoolP2Schedule:schoolP2Master))}location.assign('school-sandbox.html?'+q);return true}
  schoolPeopleReturn=schoolP2Page()==='schedule'?null:{stamp:JSON.stringify([session,leaderMode,delegationMode,delegationId]),page:schoolP2Page(),student};
- const st=schoolP3State(kind);st.tab=action==='class-seating'?'seating':student?kind==='attendance'?'students':kind==='movements'?'history':'referrals':kind==='attendance'?'daily':'records';st.query=target;st.date='';st.status='';st.recordFilter=action==='class-seating'?null:{column:student?0:kind==='attendance'?1:2,value:student?ctx.people.find(p=>p.id===target).name+' · '+target:target,label:target,metaKey:student?'studentId':'classCode',metaValue:target};if(action==='class-seating')st.classCode=target;
+ const st=schoolP3State(kind);st.tab=action==='class-seating'?'seating':student?kind==='attendance'?'students':kind==='movements'?'history':'referrals':kind==='attendance'?'daily':'records';st.query=target;st.date='';st.status='';st.recordFilter=action==='class-seating'?null:{column:student?0:kind==='attendance'?1:2,value:student?ctx.people.find(p=>p.id===target).name+' · '+target:target,label:target,metaKey:student?'studentId':'classCode',metaValue:target};if(action==='class-seating')st.classCode=target;if(kind==='attendance')Object.assign(st,{absenceStudent:student&&vm.absenceRecord?.writable&&vm.attendanceData.students.some(p=>p.id===target)?target:'',absenceSavedRange:null,absenceNotice:''});
  if(delegationMode)schoolP2DelegatedPage=page;else if(leaderMode&&schoolLeadershipAssignment(model,session))leaderPage=page;else staffPage=page;render();return true;
 }
 const schoolPeopleOldWorkspace=renderWorkspace;

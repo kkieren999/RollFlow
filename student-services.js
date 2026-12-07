@@ -77,6 +77,99 @@ function elapsed(departedAt,returnedAt,now=Date.now()){
  const start=Date.parse(departedAt),end=returnedAt?Date.parse(returnedAt):now;
  return Number.isFinite(start)&&Number.isFinite(end)&&end>=start?Math.floor((end-start)/60000):null;
 }
+const absenceReasons=Object.freeze(['Medical appointment','Illness','Family reasons','Other']);
+const absenceDateLabel=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Brisbane',weekday:'short',day:'numeric',month:'short',year:'numeric'});
+function absenceRows(vm,student){
+ const config=vm.absenceRecord,data=vm.attendanceData;
+ if(!config||!data?.students.some(p=>p.id===student))return [];
+ const classes=new Map(data.classes.filter(c=>c.studentIds.includes(student)).map(c=>[c.code,c]));
+ const explanations=new Map(config.explanations.filter(r=>r.studentId===student).map(r=>[r.lessonKey,r]));
+ const rows=[];
+ for(const roll of data.records){
+  const klass=classes.get(roll.code);
+  if(!klass||roll.date>vm.today||config.enrolled&&!config.enrolled(student,roll))continue;
+  const mark=Object.hasOwn(roll.marks,student)?roll.marks[student]:'';
+  const exact=Boolean(roll.period&&roll.period!=='Historical roll'&&config.start(roll));
+  if(!exact&&!mark)continue;
+  const explanation=mark==='A'?explanations.get(roll.id):null;
+  rows.push({...roll,mark,subject:klass.subject,afternoon:exact&&config.start(roll)>='12:00',explanation,
+   eligible:exact&&roll.status==='Submitted'&&mark==='A'&&!explanation&&config.canWrite(roll)});
+ }
+ return rows.sort((a,b)=>b.date.localeCompare(a.date)||String(config.start(a)||'').localeCompare(config.start(b)||'')||a.code.localeCompare(b.code));
+}
+function absencePeriod(rows,fields,today){
+ const {scope,from}=fields,to=scope==='range'?fields.to:from;
+ if(!['pm','day','range'].includes(scope)||!validDate(from)||!validDate(to)||from>to||to>today)throw Error('Choose school dates on or before today, with the end date on or after the start date.');
+ return rows.filter(r=>r.date>=from&&r.date<=to&&(scope!=='pm'||r.afternoon));
+}
+function recordAbsenceExplanation(vm,student,fields,actor,now=new Date()){
+ if(!vm.absenceRecord?.writable)throw Error('Your current responsibility cannot record absence explanations.');
+ const rows=absencePeriod(absenceRows(vm,student),fields,vm.today);
+ const eligible=new Set(rows.filter(r=>r.eligible).map(r=>r.id));
+ const ids=fields.periods,note=String(fields.note||'').trim();
+ if(!absenceReasons.includes(fields.reason)||note.length>500)throw Error('Choose a reason and keep the note to 500 characters or fewer.');
+ if(!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length||ids.some(id=>!eligible.has(id)))throw Error('The selected absences have changed. Close the panel and open a fresh preview.');
+ return ids.map(lessonKey=>({studentId:student,lessonKey,reason:fields.reason,note,actor,at:now.toISOString()}));
+}
+function absenceMark(row){
+ return ({A:'Absent',P:'Present',L:'Late'})[row.mark]||(row.status==='Submitted'?'Mark missing':'Roll pending');
+}
+function hasAbsenceRecord(vm,s){
+ return Boolean(vm.absenceRecord&&vm.attendanceData?.students.some(p=>p.id===s.absenceStudent));
+}
+function absenceHistory(vm,s){
+ const student=vm.attendanceData?.students.find(p=>p.id===s.absenceStudent);
+ if(!student||!vm.absenceRecord)return '';
+ const all=absenceRows(vm,student.id),rows=s.absenceSavedRange?all.filter(r=>r.date>=s.absenceSavedRange[0]&&r.date<=s.absenceSavedRange[1]):all;
+ const date=newest=>absenceDateLabel.format(new Date(newest+'T12:00:00+10:00'));
+ const explanation=r=>{
+  if(!r.explanation)return '—';
+  if(!vm.absenceRecord.canWrite(r))return 'Explained';
+  const x=r.explanation;
+  return '<details><summary>Explained · '+esc(x.reason)+'</summary>'+(x.note?'<p>'+esc(x.note)+'</p>':'')+'<p>Recorded by '+esc(vm.absenceRecord.name(x.actor))+' · '+esc(movementTime(x.at))+'</p></details>';
+ };
+ return '<section class="rf-absence-record"><header><div><h2>'+esc(student.name)+'</h2><p>Student attendance · '+esc(student.id)+'</p></div><div class="rf-absence-actions"><button type="button" data-absence-back>Back to students</button>'+(vm.absenceRecord.writable?'<button type="button" class="rf-absence-primary" data-absence-open>Record explanation</button>':'')+'</div></header>'+(s.absenceNotice?'<p class="rf-absence-notice" role="status">'+esc(s.absenceNotice)+'</p>':'')+(rows.length?UI.table({headers:['Date','Period','Class','Roll mark','Explanation'],label:'Student attendance record',rowsHtml:rows.slice(0,s.limit).map(r=>[esc(date(r.date)),esc(r.period||'Historical roll'),esc(r.code),esc(absenceMark(r)),explanation(r)])}):'<p>No attendance periods in this view.</p>')+(rows.length>s.limit?'<button type="button" data-service-more>Show more records</button>':'')+(s.absenceSavedRange?'<button type="button" data-absence-all>Show all recorded dates</button>':'')+'</section>';
+}
+function openAbsenceEditor(c){
+ const {vm,state:s,host}=c,student=vm.attendanceData?.students.find(p=>p.id===s.absenceStudent);
+ if(!student||!vm.absenceRecord?.writable)return;
+ const rows=absenceRows(vm,student.id),day=s.absenceSavedRange?.[0]||rows.find(r=>r.eligible)?.date||vm.today;
+ const dialog=host.ownerDocument.createElement('dialog');
+ dialog.className='rf-ui-dialog rf-absence-dialog';
+ dialog.setAttribute('aria-labelledby','rf-absence-dialog-title');
+ dialog.innerHTML='<form class="rf-ui-stack"><header class="rf-ui-header"><div class="rf-ui-header-copy"><h2 id="rf-absence-dialog-title">Record absence explanation</h2><p>'+esc(student.name+' · '+student.id)+'</p></div><button type="button" class="rf-ui-close" data-absence-close aria-label="Close">×</button></header><fieldset><legend>Apply to</legend><div class="rf-absence-options">'+[['pm','Afternoon'],['day','Full day'],['range','Date range']].map(([id,label])=>'<label><input type="radio" name="scope" value="'+id+'" '+(id==='pm'?'checked':'')+'>'+label+'</label>').join('')+'</div></fieldset><div class="rf-absence-fields"><label class="rf-ui-field"><span data-absence-start>Date</span><input type="date" name="from" required max="'+esc(vm.today)+'" value="'+esc(day)+'"></label><label class="rf-ui-field" data-absence-end hidden>End date<input type="date" name="to" required disabled max="'+esc(vm.today)+'" value="'+esc(s.absenceSavedRange?.[1]||day)+'"></label><label class="rf-ui-field">Reason<select name="reason" required><option value="">Select a reason</option>'+absenceReasons.map(reason=>'<option>'+esc(reason)+'</option>').join('')+'</select></label></div><label class="rf-ui-field">Note (optional)<textarea name="note" maxlength="500" rows="2"></textarea></label><section class="rf-absence-preview"><header><strong>Period preview</strong><span role="status" data-absence-count></span></header><div data-absence-periods></div><p data-absence-excluded></p></section><p data-absence-error role="alert" hidden></p><footer class="rf-absence-actions"><button type="button" data-absence-close>Cancel</button><button type="submit" class="rf-absence-primary" disabled>Save explanation</button></footer></form>';
+ const form=dialog.querySelector('form'),fields=form.elements,periods=form.querySelector('[data-absence-periods]'),error=form.querySelector('[data-absence-error]');
+ const getScope=()=>({scope:fields.scope.value,from:fields.from.value,to:fields.to.value});
+ const displayError=message=>{error.hidden=!message;error.textContent=message};
+ const count=()=>{
+  const n=periods.querySelectorAll('input:checked').length;
+  form.querySelector('[data-absence-count]').textContent=n+' period'+(n===1?'':'s')+' selected';
+  form.querySelector('[type=submit]').disabled=!n||!fields.reason.value;
+ };
+ const preview=()=>{
+  const range=fields.scope.value==='range';
+  fields.to.disabled=!range;
+  form.querySelector('[data-absence-end]').hidden=!range;
+  form.querySelector('[data-absence-start]').textContent=range?'Start date':'Date';
+  displayError('');
+  let selected=[];
+  try{selected=absencePeriod(rows,getScope(),vm.today)}catch(err){displayError(err.message)}
+  const eligible=selected.filter(r=>r.eligible);
+  periods.innerHTML=eligible.length?eligible.map(r=>'<label><input type="checkbox" name="period" value="'+esc(r.id)+'" checked><span>'+esc(absenceDateLabel.format(new Date(r.date+'T12:00:00+10:00'))+' · '+r.period+' · '+(r.subject||r.code))+'</span><span>Unexplained absence</span></label>').join(''):'<p>No eligible unexplained absences in this selection.</p>';
+  const excluded=selected.filter(r=>!r.eligible).length;
+  const note=form.querySelector('[data-absence-excluded]');
+  note.textContent=[fields.scope.value==='pm'?'Afternoon includes periods starting at noon or later.':'',excluded?excluded+' period'+(excluded===1?'':'s')+' excluded.':''].filter(Boolean).join(' ');
+  note.hidden=!note.textContent;
+  count();
+ };
+ form.addEventListener('change',event=>['scope','from','to'].includes(event.target.name)?preview():count());
+ dialog.addEventListener('click',event=>{if(event.target.closest('[data-absence-close]'))dialog.close()});
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ host.append(dialog);
+ preview();
+ dialog.showModal();
+}
+
 function attendanceReview(vm,s){
  if(!vm.attendanceData||vm.reviewResolved)return vm;
  const {records,students,classes}=vm.attendanceData,studentMap=new Map(students.map(p=>[p.id,p])),classMap=new Map(classes.map(c=>[c.code,c])),byStudent=new Map(),byClass=new Map(),byDay=new Map(),rolls=[],threshold=Number(s.threshold)>=1&&Number(s.threshold)<=100?Number(s.threshold):90;
@@ -87,7 +180,7 @@ function attendanceReview(vm,s){
   const counts=empty();for(const [id,mark]of Object.entries(r.marks||{})){if(!eligible.has(id)||!Object.hasOwn(counts,mark))continue;counts[mark]++;add(byStudent,id,mark);add(byClass,r.code,mark);add(byDay,r.date,mark)}
   rolls.push(local(r.id,r.date,r.status,[r.date,r.code,r.period||'Historical roll',r.status,counts.P,counts.L,counts.A],r.actions||[],{classCode:r.code}));
  }
- const view=(label,headers,rows,actions=false)=>({label,headers,rows,actions}),drill=(id,target,label)=>({id,target,label}),aggregate=(map,student)=>[...map].map(([id,c])=>local(id,'','Submitted',[student?(studentMap.get(id)?.name||id)+' · '+id:id,c.P,c.L,c.A,pct(c)],[drill(student?'review-student':'review-class',id,'View underlying rolls')],student?{studentId:id}:{classCode:id})),studentRows=aggregate(byStudent,true),classRows=aggregate(byClass,false),below=studentRows.filter(r=>(byStudent.get(r.id).P+byStudent.get(r.id).L)*100/total(byStudent.get(r.id))<threshold),trend=[...byDay].sort(([a],[b])=>a.localeCompare(b)).map(([day,c])=>local(day,day,'Submitted',[day,c.P,c.L,c.A,pct(c)],[drill('review-day',day,'View daily rolls')])),counts=[...byDay.values()].reduce((a,c)=>({P:a.P+c.P,L:a.L+c.L,A:a.A+c.A}),empty()),drafts=(vm.views.drafts?.rows||[]).filter(r=>(!s.date||r.date===s.date)&&(!s.from||!r.date||r.date>=s.from)&&(!s.to||!r.date||r.date<=s.to)&&(!r.meta?.classCode?!(s.classFilter||s.subject||s.student||s.year):classSet.has(r.meta.classCode))&&(!r.meta?.studentIds||!(s.student||s.year)||r.meta.studentIds.some(id=>eligible.has(id))));
+ const view=(label,headers,rows,actions=false)=>({label,headers,rows,actions}),drill=(id,target,label)=>({id,target,label}),aggregate=(map,student)=>[...map].map(([id,c])=>local(id,'','Submitted',[student?(studentMap.get(id)?.name||id)+' · '+id:id,c.P,c.L,c.A,pct(c)],[...(student&&vm.absenceRecord?[drill('absence-record',id,'Attendance record')]:[]),drill(student?'review-student':'review-class',id,'View underlying rolls')],student?{studentId:id}:{classCode:id})),studentRows=aggregate(byStudent,true),classRows=aggregate(byClass,false),below=studentRows.filter(r=>(byStudent.get(r.id).P+byStudent.get(r.id).L)*100/total(byStudent.get(r.id))<threshold),trend=[...byDay].sort(([a],[b])=>a.localeCompare(b)).map(([day,c])=>local(day,day,'Submitted',[day,c.P,c.L,c.A,pct(c)],[drill('review-day',day,'View daily rolls')])),counts=[...byDay.values()].reduce((a,c)=>({P:a.P+c.P,L:a.L+c.L,A:a.A+c.A}),empty()),drafts=(vm.views.drafts?.rows||[]).filter(r=>(!s.date||r.date===s.date)&&(!s.from||!r.date||r.date>=s.from)&&(!s.to||!r.date||r.date<=s.to)&&(!r.meta?.classCode?!(s.classFilter||s.subject||s.student||s.year):classSet.has(r.meta.classCode))&&(!r.meta?.studentIds||!(s.student||s.year)||r.meta.studentIds.some(id=>eligible.has(id))));
  const headers=['Class','Present','Late','Absent','Attendance'],views={...vm.views,daily:view('Daily Attendance',['Date','Class','Period','Status','Present','Late','Absent'],rolls,true),classes:view('Class Attendance',headers,classRows,true),students:view('Student Attendance',['Student',...headers.slice(1)],studentRows,true),missing:view('Missing Rolls',['Date','Class','Period','Status','Present','Late','Absent'],rolls.filter(r=>r.status==='Not submitted'),true),trends:view('Trends',['School day','Present','Late','Absent','Attendance'],trend,true),below:view('Below '+threshold+'%',['Student',...headers.slice(1)],below,true)};
  if(vm.views.drafts)views.drafts={...vm.views.drafts,rows:drafts};
  const metricLinks=[{tab:'students'},{tab:'daily'},{tab:'daily'},{tab:'daily'},{tab:'daily',status:'Submitted'},{tab:'missing'},{tab:'below'}];
@@ -409,6 +502,7 @@ function result(vm,s){
  if(vm.movementWorkspace)return movementResult(vm,s);
  vm=serviceReview(vm,s);
  if(s.tab==='seating')return seating(vm,s);
+ if(s.tab==='students'&&hasAbsenceRecord(vm,s))return absenceHistory(vm,s);
  const v=vm.views?.[s.tab];if(!v)return '';
  const catalogue=vm.kind==='movements'&&s.tab==='destinations',rows=matching(v,catalogue?{...s,from:'',to:'',date:'',year:'',subject:'',classFilter:'',student:'',destination:'',issuer:'',owner:'',priority:'',recordFilter:null}:s),body=rows.slice(0,s.limit).map(r=>[...r.cells.map(esc),...(v.actions?[((r.actions||[]).map(a=>'<button type="button" data-service-action="'+esc(a.id)+'" data-service-target="'+esc(a.target||r.id)+'">'+esc(a.label)+'</button>').join(' ')+(r.meta?.studentId&&vm.profileStudentIds?.includes(r.meta.studentId)?' <button type="button" data-service-profile="'+esc(r.meta.studentId)+'">Student profile</button>':'')||'—')]:[])]);
  return (vm.reportData?'<div class="rf-report-caption"><h2>'+esc(vm.title)+' · '+esc(v.label)+'</h2><p>'+esc(vm.contextLabel)+'</p><p>'+esc(vm.reviewNote)+'</p><p>Filters: '+esc(['year','subject','classFilter','student','query','status'].filter(k=>s[k]).map(k=>k+': '+s[k]).join(' · ')||'All authorised records')+'</p></div>':'')+(catalogue?'<p>Current configured destinations. Pass-history filters do not change this list.</p>':'')+(s.tab==='trends'?trendChart(vm.trendRows):'')+(vm.reportData&&s.tab==='comparison'?comparisonChart(rows):'')+'<p role="status">Showing '+Math.min(rows.length,s.limit)+' of '+rows.length+' matching records.'+(v.download?' CSV includes all matching records; print includes displayed records.':'')+'</p>'+UI.table({headers:[...v.headers,...(v.actions?['Action']:[])],rowsHtml:body,label:v.label})+(rows.length>s.limit?'<button type="button" data-service-more>Show more records</button>':'')+(v.download&&rows.length?'<button type="button" data-service-download>'+esc(v.downloadLabel||'Download authorised class list CSV')+'</button><button type="button" data-service-print>Print displayed records</button>':'');
@@ -420,7 +514,7 @@ function chrome(vm,s,hasPageHeading){
  const list=tabs(vm);if(!list.some(([id])=>id===s.tab))s.tab='overview';
  const directory=s.tab==='overview'&&!vm.summaryInWorkflow&&vm.directory?.length?'<div class="rf-service-controls rf-service-directory"><label>Search authorised records<select data-service-directory><option value="">Find a student, staff member, class or room…</option>'+vm.directory.map(x=>'<option value="'+esc(x.key)+'">'+esc(x.label+' · '+x.detail)+'</option>').join('')+'</select></label></div>':'';
  const quick=s.tab==='overview'&&!vm.summaryInWorkflow&&vm.quickActions?.length?'<div class="rf-service-quick" aria-label="Quick access">'+vm.quickActions.map((a,i)=>'<button type="button" data-service-quick="'+i+'">'+esc(a.label)+'</button>').join('')+'</div>':'';
- return '<section class="rf-service-bar"><div class="rf-service-heading"><h2>'+esc(vm.title||labels[vm.kind]||vm.kind)+'</h2><span>'+esc(vm.contextLabel||'Current responsibility')+'</span></div><div class="rf-service-tabs" role="tablist" aria-label="'+esc(vm.title||labels[vm.kind]||vm.kind)+' sections">'+list.map(([id,label])=>'<button type="button" role="tab" data-service-tab="'+id+'" id="rf-service-tab-'+id+'" aria-controls="'+(["overview","workflows"].includes(id)?"rf-service-workflow-panel":"rf-service-panel")+'" aria-selected="'+(id===s.tab)+'" tabindex="'+(id===s.tab?0:-1)+'">'+esc(label)+'</button>').join('')+'</div>'+directory+(s.tab==='overview'&&!vm.summaryInWorkflow?'<div class="rf-service-metrics">'+(vm.metrics||[]).map(([label,n],i)=>vm.metricLinks?.[i]?'<button type="button" data-service-metric="'+i+'"><span>'+esc(label)+'</span><strong>'+esc(n)+'</strong></button>':'<div><span>'+esc(label)+'</span><strong>'+esc(n)+'</strong></div>').join('')+'</div>'+quick:'')+reviewControls(vm,s)+(vm.reviewNote?'<p>'+esc(vm.reviewNote)+'</p>':'')+controls(vm,s)+'</section><section id="rf-service-panel" role="tabpanel" aria-labelledby="rf-service-tab-'+s.tab+'" class="rf-service-results" data-service-results '+(['overview','workflows'].includes(s.tab)?'hidden':'')+'>'+result(vm,s)+'</section>';
+ return '<section class="rf-service-bar"><div class="rf-service-heading"><h2>'+esc(vm.title||labels[vm.kind]||vm.kind)+'</h2><span>'+esc(vm.contextLabel||'Current responsibility')+'</span></div><div class="rf-service-tabs" role="tablist" aria-label="'+esc(vm.title||labels[vm.kind]||vm.kind)+' sections">'+list.map(([id,label])=>'<button type="button" role="tab" data-service-tab="'+id+'" id="rf-service-tab-'+id+'" aria-controls="'+(["overview","workflows"].includes(id)?"rf-service-workflow-panel":"rf-service-panel")+'" aria-selected="'+(id===s.tab)+'" tabindex="'+(id===s.tab?0:-1)+'">'+esc(label)+'</button>').join('')+'</div>'+directory+(s.tab==='overview'&&!vm.summaryInWorkflow?'<div class="rf-service-metrics">'+(vm.metrics||[]).map(([label,n],i)=>vm.metricLinks?.[i]?'<button type="button" data-service-metric="'+i+'"><span>'+esc(label)+'</span><strong>'+esc(n)+'</strong></button>':'<div><span>'+esc(label)+'</span><strong>'+esc(n)+'</strong></div>').join('')+'</div>'+quick:'')+(s.tab==='students'&&hasAbsenceRecord(vm,s)?'':reviewControls(vm,s)+(vm.reviewNote?'<p>'+esc(vm.reviewNote)+'</p>':'')+controls(vm,s))+'</section><section id="rf-service-panel" role="tabpanel" aria-labelledby="rf-service-tab-'+s.tab+'" class="rf-service-results" data-service-results '+(['overview','workflows'].includes(s.tab)?'hidden':'')+'>'+result(vm,s)+'</section>';
 }
 function enhance(root,vm,s){
  if(!root||!vm||root.querySelector(':scope > .rf-service-workspace'))return;
@@ -492,6 +586,28 @@ function connect(document,get){
   else c.state.movementDayOpen=disclosure.open;
  },true);
  document.addEventListener('change',e=>{const c=context(e.target);if(!c)return;const day=e.target.closest('[data-movement-day]');if(day)c.state.movementDayOpen=day.open;const k=e.target.dataset.serviceFilter;if(c.vm.movementWorkspace&&e.target.matches('[data-movement-exception-filter]')){c.state.movementExceptions=e.target.checked;c.state.limit=100;update(c,'[data-movement-exception-filter]');return}if(e.target.hasAttribute('data-service-directory')){e.stopImmediatePropagation();const item=c.vm.directory?.find(x=>x.key===e.target.value);if(item)c.action('dashboard-search',item.key);return}if(k&&['date','status','from','to','threshold',...filterKeys].includes(k)){if(['date','from','to'].includes(k)&&e.target.value&&!validDate(e.target.value))return;if(k==='threshold'&&(!Number.isInteger(Number(e.target.value))||Number(e.target.value)<1||Number(e.target.value)>100))return;e.stopImmediatePropagation();c.state[k]=k==='threshold'?Number(e.target.value):e.target.value;c.state.limit=100;update(c,'[data-service-filter="'+k+'"]')}else if(e.target.hasAttribute('data-service-seat-class')){e.stopImmediatePropagation();c.state.classCode=e.target.value;c.state.seatStamp='';update(c,'[data-service-seat-class]')}else if(e.target.hasAttribute('data-service-columns')){e.stopImmediatePropagation();c.state.columns=Number(e.target.value);update(c,'[data-service-columns]')}},true);
+ document.addEventListener('submit',e=>{
+  const dialog=e.target.closest?.('.rf-absence-dialog');if(!dialog)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  const c=context(e.target),f=new FormData(e.target),error=e.target.querySelector('[data-absence-error]');
+  try{
+   if(!c)throw Error('This attendance view changed. Close the panel and reopen the student record.');
+   c.action('save-absence-explanation',c.state.absenceStudent,{scope:f.get('scope'),from:f.get('from'),to:f.get('to'),reason:f.get('reason'),note:f.get('note'),periods:f.getAll('period')});
+   dialog.close();
+   document.querySelector('[data-service-kind="attendance"] [data-absence-open]')?.focus();
+  }catch(err){error.hidden=false;error.textContent=err.message}
+ },true);
+ document.addEventListener('click',e=>{
+  const b=e.target.closest?.('[data-absence-open],[data-absence-back],[data-absence-all],[data-service-action="absence-record"]'),c=b&&context(b);
+  if(!c?.vm.absenceRecord)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(b.hasAttribute('data-absence-open')){openAbsenceEditor(c);return}
+  const s=c.state;
+  s.absenceSavedRange=null;s.absenceNotice='';s.limit=100;
+  if(b.dataset.serviceAction&&c.vm.attendanceData.students.some(p=>p.id===b.dataset.serviceTarget))s.absenceStudent=b.dataset.serviceTarget;
+  else if(b.hasAttribute('data-absence-back'))Object.assign(s,{absenceStudent:'',query:'',recordFilter:null});
+  update(c,s.absenceStudent?'[data-absence-back]':'[data-service-tab=students]');
+ },true);
  document.addEventListener('click',e=>{
   const b=e.target.closest?.('[data-staff-update],[data-staff-update-close],[data-staff-update-clear],[data-movement-issue],[data-movement-exceptions],[data-report-period],[data-service-tab],[data-service-clear],[data-service-more],[data-service-action],[data-service-seat],[data-service-seat-save],[data-service-seat-reset],[data-service-download],[data-service-metric],[data-service-quick],[data-service-profile],[data-service-print]'),c=b&&context(b);if(!c)return;e.preventDefault();e.stopImmediatePropagation();const d=b.dataset,s=c.state;
   if(b.hasAttribute('data-staff-update-clear')){s.staffUpdateFilter='';update(c,'[data-service-tab="'+s.tab+'"]');return}
@@ -819,5 +935,5 @@ function mountSupport(root,get,save,{settings=false,initialStudent='',initialOpe
  paint();
  if(initialOpen&&vm.canSubmit&&vm.types.length)newRequest(vm,initialStudent);
 }
-const api=Object.freeze({attendanceMovementRecord,attendanceMovementNotes,attendanceMovementBadge,mountAttendanceMovements,attendanceMovementTimeValid,supportData,supportWorkspace,supportMutation,mountSupport,supportLegacyTools,reportReview,reportPeriod,state,matching,csv,chrome,result,seating,enhance,connect,attendanceReview,serviceReview,elapsed,validDate,movementTime,movementLiveRows});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowStudentServices=api;
+const api=Object.freeze({attendanceMovementRecord,attendanceMovementNotes,attendanceMovementBadge,mountAttendanceMovements,attendanceMovementTimeValid,supportData,supportWorkspace,supportMutation,mountSupport,supportLegacyTools,reportReview,reportPeriod,state,matching,csv,chrome,result,seating,enhance,connect,attendanceReview,serviceReview,absenceReasons,recordAbsenceExplanation,elapsed,validDate,movementTime,movementLiveRows});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowStudentServices=api;
 })(typeof window!=='undefined'?window:globalThis);
