@@ -128,29 +128,34 @@ function exceptionControls(vm,s){
 }
 function exceptionResult(vm,s){
  const {periods,studentsToCheck,rollsToCheck}=attendanceExceptions(vm,s);
- const label=p=>exceptionPeriod(vm,p),studentRows=studentsToCheck.map(entries=>{
+ const studentItems=studentsToCheck.map(entries=>{
   const student=entries[0].student;
-  return ['<strong>'+esc(student.name)+'</strong><small>'+esc(student.id)+'</small>',...periods.map(period=>{
-   const marks=entries.filter(e=>e.lesson.period===period);
-   return marks.map(({mark,lesson,notes})=>'<div class="rf-exception-mark" data-mark="'+mark+'"><strong>'+esc(exceptionMarks[mark])+'</strong><small>'+esc(lesson.code)+'</small>'+notes.map(note=>'<small>'+esc(note)+'</small>').join('')+(mark==='A'?exceptionRollButton(vm,lesson,'Open roll',student):'')+'</div>').join('')||'—';
-  })];
+  const timeline=periods.flatMap(period=>entries.filter(e=>e.lesson.period===period)).map(({mark,lesson,notes})=>
+   '<li class="rf-exception-mark" data-mark="'+mark+'"><span class="rf-exception-period">'+esc(exceptionPeriod(vm,lesson.period))+'</span>'+
+   '<strong class="rf-exception-status" data-mark="'+mark+'">'+esc(exceptionMarks[mark])+'</strong><small>'+esc(lesson.code)+'</small>'+
+   notes.map(note=>'<small>'+esc(note)+'</small>').join('')+(mark==='A'?exceptionRollButton(vm,lesson,'Open roll',student):'')+'</li>').join('');
+  return '<li class="rf-exception-student"><div class="rf-exception-name"><strong>'+esc(student.name)+'</strong><small>'+esc(student.id)+'</small></div>'+
+   '<ul class="rf-exception-periods" role="list" aria-label="Periods">'+timeline+'</ul></li>';
  });
- const rollRows=rollsToCheck.map(({lesson,entries})=>{
-  const missing=entries.filter(e=>e.mark==='missing');
-  return [esc(lesson.code),esc(label(lesson.period)),esc(missing.length+' of '+entries.length),exceptionRollButton(vm,lesson,'Open roll')];
+ const rollItems=rollsToCheck.map(({lesson,entries})=>{
+  const missing=entries.filter(e=>e.mark==='missing').length;
+  return '<li class="rf-exception-row"><div><strong>'+esc(lesson.code)+'</strong><small>'+esc(exceptionPeriod(vm,lesson.period))+'</small></div>'+
+   '<span class="rf-exception-status" data-mark="missing">'+esc(missing+' of '+entries.length+' marks missing')+'</span>'+exceptionRollButton(vm,lesson,'Open roll')+'</li>';
  });
  return '<div class="rf-exception-queue"><p>Check the roll and confirm what happened before recording an outcome.</p>'+
-  '<section aria-label="Attendance to check"><h2>Present and absent on the same day <span>'+studentRows.length+'</span></h2>'+
-  (studentRows.length?UI.table({headers:['Student',...periods.map(label)],rowsHtml:studentRows,label:'Attendance by period'}):'<p>No students flagged for this school day.</p>')+'</section>'+
-  '<section aria-label="Rolls with missing marks"><h2>Submitted rolls with missing marks <span>'+rollRows.length+'</span></h2>'+
-  (rollRows.length?UI.table({headers:['Class','Period','Missing marks','Action'],rowsHtml:rollRows,label:'Submitted rolls with missing marks'}):'<p>No submitted rolls with missing marks for this school day.</p>')+'</section></div>';
+  '<section aria-label="Attendance to check"><h2>Present and absent on the same day <span>'+studentItems.length+'</span></h2>'+
+  (studentItems.length?'<ul class="rf-exception-list" role="list" aria-label="Attendance by period">'+studentItems.join('')+'</ul>':'<p>No students flagged for this school day.</p>')+'</section>'+
+  '<section aria-label="Rolls with missing marks"><h2>Submitted rolls with missing marks <span>'+rollItems.length+'</span></h2>'+
+  (rollItems.length?'<ul class="rf-exception-list" role="list" aria-label="Submitted rolls with missing marks">'+rollItems.join('')+'</ul>':'<p>No submitted rolls with missing marks for this school day.</p>')+'</section></div>';
 }
 function openExceptionRoll(trigger,vm,roll,studentId){
  const {lesson,entries}=roll,doc=trigger.ownerDocument,dialog=doc.createElement('dialog');
  dialog.className='rf-ui-dialog rf-exception-dialog';
  dialog.setAttribute('aria-labelledby','rf-exception-roll-title');
  dialog.innerHTML='<header class="rf-ui-header"><div class="rf-ui-header-copy"><h2 id="rf-exception-roll-title">'+esc(lesson.code)+' · '+esc(exceptionPeriod(vm,lesson.period))+'</h2><p>'+esc(lesson.date)+' · Submitted roll</p></div><button type="button" class="rf-ui-close" aria-label="Close roll">×</button></header>'+
-  '<div class="rf-exception-roll-table">'+UI.table({headers:['Student','Mark'],rowsHtml:entries.map(({student,mark,notes})=>['<strong'+(student.id===studentId?' data-exception-highlight':'')+'>'+esc(student.name)+'</strong><small>'+esc(student.id)+'</small>',esc(exceptionMarks[mark])+notes.map(note=>'<small>'+esc(note)+'</small>').join('')]),label:'Submitted roll marks'})+'</div>';
+  '<ul class="rf-exception-list rf-exception-roll-list" role="list" aria-label="Submitted roll marks" tabindex="0">'+entries.map(({student,mark,notes})=>
+   '<li class="rf-exception-row"'+(student.id===studentId?' data-exception-highlight':'')+'><div><strong>'+esc(student.name)+'</strong><small>'+esc(student.id)+'</small></div>'+
+   '<div><span class="rf-exception-status" data-mark="'+mark+'">'+esc(exceptionMarks[mark])+'</span>'+notes.map(note=>'<small>'+esc(note)+'</small>').join('')+'</div></li>').join('')+'</ul>';
  trigger.closest('.rf-service-workspace').append(dialog);
  dialog.querySelector('button').addEventListener('click',()=>dialog.close());
  dialog.addEventListener('close',()=>{dialog.remove();if(trigger.isConnected)trigger.focus({preventScroll:true})},{once:true});
