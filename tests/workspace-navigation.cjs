@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const navigation = require('../workspace-navigation.js');
 
 const ids = navigation.modules.map(item => item.id);
-assert.equal(ids.length, 20, 'canonical registry has one entry per master-menu destination');
+assert.equal(ids.length, 21, 'canonical registry has one entry per master-menu destination');
 assert.equal(new Set(ids).size, ids.length, 'module IDs are unique');
 assert.ok(navigation.modules.every(item => item.label && item.icon && item.group && Array.isArray(item.tabs) && item.permissions.length && item.supportedDataModes.length));
 
@@ -10,7 +10,7 @@ const byId = id => navigation.modules.find(item => item.id === id);
 for (const [id, group] of [
   ['dashboard', 'Workspace'], ['daily-schedule', 'Workspace'], ['master-timetable', 'Workspace'],
   ['staff-management', 'School Management'], ['student-management', 'School Management'],
-  ['class-management', 'School Management'], ['timetable-management', 'School Management'],
+  ['class-management', 'School Management'], ['class-creator', 'School Management'], ['timetable-management', 'School Management'],
   ['attendance', 'Student Services'], ['student-movements', 'Student Services'],
   ['classroom-management', 'Student Services'], ['student-support', 'Student Services'],
   ['relief-workforce', 'Operations'], ['alerts-notices', 'Operations'], ['reports-analytics', 'Operations'],

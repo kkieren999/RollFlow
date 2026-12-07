@@ -731,6 +731,10 @@ function preparePublication(previous,draft,profile){
    next.archivedAttendance.push({key,lesson:oldLesson||null,marks,receipt:previous.attendanceReceipts?.[key]||null,schoolProfile:oldProfile||null,reason:!sameSchool?"School or academic year changed":!newLesson?"Lesson changed or removed":"Class roster changed"});
   }
  }
+ for(const r of schoolServiceArray(previous,'activitySessions')){
+  if(sameSchool&&sameStaff(r.createdBy)&&r.teachers.every(sameStaff)&&r.students.every(sameStudent))(next.activitySessions??=[]).push(r);
+  else next.archivedOperations.push({kind:'activity-session',schoolProfile:oldProfile||null,record:r});
+ }
  for(const r of schoolServiceArray(previous,'absenceExplanations')){
   const keep=sameSchool&&sameStudent(r.studentId)&&(r.actor===null||sameStaff(r.actor))&&Object.hasOwn(next.attendance[r.lessonKey]||{},r.studentId);
   if(keep)(next.absenceExplanations??=[]).push(r);
@@ -789,6 +793,7 @@ function restoreSnapshot(raw){
   if(!r||!lesson||!rosters.get(lesson.code)?.has(r.studentId)||!Object.hasOwn(m.attendance[r.lessonKey]||{},r.studentId)||r.actor!==null&&!staff.has(r.actor)||!schoolServicesUI.absenceReasons.includes(r.reason)||typeof r.note!=='string'||r.note.length>500||!Number.isFinite(Date.parse(r.at))||explained.has(identity))fail('Snapshot contains an invalid attendance explanation.');
   explained.add(identity);
  }
+ schoolP2Activity().validate(schoolServiceArray(m,'activitySessions'),ids,staff);
  schoolOps.validate(schoolServiceArray(m,'notices'),m.staff.map(p=>p.id));schoolSystemValidate(m);
  return {profile:{name:p.name,year:p.year},school:m};
 }
@@ -972,6 +977,25 @@ function schoolWorkspaceProjection(model,{actor=null,mode="teacher",delegationId
 }
 // Phase 3 operational records: no role name is treated as teaching authority.
 const SCHOOL_CLASSROOM_KINDS=Object.freeze(['Positive feedback','Learning reminder','Behaviour concern','Follow-up']);
+function schoolActivityAccess(model,actor,now=new Date(),index=schoolIndex(model)){
+ const scope=schoolLeadershipScope(model,actor,index);
+ if(!scope||!schoolP2Activity().roles.includes(scope.assignment?.role)||!index.staff.get(actor)?.changed)return null;
+ const students=model.students.filter(p=>scope.students.has(p.id)).map(p=>({id:p.id,name:p.first+' '+p.last,classes:[p.group,...(index.byStudent.get(p.id)||[]).filter(c=>scope.classes.has(c.code)).flatMap(c=>[c.code,c.subject,c.year+' '+c.subject])].filter(Boolean)}));
+ const teachers=model.staff.filter(p=>p.active).map(p=>({id:p.id,name:p.first+' '+p.last,code:p.staffCode||p.id,classes:[p.id]}));
+ return {actor,today:schoolToday(now),students,teachers,teacherName:id=>schoolActivityName(index.staff.get(id),id)};
+}
+function schoolP2Activity(){return (typeof module!=='undefined'&&module.exports?require('./school-workspaces.js'):window.RollFlowSchoolWorkspaces).activity}
+function schoolActivityName(p,id){return p?p.first+' '+p.last:id}
+function schoolCreateActivity(model,actor,input,id,now=new Date()){
+ const entries=schoolP2Activity().create(schoolServiceArray(model,'activitySessions'),schoolActivityAccess(model,actor,now),input,{id,now});
+ return schoolSystemEvent({...model,activitySessions:entries},'Created activity session','Class Creator','Assigned to '+input.teachers.length+' teachers',now,'attendance',actor);
+}
+function schoolSubmitActivity(model,actor,id,marks,now=new Date()){
+ const user=schoolIndex(model).staff.get(actor);
+ if(!user?.active||!user.changed)fail('This teaching responsibility is unavailable.');
+ const entries=schoolP2Activity().submit(schoolServiceArray(model,'activitySessions'),{id,actor,today:schoolToday(now),marks,now});
+ return schoolSystemEvent({...model,activitySessions:entries},'Submitted activity roll','Class Creator','Shared activity attendance',now,'attendance',actor);
+}
 function schoolServiceArray(model,key){const rows=model[key];if(rows===undefined)return [];if(!Array.isArray(rows))fail('Invalid '+key+' records. Restore a valid fictional snapshot before saving.');return rows}
 function schoolClassroomRecord(model,actor,lessonKey,studentId,kind,note,now=new Date()){
  const index=schoolIndex(model),scope=schoolStaffScope(model,actor,index),lesson=index.lessons.get(lessonKey);
@@ -1345,7 +1369,7 @@ function schoolSystemProjection(model,kind,options,now=new Date(),index=schoolIn
  return schoolSystem.complete(vm);
 }
 
-if(typeof module!=="undefined")module.exports={schoolSystemProjection,schoolSetAccountState,schoolSaveSystemSettings,schoolSystemValidate,schoolTrackSystemChange,schoolOperationsProjection,schoolOperationContext,schoolOperationAlerts,schoolOperationAcknowledge,schoolNoticeAction,schoolServiceProjection,schoolRecordAbsenceExplanation,schoolClassroomRecord,schoolCompleteClassroom,schoolSaveSeating,schoolSaveAttendanceDraft,schoolCorrectAttendance,schoolCreateSupportTask,SCHOOL_CLASSROOM_KINDS,schoolWorkspaceProjection,schoolStudentFinderProjection,schoolStaffFinderProjection,schoolAdminDashboardProjection,encodeSchool,decodeSchool,csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,restoreSnapshot,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,schoolAbsence,schoolCover,schoolLessonOwner,schoolNeedsCover,schoolAvailableRelief,schoolRecordAbsence,schoolCancelAbsence,schoolAssignRelief,schoolCancelRelief,LEADERSHIP_ROLES,schoolLeadershipAssignment,schoolSetLeadership,schoolLeadershipScope,schoolLeadershipSnapshot,schoolCaseState,schoolCaseManager,schoolCaseCandidates,schoolCaseProjection,schoolOpenReferral,schoolUpdateCase,CASE_PRIORITIES,ALERT_RULES,schoolAlertSettings,schoolSetAlertSettings,schoolOperationalAlerts,schoolAcknowledgeAlert,DELEGATED_ACTIONS,schoolDelegations,schoolSetDelegation,schoolRevokeDelegation,schoolDelegatedContext,schoolCanDelegate,schoolDelegatedAction,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
+if(typeof module!=="undefined")module.exports={schoolSystemProjection,schoolSetAccountState,schoolSaveSystemSettings,schoolSystemValidate,schoolTrackSystemChange,schoolOperationsProjection,schoolOperationContext,schoolOperationAlerts,schoolOperationAcknowledge,schoolNoticeAction,schoolServiceProjection,schoolActivityAccess,schoolCreateActivity,schoolSubmitActivity,schoolRecordAbsenceExplanation,schoolClassroomRecord,schoolCompleteClassroom,schoolSaveSeating,schoolSaveAttendanceDraft,schoolCorrectAttendance,schoolCreateSupportTask,SCHOOL_CLASSROOM_KINDS,schoolWorkspaceProjection,schoolStudentFinderProjection,schoolStaffFinderProjection,schoolAdminDashboardProjection,encodeSchool,decodeSchool,csv,build,activate,roster,schoolToday,canMarkLesson,preparePublication,restoreSnapshot,schoolIndex,schoolStaffScope,schoolAttendanceSummary,schoolIssueMovement,schoolReturnMovement,schoolAddSupport,schoolCompleteSupport,schoolDestinations,schoolChangeDestination,schoolSaveAttendance,validateAcademicYear,schoolPeriods,schoolMovementDay,pageSlice,schoolAbsence,schoolCover,schoolLessonOwner,schoolNeedsCover,schoolAvailableRelief,schoolRecordAbsence,schoolCancelAbsence,schoolAssignRelief,schoolCancelRelief,LEADERSHIP_ROLES,schoolLeadershipAssignment,schoolSetLeadership,schoolLeadershipScope,schoolLeadershipSnapshot,schoolCaseState,schoolCaseManager,schoolCaseCandidates,schoolCaseProjection,schoolOpenReferral,schoolUpdateCase,CASE_PRIORITIES,ALERT_RULES,schoolAlertSettings,schoolSetAlertSettings,schoolOperationalAlerts,schoolAcknowledgeAlert,DELEGATED_ACTIONS,schoolDelegations,schoolSetDelegation,schoolRevokeDelegation,schoolDelegatedContext,schoolCanDelegate,schoolDelegatedAction,IMPORT_LIMITS,SAMPLE,DEMO_PASSWORD};
 if(typeof module!=="undefined")module.exports.schoolNotificationSummary=schoolNotificationSummary;
 if(typeof module!=="undefined")module.exports.schoolRecordAttendanceMovement=schoolRecordAttendanceMovement;
 if(typeof document==="undefined")return;
@@ -1542,7 +1566,7 @@ function leadershipPanel(m,u,index){
  if(!data)return panel('<h1>Leadership workspace unavailable</h1><button data-act="signout">Sign out</button>');
  const def=LEADERSHIP_ROLES[data.role],scopeText=assignment.subject??(assignment.year!==undefined?(assignment.year===0?"Prep":"Year "+assignment.year):"Whole school");
  const labels={overview:"Overview",alerts:"Staff updates",attendance:"Attendance",students:"Student directory",support:"Student support",movements:"Movements",workforce:"Workforce",timetable:"Timetable"};
- const pages=["overview","alerts",...(schoolOperationsProjection(m,"reports",{actor:u.id,mode:"leadership"})?["reports"]:[]),...data.sections,...(data.sections.includes("timetable")?["classes"]:[]),...(data.sections.includes("workforce")?["staff"]:[]),...(["principal","deputy","hod","ylc"].includes(data.role)?["classroom-management"]:[])];if(!pages.includes(leaderPage))leaderPage="overview";
+ const pages=["overview","alerts",...(schoolOperationsProjection(m,"reports",{actor:u.id,mode:"leadership"})?["reports"]:[]),...data.sections,...(data.sections.includes("timetable")?["classes"]:[]),...(data.sections.includes("workforce")?["staff"]:[]),...(schoolP2.activity.roles.includes(data.role)?["classroom-management","class-creator"]:[])];if(!pages.includes(leaderPage))leaderPage="overview";
  const studentNames=new Map(data.students.map(p=>[p.id,p.first+" "+p.last]));
  const staffName=id=>{const p=index.staff.get(id);return p?p.first+" "+p.last:id||"Unassigned"};
  const head=panel('<div class="workspace-heading"><div><span class="eyebrow">IMPORTED SCHOOL · LEADERSHIP WORKSPACE</span><h1>'+esc(def.label)+' dashboard</h1><p>'+esc(u.first+" "+u.last+' · '+scopeText)+'</p></div><div class="actions"><button class="secondary" data-act="teacher-mode">My teaching workspace</button>'+(schoolDelegations(m,u.id).length?'<button class="secondary" data-act="enter-delegated">Delegated workspaces</button>':"")+'<button class="secondary" data-act="signout">Sign out</button></div></div><p class="muted">Fictional responsibility workspace. Available actions depend on the assigned role.</p><nav class="workspace-nav" aria-label="Leadership sections">'+schoolWorkspaceNav("imported-leader",pages,"data-leader-page",leaderPage)+'</nav><label>School day<select id="leader-day" data-smart-select="date" data-smart-min="11">'+dates.map(d=>'<option '+(d===leaderDate?"selected":"")+'>'+esc(d)+'</option>').join("")+'</select></label>');
@@ -1561,6 +1585,11 @@ function leadershipPanel(m,u,index){
  sections.classes=()=>schoolP2ClassContent();
  sections.staff=()=>schoolP2Directory("staff");
  sections["classroom-management"]=()=>schoolP3ClassroomContent();
+ sections['class-creator']=()=>{
+  const access=schoolActivityAccess(m,u.id);
+  return access?schoolP2.activity.creator(access,schoolServiceArray(m,'activitySessions')):panel('<h2>Access unavailable</h2>');
+ };
+
  sections.alerts=()=>operationalAlertPanel(m,u.id,"leadership",index);
  sections.support=()=>panel('<h2>Student support status</h2><p>Summary only for unowned records; assigned case owners may manage their cases below.</p>'+pagedTable("leader-support",["Student","Type","Status","Recorded"],data.support.map(r=>[esc(studentNames.get(r.studentId)||r.studentId),esc(r.kind),esc(r.caseStatus||r.status),esc(r.at)])))+casePanel(m,u.id,"leadership",index);
  sections.movements=()=>panel('<h2>Student movements</h2>'+pagedTable("leader-movements",["Student","Destination","Departure","Return"],data.movements.map(r=>[esc(studentNames.get(r.studentId)||r.studentId),esc(r.destination),esc(r.departedAt),esc(r.returnedAt||"Currently out")])));
@@ -1828,7 +1857,7 @@ app.addEventListener("click",e=>{
   if(btn.dataset.download){download(btn.dataset.download);return}
   if(btn.dataset.lesson){correctingKey="";lessonKey=btn.dataset.lesson;message("");render();return}
   if(btn.dataset.pageId){directoryPages.set(btn.dataset.pageId,Number(btn.dataset.pageNumber));render();return}
-  if(btn.dataset.leaderPage&&session&&leaderMode&&schoolLeadershipAssignment(model,session)){checkCurrent();const data=schoolLeadershipSnapshot(model,session,leaderDate,schoolIndex(model));const target=window.RollFlowWorkspaceNavigation.routeForTarget(btn.dataset.leaderPage,"imported-leader",data?["overview","alerts",...(schoolP4VM("reports")?["reports"]:[]),...data.sections,...(data.sections.includes("timetable")?["classes"]:[]),...(data.sections.includes("workforce")?["staff"]:[]),...(["principal","deputy","hod","ylc"].includes(data.role)?["classroom-management"]:[])]:[]);if(!target)return;leaderPage=target;directoryPages.clear();directoryQuery="";message("");render();return}
+  if(btn.dataset.leaderPage&&session&&leaderMode&&schoolLeadershipAssignment(model,session)){checkCurrent();const data=schoolLeadershipSnapshot(model,session,leaderDate,schoolIndex(model));const target=window.RollFlowWorkspaceNavigation.routeForTarget(btn.dataset.leaderPage,"imported-leader",data?["overview","alerts",...(schoolP4VM("reports")?["reports"]:[]),...data.sections,...(data.sections.includes("timetable")?["classes"]:[]),...(data.sections.includes("workforce")?["staff"]:[]),...(schoolP2.activity.roles.includes(data.role)?["classroom-management","class-creator"]:[])]:[]);if(!target)return;leaderPage=target;directoryPages.clear();directoryQuery="";message("");render();return}
   if(btn.dataset.staffPage&&session){checkCurrent();const target=window.RollFlowWorkspaceNavigation.routeForTarget(btn.dataset.staffPage,"imported-teacher",schoolStaffPages);if(!target)return;staffPage=target;directoryQuery="";directoryPages.clear();message("");render();return}
   if(view==="workforce"&&!session&&btn.dataset.cancelAbsence){persist(schoolCancelAbsence(model,btn.dataset.cancelAbsence));message("Staff availability restored.");render();return}
   if(view==="workforce"&&!session&&btn.dataset.cancelRelief){persist(schoolCancelRelief(model,btn.dataset.cancelRelief));message("Relief allocation cancelled.");render();return}
@@ -2063,7 +2092,7 @@ renderWorkspace=function(){
   heading.insertAdjacentHTML('beforeend','<nav class="workspace-nav" aria-label="Delegated directory sections">'+routes.map(([id,label])=>'<button type="button" class="secondary" data-school-p2-page="'+id+'" aria-current="'+(schoolP2DelegatedPage===id?'page':'false')+'">'+label+'</button>').join('')+'</nav>');
   const page=schoolP2DelegatedPage;if(page){app.innerHTML=(app.querySelector('#notice')?.outerHTML||'')+heading.outerHTML+(['dashboard','workforce','alerts','reports'].includes(page)?schoolP4Workflow(page):page==='classes'?schoolP2ClassContent():page==='timetable'?schoolP2MasterContent():['attendance','movements','support','classroom-management'].includes(page)?schoolP3Workflow(page==='classroom-management'?'classroom':page):schoolP2Directory(page))}return;
  }
- if(leaderMode&&schoolLeadershipAssignment(model,session)){if(['classes','staff','students','timetable'].includes(leaderPage))app.querySelector('#leader-day')?.closest('label')?.remove();return}
+ if(leaderMode&&schoolLeadershipAssignment(model,session)){if(['classes','staff','students','timetable','class-creator'].includes(leaderPage))app.querySelector('#leader-day')?.closest('label')?.remove();return}
  const head=app.querySelector('.workspace-heading')?.closest('.panel');if(!head)return;
  if(['students','classes'].includes(staffPage)){app.innerHTML=head.outerHTML+(staffPage==='students'?schoolP2Directory('students'):schoolP2ClassContent());return}
  if(staffPage==='schedule'){
@@ -2078,7 +2107,7 @@ renderWorkspace=function(){
    staffUpdates.push(...alerts.slice(0,3).map(a=>({actionRequired:true,title:a.title,detail:a.detail})),
     ...notices.slice(0,3).map(n=>({title:n.title,detail:n.body})));
   }
-  const html=schoolP2.timetableRender({...ctx,schedule:true,title:'Daily Schedule',staffUpdates,
+  const html=schoolP2.timetableRender({...ctx,lessons:[...ctx.lessons,...schoolActivityScheduleRows()],activityStaffName:id=>schoolActivityName(schoolIndex(model).staff.get(id),id),schedule:true,title:'Daily Schedule',staffUpdates,
    staffUpdatesFooter:'<button type="button" class="rfsf-button" data-school-day-updates>View all updates</button>', lessonActions:l=>l.date<=schoolToday()&&l.staffId===session?[{id:'roll',label:l.status==='Draft'?'Continue unfinished roll':l.status==='Submitted'?'View submitted roll':'Take attendance'},...(scheduleClassroom?[{id:'schedule-classroom',label:'Open classroom management'}]:[])]:[]},schoolP2Schedule);
   head.insertAdjacentHTML('afterend',html);
  }
@@ -2427,7 +2456,7 @@ function schoolRenderNotificationBadge(){
 document.addEventListener('click',e=>{if(!e.target.closest?.('[data-school-day-updates]'))return;e.preventDefault();e.stopImmediatePropagation();try{checkCurrent();if(!session&&view==='rehearsal')fail('Sign in to review your alerts.');const counts=schoolNotificationSummary(model,schoolP3Options());if(!counts)fail('The current responsibility is unavailable.');schoolPersonalPage='';schoolP4States.alerts={...schoolServices.state(),tab:'all'};if(!session){schoolP2AdminNavigate('alerts','');return}if(delegationMode)schoolP2DelegatedPage='alerts';else if(leaderMode&&schoolLeadershipAssignment(model,session))leaderPage='alerts';else staffPage='alerts';render();const heading=app.querySelector('.rf-service-heading h2')||app.querySelector('h1');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}}catch(err){message(err.message,true);showNotice()}},true);
 const schoolPageTitles={
  accounts:'Account Management',alerts:'Staff updates',attendance:'Attendance Overview',audit:'Audit & Activity',
- classes:'Class Finder','classroom-management':'Classroom Management',dashboard:'Dashboard',leadership:'Leadership Management',
+ 'class-creator':'Class Creator',classes:'Class Finder','classroom-management':'Classroom Management',dashboard:'Dashboard',leadership:'Leadership Management',
  management:'Delegated Management',master:'Master Timetable',movements:'↔ Student Movements',overview:'Dashboard',
  permissions:'Roles & Permissions',rehearsal:'Staff Rehearsal',reports:'Reports & Analytics',roles:'Roles & Permissions',
  schedule:'Daily Schedule',security:'Audit & Activity',settings:'Settings',staff:'Staff Management',
@@ -2460,11 +2489,45 @@ function schoolRenderPageHeading(){
  }
  app.insertAdjacentHTML('afterbegin',window.RollFlowWorkspaceUI.pageHeading({title,context}));
 }
+function schoolActivityScheduleRows(){
+ return schoolServiceArray(model,'activitySessions').filter(r=>r.teachers.includes(session)).map(r=>({
+  id:r.id,date:r.date,start:r.start,end:r.end,name:r.title,code:'',period:'Activity session',subject:'',room:r.room,
+  staffId:session,status:r.receipt?'Submitted':'Pending',activity:r
+ }));
+}
+function schoolMountActivityCreator(){
+ if(!session||schoolP3Options().mode!=='leadership'||schoolP2Page()!=='class-creator'||schoolPersonalPage)return;
+ const access=schoolActivityAccess(model,session);
+ if(!access)return;
+ const host=app.querySelector('[data-activity-creator]');
+ schoolP2.activity.mount(host,access,input=>{
+  checkCurrent();
+  if(access.actor!==session||schoolP3Options().mode!=='leadership'||schoolP2Page()!=='class-creator')fail('Class Creator is no longer available.');
+  persist(schoolCreateActivity(model,session,input,crypto.randomUUID()));
+  message('Activity session added to the assigned teachers’ schedules.');
+  render();
+ });
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest?.('[data-open-activity]');
+ if(!b||!session||schoolP2Page()!=='schedule'||schoolP3Options().mode!=='teacher'||schoolPersonalPage)return;
+ const actor=session,id=b.dataset.openActivity,row=schoolServiceArray(model,'activitySessions').find(r=>r.id===id&&r.teachers.includes(actor)),index=schoolIndex(model);
+ if(!row)return;
+ schoolP2.activity.open(app,{row,today:schoolToday(),studentName:id=>schoolActivityName(index.students.get(id),id),staffName:id=>schoolActivityName(index.staff.get(id),id),
+  save:marks=>{
+   checkCurrent();
+   if(actor!==session||schoolP2Page()!=='schedule'||schoolP3Options().mode!=='teacher'||schoolPersonalPage)fail('This teaching responsibility is no longer available.');
+   persist(schoolSubmitActivity(model,actor,id,marks));
+  },
+  returned:()=>{if(actor!==session||schoolP2Page()!=='schedule'||schoolP3Options().mode!=='teacher')return false;render();return true}
+ });
+},true);
 const schoolUncachedRender=render;render=function(){return schoolRenderReads.run(()=>{
  schoolBrand.applySchoolAccent(document.documentElement,model?.schoolAccent);
  const result=schoolUncachedRender();
  schoolRenderPageHeading();
  schoolRenderNotificationBadge();
+ schoolMountActivityCreator();
  return result;
 })};
 window.RollFlowWorkspaceUI.connectNavigationFocus(window,'.workspace-nav button,[data-act=teacher-mode],[data-act=leader-mode],[data-act=enter-delegated],[data-act=exit-delegated]');

@@ -183,3 +183,34 @@ body[data-theme="Dark"] .rf-modern-page[data-rf-modern="timetable"] .rf-timetabl
  .rf-class-workspace .rf-class-record[open] {position:static;width:100%;max-height:none;overflow:visible;padding:0;border:0;box-shadow:none}
  .rf-class-record::backdrop {display:none}
 }
+
+/* Activity session creator and personal schedule cards */
+.rf-activity-form{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:var(--rf-space-3)}
+.rf-activity-form .rf-ui-card{display:grid;align-content:start;gap:var(--rf-space-3)}
+.rf-activity-form h2,.rf-activity-history h2{margin:0;font-size:var(--rf-type-lg)}
+.rf-activity-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rf-activity-head [role=status],.rf-activity-form [data-activity-count]{color:var(--rf-success-text);font-size:var(--rf-type-sm)}
+.rf-activity-form [data-activity-count=teachers]{margin:4px 0 0}
+.rf-activity-form .rf-ui-footer{grid-column:1/-1}
+.rf-activity-form .rf-ui-footer button{flex:0 1 auto}
+.rf-activity-form [data-activity-error],.rf-activity-roll [data-activity-error]{color:var(--rf-danger-text);margin:0}
+.rf-activity-times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--rf-space-2)}
+.rf-activity-results{max-height:290px;overflow:auto;padding:0 4px}
+.rf-activity-results[hidden]{display:none}
+.rf-activity-select,.rf-activity-option{display:flex;align-items:center;gap:8px;padding:7px 0;min-height:40px}
+.rf-activity-option{border-top:1px solid var(--rf-border)}
+.rf-activity-select input,.rf-activity-option input{margin:0;width:auto;accent-color:var(--rf-action)}
+.rf-activity-option small{display:block;font-size:var(--rf-type-xs);color:var(--rf-muted)}
+.rf-activity-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.rf-activity-chips button{min-height:34px;padding:4px 8px;background:var(--rf-success-bg);color:var(--rf-success-text)}
+.rf-activity-history{margin-top:var(--rf-space-4)}
+body :is(.day-lesson,.rfw-lesson).rf-activity-session{border:1px solid color-mix(in srgb,var(--rf-info-text) 50%,var(--rf-border));border-radius:var(--rf-control-radius);background:var(--rf-info-bg)}
+.rf-activity-session :is(.lesson-time,.rf-imported-day-time) small{display:block;color:var(--rf-info-text);font-weight:650}
+.rf-activity-session .lesson-details h3{margin:0;overflow-wrap:anywhere}
+.rf-activity-session .lesson-details p{overflow-wrap:anywhere}
+.rf-activity-session .lesson-actions,.rf-activity-mark>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.rf-activity-roll.rf-ui-dialog{width:min(650px,calc(100% - 20px))}
+.rf-activity-mark{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--rf-border)}
+.rf-activity-mark [aria-pressed=true]{border-color:var(--rf-action);background:var(--rf-success-bg);color:var(--rf-success-text)}
+.rf-activity-mark [aria-pressed=true]:disabled{opacity:1}
+@media(max-width:720px){.rf-activity-form{grid-template-columns:minmax(0,1fr)}}

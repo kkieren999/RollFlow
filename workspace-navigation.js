@@ -12,6 +12,7 @@
     ['master-timetable', 'Master Timetable', 'calendar-days', 'Workspace', ['school', 'year-level', 'staff', 'classes', 'rooms'], ['master'], ['master-timetable', 'master'], 'shared'],
     ['staff-management', 'Staff Management', 'users', 'School Management', ['overview', 'timetable', 'classes', 'responsibilities', 'workforce', 'account'], ['staff'], ['staff-directory', 'staff'], 'shared'],
     ['student-management', 'Student Management', 'users', 'School Management', ['overview', 'attendance', 'timetable', 'classes-enrolments', 'movements', 'support-actions', 'activity-history'], ['students'], ['student-search', 'students'], 'shared'],
+    ['class-creator', 'Class Creator', 'clipboard-check', 'School Management', [], ['class-creator'], [], 'shared'],
     ['class-management', 'Class Finder', 'clipboard-check', 'School Management', ['overview', 'students', 'attendance', 'timetable', 'classroom-management', 'seating-plan', 'enrolments'], ['classes'], ['class-finder', 'classes'], 'shared'],
     ['timetable-management', 'Timetable Management', 'calendar-days', 'School Management', ['overview', 'lesson-allocations', 'school-periods', 'rooms', 'scheduling-exceptions', 'conflicts', 'versions'], ['timetable'], ['timetable-admin'], 'shared'],
     ['attendance', 'Attendance', 'clipboard-check', 'Student Services', ['overview', 'daily-attendance', 'class-attendance', 'student-attendance', 'missing-rolls', 'drafts-approvals', 'trends'], ['attendance'], ['attendance-overview', 'attendance-review'], 'shared'],
@@ -112,7 +113,7 @@
       observations: 'student-support', referrals: 'student-support', 'follow-ups': 'student-support'
     },
     staff: {
-      alerts: 'alerts-notices', dashboard: 'dashboard', schedule: 'daily-schedule', master: 'master-timetable',
+      'class-creator': 'class-creator', alerts: 'alerts-notices', dashboard: 'dashboard', schedule: 'daily-schedule', master: 'master-timetable',
       classes: 'class-management', students: 'student-management', staff: 'staff-management',
       attendance: 'attendance', approvals: 'attendance', movements: 'student-movements',
       'classroom-management': 'classroom-management', observations: 'student-support',
@@ -128,7 +129,7 @@
       support: 'student-support', alerts: 'alerts-notices'
     },
     'imported-leader': {
-      reports: 'reports-analytics', overview: 'dashboard', timetable: 'master-timetable', 'classroom-management': 'classroom-management', classes: 'class-management', staff: 'staff-management', students: 'student-management',
+      'class-creator': 'class-creator', reports: 'reports-analytics', overview: 'dashboard', timetable: 'master-timetable', 'classroom-management': 'classroom-management', classes: 'class-management', staff: 'staff-management', students: 'student-management',
       attendance: 'attendance', movements: 'student-movements', support: 'student-support',
       workforce: 'relief-workforce', alerts: 'alerts-notices'
     }
