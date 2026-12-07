@@ -263,7 +263,7 @@
 }
 </style>
 <link rel="stylesheet" href="styles/admin-dashboard.css?v=brand-5-1"><script src="admin-dashboard.js?v=command-centre-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=class-finder-1"><script src="render-read-cache.js?v=nav-performance-1"></script><script src="workspace-ui.js?v=class-finder-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=staff-updates-1"></script>
-<script src="student-services.js?v=support-header-1"></script><link rel="stylesheet" href="styles/student-services.css?v=support-inbox-1"><script src="school-workspaces.js?v=class-actions-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=class-actions-1"><script src="staff-finder.js?v=class-finder-1"></script><script src="school-sandbox.js?v=class-actions-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=teacher-schedule-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=brand-5-1"><script defer src="smart-select.js?v=search-first-2"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=workspace-headers-1">
+<script src="student-services.js?v=support-batch-1"></script><link rel="stylesheet" href="styles/student-services.css?v=support-batch-1"><script src="school-workspaces.js?v=class-actions-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=class-actions-1"><script src="staff-finder.js?v=class-finder-1"></script><script src="school-sandbox.js?v=support-batch-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=teacher-schedule-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=brand-5-1"><script defer src="smart-select.js?v=search-first-2"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=workspace-headers-1">
 <style>
 #overlay.rf-teaching-popup:not([open]) {display:none}
 #overlay.rf-teaching-popup {
@@ -5607,7 +5607,13 @@ function rfLegacySupportAccess(){
  if(!staff.some(p=>p.id===actor))return null;
  const teacher=rfTeachingMode(actor)!=='none',canSubmit=!admin&&rfuCan('referrals',['create','manage','review']);
  const students=canSubmit?rfuStudents('referrals').map(p=>({id:p.id,name:p.first+' '+p.last})):[],scope=roles.includes('ylc')&&!roles.some(r=>['principal','deputy'].includes(r))?new Set(rfuStudents('referrals').map(p=>p.id)):null;
- return {actor,teacher,canSubmit,students,scope,staff,manage:admin||roles.some(r=>['principal','deputy'].includes(r)),today,studentName:rfuStudentName};
+ const ids=new Set(students.map(p=>p.id));
+ const lessonsOn=date=>!canSubmit||!teacher?[]:rfTeachingSlots(actor,date).flatMap(slot=>{
+  const period=rfRoomPeriod(slot.period),bell=planning.periods.find(p=>rfRoomPeriod(p.code)===period);
+  const students=new Set(rfTeachingRoster(slot.classCode,date).filter(p=>ids.has(p.id)).map(p=>p.id));
+  return bell&&students.size?[{id:rfRollKey(date,slot.classCode,period),code:slot.classCode,subject:planning.classes.find(c=>c.code===slot.classCode)?.subject,period:/^\d+$/.test(period)?'Period '+period:period,start:bell.start,end:bell.end,students}]:[];
+ });
+ return {actor,teacher,canSubmit,students,scope,staff,lessonsOn,manage:admin||roles.some(r=>['principal','deputy'].includes(r)),today,studentName:rfuStudentName};
 }
 function rfMountLegacySupport(root,settings=false){
  const actor=rfuActor;

@@ -42,12 +42,31 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
   assert.deepEqual(type.recipients,['DEMO-T002']);
   await p.goto(url+'school-sandbox.html?view=rehearsal');
   await login(p,'DEMO-T001');await p.locator('[data-staff-page=support]').click();
+  await p.clock.setFixedTime(new Date(DAY+'T09:40:00+10:00'));
+  assert(await p.locator('.rf-support-inbox-navigation [data-support-new]').isVisible());
+  assert.equal(await p.locator('.rf-support-inbox-head [data-support-new]').count(),0);
   await p.locator('[data-support-new]').click();await dialog.locator('[name=type]').selectOption(type.id);
   assert(await dialog.locator('[name=subject]').evaluate(el=>el.required));
-  await dialog.locator('[name=student]').selectOption('DEMO-S001');
+  assert.match(await dialog.locator('[data-support-lesson-label]').innerText(),/DEMO-ENG7/);
+  assert.match(await dialog.locator('[data-support-lesson-time]').innerText(),/Period 1/);
+  await dialog.locator('[data-support-change-lesson]').click();
+  await dialog.locator('[data-support-lesson]').selectOption('');
+  assert.match(await dialog.locator('[data-support-lesson-label]').innerText(),/General referral/);
+  const lesson=dialog.locator('[data-support-lesson] option').filter({hasText:'DEMO-ENG7'}).first();
+  await dialog.locator('[data-support-lesson]').selectOption(await lesson.getAttribute('value'));
+  assert.match(await dialog.locator('[data-support-lesson-time]').innerText(),/Period 1/);
+  const enrolled=fixture().students.filter(student=>['DEMO-S001','DEMO-S002'].includes(student.id));
+  for(const {id,first,last} of enrolled){
+   await dialog.getByRole('searchbox',{name:'Students'}).fill(first+' '+last);
+   await dialog.locator('[data-support-add="'+id+'"]').click();
+  }
   await dialog.locator('[name=subject]').fill('Senior subject selection');
   await dialog.locator('[name=note]').fill('Please check course options.');
-  await dialog.getByRole('button',{name:'Submit request'}).click();
+  await dialog.getByRole('button',{name:'Submit 2 requests'}).click();
+  const requests=await p.evaluate(key=>JSON.parse(localStorage.getItem(key)).supportInbox.requests,KEY);
+  assert.equal(new Set(requests.map(r=>r.id)).size,2);
+  assert.deepEqual(requests.map(r=>r.student),['DEMO-S001','DEMO-S002']);
+  assert(requests.every(r=>r.lesson.code==='DEMO-ENG7'&&r.lesson.date===DAY&&r.lesson.period==='Period 1'));
   assert.match(await p.locator('[data-support-rows]').innerText(),/Senior subject selection/);
   await p.reload();await login(p,'DEMO-T001');await p.locator('[data-staff-page=support]').click();
   assert.match(await p.locator('[data-support-rows]').innerText(),/Senior subject selection/);
@@ -66,13 +85,16 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
   assert.deepEqual(await supportNav.getByRole('button').allTextContents(),['Student Support','Learning Observations','Student Referrals','My Follow-ups']);
   assert.equal(await heading.getByRole('heading',{level:1}).innerText(),'Student Support');
   assert(await supportNav.evaluate(nav=>nav.previousElementSibling?.matches('.rf-workspace-heading')),'Support navigation sits immediately below the shared page heading');
-  assert(await heading.getByRole('button',{name:'New request',exact:true}).isVisible());
+  const requestButton=page.locator('.rf-support-inbox-navigation').getByRole('button',{name:'New request',exact:true});
+  assert(await requestButton.isVisible());
+  assert.equal(await heading.getByRole('button',{name:'New request',exact:true}).count(),0);
+  assert(await heading.evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector('[data-support-new]'))&Node.DOCUMENT_POSITION_FOLLOWING)));
 
   assert.equal(await page.locator('[data-support-configure]').count(),0);
   await page.locator('[data-support-new]').click();
   const dialog=page.locator('.rf-support-request-dialog');
-  const student=await dialog.locator('[name=student] option').nth(1).getAttribute('value');
-  await dialog.locator('[name=student]').selectOption(student);
+  const student=dialog.locator('[data-support-add]').first();
+  await student.click();
   await dialog.locator('[name=type]').selectOption('assessment');
   await dialog.locator('[name=subject]').fill('Year 9 Mathematics exam');
   await dialog.locator('[name=due]').fill('2026-12-04');
