@@ -261,8 +261,8 @@
  .roll-heading .period{font-size:10px}
 }
 </style>
-<link rel="stylesheet" href="styles/admin-dashboard.css?v=command-centre-1"><script src="admin-dashboard.js?v=command-centre-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=student-sections-1"><script src="render-read-cache.js?v=nav-performance-1"></script><script src="workspace-ui.js?v=phase6-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=phase4-1"></script>
-<script src="student-services.js?v=movement-workspace-1"></script><link rel="stylesheet" href="styles/student-services.css?v=movement-workspace-1"><script src="school-workspaces.js?v=attendance-rail-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=attendance-rail-2"><script src="staff-finder.js?v=student-sections-1"></script><script src="school-sandbox.js?v=movement-workspace-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=phase5-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=search-first-2"><script defer src="smart-select.js?v=search-first-2"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=responsive-brand-1">
+<link rel="stylesheet" href="styles/admin-dashboard.css?v=command-centre-1"><script src="admin-dashboard.js?v=command-centre-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=student-sections-1"><script src="render-read-cache.js?v=nav-performance-1"></script><script src="workspace-ui.js?v=movement-live-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=phase4-1"></script>
+<script src="student-services.js?v=movement-live-1"></script><link rel="stylesheet" href="styles/student-services.css?v=movement-live-1"><script src="school-workspaces.js?v=attendance-rail-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=attendance-rail-2"><script src="staff-finder.js?v=student-sections-1"></script><script src="school-sandbox.js?v=movement-live-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=phase5-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=search-first-2"><script defer src="smart-select.js?v=search-first-2"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=responsive-brand-1">
 </head>
 <body><div id="app"></div>
 <script>
@@ -5515,24 +5515,27 @@ function rfP3Projection(kind){
   const canIssue=demoRole==='teacher'&&!rfuTeacherExtra;
   const ids=new Set((admin?previewStudents:rfuStudents('movements')).map(p=>p.id));
   const ownedPasses=new Set(canIssue?state.movements.filter(p=>!p.returnedAt).map(p=>p.id):[]);
-  const rows=rfAdminMovementRows().filter(p=>ids.has(p.studentId)).map(p=>{
+  const schoolwide=canIssue,schoolIds=new Set(schoolwide?previewStudents.map(p=>p.id):[]);
+  const rows=rfAdminMovementRows().filter(p=>ids.has(p.studentId)||schoolwide&&!p.sample&&!p.returnedAt&&schoolIds.has(p.studentId)).map(p=>{
    const status=p.sample||p.returnedAt?'Returned':'Out',minutes=p.sample?p.minutes:movementDuration(p);
    const flagged=(!p.sample&&status==='Out'&&p.date<today)||(Number.isFinite(minutes)&&minutes>15);
    const departure=p.departedISO?rfServices.movementTime(p.departedISO):p.date+' · '+(p.time||'—');
    const returned=p.returnedISO?rfServices.movementTime(p.returnedISO):p.returnedAt||'—';
    const classCode=p.classId||p.classCode||'',staffId=p.issuedBy||p.staffId||'',elapsed=Number.isFinite(minutes)?minutes+' min':'Not recorded';
+   const ownPass=!p.sample&&ownedPasses.has(p.id),canReturn=ownPass&&ids.has(p.studentId);
    const r=row(p.id,p.date,status,[name(p.studentId)+' · '+p.studentId,p.date,p.destination,departure,returned,classCode||'Not recorded',staffId?rfuStaffName(staffId):'Not recorded',elapsed,flagged?'Overdue':'—',p.sample?'Returned · Training record':status],
-    !p.sample&&status==='Out'&&ownedPasses.has(p.id)?[{id:'return-pass',target:p.id,label:'Mark returned'}]:[]);
-   r.meta={studentId:p.studentId,classCode,destination:p.destination,staffId,departedAt:p.departedISO,departure,elapsed,flagged};
+    status==='Out'&&canReturn?[{id:'return-pass',target:p.id,label:'Mark returned'}]:[]);
+   r.meta={studentId:p.studentId,classCode,destination:p.destination,staffId,departedAt:p.departedISO,departure,elapsed,flagged,ownPass,schoolwideName:ids.has(p.studentId)?'':name(p.studentId)};
    return r;
   }).sort((a,b)=>b.date.localeCompare(a.date)||(Date.parse(b.meta.departedAt)||0)-(Date.parse(a.meta.departedAt)||0));
   const movementHeaders=['Student','Date','Destination','Departure','Return','Class','Issued by','Time out','Exception','Status'];
-  vm.movementWorkspace={canIssue,legacyDay:canIssue,manageDestinations:admin};
+  const history=rows.filter(r=>ids.has(r.meta.studentId));
+  vm.movementWorkspace={canIssue,schoolwide,legacyDay:canIssue,manageDestinations:admin};
   vm.views={
    active:view('Currently out',['Student','Destination','Left at','Time out'],rfServices.movementLiveRows(rows,today),true),
-   history:view('Movement history',movementHeaders,rows,true),
+   history:view('Movement history',movementHeaders,history,true),
    destinations:view('Destinations',['Destination'],rfMovementDestinations.map(d=>row(d,'','Available',[d]))),
-   exceptions:view('Exceptions',movementHeaders,rows.filter(r=>r.status==='Out'&&r.meta.flagged),true)
+   exceptions:view('Exceptions',movementHeaders,history.filter(r=>r.status==='Out'&&r.meta.flagged),true)
   };
  }else if(classroom){
   if(!admin&&!rfClassroomAllowed())return null;
@@ -5561,7 +5564,7 @@ function rfP3Projection(kind){
   vm.metrics=[['Open records',rows.filter(active).length],['Referrals',vm.views.referrals.rows.length],['Due follow-ups',vm.views.followups.rows.length],['Resolved',vm.views.resolved.rows.length]];vm.workflowLabel='Case work';
   if(!admin){if(!modules.includes('observations'))delete vm.views.observations;if(!modules.includes('referrals')){delete vm.views.referrals;delete vm.views.open}if(!modules.some(m=>['tasks','followups'].includes(m))){delete vm.views.tasks;delete vm.views.followups;delete vm.views.outstanding}}
  }else return null;
- const allRows=[...new Map(Object.values(vm.views).flatMap(v=>v.rows).map(r=>[r.id,r])).values()],opts=(key,label)=>[...new Set(allRows.map(r=>r.meta?.[key]).filter(Boolean))].map(v=>[String(v),label?label(v):String(v)]);vm.profileStudentIds=(admin?previewStudents:rfuStudents('students')).map(p=>p.id);vm.profileClassCodes=(admin?planning.classes.filter(c=>c.active):rfuClasses('classes')).map(c=>c.code);
+ const allRows=[...new Map((kind==='movements'?[vm.views.history]:Object.values(vm.views)).flatMap(v=>v.rows).map(r=>[r.id,r])).values()],opts=(key,label)=>[...new Set(allRows.map(r=>r.meta?.[key]).filter(Boolean))].map(v=>[String(v),label?label(v):String(v)]);vm.profileStudentIds=(admin?previewStudents:rfuStudents('students')).map(p=>p.id);vm.profileClassCodes=(admin?planning.classes.filter(c=>c.active):rfuClasses('classes')).map(c=>c.code);
  if(kind!=='attendance')vm.filterOptions={student:opts('studentId',id=>name(id)+' · '+id),...(kind==='support'?{owner:opts('ownerId',rfuStaffName)}:{classFilter:opts('classCode')}),...(kind==='movements'?{destination:opts('destination'),issuer:opts('staffId',rfuStaffName)}:{})};
  return vm;
 }

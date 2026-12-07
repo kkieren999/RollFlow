@@ -1006,23 +1006,26 @@ function schoolServiceProjection(model,kind,{actor=null,mode='admin',delegationI
   vm.metrics=[['Submitted rolls',rolls.filter(r=>r.status==='Submitted').length],['Missing rolls',rolls.filter(r=>r.status==='Not submitted').length],['Drafts',draft.length],['Corrections',corrections.length]];vm.workflowLabel='Mark & review';
   if(!admin&&mode!=='teacher'){delete vm.views.drafts;vm.metrics=vm.metrics.filter(([label])=>label!=='Drafts')}
  }else if(kind==='movements'){
-  const passes=(model.movements||[]).filter(r=>ids.has(r.studentId)),overdueAfter=schoolAlertSettings(model).movementMinutes;
+  const schoolwide=mode==='teacher',overdueAfter=schoolAlertSettings(model).movementMinutes;
+  const passes=(model.movements||[]).filter(p=>ids.has(p.studentId)||schoolwide&&!p.returnedAt&&index.students.has(p.studentId));
   const rows=passes.map(p=>{
    const status=p.returnedAt?'Returned':'Out',minutes=schoolServicesUI.elapsed(p.departedAt,p.returnedAt,now.getTime());
    const flagged=(status==='Out'&&p.date<today)||(minutes!==null&&minutes>overdueAfter);
    const departure=schoolServicesUI.movementTime(p.departedAt),elapsed=minutes===null?'Not recorded':minutes+' min';
-   const canReturn=status==='Out'&&(admin||mode==='teacher'&&p.staffId===actor||mode==='delegated'&&schoolCanDelegate(model,actor,delegationId,'movement.return',p.id,now,index));
+   const ownPass=schoolwide&&p.staffId===actor,student=index.students.get(p.studentId);
+   const canReturn=status==='Out'&&(admin||ownPass&&ids.has(p.studentId)||mode==='delegated'&&schoolCanDelegate(model,actor,delegationId,'movement.return',p.id,now,index));
    const r=row(p.id,p.date,status,[name(p.studentId)+' · '+p.studentId,p.date,p.period,p.destination,departure,p.returnedAt?schoolServicesUI.movementTime(p.returnedAt):'—',p.code||'Not recorded',staff(p.staffId),elapsed,flagged?'Overdue':'—',status],canReturn?[act('return-pass',p.id,'Mark returned')]:[]);
-   r.meta={studentId:p.studentId,classCode:p.code,destination:p.destination,staffId:p.staffId,departedAt:p.departedAt,departure,elapsed,flagged};
+   r.meta={studentId:p.studentId,classCode:p.code,destination:p.destination,staffId:p.staffId,departedAt:p.departedAt,departure,elapsed,flagged,ownPass,schoolwideName:ids.has(p.studentId)?'':student.first+' '+student.last};
    return r;
   }).sort((a,b)=>b.date.localeCompare(a.date)||(Date.parse(b.meta.departedAt)||0)-(Date.parse(a.meta.departedAt)||0));
   const movementHeaders=['Student','Date','Period','Destination','Departure','Return','Class','Issued by','Time out','Exception','Status'];
-  vm.movementWorkspace={canIssue:mode==='teacher'&&lessons.some(l=>l.date===today),manageDestinations:admin};
+  const history=rows.filter(r=>ids.has(r.meta.studentId));
+  vm.movementWorkspace={canIssue:schoolwide&&lessons.some(l=>l.date===today),schoolwide,manageDestinations:admin};
   vm.views={
    active:view('Currently out',['Student','Destination','Left at','Time out'],schoolServicesUI.movementLiveRows(rows,today),true),
-   history:view('Movement history',movementHeaders,rows,true),
+   history:view('Movement history',movementHeaders,history,true),
    destinations:view('Destinations',['Destination'],schoolDestinations(model).map(d=>row(d,'','Available',[d]))),
-   exceptions:view('Exceptions',movementHeaders,rows.filter(r=>r.status==='Out'&&r.meta.flagged),true)
+   exceptions:view('Exceptions',movementHeaders,history.filter(r=>r.status==='Out'&&r.meta.flagged),true)
   };
  }else if(kind==='classroom'){
   const records=schoolServiceArray(model,'classroomRecords').filter(r=>ids.has(r.studentId)&&codes.has(r.classCode));
@@ -1047,7 +1050,7 @@ function schoolServiceProjection(model,kind,{actor=null,mode='admin',delegationI
 
   vm.metrics=[['Open records',rows.filter(active).length],['Referrals',cases.filter(r=>r.kind==='Referral').length],['Due follow-ups',vm.views.followups.rows.length],['Resolved',vm.views.resolved.rows.length]];vm.workflowLabel='Case work';
  }else return null;
- const allRows=[...new Map(Object.values(vm.views).flatMap(v=>v.rows).map(r=>[r.id,r])).values()],options=(key,label)=>[...new Set(allRows.map(r=>r.meta?.[key]).filter(v=>v!==undefined&&v!==null&&v!==''))].map(v=>[String(v),label?label(v):String(v)]);
+ const allRows=[...new Map((kind==='movements'?[vm.views.history]:Object.values(vm.views)).flatMap(v=>v.rows).map(r=>[r.id,r])).values()],options=(key,label)=>[...new Set(allRows.map(r=>r.meta?.[key]).filter(v=>v!==undefined&&v!==null&&v!==''))].map(v=>[String(v),label?label(v):String(v)]);
  const directoryIds=admin||mode==='teacher'||scope.sections.has('students')?ids:new Set();vm.profileStudentIds=[...directoryIds];vm.profileClassCodes=admin||mode==='teacher'||scope.sections.has('timetable')?[...codes]:[];
  if(kind!=='attendance')vm.filterOptions={...(kind==='support'?{owner:options('ownerId',staff),priority:options('priority')}:{classFilter:options('classCode')}),student:options('studentId',id=>name(id)+' · '+id),...(kind==='movements'?{destination:options('destination'),issuer:options('staffId',staff)}:{})};
  if(kind==='classroom')vm.views['class-lists'].actions=true;
