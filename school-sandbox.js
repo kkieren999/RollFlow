@@ -2171,8 +2171,8 @@ function schoolSupportAccess(){
  const ids=teaching?.students??(leadership?.sections.has('support')?leadership.students:new Set());
  const lessonsOn=date=>(teaching?.lessons||[]).filter(lesson=>lesson.date===date).flatMap(lesson=>{
   const students=new Set((index.byClass.get(lesson.code)||[]).filter(p=>ids.has(p.id)).map(p=>p.id));
-  const period=lesson.period;
-  return students.size?[{id:lesson.key,code:lesson.code,subject:index.classes.get(lesson.code)?.subject,period:/^P?\d+$/i.test(period)?'Period '+period.replace(/^P/i,''):period,start:lesson.start,end:lesson.end,students}]:[];
+  const period=lesson.period,klass=index.classes.get(lesson.code),teacher=index.staff.get(schoolLessonOwner(model,lesson,index));
+  return students.size?[{id:lesson.key,code:lesson.code,name:klass?.name,subject:klass?.subject,teacher:teacher?teacher.first+' '+teacher.last:'',period:/^P?\d+$/i.test(period)?'Period '+period.replace(/^P/i,''):period,start:lesson.start,end:lesson.end,students}]:[];
  });
  return {actor,teacher:mode==='teacher',canSubmit:ids.size>0,scope:leadership?.students??null,lessonsOn,
   students:model.students.filter(p=>ids.has(p.id)).map(p=>({id:p.id,name:p.first+' '+p.last})),
@@ -2310,7 +2310,7 @@ renderWorkspace=function(){
    persist(schoolRecordAttendanceMovement(model,session,schoolP3Options().mode,fields));
   });
  }
- if(kind==='support'&&!delegationMode){schoolServices.supportLegacyTools(root,serviceState,serviceState.tab!=='overview');schoolMountSupport(root)}
+ if(kind==='support'&&!delegationMode)schoolMountSupport(root);
 
 };
 

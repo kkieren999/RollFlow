@@ -479,8 +479,6 @@ button.rf-support-request-row:hover,button.rf-support-request-row:focus-visible{
 .rf-support-request-status{justify-self:start;padding:3px 7px;border-radius:6px;background:var(--rf-tint,var(--rf-surface));font-size:12px;font-weight:650}
 .rf-support-request-status[data-status="Needs info"]{background:var(--rf-warning-tint,#fff1d5);color:var(--rf-warning-text,#6d4200)}
 .rf-support-inbox-empty{margin:0;padding:18px;border:1px dashed var(--rf-border);border-radius:10px;color:var(--rf-muted)}
-.rf-support-existing{margin-block:12px;min-width:0}
-.rf-support-existing>summary{margin-bottom:8px;padding:7px 0;cursor:pointer;font-weight:650}
 .rf-support-request-dialog .rf-ui-stack{display:grid;gap:12px}
 .rf-support-request-dialog [data-support-message]:empty{display:none}
 .rf-support-request-dialog [data-support-message]{color:var(--rf-critical-text,var(--rf-text))}
@@ -490,17 +488,17 @@ button.rf-support-request-row:hover,button.rf-support-request-row:focus-visible{
 
 .rf-support-lesson{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .rf-support-lesson strong,.rf-support-lesson small{display:block}
-.rf-support-lesson-picker{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+.rf-support-lesson-picker [data-support-class-results] .rfsf-result{width:100%;text-align:left}
+.rf-support-lesson-picker [data-support-class-results] .rfsf-empty{margin:0}
 .rf-support-request-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px}
 .rf-support-request-fields:empty{display:none}
-.rf-support-lesson-picker[hidden]{display:none}
 .rf-support-students{gap:6px}
 .rf-support-students input[type=search]{width:100%;min-width:0}
 .rf-support-picks,.rf-support-student-results{display:flex;gap:6px;flex-wrap:wrap}
 .rf-support-picks:empty,.rf-support-student-results:empty{display:none}
 .rf-support-picks .rf-ui-button{background:var(--rf-success-bg);color:var(--rf-success-text);padding-inline:9px}
 .rf-support-student-results .rf-ui-button{flex:1 1 42%;display:flex;justify-content:space-between;gap:8px;text-align:left}
-@media(max-width:480px){.rf-support-lesson-picker{grid-template-columns:1fr}.rf-support-student-results .rf-ui-button{flex-basis:100%}}
+@media(max-width:480px){.rf-support-student-results .rf-ui-button{flex-basis:100%}}
 
 .rf-attendance-movement-actions{display:flex;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
 .rf-attendance-movement-register{padding:10px 14px;border:1px solid var(--rf-border);border-radius:var(--rf-radius-card,12px);background:var(--rf-surface)}

@@ -194,7 +194,7 @@ async function signOut(page){
   await staffPage.locator('#movement button:not([type=button])').click();
   assert.match(await staffPage.locator("#notice").innerText(),/Pass issued/);
   await staffPage.locator('[data-staff-page="support"]').click();
-  await staffPage.locator('.rf-support-existing > summary').click();
+
   await staffPage.locator('#support [name="student"]').selectOption("DEMO-S002");
   await staffPage.locator('#support [name="kind"]').selectOption("Follow-up");
   await staffPage.locator('#support [name="note"]').fill("Fictional support check");
@@ -225,7 +225,7 @@ async function signOut(page){
   // The connected support view can also be opened directly; no legacy fixtures.
   const support=await main.context().newPage();
   await support.goto("http://127.0.0.1:"+server.address().port+"/school-sandbox.html?view=support");
-  await support.locator('.rf-support-existing > summary').click();
+
   await support.getByRole("button",{name:"Complete",exact:true}).waitFor();
   assert.match(await support.locator("#app").innerText(),/Fictional support check/);
   await support.getByRole("button",{name:"Complete",exact:true}).click();
@@ -348,7 +348,7 @@ async function signOut(page){
     await reporter.locator('#login select').selectOption("DEMO-T001");
     await reporter.locator('#login button:not([type=button])').click();
     await reporter.locator('[data-staff-page="support"]').click();
-    await reporter.locator('.rf-support-existing > summary').click();
+
   };
   await reporterLogin();
   await reporter.locator('#support [name="student"]').selectOption("DEMO-S002");
@@ -362,7 +362,7 @@ async function signOut(page){
   caseAdmin.on("pageerror",e=>errors.push(e.message));
   await caseAdmin.clock.setFixedTime(new Date("2026-12-01T00:30:00Z"));
   await caseAdmin.goto("http://127.0.0.1:"+server.address().port+"/school-sandbox.html?view=support");
-  await caseAdmin.locator('.rf-support-existing > summary').click();
+
   await caseAdmin.locator(".case-detail summary").click();
   await caseAdmin.locator('[data-case-form="Assign"] [name="owner"]').selectOption("DEMO-T003");
   await caseAdmin.getByRole("button",{name:"Assign case owner"}).click();
@@ -375,7 +375,7 @@ async function signOut(page){
   await caseOwner.locator('#login select').selectOption("DEMO-T003");
   await caseOwner.locator('#login button:not([type=button])').click();
   await caseOwner.locator('[data-leader-page="support"]').click();
-  await caseOwner.locator('.rf-support-existing > summary').click();
+
   await caseOwner.locator(".case-detail summary").click();
   assert.match(await caseOwner.locator(".case-detail").innerText(),/Fictional referral for case regression/);
   await caseOwner.locator('[data-case-form="Intervention"] [name="note"]').fill("Fictional intervention strategy");
