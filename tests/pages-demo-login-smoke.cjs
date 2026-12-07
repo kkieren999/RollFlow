@@ -236,10 +236,14 @@ async function test() {
     console.log('PASS: student profiles, semester attendance action, incidents, admin referrals and configurable choices.');
 
     // Newly approved classroom modules and local teacher tools.
-    for(const route of ['attendance-overview','classroom-management','student-support','follow-ups']){
+    for(const route of ['attendance-overview','student-support','follow-ups']){
       await openRoute(page,'data-nav',''+route+'');
       assert(await page.locator('.rf-module-root').isVisible(),'Module failed to render: '+route);
     }
+    await openRoute(page,'data-nav','classroom-management');
+    const classroomDialog=page.getByRole('dialog',{name:'Classroom Management'});
+    await classroomDialog.getByRole('searchbox',{name:'Search for a student'}).waitFor();
+    await classroomDialog.getByRole('button',{name:'Cancel',exact:true}).click();
     await openRoute(page,'data-nav','follow-ups');
     await page.locator('#rf-followup-form [name="title"]').fill('Fictional follow-up');
     await page.locator('#rf-followup-form button:not([type=button])').first().click();
@@ -850,6 +854,11 @@ async function test() {
       await page.setViewportSize(size);
       for (const route of ['home','timetable','master','finder','search','movements','alerts','profile','preferences','help','attendance-overview','classroom-management','student-support','follow-ups']) {
         await openRoute(page,'data-nav',route);
+        if(route==='classroom-management'){
+          const bounds=await classroomDialog.boundingBox();
+          assert(bounds&&bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=size.width&&bounds.y+bounds.height<=size.height,'Classroom popup exceeds viewport');
+          await classroomDialog.getByRole('button',{name:'Close',exact:true}).click();
+        }
         await assertWorkspaceFits('Teacher '+route+' '+JSON.stringify(size), '.content-shell>.main');
       }
     }
