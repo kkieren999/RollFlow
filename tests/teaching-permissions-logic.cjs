@@ -38,11 +38,11 @@ const pastDay='2026-11-19',pastKey=pastDay+'|M8|1',pastStore=data.rollflow_teach
 pastStore.marks[pastKey]={s1:'P',s2:'A'};
 pastStore.submitted[pastKey]={actor:'hod',at:'2026-11-19T01:00:00Z',period:'1'};
 const past=rfTeachingReceipt(pastDay,'M8','1');
-check('Only the submitting teacher can edit their past roll',rfCanEditPastRoll('hod','M8',pastDay,'1',past)&&!rfCanEditPastRoll('teacher','M8',pastDay,'1',past));
-check('Current submissions cannot use the historical editor',!rfCanEditPastRoll('hod','M8','2026-11-26','1'));
-check('A correction requires a reason',!!rfSavePastRoll('hod','M8',pastDay,'1',past,{s1:'L'},''));
-check('A valid correction preserves the original submission',rfSavePastRoll('hod','M8',pastDay,'1',past,{s1:'L'},'Late arrival confirmed')===''&&pastStore.marks[pastKey].s1==='L'&&pastStore.submitted[pastKey].at==='2026-11-19T01:00:00Z');
-check('A stale editor cannot overwrite changed history',!!rfSavePastRoll('hod','M8',pastDay,'1',past,{s1:'A'},'Stale change'));
+check('Only the submitting teacher can edit their past roll',rfCanCorrectRoll('hod','M8',pastDay,'1',past)&&!rfCanCorrectRoll('teacher','M8',pastDay,'1',past));
+check('Today’s submissions support corrections',rfCanCorrectRoll('hod','M8','2026-11-26','1'));
+check('A correction requires a reason',!!rfSaveRollCorrection('hod','M8',pastDay,'1',past,{s1:'L'},''));
+check('A valid correction preserves the original submission',rfSaveRollCorrection('hod','M8',pastDay,'1',past,{s1:'L'},'Late arrival confirmed')===''&&pastStore.marks[pastKey].s1==='L'&&pastStore.submitted[pastKey].at==='2026-11-19T01:00:00Z');
+check('A stale editor cannot overwrite changed history',!!rfSaveRollCorrection('hod','M8',pastDay,'1',past,{s1:'A'},'Stale change'));
 check('Revoked delegation prevents teaching', (cfg.hod.teachingMode='none',rfTeachingSlots('hod','2026-11-26').length===0));
 return checks;
 `;

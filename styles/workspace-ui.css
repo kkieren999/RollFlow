@@ -233,3 +233,21 @@ body :is(#app, main, dialog) .rf-record-search > button.rfsf-search-clear:hover 
 body label.rfsf-search-label { font-size: 12px; font-weight: 650; }
 .directory-search > .rfsf-search-group { flex: 1; min-width: min(230px,100%); }
 .rf-service-controls > .rfsf-search-group, .rf-module-controls > .rfsf-search-group { flex: 1 1 200px; }
+
+/* The correction reason stays with the open roll and uses the native popover layer. */
+.rf-roll-reason {
+ width:min(410px,calc(100vw - 28px));
+ max-height:calc(100dvh - 28px);
+ padding:16px;
+ box-sizing:border-box;
+ border:1px solid var(--rf-border);
+ border-radius:var(--rf-radius-card,12px);
+ background:var(--rf-surface);
+ color:var(--rf-text);
+ box-shadow:0 12px 36px rgb(23 44 61 / 22%);
+}
+.rf-roll-reason h3{margin:0 0 10px}
+.rf-roll-reason-options{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.rf-roll-reason-options .rf-ui-button{min-height:34px}
+.rf-roll-reason textarea{width:100%;box-sizing:border-box}
+.rf-roll-reason [role=alert]:empty{display:none}

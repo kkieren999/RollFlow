@@ -66,10 +66,11 @@ async function signOut(page){
   assert.equal(await page.locator('#roll select').first().inputValue(),"Present");
   assert.equal(await page.locator('#roll select').last().inputValue(),"Absent");
   assert(await page.locator("#roll select").first().isDisabled(),"Submitted attendance must be locked");
-  await page.getByRole("button",{name:"Correct submitted roll"}).click();
+  await page.getByRole("button",{name:"Edit roll"}).click();
   await page.locator("#roll select").first().selectOption("Late");
+  await page.getByRole("button",{name:"Save changes",exact:true}).click();
   await page.locator("#roll textarea[name=reason]").fill("Fictional correction verification");
-  await page.getByRole("button",{name:"Save attendance correction"}).click();
+  await page.getByRole("button",{name:"Save correction",exact:true}).click();
   assert.match(await page.locator("#notice").innerText(),/Attendance correction saved/);
   assert(await page.locator("#roll select").first().isDisabled());
   const correction=await page.evaluate(()=>JSON.parse(localStorage.getItem("rollflow_fictional_school_sandbox_v1")).attendanceCorrections[0]);
