@@ -149,7 +149,10 @@ body[data-theme="Dark"] .rf-modern-page[data-rf-modern="timetable"] .rf-timetabl
 .rf-attendance-rail-header > :is(.rf-example1-hero-main,.rf-ui-header-copy,.rf-attendance-rail-copy) {min-width:0;padding:12px 16px}
 .rf-imported-roll-header {
  margin-bottom:12px;
+ padding:0;
  overflow:hidden;
+ background:var(--rf-surface,#fff);
+ color:var(--rf-text,#183247);
  border:1px solid var(--rf-border,#dce5ee);
  border-inline-start:0;
  border-radius:9px;
