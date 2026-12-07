@@ -97,7 +97,7 @@ async function openRoute(page,attr,route){
  }
  if(teacher&&route==='alerts')assert.equal(await page.locator('.top-user [data-nav="alerts"]').count(),0);
  if(teacher&&route==='home')route='timetable';
- const parents=teacher?{'follow-ups':'student-support'}:{'student-actions':'student-actions','master':'timetable','classes':'timetable','roles':'accounts','audit':'security','data':'oneschool'};
+ const parents=teacher?{}:{'student-actions':'student-actions','master':'timetable','classes':'timetable','roles':'accounts','audit':'security','data':'oneschool'};
  const primary=await page.locator('.nav-primary ['+attr+'="'+route+'"]').count()?route:parents[route]||route;
  const nav=page.locator('.nav-primary ['+attr+'="'+primary+'"]');
  if(!await nav.isVisible())await page.locator('[data-rf-portal-menu]').click();
@@ -237,27 +237,19 @@ async function test() {
     console.log('PASS: student profiles, semester attendance action, incidents, admin referrals and configurable choices.');
 
     // Newly approved classroom modules and local teacher tools.
-    for(const route of ['attendance-overview','student-support','follow-ups']){
+    for(const route of ['attendance-overview','student-support']){
       await openRoute(page,'data-nav',''+route+'');
       assert(await page.locator(route==='student-support'?'[data-rf-support-inbox]':'.rf-module-root').isVisible(),'Module failed to render: '+route);
     }
     await openRoute(page,'data-nav','classroom-management');
     const classroomDialog=page.getByRole('dialog',{name:'Classroom Management'});
-    await classroomDialog.getByRole('searchbox',{name:'Search for a student'}).waitFor();
+    await classroomDialog.getByRole('searchbox',{name:'Search classes by code, name, subject or teacher'}).waitFor();
     await classroomDialog.getByRole('button',{name:'Cancel',exact:true}).click();
-    await openRoute(page,'data-nav','follow-ups');
-    await page.locator('#rf-followup-form [name="title"]').fill('Fictional follow-up');
-    await page.locator('#rf-followup-form button:not([type=button])').first().click();
-    const createdFollowup = page.locator('.rf-module-task').filter({
-      has: page.getByText('Fictional follow-up', { exact: true })
-    });
-    await createdFollowup.waitFor({state:'visible'});
-    assert.equal(await createdFollowup.count(),1,'Expected exactly one newly created follow-up');
-    assert(await createdFollowup.getByRole('button',{name:'Complete',exact:true}).isVisible());
-    await createdFollowup.getByRole('button',{name:'Complete',exact:true}).click();
-    assert(await createdFollowup.getByRole('button',{name:'Reopen',exact:true}).isVisible(),
-      'The newly created follow-up should be completed');
-    assert.equal(await createdFollowup.evaluate(task=>task.classList.contains('complete')),true);
+    assert.equal(await page.locator('.rf-compact-tabs [data-nav="follow-ups"]').count(),0,'The retired Student Support menu stays hidden');
+    await page.getByRole('button',{name:'New request',exact:true}).click();
+    const supportRequest=page.getByRole('dialog',{name:'New support request'});
+    await supportRequest.getByText('Find a class to get started',{exact:true}).waitFor();
+    await supportRequest.getByRole('button',{name:'Cancel',exact:true}).click();
     await openRoute(page,'data-nav','finder');
     assert.equal(await page.locator('.rf-compact-tabs').count(),0,'Class Finder remains a standalone page');
     assert.equal(await page.locator('[data-nav="seating-plans"],[data-nav="class-lists"]').count(),0,'Retired navigation stays absent');
@@ -281,7 +273,7 @@ async function test() {
     assert.equal(await page.locator('[data-nav="attendance-overview"]').count(),0,'Administrator-hidden module stays absent');
     await openRoute(page,'data-nav','timetable');
     assert.match(await page.locator('.rf-scheduling-notices').innerText(),/Fictional assembly/);
-    console.log('PASS: teacher modules, follow-up completion, standalone Class Finder, admin visibility and contextual scheduling exceptions.');
+    console.log('PASS: teacher modules, support request class search, standalone Class Finder, admin visibility and contextual scheduling exceptions.');
     await signOut(page);
     await logIn(page,'admin','admin','.v31-admin');
     await openRoute(page,'data-admin-page','teacher-modules');
@@ -871,7 +863,7 @@ async function test() {
     const deviceSizes = [{width:1920,height:1200},{width:1024,height:768},{width:768,height:1024},{width:820,height:1180}];
     for (const size of deviceSizes) {
       await page.setViewportSize(size);
-      for (const route of ['home','timetable','finder','search','movements','alerts','profile','preferences','help','attendance-overview','classroom-management','student-support','follow-ups']) {
+      for (const route of ['home','timetable','finder','search','movements','alerts','profile','preferences','help','attendance-overview','classroom-management','student-support']) {
         await openRoute(page,'data-nav',route);
         if(route==='classroom-management'){
           const bounds=await classroomDialog.boundingBox();

@@ -347,14 +347,27 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NEXT,N
    }
    if(kind==='classroom'&&attr!=='data-admin-page'){
     const dialog=page.getByRole('dialog',{name:'Classroom Management'});
-    const search=dialog.getByRole('searchbox',{name:'Search for a student'});
-    await search.waitFor();
-    assert.equal(await search.evaluate(el=>el===document.activeElement),true);
+    const classSearch=dialog.getByRole('searchbox',{name:'Search classes by code, name, subject or teacher'});
+    await classSearch.waitFor();
+    assert.equal(await classSearch.evaluate(el=>el===document.activeElement),true);
+    await dialog.getByText('Find a class to get started',{exact:true}).waitFor();
+    await dialog.getByText('Enter a class code, name, subject or teacher. The full class list stays hidden.',{exact:true}).waitFor();
+    assert.equal(await dialog.locator('[data-rf-classroom-class]').count(),0);
     assert.equal(await page.locator('[data-service-kind=classroom]').count(),0,'Classroom launch leaves the current workspace in place');
     if(['teacher','aide'].includes(id)){
+     await classSearch.fill(id==='aide'?'08':'7');
+     await dialog.locator('[data-rf-classroom-class]').first().click();
+     const search=dialog.getByRole('searchbox',{name:'Search for a student'});
      await search.fill('S');
      const result=dialog.locator('[data-rf-classroom-select]').first();
      const studentId=await result.getAttribute('data-rf-classroom-select');
+     assert.equal(await dialog.locator('[data-rf-classroom-class]').count(),0,'Class matches are replaced by the student picker');
+     await dialog.getByRole('button',{name:'Change class'}).click();
+     await dialog.getByText('Find a class to get started',{exact:true}).waitFor();
+     assert.equal(await classSearch.inputValue(),'');
+     await classSearch.fill(id==='aide'?'08':'7');
+     await dialog.locator('[data-rf-classroom-class]').first().click();
+     await search.fill('S');
      await result.click();
      await dialog.getByRole('heading',{name:'Choose an action'}).waitFor();
      await dialog.getByRole('button',{name:'Uniform violation'}).click();
