@@ -934,7 +934,7 @@ function schoolWorkspaceProjection(model,{actor=null,mode="teacher",delegationId
   if(!scope)return null;
  }
  const canStudents=admin||scope.sections.has("students"),canStaff=admin||scope.sections.has("workforce"),canAttendance=admin||scope.sections.has("attendance"),canClasses=admin||scope.sections.has("timetable"),allowedClasses=admin?model.classes:model.classes.filter(c=>scope.classes.has(c.code));
- const students=canStudents?model.students.filter(p=>admin||scope.students.has(p.id)).map(p=>({id:p.id,name:p.first+" "+p.last,preferred:p.preferred||"",code:p.id,groups:[p.year===0?"Prep":"Year "+p.year],roles:[p.group].filter(Boolean),status:["active","inactive","left"].includes(p.status)?p.status:"unknown"})):[];
+ const students=canStudents?model.students.filter(p=>admin||scope.students.has(p.id)).map(p=>({id:p.id,name:p.first+" "+p.last,first:p.first,last:p.last,year:p.year,homeGroup:p.group,preferred:p.preferred||"",code:p.id,groups:[p.year===0?"Prep":"Year "+p.year],roles:[p.group].filter(Boolean),status:["active","inactive","left"].includes(p.status)?p.status:"unknown"})):[];
  const staff=model.staff.filter(p=>admin||scope.staffIds.has(p.id)).map(p=>({id:p.id,name:p.first+" "+p.last,code:p.staffCode||p.id,groups:[...new Set((index.byStaff.get(p.id)||[]).filter(l=>admin||scope.lessonKeys.has(l.key)).map(l=>index.classes.get(l.code)?.subject).filter(Boolean))],roles:[LEADERSHIP_ROLES[schoolLeadershipAssignment(model,p.id,index)?.role]?.label].filter(Boolean),status:!p.active?"inactive":p.changed?"active":"pending"}));
  const studentIds=new Set(students.map(p=>p.id)),staffIds=new Set(staff.map(p=>p.id));
  const draftKeys=new Set(mode==='teacher'?schoolServiceArray(model,'attendanceDrafts').filter(r=>r.staffId===actor).map(r=>r.lessonKey):[]),visibleRosterCounts=new Map();for(const m of model.memberships)if(studentIds.has(m.id))visibleRosterCounts.set(m.code,(visibleRosterCounts.get(m.code)||0)+1);
@@ -2087,7 +2087,10 @@ function schoolP2Navigate(action,target,sourceButton){
  if(action==='class-options'&&sourceButton&&source==='classes'&&ctx.canClasses){
   const klass=ctx.classes.find(c=>c.code===target);if(!klass)return;
   const actor=session,lessons=ctx.lessons.filter(l=>l.code===target).map(l=>({...l,teacher:ctx.staff.find(p=>p.id===l.staffId)?.name||''}));
-  schoolP2.classActionDialog({source:sourceButton,container:app,klass,lessons,now:ctx.now,
+  const stamp=JSON.stringify([session,leaderMode,delegationMode,delegationId]);
+  const getContext=()=>sourceButton.isConnected&&schoolP2Page()==='classes'&&localStorage.getItem(KEY)===storedRaw&&stamp===JSON.stringify([session,leaderMode,delegationMode,delegationId])?schoolP2Context():null;
+  const printRoll=schoolP2.classRollData(ctx,target)?trigger=>schoolP2.printClassRoll(getContext,target,trigger):null;
+  schoolP2.classActionDialog({source:sourceButton,container:app,klass,lessons,printRoll,now:ctx.now,
    availability(l){
     const inTeaching=actor&&session===actor&&schoolP3Options().mode==='teacher'&&schoolP2Page()==='classes';
     const roll=Boolean(inTeaching&&l.staffId===actor&&schoolStaffScope(model,actor).lessons.some(x=>x.key===l.id&&canMarkLesson(x)));
