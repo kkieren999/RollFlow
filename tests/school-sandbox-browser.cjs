@@ -207,6 +207,7 @@ async function signOut(page){
   await movement.getByRole('tab',{name:'History',exact:true}).click();
   await movement.locator('[data-movement-day] summary').click();
   await movement.locator("#movement-student").selectOption("DEMO-S002");
+  assert(await movement.locator("[data-movement-day]").evaluate(el=>el.open),"Review stays expanded when the selected student changes");
   assert.match(await movement.getByRole("heading",{name:"Student movement day review"}).locator("..").innerText(),/P1.*09:00.*Fictional wellbeing/s);
   await movement.getByRole("button",{name:"Mark returned"}).click();
   assert.match(await movement.locator("#notice").innerText(),/Pass returned/);
