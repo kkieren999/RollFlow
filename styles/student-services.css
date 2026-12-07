@@ -570,3 +570,14 @@
 .rf-absence-record .rf-absence-notice{background:var(--rf-context);padding:8px 10px;border-radius:var(--rf-control-radius)}
 .rf-absence-dialog [data-absence-error]{color:var(--rf-danger-text)}
 @media(max-width:480px){.rf-absence-preview label{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;padding:5px 0}.rf-absence-preview label span:last-child{grid-column:2;margin-left:0}}
+
+.rf-office-history,.rf-office-history article{display:grid;gap:8px}
+.rf-office-history h3{margin:0;font-size:1rem}
+.rf-office-history article{border:1px solid var(--rf-border);border-radius:var(--rf-control-radius);padding:10px}
+.rf-office-history ol,.rf-office-history ul{margin:0;padding-inline-start:1.4rem}
+.rf-office-history article>ol{list-style:none;padding:0}
+.rf-office-attendance-dialog [data-office-evidence]{max-height:180px;overflow:auto}
+.rf-office-attendance-dialog input[type=checkbox]{width:auto;margin:0;accent-color:var(--rf-action)}
+.rf-office-attendance-dialog [data-office-error]{color:var(--rf-danger-text)}
+.rf-service-heading [data-office-labels]{margin-inline-start:auto}
+.rf-office-attendance-dialog [hidden]{display:none}

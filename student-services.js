@@ -94,6 +94,11 @@ function attendanceExceptions(vm,s){
   if(!explanations.has(x.lessonKey))explanations.set(x.lessonKey,new Set());
   explanations.get(x.lessonKey).add(x.studentId);
  }
+ const officeDecisions=new Map();
+ for(const item of vm.officialReviews||[]){
+  if(item.date===day&&people.has(item.studentId)&&lessonIds.has(item.lessonKey))
+   officeDecisions.set(JSON.stringify([item.lessonKey,item.studentId]),item.explained);
+ }
  const periods=[...new Set(lessons.map(r=>r.period))].sort((a,b)=>(config.periods[a]?.start||'').localeCompare(config.periods[b]?.start||'')||a.localeCompare(b,'en-AU',{numeric:true}));
  for(const lesson of lessons){
   const roster=[...new Set(config.roster(lesson))].filter(id=>people.has(id));
@@ -103,7 +108,8 @@ function attendanceExceptions(vm,s){
    const relevant=events.filter(r=>r.lessons.some(l=>l.id===lesson.id));
    const event=relevant[0],outsideLesson=events.length===1&&event&&(
     event.kind==='arrival'&&slot?.end&&event.time>=slot.end||event.kind==='departure'&&slot?.start&&event.time<=slot.start);
-   const raw=lesson.marks[id],mark=!submitted?'pending':conflicts.has(id)?'conflict':raw==='A'&&(explained?.has(id)||outsideLesson)?'explained':['P','L','A'].includes(raw)?raw:'missing';
+   const decision=officeDecisions.get(JSON.stringify([lesson.id,id]));
+   const raw=lesson.marks[id],mark=!submitted?'pending':conflicts.has(id)?'conflict':raw==='A'&&(decision??(explained?.has(id)||outsideLesson))?'explained':['P','L','A'].includes(raw)?raw:'missing';
    const notes=relevant.map(r=>(r.kind==='arrival'?'Arrived at ':'Left at ')+attendanceMovementTime(r.time));
    const entry={student:people.get(id),mark,lesson,notes};
    if(!timeline.has(id))timeline.set(id,[]);
@@ -164,7 +170,7 @@ function openExceptionRoll(trigger,vm,roll,studentId){
 }
 const absenceReasons=Object.freeze(['Medical appointment','Illness','Family reasons','Other']);
 const absenceDateLabel=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Brisbane',weekday:'short',day:'numeric',month:'short',year:'numeric'});
-function absenceRows(vm,student){
+function absenceRows(vm,student,day){
  const config=vm.absenceRecord,data=vm.attendanceData;
  if(!config||!data?.students.some(p=>p.id===student))return [];
  const classes=new Map(data.classes.filter(c=>c.studentIds.includes(student)).map(c=>[c.code,c]));
@@ -172,7 +178,7 @@ function absenceRows(vm,student){
  const rows=[];
  for(const roll of data.records){
   const klass=classes.get(roll.code);
-  if(!klass||roll.date>vm.today||config.enrolled&&!config.enrolled(student,roll))continue;
+  if(!klass||day&&roll.date!==day||roll.date>vm.today||config.enrolled&&!config.enrolled(student,roll))continue;
   const mark=Object.hasOwn(roll.marks,student)?roll.marks[student]:'';
   const exact=Boolean(roll.period&&roll.period!=='Historical roll'&&config.start(roll));
   if(!exact&&!mark)continue;
@@ -213,8 +219,203 @@ function absenceHistory(vm,s){
   const x=r.explanation;
   return '<details><summary>Explained · '+esc(x.reason)+'</summary>'+(x.note?'<p>'+esc(x.note)+'</p>':'')+'<p>Recorded by '+esc(vm.absenceRecord.name(x.actor))+' · '+esc(movementTime(x.at))+'</p></details>';
  };
- return '<section class="rf-absence-record"><header><div><h2>'+esc(student.name)+'</h2><p>Student attendance · '+esc(student.id)+'</p></div><div class="rf-absence-actions"><button type="button" data-absence-back>Back to students</button>'+(vm.absenceRecord.writable?'<button type="button" class="rf-absence-primary" data-absence-open>Record explanation</button>':'')+'</div></header>'+(s.absenceNotice?'<p class="rf-absence-notice" role="status">'+esc(s.absenceNotice)+'</p>':'')+(rows.length?UI.table({headers:['Date','Period','Class','Roll mark','Explanation'],label:'Student attendance record',rowsHtml:rows.slice(0,s.limit).map(r=>[esc(date(r.date)),esc(r.period||'Historical roll'),esc(r.code),esc(absenceMark(r)),explanation(r)])}):'<p>No attendance periods in this view.</p>')+(rows.length>s.limit?'<button type="button" data-service-more>Show more records</button>':'')+(s.absenceSavedRange?'<button type="button" data-absence-all>Show all recorded dates</button>':'')+'</section>';
+ return '<section class="rf-absence-record"><header><div><h2>'+esc(student.name)+'</h2><p>Student attendance · '+esc(student.id)+'</p></div><div class="rf-absence-actions"><button type="button" data-absence-back>Back to students</button>'+(vm.officeAttendance?.writable?'<button type="button" class="rf-absence-primary" data-office-decision="">Record office decision</button>':'')+(vm.absenceRecord.writable?'<button type="button" data-absence-open>Record explanation</button>':'')+'</div></header>'+(s.absenceNotice?'<p class="rf-absence-notice" role="status">'+esc(s.absenceNotice)+'</p>':'')+officeAttendanceHistory(vm,student.id)+(rows.length?UI.table({headers:['Date','Period','Class','Roll mark','Explanation'],label:'Student attendance record',rowsHtml:rows.slice(0,s.limit).map(r=>[esc(date(r.date)),esc(r.period||'Historical roll'),esc(r.code),esc(absenceMark(r)),explanation(r)])}):'<p>No attendance periods in this view.</p>')+(rows.length>s.limit?'<button type="button" data-service-more>Show more records</button>':'')+(s.absenceSavedRange?'<button type="button" data-absence-all>Show all recorded dates</button>':'')+'</section>';
 }
+// OneSchool assigns separate codes for duration and reason. Local labels are optional.
+const officialAbsenceTypes=Object.freeze({
+ A:'Entire day',M:'Morning',P:'Afternoon',L:'Late arrival (no penalty)',E:'Early departure (no penalty)'
+});
+const officialAbsenceReasons=Object.freeze({
+ A:'School activity',B:'Attendance not required',C:'Excursion',D:'Sorry Business',F:'Off campus activity',
+ G:'Family reasons',H:'Holiday',I:'Illness and medical appointments',J:'Unauthorised',N:'Natural disaster',
+ O:'Other',P:'Short suspension',Q:'Long suspension',R:'Suspension pending exclusion',S:'Representative sport',
+ U:'Unexplained',W:'Work experience',Z:'Exemption'
+});
+const officeAttendanceDefaults=()=>({decisions:[],labels:[
+ {id:'dentist',name:'Dental appointment',visibility:'office',reason:'I',active:true,version:1},
+ {id:'camp',name:'School camp',visibility:'roll',reason:'C',active:true,version:1},
+ {id:'workshop',name:'School workshop',visibility:'roll',reason:'A',active:true,version:1}
+]});
+const currentDecision=record=>record.revisions.at(-1);
+function saveAttendanceLabel(data,fields,{id,actor,at}){
+ const old=data.labels.find(label=>label.id===fields.id),name=String(fields.name||'').trim();
+ if(fields.id&&(!old||old.version!==Number(fields.version)))throw Error('This label changed. Reopen Attendance labels.');
+ if(!name||name.length>80||!['office','roll'].includes(fields.visibility)||
+  fields.reason&&!Object.hasOwn(officialAbsenceReasons,fields.reason))throw Error('Enter a label name and choose valid settings.');
+ const active=fields.active==='true';
+ if(active&&data.labels.some(label=>label.active&&label.id!==old?.id&&norm(label.name)===norm(name)))throw Error('An active label already uses this name.');
+ const label={id:old?.id||id,name,visibility:fields.visibility,reason:fields.reason||'',active,version:(old?.version||0)+1,actor,at};
+ return {...data,labels:old?data.labels.map(item=>item.id===old.id?label:item):[...data.labels,label]};
+}
+function attendanceEvidence(vm,student,day){
+ return absenceRows(vm,student,day).filter(row=>row.status==='Submitted'&&row.mark)
+  .map(row=>({key:row.id,code:row.code,period:row.period,mark:row.mark,
+   ...(vm.officeAttendance.lesson?.(student,row)||{})}));
+}
+function saveOfficeDecision(vm,data,student,fields,{id,actor,at}){
+ if(!vm.officeAttendance?.writable||!vm.attendanceData.students.some(person=>person.id===student))throw Error('This attendance record is outside your assigned access.');
+ const old=data.decisions.find(record=>record.id===fields.id),previous=old&&currentDecision(old);
+ if(fields.id&&(!old||old.studentId!==student||previous.version!==Number(fields.version)))throw Error('This decision changed. Reopen it to see the latest revision.');
+ const day=old?.date||fields.date,type=fields.type,reason=fields.reason;
+ const note=String(fields.note||'').trim(),time=fields.time||'',movementKind=fields.movementKind||'';
+ if(!validDate(day)||day>vm.today||!Object.hasOwn(officialAbsenceTypes,type)||!Object.hasOwn(officialAbsenceReasons,reason)||note.length>500)throw Error('Choose a school date, an official absence type and a reason.');
+ if(Boolean(time)!==Boolean(movementKind)||time&&(!attendanceMovementTimeValid(time)||!Object.hasOwn(attendanceMovementTypes,movementKind))||
+  (type==='L'&&movementKind!=='arrival')||(type==='E'&&movementKind!=='departure')||
+  (type==='A'&&time)||(type==='M'&&movementKind==='departure')||(type==='P'&&movementKind==='arrival'))
+  throw Error('Choose an arrival or departure time consistent with the official absence type.');
+ const movement=fields.movementId?(vm.officeAttendance.movements||[]).find(item=>item.id===fields.movementId&&item.student===student&&item.date===day&&item.kind===movementKind&&item.time===time):null;
+ if(fields.movementId&&!movement)throw Error('The selected sign-in or sign-out record changed. Select it again.');
+ // Full days overlap both portions of the day. A late sign-in and early sign-out may coexist.
+ const session={A:'day',M:'am',P:'pm',L:'am',E:'pm'};
+ if(data.decisions.some(record=>record.id!==old?.id&&record.studentId===student&&record.date===day&&
+  (type==='A'||currentDecision(record).type==='A'||session[currentDecision(record).type]===session[type])))
+  throw Error('A decision already covers this part of the day. Open it to make a revision.');
+ const labelId=fields.labelId||'';
+ const label=labelId===previous?.label?.id?previous.label:data.labels.find(item=>item.id===labelId&&item.active);
+ if(labelId&&!label)throw Error('The selected label is no longer available.');
+ if(label&&label!==previous?.label&&label.version!==Number(fields.labelVersion))throw Error('The selected label changed. Reopen the decision to review it.');
+ const keys=fields.evidence||[],evidence=new Map(attendanceEvidence(vm,student,day).map(item=>[item.key,item]));
+ if(!Array.isArray(keys)||new Set(keys).size!==keys.length||keys.some(key=>!evidence.has(key)))throw Error('The selected lesson records have changed. Reopen the decision to review them.');
+ const revision={version:(previous?.version||0)+1,actor,at,type,reason,note,movementKind,time,movementId:movement?.id||'',
+  label:label?{id:label.id,name:label.name,visibility:label.visibility,version:label.version}:null,
+  evidence:keys.map(key=>evidence.get(key))};
+ const record={id:old?.id||id,studentId:student,date:day,revisions:[...(old?.revisions||[]),revision]};
+ return {...data,decisions:old?data.decisions.map(item=>item.id===old.id?record:item):[...data.decisions,record]};
+}
+function officeRollNotes(records,date,key,notes=new Map()){
+ for(const record of records){
+  if(record.date!==date)continue;
+  const item=currentDecision(record);
+  if(!item.evidence.some(lesson=>lesson.key===key))continue;
+  const messages=notes.get(record.studentId)||[];
+  const timing=item.time?(item.movementKind==='arrival'?'Arrived at ':'Left at ')+attendanceMovementTime(item.time):'';
+  const label=item.label?.visibility==='roll'?item.label.name:'';
+  const context=[timing,label].filter(Boolean);
+  notes.set(record.studentId,[...new Set([...messages,...(context.length?context:['Absence recorded'])])]);
+ }
+ return notes;
+}
+function officeAttendanceHistory(vm,student){
+ if(!vm.officeAttendance?.writable)return '';
+ const {decisions}=vm.officeAttendance;
+ const records=decisions.filter(record=>record.studentId===student).sort((a,b)=>b.date.localeCompare(a.date));
+ const markNames={P:'Present',L:'Late to class',A:'Absent'};
+ const version=item=>{
+  const summary=item.type+' · '+officialAbsenceTypes[item.type]+' / '+item.reason+' · '+officialAbsenceReasons[item.reason];
+  const timing=item.time?(item.movementKind==='arrival'?'Arrived at ':'Left at ')+attendanceMovementTime(item.time):'';
+  return '<li><strong>'+esc(summary)+'</strong><p>'+esc([item.label?.name,timing,item.note].filter(Boolean).join(' · '))+'</p>'+
+   '<p>'+esc(vm.absenceRecord.name(item.actor)+' · '+movementTime(item.at))+'</p>'+
+   (item.evidence.length?'<ul>'+item.evidence.map(lesson=>'<li>'+esc([lesson.code,lesson.period==='ROLL'?'Home group':lesson.period?'Period '+lesson.period:'',
+    markNames[lesson.originalMark||lesson.mark]+(lesson.originalMark&&lesson.originalMark!==lesson.mark?' (original), '+markNames[lesson.mark]+' at review':''),
+    lesson.by,lesson.submittedAt?movementTime(lesson.submittedAt):''].filter(Boolean).join(' · '))+'</li>').join('')+'</ul>':'')+'</li>';
+ };
+ return '<section class="rf-office-history"><h3>Office absence decisions</h3>'+(records.length?records.map(record=>{
+  const item=currentDecision(record);
+  return '<article><div class="rf-absence-actions"><strong>'+esc(record.date+' · '+officialAbsenceTypes[item.type])+'</strong>'+
+   '<button type="button" data-office-decision="'+esc(record.id)+'">Revise decision</button></div>'+
+   '<ol>'+version(item)+'</ol>'+(record.revisions.length>1?'<details><summary>Previous revisions</summary><ol>'+record.revisions.slice(0,-1).reverse().map(version).join('')+'</ol></details>':'')+'</article>';
+ }).join(''):'<p>No office decisions recorded.</p>')+'</section>';
+}
+function officeOptions(items,selected,placeholder){
+ return (placeholder?'<option value="">'+esc(placeholder)+'</option>':'')+items.map(([value,label,version])=>
+  '<option value="'+esc(value)+'"'+(value===selected?' selected':'')+(version?' data-version="'+esc(version)+'"':'')+'>'+esc(label)+'</option>').join('');
+}
+function officeDialog(c,trigger,title,body,submit,setup){
+ const dialog=c.host.ownerDocument.createElement('dialog');
+ dialog.className='rf-ui-dialog rf-office-attendance-dialog';
+ dialog.setAttribute('aria-labelledby','rf-office-attendance-title');
+ dialog.innerHTML='<form class="rf-ui-stack"><header class="rf-ui-header"><div class="rf-ui-header-copy"><h2 id="rf-office-attendance-title">'+esc(title)+'</h2></div>'+
+  '<button type="button" class="rf-ui-close" data-office-close aria-label="Close">×</button></header>'+body+
+  '<p role="alert" data-office-error hidden></p><footer class="rf-absence-actions"><button type="button" data-office-close>Cancel</button><button class="rf-absence-primary" type="submit">'+esc(submit)+'</button></footer></form>';
+ const form=dialog.querySelector('form');
+ dialog.addEventListener('click',event=>{if(event.target.closest('[data-office-close]'))dialog.close()});
+ dialog.addEventListener('close',()=>{dialog.remove();if(trigger.isConnected)trigger.focus({preventScroll:true})},{once:true});
+ setup(form,dialog);
+ c.host.append(dialog);
+ dialog.showModal();
+}
+function officeSaveForm(form,save){
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const button=form.querySelector('[type=submit]'),error=form.querySelector('[data-office-error]');
+  button.disabled=true;
+  try{await save(new FormData(form))}
+  catch(err){error.hidden=false;error.textContent=err.message}
+  finally{button.disabled=false}
+ });
+}
+function openOfficeDecision(c,trigger){
+ const {vm,state:s}=c,config=vm.officeAttendance,student=vm.attendanceData.students.find(item=>item.id===s.absenceStudent);
+ if(!config.writable||!student)return;
+ const id=trigger.dataset.officeDecision,record=config.decisions.find(item=>item.id===id&&item.studentId===student.id);
+ if(id&&!record)return;
+ const item=record?currentDecision(record):{},label=item.label;
+ const labels=config.labels.filter(entry=>entry.active&&entry.id!==label?.id).map(entry=>[entry.id,entry.name,entry.version]);
+ if(label)labels.unshift([label.id,label.name+' (saved label)',label.version]);
+ const codeOptions=entries=>Object.entries(entries).map(([code,name])=>[code,code+' · '+name]);
+ const day=record?.date||s.officeDay||vm.today;
+ officeDialog(c,trigger,record?'Revise office decision':'Record office decision',
+  '<p>'+esc(student.name)+'</p><div class="rf-absence-fields">'+
+  '<label class="rf-ui-field">School day<input name="date" type="date" value="'+esc(day)+'" max="'+esc(vm.today)+'" '+(record?'readonly':'required')+'></label>'+
+  '<label class="rf-ui-field">School label<select name="labelId">'+officeOptions(labels,label?.id,'No school label')+'</select></label></div>'+
+  '<div class="rf-absence-fields"><label class="rf-ui-field">Official absence type<select name="type" required>'+officeOptions(codeOptions(officialAbsenceTypes),item.type,'Choose absence type')+'</select></label>'+
+  '<label class="rf-ui-field">Official absence reason<select name="reason" required>'+officeOptions(codeOptions(officialAbsenceReasons),item.reason,'Choose absence reason')+'</select></label></div>'+
+  '<label class="rf-ui-field" data-office-sign-in>Link an arrival or departure<select name="movementId"></select></label>'+
+  '<div class="rf-absence-fields"><label class="rf-ui-field">Timing<select name="movementKind">'+officeOptions([['arrival','Arrival'],['departure','Departure']],item.movementKind,'No time recorded')+'</select></label>'+
+  '<label class="rf-ui-field">School arrival or departure time<input type="time" name="time" value="'+esc(item.time||'')+'"></label></div>'+
+  '<section class="rf-absence-preview"><strong>Submitted lesson marks</strong><div data-office-evidence></div></section>'+
+  '<label class="rf-ui-field">Office note (optional)<textarea name="note" maxlength="500" rows="2">'+esc(item.note||'')+'</textarea></label>',
+  record?'Save revision':'Save decision',(form,dialog)=>{
+   const f=form.elements,movements=config.movements.filter(entry=>entry.student===student.id);
+   const refresh=(chosen=[],movementId='')=>{
+    const day=f.date.value,preview=form.querySelector('[data-office-evidence]');
+    const available=movements.filter(entry=>entry.date===day);
+    f.movementId.innerHTML=officeOptions(available.map(entry=>[entry.id,(entry.kind==='arrival'?'Arrival at ':'Departure at ')+attendanceMovementTime(entry.time)]),movementId,'Enter timing manually');
+    form.querySelector('[data-office-sign-in]').hidden=!available.length;
+    const evidence=attendanceEvidence(vm,student.id,day);
+    preview.innerHTML=evidence.length?evidence.map(lesson=>'<label><input type="checkbox" name="evidence" value="'+esc(lesson.key)+'" '+(chosen.includes(lesson.key)?'checked':'')+
+     '<span>'+esc(lesson.code+(lesson.period?' · '+(lesson.period==='ROLL'?'Home group':'Period '+lesson.period):''))+'</span><span>'+esc(absenceMark(lesson))+'</span></label>').join(''):'<p>No submitted lesson marks for this date.</p>';
+   };
+   refresh(item.evidence?.map(lesson=>lesson.key),item.movementId);
+   f.date.addEventListener('change',()=>{f.movementKind.value='';f.time.value='';refresh()});
+   f.labelId.addEventListener('change',()=>{
+    const selected=config.labels.find(entry=>entry.id===f.labelId.value);
+    if(selected?.reason)f.reason.value=selected.reason;
+   });
+   f.movementId.addEventListener('change',()=>{
+    const selected=movements.find(entry=>entry.id===f.movementId.value);
+    if(selected){f.movementKind.value=selected.kind;f.time.value=selected.time}
+   });
+   for(const input of [f.movementKind,f.time])input.addEventListener('change',()=>{f.movementId.value=''});
+   officeSaveForm(form,async fields=>{
+    await c.action('save-office-decision',student.id,{...Object.fromEntries(fields),id,version:item.version,
+     labelVersion:f.labelId.selectedOptions[0]?.dataset.version,evidence:fields.getAll('evidence')});
+    if(dialog.open)dialog.close();
+   });
+  });
+}
+function openAttendanceLabels(c,trigger){
+ const config=c.vm.officeAttendance;
+ if(!config.manageLabels)return;
+ officeDialog(c,trigger,'Attendance labels',
+  '<label class="rf-ui-field">Label<select name="id">'+officeOptions(config.labels.map(label=>[label.id,label.name+(label.active?'':' (retired)')]),'','Create a label')+'</select></label>'+
+  '<label class="rf-ui-field">Display name<input name="name" maxlength="80" required></label>'+
+  '<label class="rf-ui-field">Visibility<select name="visibility">'+officeOptions([['office','Office only'],['roll','Show on linked rolls']],'office')+'</select></label>'+
+  '<label class="rf-ui-field">Suggested official reason<select name="reason">'+officeOptions(Object.entries(officialAbsenceReasons).map(([code,name])=>[code,code+' · '+name]),'','No suggestion')+'</select></label>'+
+  '<label class="rf-ui-field">Status<select name="active">'+officeOptions([['true','Active'],['false','Retired']],'true')+'</select></label>','Save label',(form,dialog)=>{
+   const f=form.elements,find=()=>config.labels.find(item=>item.id===f.id.value);
+   f.id.addEventListener('change',()=>{
+    const label=find();
+    f.name.value=label?.name||'';f.visibility.value=label?.visibility||'office';
+    f.reason.value=label?.reason||'';f.active.value=label?.active===false?'false':'true';
+   });
+   officeSaveForm(form,async fields=>{
+    await c.action('save-attendance-label','',{...Object.fromEntries(fields),version:find()?.version});
+    if(dialog.open)dialog.close();
+   });
+  });
+}
+
 function openAbsenceEditor(c){
  const {vm,state:s,host}=c,student=vm.attendanceData?.students.find(p=>p.id===s.absenceStudent);
  if(!student||!vm.absenceRecord?.writable)return;
@@ -265,6 +466,7 @@ function attendanceReview(vm,s){
   const counts=empty();for(const [id,mark]of Object.entries(r.marks||{})){if(!eligible.has(id)||!Object.hasOwn(counts,mark))continue;counts[mark]++;add(byStudent,id,mark);add(byClass,r.code,mark);add(byDay,r.date,mark)}
   rolls.push(local(r.id,r.date,r.status,[r.date,r.code,r.period||'Historical roll',r.status,counts.P,counts.L,counts.A],r.actions||[],{classCode:r.code}));
  }
+ if(vm.officeAttendance?.writable&&s.tab==='students'&&!s.classFilter&&!s.subject)for(const id of eligible)if(!byStudent.has(id))byStudent.set(id,empty());
  const view=(label,headers,rows,actions=false)=>({label,headers,rows,actions}),drill=(id,target,label)=>({id,target,label}),aggregate=(map,student)=>[...map].map(([id,c])=>local(id,'','Submitted',[student?(studentMap.get(id)?.name||id)+' · '+id:id,c.P,c.L,c.A,pct(c)],[...(student&&vm.absenceRecord?[drill('absence-record',id,'Attendance record')]:[]),drill(student?'review-student':'review-class',id,'View underlying rolls')],student?{studentId:id}:{classCode:id})),studentRows=aggregate(byStudent,true),classRows=aggregate(byClass,false),below=studentRows.filter(r=>(byStudent.get(r.id).P+byStudent.get(r.id).L)*100/total(byStudent.get(r.id))<threshold),trend=[...byDay].sort(([a],[b])=>a.localeCompare(b)).map(([day,c])=>local(day,day,'Submitted',[day,c.P,c.L,c.A,pct(c)],[drill('review-day',day,'View daily rolls')])),counts=[...byDay.values()].reduce((a,c)=>({P:a.P+c.P,L:a.L+c.L,A:a.A+c.A}),empty()),drafts=(vm.views.drafts?.rows||[]).filter(r=>(!s.date||r.date===s.date)&&(!s.from||!r.date||r.date>=s.from)&&(!s.to||!r.date||r.date<=s.to)&&(!r.meta?.classCode?!(s.classFilter||s.subject||s.student||s.year):classSet.has(r.meta.classCode))&&(!r.meta?.studentIds||!(s.student||s.year)||r.meta.studentIds.some(id=>eligible.has(id))));
  const headers=['Class','Present','Late','Absent','Attendance'],views={...vm.views,daily:view('Daily Attendance',['Date','Class','Period','Status','Present','Late','Absent'],rolls,true),classes:view('Class Attendance',headers,classRows,true),students:view('Student Attendance',['Student',...headers.slice(1)],studentRows,true),missing:view('Missing Rolls',['Date','Class','Period','Status','Present','Late','Absent'],rolls.filter(r=>r.status==='Not submitted'),true),trends:view('Trends',['School day','Present','Late','Absent','Attendance'],trend,true),below:view('Below '+threshold+'%',['Student',...headers.slice(1)],below,true)};
  if(vm.views.drafts)views.drafts={...vm.views.drafts,rows:drafts};
@@ -600,7 +802,7 @@ function chrome(vm,s,hasPageHeading){
  const list=tabs(vm);if(!list.some(([id])=>id===s.tab))s.tab='overview';
  const directory=s.tab==='overview'&&!vm.summaryInWorkflow&&vm.directory?.length?'<div class="rf-service-controls rf-service-directory"><label>Search authorised records<select data-service-directory><option value="">Find a student, staff member, class or room…</option>'+vm.directory.map(x=>'<option value="'+esc(x.key)+'">'+esc(x.label+' · '+x.detail)+'</option>').join('')+'</select></label></div>':'';
  const quick=s.tab==='overview'&&!vm.summaryInWorkflow&&vm.quickActions?.length?'<div class="rf-service-quick" aria-label="Quick access">'+vm.quickActions.map((a,i)=>'<button type="button" data-service-quick="'+i+'">'+esc(a.label)+'</button>').join('')+'</div>':'';
- return '<section class="rf-service-bar"><div class="rf-service-heading"><h2>'+esc(vm.title||labels[vm.kind]||vm.kind)+'</h2><span>'+esc(vm.contextLabel||'Current responsibility')+'</span></div><div class="rf-service-tabs" role="tablist" aria-label="'+esc(vm.title||labels[vm.kind]||vm.kind)+' sections">'+list.map(([id,label])=>'<button type="button" role="tab" data-service-tab="'+id+'" id="rf-service-tab-'+id+'" aria-controls="'+(["overview","workflows"].includes(id)?"rf-service-workflow-panel":"rf-service-panel")+'" aria-selected="'+(id===s.tab)+'" tabindex="'+(id===s.tab?0:-1)+'">'+esc(label)+'</button>').join('')+'</div>'+directory+(s.tab==='overview'&&!vm.summaryInWorkflow?'<div class="rf-service-metrics">'+(vm.metrics||[]).map(([label,n],i)=>vm.metricLinks?.[i]?'<button type="button" data-service-metric="'+i+'"><span>'+esc(label)+'</span><strong>'+esc(n)+'</strong></button>':'<div><span>'+esc(label)+'</span><strong>'+esc(n)+'</strong></div>').join('')+'</div>'+quick:'')+(s.tab==='exceptions'&&vm.exceptionQueue?exceptionControls(vm,s):s.tab==='students'&&hasAbsenceRecord(vm,s)?'':reviewControls(vm,s)+(vm.reviewNote?'<p>'+esc(vm.reviewNote)+'</p>':'')+controls(vm,s))+'</section><section id="rf-service-panel" role="tabpanel" aria-labelledby="rf-service-tab-'+s.tab+'" class="rf-service-results" data-service-results '+(['overview','workflows'].includes(s.tab)?'hidden':'')+'>'+result(vm,s)+'</section>';
+ return '<section class="rf-service-bar"><div class="rf-service-heading"><h2>'+esc(vm.title||labels[vm.kind]||vm.kind)+'</h2><span>'+esc(vm.contextLabel||'Current responsibility')+'</span>'+(vm.officeAttendance?.manageLabels?'<button type="button" class="rf-ui-button" data-office-labels>Attendance labels</button>':'')+'</div><div class="rf-service-tabs" role="tablist" aria-label="'+esc(vm.title||labels[vm.kind]||vm.kind)+' sections">'+list.map(([id,label])=>'<button type="button" role="tab" data-service-tab="'+id+'" id="rf-service-tab-'+id+'" aria-controls="'+(["overview","workflows"].includes(id)?"rf-service-workflow-panel":"rf-service-panel")+'" aria-selected="'+(id===s.tab)+'" tabindex="'+(id===s.tab?0:-1)+'">'+esc(label)+'</button>').join('')+'</div>'+directory+(s.tab==='overview'&&!vm.summaryInWorkflow?'<div class="rf-service-metrics">'+(vm.metrics||[]).map(([label,n],i)=>vm.metricLinks?.[i]?'<button type="button" data-service-metric="'+i+'"><span>'+esc(label)+'</span><strong>'+esc(n)+'</strong></button>':'<div><span>'+esc(label)+'</span><strong>'+esc(n)+'</strong></div>').join('')+'</div>'+quick:'')+(s.tab==='exceptions'&&vm.exceptionQueue?exceptionControls(vm,s):s.tab==='students'&&hasAbsenceRecord(vm,s)?'':reviewControls(vm,s)+(vm.reviewNote?'<p>'+esc(vm.reviewNote)+'</p>':'')+controls(vm,s))+'</section><section id="rf-service-panel" role="tabpanel" aria-labelledby="rf-service-tab-'+s.tab+'" class="rf-service-results" data-service-results '+(['overview','workflows'].includes(s.tab)?'hidden':'')+'>'+result(vm,s)+'</section>';
 }
 function enhance(root,vm,s){
  if(!root||!vm||root.querySelector(':scope > .rf-service-workspace'))return;
@@ -682,6 +884,13 @@ function connect(document,get){
    dialog.close();
    document.querySelector('[data-service-kind="attendance"] [data-absence-open]')?.focus();
   }catch(err){error.hidden=false;error.textContent=err.message}
+ },true);
+ document.addEventListener('click',e=>{
+  const trigger=e.target.closest?.('[data-office-decision],[data-office-labels]'),c=trigger&&context(trigger);
+  if(!c?.vm.officeAttendance)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(trigger.hasAttribute('data-office-labels'))openAttendanceLabels(c,trigger);
+  else openOfficeDecision(c,trigger);
  },true);
  document.addEventListener('click',e=>{
   const b=e.target.closest?.('[data-absence-open],[data-absence-back],[data-absence-all],[data-service-action="absence-record"]'),c=b&&context(b);
@@ -1064,5 +1273,5 @@ function mountSupport(root,get,save,{settings=false,initialStudent='',initialOpe
  paint();
  if(initialOpen&&vm.canSubmit&&vm.types.length)newRequest(vm,initialStudent);
 }
-const api=Object.freeze({attendanceMovementRecord,attendanceMovementNotes,attendanceMovementBadge,mountAttendanceMovements,attendanceMovementTimeValid,supportData,supportWorkspace,supportMutation,mountSupport,reportReview,reportPeriod,state,matching,csv,chrome,result,seating,enhance,connect,attendanceReview,attendanceExceptions,serviceReview,absenceReasons,recordAbsenceExplanation,elapsed,validDate,movementTime,movementLiveRows});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowStudentServices=api;
+const api=Object.freeze({officeAttendanceDefaults,saveOfficeDecision,saveAttendanceLabel,officeRollNotes,attendanceMovementRecord,attendanceMovementNotes,attendanceMovementBadge,mountAttendanceMovements,attendanceMovementTimeValid,supportData,supportWorkspace,supportMutation,mountSupport,reportReview,reportPeriod,state,matching,csv,chrome,result,seating,enhance,connect,attendanceReview,attendanceExceptions,serviceReview,absenceReasons,recordAbsenceExplanation,elapsed,validDate,movementTime,movementLiveRows});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowStudentServices=api;
 })(typeof window!=='undefined'?window:globalThis);

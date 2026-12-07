@@ -22,3 +22,27 @@ const teacherMovementState={...UI.state(),tab:'destinations'};
 assert.doesNotMatch(UI.chrome(movements,teacherMovementState),/data-service-tab="destinations"/);
 assert.equal(teacherMovementState.tab,'active','Teacher entry to a hidden tab falls back to Live');
 assert(project(base,'movements',{mode:'admin'}).views.destinations.rows.some(row=>row.id==='Library'));
+
+const officeDay='2026-12-07',firstMark=officeDay+'|MATH|1',secondMark=officeDay+'|ENGLISH|2';
+const officeVm={
+ today:officeDay,officeAttendance:{writable:true,movements:[]},
+ absenceRecord:{start:()=> '09:00',canWrite:()=>true,explanations:[]},
+ attendanceData:{students:[{id:'student'}],classes:['MATH','ENGLISH'].map(code=>({code,studentIds:['student']})),
+  records:[{id:firstMark,code:'MATH',period:'1',date:officeDay,marks:{student:'A'},status:'Submitted'},
+   {id:secondMark,code:'ENGLISH',period:'2',date:officeDay,marks:{student:'L'},status:'Submitted'}]}
+};
+const stamp={id:'decision',actor:'office',at:now.toISOString()},types={date:officeDay,type:'L',reason:'I',labelId:'dentist',labelVersion:1,
+ movementKind:'arrival',time:'09:23',evidence:[firstMark,secondMark]};
+const initialOffice=UI.officeAttendanceDefaults(),decided=UI.saveOfficeDecision(officeVm,initialOffice,'student',types,stamp);
+assert.deepEqual(decided.decisions[0].revisions[0].evidence.map(row=>row.mark),['A','L']);
+assert.deepEqual(UI.officeRollNotes(decided.decisions,officeDay,firstMark).get('student'),['Arrived at 9:23 am']);
+assert.deepEqual(officeVm.attendanceData.records[0].marks,{student:'A'});
+assert.throws(()=>UI.saveOfficeDecision(officeVm,decided,'student',{...types,type:'M'},stamp),/already covers/);
+assert.throws(()=>UI.saveOfficeDecision({...officeVm,officeAttendance:{writable:false}},decided,'student',types,stamp),/assigned access/);
+const renamed=UI.saveAttendanceLabel(decided,{id:'dentist',version:1,name:'Orthodontist',visibility:'office',reason:'I',active:'false'},stamp);
+assert.equal(renamed.decisions[0].revisions[0].label.name,'Dental appointment');
+assert.throws(()=>UI.saveOfficeDecision(officeVm,renamed,'student',{...types,id:'decision',version:0},stamp),/changed/);
+const revised=UI.saveOfficeDecision(officeVm,renamed,'student',{...types,id:'decision',version:1,note:'Reconciled with the office register'},stamp);
+assert.deepEqual(revised.decisions[0].revisions[0],decided.decisions[0].revisions[0]);
+assert.equal(revised.decisions[0].revisions[1].label.name,'Dental appointment');
+console.log('PASS office attendance: multi-lesson evidence, separate codes, access, revision conflicts, privacy and historical label snapshots.');
