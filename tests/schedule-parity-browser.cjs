@@ -39,8 +39,7 @@ for(const role of ['teacher','hod','aide','admin']){
  assert.equal(await roll.evaluate(el=>getComputedStyle(el,'::after').opacity),'1');
  await roll.focus();
  assert.deepEqual(await roll.evaluate(el=>{
-  const a=el.getBoundingClientRect(),b=el.parentElement.getBoundingClientRect();
-  return [Math.abs(a.width-b.width)<1,Math.abs(a.height-b.height)<1];
+  return [el.offsetWidth===el.parentElement.clientWidth,el.offsetHeight===el.parentElement.clientHeight];
  }),[true,true],'The roll target covers the lesson card');
  await roll.press('Tab');
  await p.keyboard.press('Shift+Tab');
