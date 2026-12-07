@@ -980,7 +980,10 @@ const SCHOOL_CLASSROOM_KINDS=Object.freeze(['Positive feedback','Learning remind
 function schoolActivityAccess(model,actor,now=new Date(),index=schoolIndex(model)){
  const scope=schoolLeadershipScope(model,actor,index);
  if(!scope||!schoolP2Activity().roles.includes(scope.assignment?.role)||!index.staff.get(actor)?.changed)return null;
- const students=model.students.filter(p=>scope.students.has(p.id)).map(p=>({id:p.id,name:p.first+' '+p.last,classes:[p.group,...(index.byStudent.get(p.id)||[]).filter(c=>scope.classes.has(c.code)).flatMap(c=>[c.code,c.subject,c.year+' '+c.subject])].filter(Boolean)}));
+ const students=model.students.filter(p=>scope.students.has(p.id)).map(p=>{
+  const classes=(index.byStudent.get(p.id)||[]).filter(c=>scope.classes.has(c.code));
+  return {id:p.id,name:p.first+' '+p.last,preferred:p.preferred,year:p.year,group:p.group,classCodes:classes.map(c=>c.code),classes:[p.group,...classes.flatMap(c=>[c.code,c.subject,c.year+' '+c.subject])].filter(Boolean)};
+ });
  const teachers=model.staff.filter(p=>p.active).map(p=>({id:p.id,name:p.first+' '+p.last,code:p.staffCode||p.id,classes:[p.id]}));
  return {actor,today:schoolToday(now),students,teachers,teacherName:id=>schoolActivityName(index.staff.get(id),id),available:(id,row)=>schoolActivityTeacherAvailable(model,id,row,index)};
 }
