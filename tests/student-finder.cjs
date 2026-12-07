@@ -8,7 +8,8 @@ for(const query of ['casey','DEMO-S002','Casey Example'])assert.deepEqual(ui.mat
 assert.equal(ui.matches(vm,{...s,classCode:'DEMO-ENG7'}).length,2);
 assert.equal(ui.matches(vm,{...s,faculty:'Year 7',role:'DEMO-7A'}).length,2);
 assert.equal(ui.matches(vm,{...s,faculty:'Year 8',classCode:'DEMO-ENG7'}).length,0);
-assert.equal(ui.matches(vm,{...s,browse:true}).length,3);
+assert(!ui.render(vm,s).includes('data-rfsf-summary'),'Directory has no summary tile controls');
+assert.equal(ui.matches(vm,{...s,status:'any'}).length,3);
 assert.equal(ui.matches(vm,{...s,query:'not-a-student'}).length,0);
 const p=vm.profile('DEMO-S002',DAY,false);
 assert.equal(p.attendance.fields.find(x=>x.label==='Semester attendance').value,'100.0%');
@@ -28,4 +29,4 @@ assert.equal(JSON.stringify(school),before,'Read-only projection must not change
 const demo={...vm,mode:'demo',entries:[{id:'ID1',code:'ID1',name:'Alex Example',preferred:'Lex',groups:['Year 7'],roles:['7A'],classes:[],status:'active'},{id:'ID2',code:'ID2',name:'Another Example',groups:['Year 8'],roles:['8A'],classes:['MAT8'],status:'inactive'}]};
 assert.deepEqual(ui.matches(demo,{...s,query:'Lex'}).map(x=>x.id),['ID1']);
 assert.deepEqual(ui.matches(demo,{...s,status:'missing'}).map(x=>x.id),['ID1']);
-console.log('PASS: student finder search, filters, deliberate browse, attendance, timetable, support, privacy and read-only profiles.');
+console.log('PASS: student finder search, filters, attendance, timetable, support, privacy and read-only profiles.');

@@ -21,12 +21,12 @@ async function run(){
   await page.evaluate(id=>{const b=document.createElement('button');b.type='submit';b.dataset.returnPass=id;document.querySelector('#app').append(b);b.click();b.remove()},school.movements[0].id);
   assert.equal(await page.evaluate(KEY=>localStorage.getItem(KEY),KEY),raw,'Delegated scope cannot tunnel into normal staff handlers');
   stage='delegation expiry without navigation';await page.clock.setFixedTime(new Date('2026-12-02T02:00:00Z'));await page.locator('[data-delegated-form="absence.record"]').waitFor({state:'detached'});assert.match(await page.locator('#app').innerText(),/No currently active additional role assignments/);
-  stage='teaching page deactivation';await page.locator('[data-act="exit-delegated"]').click();await page.locator('[data-staff-page="students"]').click();await page.locator('[data-rfsf-summary=all]').click();assert.match(await page.locator('#app').innerText(),/DEMO-S002/);
+  stage='teaching page deactivation';await page.locator('[data-act="exit-delegated"]').click();await page.locator('[data-staff-page="students"]').click();await page.locator('.rf-student-finder [data-rfsf-filter=status]').selectOption('any');assert.match(await page.locator('#app').innerText(),/DEMO-S002/);
   other=await context.newPage();await other.goto(url+'school-sandbox.html?view=rehearsal');
   const revoked=model.encodeSchool({...school,staff:school.staff.map(s=>s.id==='DEMO-T001'?{...s,active:false}:s)});
   await other.evaluate(({KEY,raw})=>localStorage.setItem(KEY,raw),{KEY,raw:revoked});await page.locator('#login').waitFor();assert.equal(await page.locator('#school-account').count(),0);assert(!(await page.locator('#app').innerText()).includes('DEMO-S002'));await capture('imported-access-revoked');
   stage='legacy selected profile invalidation';await page.goto(url);await page.locator('#demo-username').fill('hod');await page.locator('#demo-password').fill('hod');await page.locator('#demo-login-form button[type=submit]').click();
-  await page.locator('.nav-primary [data-rfu-page=students]').click();await page.locator('[data-rfsf-summary=all]').click();await page.locator('[data-rfsf-pick]').first().click();await page.locator('[data-rfsf-profile]').waitFor();
+  await page.locator('.nav-primary [data-rfu-page=students]').click();await page.locator('.rf-student-finder [data-rfsf-filter=status]').selectOption('any');await page.locator('[data-rfsf-pick]').first().click();await page.locator('[data-rfsf-profile]').waitFor();
   const accountKey='rollflow_unified_accounts_v1',cfg={roles:['hod'],disabled:['students'],expires:'',faculty:'Mathematics',year:'8'};
   await other.evaluate(({key,value})=>localStorage.setItem(key,JSON.stringify(value)),{key:accountKey,value:{hod:cfg}});
   await page.locator('[data-rfsf-profile]').waitFor({state:'detached'});assert.equal(await page.locator('.nav-primary [data-rfu-page=students]').count(),0);

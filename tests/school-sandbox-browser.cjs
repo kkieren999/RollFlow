@@ -176,7 +176,7 @@ async function signOut(page){
       assert.equal(await staffPage.locator("#school-theme").getAttribute("aria-pressed"),String(theme==="dark"));
     }
   }
-  await staffPage.locator('[data-staff-page="students"]').click();await staffPage.locator('[data-rfsf-summary=all]').click();
+  await staffPage.locator('[data-staff-page="students"]').click();await staffPage.locator('.rf-student-finder [data-rfsf-filter=status]').selectOption('any');
   assert.match(await staffPage.locator("#app").innerText(),/DEMO-S002/);
   assert(!(await staffPage.locator("#app").innerText()).includes("DEMO-S003"),"Imported staff search must be scoped");
   await staffPage.locator('[data-staff-page="movements"]').click();
@@ -288,7 +288,7 @@ async function signOut(page){
       assert.match(await leader.locator("#app").innerText(),/Covered/);
       assert(!(await leader.locator("#app").innerText()).includes("DEMO-S002"));
     }else{
-      await leader.locator('[data-leader-page="students"]').click();await leader.locator('[data-rfsf-summary=all]').click();
+      await leader.locator('[data-leader-page="students"]').click();await leader.locator('.rf-student-finder [data-rfsf-filter=status]').selectOption('any');
       const directory=await leader.locator("#app").innerText();
       assert(directory.includes("DEMO-S002"));
       if(role==="hod"||role==="ylc")assert(!directory.includes("DEMO-S003"),"Cohort directory must exclude unrelated students");
