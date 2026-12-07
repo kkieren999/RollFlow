@@ -1303,7 +1303,7 @@ function mountGuidanceDashboard(host,{get,save,icon}){
  const doc=host.ownerDocument;
  const panel=doc.createElement('section');
  panel.className='rf-guidance-dashboard';
- host.replaceChildren(panel);
+ host.prepend(panel);
  panel.innerHTML='<header class="rf-guidance-heading"><div><p>Guidance Officer</p><h2>Your support work</h2></div><time></time></header>'+
   '<div class="rf-guidance-metrics" role="group" aria-label="Filter assigned support work">'+guidanceQueues.map(([id,label,glyph])=>
    '<button type="button" data-guidance-filter="'+id+'" aria-pressed="false"><span>'+icon(glyph)+esc(label)+'</span><strong></strong></button>').join('')+'</div>'+
