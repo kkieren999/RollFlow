@@ -6,9 +6,14 @@ const M=require('../school-sandbox.js'),{fixture,KEY,DAY,NOW}=require('./admin-d
  const monitor=p=>{activePage=p;p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(e.message))};
  const fit=async p=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'No document overflow');
  const reviewClass=async(p,label)=>{
-  await p.locator('[data-rfw-browse=all]').click();if(!await p.locator('[data-rfw-class]').count())return;
+  const search=p.locator('[data-rfw-query]');
+  for(const term of label.startsWith('imported-')?['DEMO-']:['Mathematics','English','Care']){
+   await search.fill(term);
+   if(await p.locator('[data-rfw-class]').count())break;
+  }
+  if(!await p.locator('[data-rfw-class]').count())return;
   const code=await p.locator('[data-rfw-class]').first().getAttribute('data-rfw-class');
-  await p.locator('[data-rfw-query]').fill(code);await p.locator('[data-rfw-class]').first().click();
+  await p.locator('[data-rfw-query]').fill(code);await p.locator('[data-rfw-open-record]').first().click();
   if(label==='teacher'){await p.getByRole('tab',{name:'Attendance',exact:true}).click();await p.locator('[data-rfw-action=class-attendance]').click();assert.match(await p.locator('.page-bar h1').innerText(),/Attendance/);assert.equal(await p.locator('[data-rf-overview-class][aria-pressed=true]').getAttribute('data-rf-overview-class'),code);await p.locator('[data-people-return]').click()}
   if(await p.getByRole('tab',{name:'Enrolments',exact:true}).count()){await p.getByRole('tab',{name:'Enrolments',exact:true}).click();assert(!await p.locator('#rfw-panel').innerText().then(s=>s.includes('confidential note')))}
   if(await p.getByRole('tab',{name:'Classroom Management',exact:true}).count()){
@@ -29,8 +34,8 @@ const M=require('../school-sandbox.js'),{fixture,KEY,DAY,NOW}=require('./admin-d
    await p.setViewportSize({width:1440,height:1000});
    await p.getByRole('button',{name:'Close class record'}).click();
    if(label.startsWith('imported-')){if(await p.locator('html').getAttribute('data-theme')!==theme)await p.locator('#school-theme').click();assert.equal(await p.locator('html').getAttribute('data-theme'),theme)}
-   else{await p.locator('.rf-compact-account summary').click();await p.locator('.rf-compact-account-panel').getByRole('button',{name:'My Preferences',exact:true}).click();await p.locator(label==='teacher'?'[data-v2-setting=theme]':'[data-rf-personal-setting=theme]').selectOption(theme==='dark'?'Dark':'Light');assert.equal(await p.locator('body').getAttribute('data-theme'),theme==='dark'?'Dark':'Light');await p.locator('.nav-primary [data-rf-module=class-management]').click();await p.locator('[data-rfw-class]').first().waitFor();await p.locator('[data-rfw-class]').first().click();assert.equal(await p.locator('[data-rfw-profile]').getAttribute('data-rfw-profile'),code);}
-   if(label.startsWith('imported-'))await p.locator('[data-rfw-class="'+code+'"]').click();
+   else{await p.locator('.rf-compact-account summary').click();await p.locator('.rf-compact-account-panel').getByRole('button',{name:'My Preferences',exact:true}).click();await p.locator(label==='teacher'?'[data-v2-setting=theme]':'[data-rf-personal-setting=theme]').selectOption(theme==='dark'?'Dark':'Light');assert.equal(await p.locator('body').getAttribute('data-theme'),theme==='dark'?'Dark':'Light');await p.locator('.nav-primary [data-rf-module=class-management]').click();await p.locator('[data-rfw-class]').first().waitFor();await p.locator('[data-rfw-open-record]').first().click();assert.equal(await p.locator('[data-rfw-profile]').getAttribute('data-rfw-profile'),code);}
+   if(label.startsWith('imported-'))await p.locator('[data-rfw-open-record="'+code+'"]').click();
    if(await p.getByRole('tab',{name:'Students',exact:true}).count())await p.getByRole('tab',{name:'Students',exact:true}).click();
    for(const width of [1440,820,390]){await p.setViewportSize({width,height:1000});await fit(p);if(['teacher','imported-teacher','imported-ylc'].includes(label))await photo(p,label+'-class-'+width+'-'+theme)}
   }

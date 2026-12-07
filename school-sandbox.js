@@ -910,8 +910,7 @@ function schoolWorkspaceProjection(model,{actor=null,mode="teacher",delegationId
   for(const [collection,target] of [[attendance.students,id],[attendance.classes,l.code]]){collection[target]??={P:0,A:0,L:0};collection[target][key]++}
  }
  const options={actor,mode,delegationId},canMove=canStudents&&(admin||mode==='teacher'||scope.sections.has('movements')),canSupport=canStudents&&(admin||mode==='teacher'||scope.sections.has('support'));
- const attentionCodes=canAttendance?[...new Set(lessons.filter(l=>!model.attendance[l.id]&&(l.date<today||l.date===today&&now.getTime()>=Date.parse(l.date+'T'+l.start+':00+10:00')+schoolAlertSettings(model).rollMinutes*60000)).map(l=>l.code))]:undefined;
- const ctx={now:now.getTime(),canAttendance,duties:[],dutiesMessage:"Duty rosters and school events are not supplied by the imported reports. Relief lessons appear under Lessons.",attentionCodes,mode:"imported",school:model.schoolProfile?.name||"Fictional school",today,scopeLabel:admin?"School-wide imported timetable":mode==="teacher"?"Your allocated teaching and relief lessons":"Current responsibility only",canStudents,canStaff,canClasses,attendance,people:students,staff,classes,lessons,
+ const ctx={now:now.getTime(),canAttendance,duties:[],dutiesMessage:"Duty rosters and school events are not supplied by the imported reports. Relief lessons appear under Lessons.",mode:"imported",school:model.schoolProfile?.name||"Fictional school",today,scopeLabel:admin?"School-wide imported timetable":mode==="teacher"?"Your allocated teaching and relief lessons":"Current responsibility only",canStudents,canStaff,canClasses,attendance,people:students,staff,classes,lessons,
  profileTabs:{staff:canStaff?['workforce']:[],students:[...(canMove?['movements']:[]),...(canSupport?['support']:[]),'history']}};
  ctx.profileExtras=(kind,id,day,week)=>{
   if(kind==='staff'){
@@ -1926,9 +1925,23 @@ function schoolP2ClassContent(){const ctx=schoolP2Context();return ctx?.canClass
 let schoolR3Return=null;
 function schoolP2MasterContent(){const ctx=schoolP2Context();return ctx?.canClasses?schoolP2.timetableRender({...ctx,title:'Master Timetable',tableView:true},schoolP2Master).replace('data-rfw-filter="date"','id="school-day" data-rfw-filter="date"'):panel('<h2>Access unavailable</h2>')}
 function schoolP2AdminNavigate(view,target){const q=new URLSearchParams({view,query:target,theme:dark?'dark':'light',...(view==='classes'?{record:target}:{})});if(params.get('embedded')==='1')q.set('embedded','1');if(typeof schoolR4Return!=='undefined'&&schoolR4Return){q.set('fromService',schoolR4Return.page);q.set('serviceState',schoolR4Return.state||'{}')}if(schoolR3Return){q.set('fromTimetable',schoolR3Return.page);q.set('scheduleState',JSON.stringify(schoolR3Return.page==='schedule'?schoolP2Schedule:schoolP2Master))}location.assign('school-sandbox.html?'+q.toString())}
-function schoolP2Navigate(action,target){
+function schoolP2Navigate(action,target,sourceButton){
  const ctx=schoolP2Context();if(!ctx)return;
- const source=schoolP2Page();if(['class','staff'].includes(action)&&['master','timetable','schedule'].includes(source))schoolR3Return={page:source,stamp:JSON.stringify([session,leaderMode,delegationMode,delegationId])};
+ const source=schoolP2Page();
+ if(action==='class-options'&&sourceButton&&source==='classes'&&ctx.canClasses){
+  const klass=ctx.classes.find(c=>c.code===target);if(!klass)return;
+  const actor=session,lessons=ctx.lessons.filter(l=>l.code===target).map(l=>({...l,teacher:ctx.staff.find(p=>p.id===l.staffId)?.name||''}));
+  schoolP2.classActionDialog({source:sourceButton,container:app,klass,lessons,now:ctx.now,
+   availability(l){
+    const inTeaching=actor&&session===actor&&schoolP3Options().mode==='teacher'&&schoolP2Page()==='classes';
+    const roll=Boolean(inTeaching&&l.staffId===actor&&schoolStaffScope(model,actor).lessons.some(x=>x.key===l.id&&canMarkLesson(x)));
+    return {roll,submitted:roll&&Boolean(model.attendance[l.id]),note:roll?'Supervision pins and room changes are unavailable in the imported workspace.':'The allocated teacher can mark this roll. Supervision pins and room changes are unavailable in the imported workspace.'};
+   },
+   perform(action,l){if(action==='roll')schoolP2Navigate('roll',l.id)}
+  });
+  return;
+ }
+if(['class','staff'].includes(action)&&['master','timetable','schedule'].includes(source))schoolR3Return={page:source,stamp:JSON.stringify([session,leaderMode,delegationMode,delegationId])};
  if(action==='staff'&&ctx.canStaff&&ctx.staff.some(p=>p.id===target)){staffFinderState.selected=target;staffFinderState.tab='overview';if(!session){schoolP2AdminNavigate('staff',target);return}else if(delegationMode)schoolP2DelegatedPage='staff';else if(leaderMode&&schoolLeadershipAssignment(model,session))leaderPage='staff';else staffPage='staff'}
  else if(action==='class'&&ctx.canClasses&&ctx.classes.some(c=>c.code===target)){schoolP2Classes.selected=target;schoolP2Classes.tab='overview';if(!session){schoolP2AdminNavigate('classes',target);return}else if(delegationMode)schoolP2DelegatedPage='classes';else if(leaderMode&&schoolLeadershipAssignment(model,session))leaderPage='classes';else staffPage='classes';}
  else if(action==='student'&&ctx.canStudents&&ctx.people.some(p=>p.id===target)){studentFinderState.selected=target;studentFinderState.tab='overview';if(!session){schoolP2AdminNavigate('students',target);return}else if(delegationMode)schoolP2DelegatedPage='students';else if(leaderMode&&schoolLeadershipAssignment(model,session))leaderPage='students';else staffPage='students'}
@@ -2142,7 +2155,7 @@ function schoolP4Action(action,target){
   else if(action==='withdraw-notice')persist(schoolNoticeAction(model,opts,'withdraw',{id:target}));
   else if(action==='dashboard-search'){
    const item=vm.directory.find(x=>x.key===target),[type,id]=JSON.parse(item.key),route=item.target;directoryQuery=id;
-   if(type==='class'){schoolP2Classes.query=id;schoolP2Classes.browse=''}else if(type==='room'){schoolP2Master.query=id}
+   if(type==='class'){schoolP2Classes.query=id}else if(type==='room'){schoolP2Master.query=id}
    if(!session){schoolP2AdminNavigate(route,id);return}if(delegationMode)schoolP2DelegatedPage=route;else if(opts.mode==='leadership')leaderPage=route;else staffPage=route;
   }else if(action==='review-issue'){
    const alert=schoolOperationAlerts(model,opts).find(a=>a.id===target);if(!alert)fail('The issue is no longer active.');const [,sourceId]=JSON.parse(alert.id),source=alert.section;
@@ -2269,7 +2282,7 @@ render=function(){
   return;
  }
  const dialog=app.querySelector('[data-rfw-dialog]'),target=dialog||app.querySelector('.rf-class-workspace,.rf-staff-finder,.rf-service-workspace');
- target?.insertAdjacentHTML(dialog?'beforeend':'beforebegin','<div class="rfw-return"><button type="button" class="rfsf-button" data-school-r3-return data-school-r3-source="'+esc(back.page)+'">Back to '+(back.page==='schedule'?'Daily Schedule':'Master Timetable')+'</button></div>');
+ target?.insertAdjacentHTML(dialog?'beforeend':'beforebegin','<div class="rfw-return"><button type="button" class="rfsf-button" data-school-r3-return data-school-r3-source="'+esc(back.page)+'">Back to '+(back.page==='classes'?'Class Finder':back.page==='schedule'?'Daily Schedule':'Master Timetable')+'</button></div>');
 };
 document.addEventListener('click',e=>{
  if(!e.target.closest?.('[data-school-r3-return]'))return;
