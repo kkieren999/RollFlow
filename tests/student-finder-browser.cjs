@@ -3,7 +3,7 @@ const {fixture,KEY,DAY,NOW}=require('./admin-dashboard.cjs'),model=require('../s
 const root=p=>p.locator('.rf-student-finder'),query=p=>root(p).locator('[data-rfsf-query]'),pick=(p,id)=>root(p).locator('[data-rfsf-pick="'+id+'"]'),tab=(p,k)=>root(p).locator('[data-rfsf-tab="'+k+'"]'),panel=p=>root(p).locator('#rfsf-tabpanel');
 async function capture(p,name){const dir=process.env.RF_STUDENT_SCREENSHOTS;if(dir){fs.mkdirSync(dir,{recursive:true});await p.screenshot({path:path.join(dir,name+'.png'),animations:'disabled'})}}
 async function login(p,url){await p.goto(url);await p.locator('#demo-username').fill('admin');await p.locator('#demo-password').fill('admin');await p.locator('#demo-login-form button[type=submit]').click();await p.locator('.rf-compact-account summary').waitFor()}
-async function go(p){await p.locator('.nav-primary [data-admin-page=students]').click();await query(p).waitFor();assert.equal(await root(p).locator('[data-rfsf-pick]').count(),0)}
+async function go(p){await p.locator('.nav-primary [data-admin-page=students]').click();await query(p).waitFor();assert.equal(await p.getByRole('heading',{name:'Student Management',exact:true,level:1}).count(),1);assert.equal(await root(p).getByRole('heading',{name:'Student Management',exact:true}).count(),0);assert.equal(await root(p).locator('[data-rfsf-pick]').count(),0)}
 async function back(p){await root(p).locator('[data-rfsf-back]').click();await query(p).waitFor()}
 async function geo(p){const d=await root(p).evaluate(el=>({w:el.clientWidth,s:el.scrollWidth,r:el.getBoundingClientRect().right,v:innerWidth,doc:document.documentElement.scrollWidth}));assert(d.s<=d.w+3&&d.r<=d.v+3&&d.doc<=d.v+3,JSON.stringify(d))}
 async function run(){

@@ -51,9 +51,9 @@ function classResults(ctx,s){
  return list+(rows.length>visible.length?button('Show more ('+(rows.length-visible.length)+' remaining)','data-rfw-more'):'');
 }
 function classDirectory(ctx,s){
- const heading='<section class="rfsf-panel rfsf-intro"><div class="rfsf-heading"><div><h2>Class Finder</h2></div><div class="rfsf-actions">'+(ctx.actions||[]).map(a=>button(a.label,'data-rfw-action="'+esc(a.id)+'"')).join('')+'</div></div></section>';
+ const actions=ctx.actions?.length?'<div class="rfsf-actions">'+ctx.actions.map(a=>button(a.label,'data-rfw-action="'+esc(a.id)+'"')).join('')+'</div>':'';
  const search=UI.finderSearch({id:'rfw-query',label:'Class code, subject or teacher',searchLabel:'Search classes by code, name, subject or teacher',placeholder:'Search class code, subject or teacher…',query:s.query,queryAttribute:'data-rfw-query',clearAttribute:'data-rfw-clear-search',clearLabel:'Clear class search'});
- return '<div class="rfstu-directory">'+heading+'<section class="rfsf-panel rfsf-find">'+search+'<div class="rf-class-results" data-rfw-results aria-label="Class search results">'+classResults(ctx,s)+'</div><span class="rfsf-sr" role="status" data-rfw-announcement></span></section></div>';
+ return '<div class="rfstu-directory"><section class="rfsf-panel rfsf-find">'+actions+search+'<div class="rf-class-results" data-rfw-results aria-label="Class search results">'+classResults(ctx,s)+'</div><span class="rfsf-sr" role="status" data-rfw-announcement></span></section></div>';
 }
 function classActionDialog({source,container=source.ownerDocument.body,klass,lessons,availability,perform,now=Date.now()}){
  const document=source.ownerDocument;
