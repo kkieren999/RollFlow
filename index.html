@@ -261,7 +261,7 @@
 }
 </style>
 <link rel="stylesheet" href="styles/admin-dashboard.css?v=brand-5-1"><script src="admin-dashboard.js?v=record-search-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=class-finder-1"><script src="render-read-cache.js?v=nav-performance-1"></script><script src="workspace-ui.js?v=roll-success-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=staff-updates-1"></script>
-<script src="student-services.js?v=attendance-exceptions-list-1"></script><link rel="stylesheet" href="styles/student-services.css?v=attendance-exceptions-list-1"><script src="school-workspaces.js?v=class-print-roll-2"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=activity-period-alignment-1"><script src="staff-finder.js?v=record-search-1"></script><script src="school-sandbox.js?v=class-print-roll-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=activity-session-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=brand-5-1"><script defer src="smart-select.js?v=record-search-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=roll-success-1">
+<script src="student-services.js?v=support-class-search-1"></script><link rel="stylesheet" href="styles/student-services.css?v=support-class-search-1"><script src="school-workspaces.js?v=class-print-roll-2"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=activity-period-alignment-1"><script src="staff-finder.js?v=record-search-1"></script><script src="school-sandbox.js?v=support-class-search-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=activity-session-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=brand-5-1"><script defer src="smart-select.js?v=record-search-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=roll-success-1">
 <style>
 #overlay.rf-teaching-popup:not([open]) {display:none}
 #overlay.rf-teaching-popup {
@@ -3191,9 +3191,8 @@ document.addEventListener('submit',e=>{
  const record={id:'incident-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),studentId:p.id,studentName:p.name,actionId:a.id,actionName:a.name,date,time,classCode:code,type,response,notes,refer:!!a.refer||data.has('refer')||response==='Refer to admin support',resolved:false,recordedAt:new Date().toISOString(),recordedBy:rfuActor||demoTeacherUsername};
  if(!rfWriteStudentLocal(RF_STUDENT_INCIDENT_KEY,[...rfStudentIncidents(),record]))return;
  if(classroom){
-  delete classroom.dataset.actionId;
+  classroom.close();
   if(rfP3Kind()==='classroom')render();
-  rfPaintClassroomDialog(classroom);
  }else{
   document.getElementById('review-dialog')?.remove();
   if(rfModuleStudentId&&!state.drawer){if(state.page==='student-support'){rfSupportAction='';rfSupportType='';rfModuleStudentId=rfSupportStudent}else rfModuleStudentId='';render()}
@@ -4243,7 +4242,7 @@ function rfCompactNavigation(){
   button.dataset.rfModule=g.moduleId;primary.append(button);
  }
  const current=groups.find(g=>g.routes.includes(active));
- if(current&&current.routes.length>1){
+ if(current&&current.moduleId!=='student-support'&&current.routes.length>1){
   const bar=document.createElement('nav');bar.className='rf-compact-tabs';bar.dataset.rfModule=current.moduleId;bar.setAttribute('aria-label',(current.label||'Workspace')+' sections');
   for(const id of current.routes){
    const b=copy(id,name(byId.get(id)),id===active);
@@ -5830,7 +5829,8 @@ function rfLegacySupportAccess(){
  const lessonsOn=date=>!canSubmit||!teacher?[]:rfTeachingSlots(actor,date).flatMap(slot=>{
   const period=rfRoomPeriod(slot.period),bell=planning.periods.find(p=>rfRoomPeriod(p.code)===period);
   const students=new Set(rfTeachingRoster(slot.classCode,date).filter(p=>ids.has(p.id)).map(p=>p.id));
-  return bell&&students.size?[{id:rfRollKey(date,slot.classCode,period),code:slot.classCode,subject:planning.classes.find(c=>c.code===slot.classCode)?.subject,period:/^\d+$/.test(period)?'Period '+period:period,start:bell.start,end:bell.end,students}]:[];
+  const klass=planning.classes.find(c=>c.code===slot.classCode);
+  return bell&&students.size?[{id:rfRollKey(date,slot.classCode,period),code:slot.classCode,name:klass?.name,subject:klass?.subject,teacher:planTeacherName(slot.teacher),period:/^\d+$/.test(period)?'Period '+period:period,start:bell.start,end:bell.end,students}]:[];
  });
  return {actor,teacher,canSubmit,students,scope,staff,lessonsOn,manage:admin||roles.some(r=>['principal','deputy'].includes(r)),today,studentName:rfuStudentName};
 }
@@ -6065,7 +6065,7 @@ render=function(){
   if(rfP3VM){
    const view=rfP3State(kind);rfServices.enhance(main,rfP3VM,view);
    if(kind==='movements')rfMountAttendanceMovements(main);
-   if(kind==='support'&&!(demoRole==='teacher'&&!rfuTeacherExtra&&state.page==='follow-ups')){rfServices.supportLegacyTools(main,view,view.tab!=='overview'&&!rfPendingSupportStudent);rfMountLegacySupport(main)}
+   if(kind==='support'&&!(demoRole==='teacher'&&!rfuTeacherExtra&&state.page==='follow-ups'))rfMountLegacySupport(main);
   }
  }catch(err){rfP3VM=null;main.insertAdjacentHTML('afterbegin','<p role="alert">Service summary unavailable. Existing authorised workflows remain available.</p>')}
 };
