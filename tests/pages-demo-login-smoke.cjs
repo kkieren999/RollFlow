@@ -200,16 +200,15 @@ async function test() {
     assert(await toolsPassDialog.locator('select option').count()>0,'The pass form lists available destinations');
     await toolsPassDialog.getByRole('button',{name:'Cancel',exact:true}).click();
     await toolsPassDialog.waitFor({state:'detached'});
-    await page.locator('#overlay [data-action="closeDrawer"]').click();
-    await openRoute(page,'data-nav','student-support');
-
-    await page.locator('#rf-support-search').fill('S7001');
-    await page.locator('[data-rf-support-select="S7001"]').click();
-    await page.locator('[data-rf-support-action="support"][data-rf-support-type="Behaviour support"]').click();
-    assert.equal(await page.locator('#rf-student-incident-form [name="type"]').inputValue(),'Behaviour support');
+    await page.locator('#overlay [data-rf-student-action="support"]').click();
+    await page.locator('#rf-student-incident-form [name="type"]').selectOption('Behaviour support');
     await page.locator('#rf-student-incident-form [name="response"]').selectOption('Request admin follow-up');
     await page.locator('#rf-student-incident-form button[type="submit"]').click();
-    assert.match(await page.locator('.rf-module-root').innerText(),/Awaiting support/);
+    await page.getByText('Record saved to local admin support queue',{exact:true}).waitFor();
+    await page.locator('#overlay [data-action="closeDrawer"]').click();
+    await openRoute(page,'data-nav','student-support');
+    assert(await page.locator('[data-rf-support-inbox]').isVisible());
+    assert.equal(await page.locator('[data-service-kind=support],#rf-support-search').count(),0);
     await signOut(page);
     await logIn(page,'admin','admin','.v31-admin');
     await openRoute(page,'data-admin-page','student-actions');

@@ -413,6 +413,11 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NEXT,N
     await studentDetails.getByLabel('Close',{exact:true}).click();
     continue;
    }
+   if(kind==='support'&&attr==='data-nav'){
+    await page.locator('[data-rf-support-inbox]').waitFor();
+    assert.equal(await page.locator('[data-service-kind=support],#rf-support-search,#rf-module-filter').count(),0);
+    await fit(page,id+' support inbox');continue;
+   }
    const root=page.locator('[data-service-kind='+kind+']');await root.waitFor();let view=kind==='attendance'?'missing':kind==='movements'?'active':kind==='classroom'?'class-lists':'referrals';if(!await tab(page,kind,view).count())view=await root.locator('[data-service-tab]:not([data-service-tab=overview]):not([data-service-tab=workflows])').first().getAttribute('data-service-tab');if(id==='aide'&&kind==='support')assert.equal(await tab(page,kind,'referrals').count(),0,'Unassigned referral view stays hidden');await tab(page,kind,view).click();await root.locator('[data-service-results]').waitFor();await tab(page,kind,view).press('Home');assert.equal(await tab(page,kind,kind==='movements'?'active':'overview').getAttribute('aria-selected'),'true');
    if(['teacher','hod','admin','guidance'].includes(id)){await tab(page,kind,view).click();for(const width of [1440,390]){await page.setViewportSize({width,height:1000});await fit(page,id+' '+kind);await capture(page,'training-'+id+'-'+kind+'-'+width)}await page.setViewportSize({width:1440,height:1000})}
   }
