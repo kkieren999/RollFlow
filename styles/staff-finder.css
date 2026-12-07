@@ -121,3 +121,38 @@ body[data-theme=Dark] .rf-staff-finder .rfsf-primary{color:#18323d}
 @container rf-student-workspace (max-width:420px) {
  .rfstu-directory .rfsf-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Student profile sections sit beside the record at comfortable widths. */
+.rfstu-record {container:rf-student-record / inline-size}
+.rfstu-record-body {
+ display:grid;
+ grid-template-columns:minmax(138px,26%) minmax(0,1fr);
+ align-items:start;
+ gap:10px;
+ min-width:0;
+}
+.rfstu-record .rfstu-section-nav {display:grid;min-width:0;gap:7px;padding:6px}
+.rfstu-section-nav > div {display:grid;min-width:0;gap:2px}
+.rfstu-section-nav > div + div {border-top:1px solid var(--sf-line);padding-top:5px}
+.rfstu-section-label {
+ padding:4px 7px 2px;
+ color:var(--sf-muted);
+ font-size:12px;
+ font-weight:650;
+}
+.rf-staff-finder .rfstu-section-nav button {
+ text-align:start;
+ white-space:normal;
+ padding:6px 7px;
+ min-height:36px;
+}
+.rf-staff-finder .rfstu-section-nav button[aria-selected=true] {
+ box-shadow:inset 3px 0 var(--sf-action);
+}
+@container rf-student-record (max-width:480px) {
+ .rfstu-record-body {grid-template-columns:minmax(0,1fr)}
+ .rfstu-record .rfstu-section-nav {grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr))}
+ .rfstu-section-nav > div {align-content:start}
+ .rfstu-section-nav > div + div {border-top:0;padding-top:0}
+ .rf-staff-finder .rfstu-section-nav button {min-height:44px}
+}

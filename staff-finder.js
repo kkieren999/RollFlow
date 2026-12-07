@@ -98,8 +98,20 @@ const UI=typeof module!=='undefined'&&module.exports?require('./workspace-ui.js'
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={search:'<circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.4 15.4 4.4 4.4"/>',person:'<circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/>',users:'<circle cx="9" cy="7" r="4"/><path d="M1 21v-2a8 8 0 0 1 16 0v2m1-18a4 4 0 0 1 0 8m0 3a6 6 0 0 1 5 6"/>',chevron:'<path d="m9 6 6 6-6 6"/>',back:'<path d="m14 6-6 6 6 6"/>',clear:'<path d="m6 6 12 12M18 6 6 18"/>',plus:'<path d="M12 4v16M4 12h16"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4m8-4v4M3 10h18"/>',shield:'<path d="m12 3 8 3v5c0 5-3 8-8 10-5-2-8-5-8-10V6Z"/><path d="m8 12 3 3 5-6"/>',edit:'<path d="m4 16 12-12 4 4-12 12H4zM13 7l4 4"/>',table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18m-12-5v10"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',empty:'<circle cx="10" cy="8" r="4"/><path d="M2 21v-3a7 7 0 0 1 9-6"/><circle cx="17" cy="16" r="4"/><path d="m20 19 3 3"/>'};
 const icon=name=>'<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(icons[name]||icons.chevron)+'</svg>';
-const tabs=[['overview','Overview'],['attendance','Attendance'],['timetable','Timetable'],['classes','Classes & Enrolments'],['movements','Movements'],['support','Support & Actions'],['history','Activity History']];
-const availableTabs=vm=>tabs.filter(([key])=>!vm.tabs||vm.tabs.includes(key));
+const tabGroups=[
+ ['School day',[['overview','Overview'],['attendance','Attendance'],['timetable','Timetable'],['classes','Classes & Enrolments']]],
+ ['Support and history',[['movements','Movements'],['support','Support & Actions'],['history','Activity History']]]
+];
+const availableTabs=vm=>tabGroups.flatMap(([,items])=>items).filter(([key])=>!vm.tabs||vm.tabs.includes(key));
+function groupedTabs(shown,selected){
+ const visible=new Set(shown.map(([key])=>key));
+ return '<div class="rfsf-tabs rfstu-section-nav" role="tablist" aria-label="Student profile sections" aria-orientation="vertical">'+
+  tabGroups.map(([label,items])=>{
+   const buttons=items.filter(([key])=>visible.has(key)).map(([key,text])=>
+    '<button type="button" role="tab" id="rfsf-tab-'+key+'" aria-controls="rfsf-tabpanel" aria-selected="'+(key===selected)+'" tabindex="'+(key===selected?0:-1)+'" data-rfsf-tab="'+key+'">'+esc(text)+'</button>').join('');
+   return buttons?'<div role="group" aria-label="'+esc(label)+'"><span class="rfstu-section-label" aria-hidden="true">'+esc(label)+'</span>'+buttons+'</div>':'';
+  }).join('')+'</div>';
+}
 const state=()=>({query:'',faculty:'',status:'all',role:'',classCode:'',selected:'',tab:'overview',day:'',week:false,mode:'list',limit:12});
 const dateValid=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v+'T12:00:00Z'))&&new Date(v+'T12:00:00Z').toISOString().slice(0,10)===v;
 function dates(day,week=false){
@@ -145,7 +157,7 @@ function profile(vm,s,p){
  const panel=vm.profile(p.id,s.day&&dateValid(s.day)?s.day:vm.today,s.week);
  if(!panel)return null;
  const shownTabs=availableTabs(vm),tab=shownTabs.some(([k])=>k===s.tab)?s.tab:'overview',data=panel[tab]||{},schedule=tab==='timetable';
- return '<section class="rfstu-record" aria-label="Student record"><button type="button" class="rfsf-button rfsf-back" data-rfsf-back>'+icon('back')+' Student list</button><section class="rfsf-panel rfsf-profile-head"><div class="rfsf-person-head">'+avatar(p,true)+'<div><h2>'+esc(p.name)+'</h2><p>'+esc([p.code,...p.groups,...p.roles].filter(Boolean).join(' · '))+'</p><div class="rfsf-badges">'+statusBadge(p)+'</div></div><div class="rfsf-profile-actions">'+(panel.headerActions||[]).map(action).join('')+'</div></div></section>'+UI.tabs({items:shownTabs,selected:tab,label:'Student profile sections'})+'<div id="rfsf-tabpanel" role="tabpanel" aria-labelledby="rfsf-tab-'+tab+'" class="rfsf-profile-content">'+(data.description?'<p class="rfsf-muted">'+esc(data.description)+'</p>':'')+(schedule?''+UI.dateRange({day:s.day&&dateValid(s.day)?s.day:vm.today,week:s.week})+'':'')+(data.fields?.length?'<section class="rfsf-panel"><h3>'+esc(data.title||'Student details')+'</h3><div class="rfsf-fields">'+data.fields.map(field).join('')+'</div></section>':'')+(data.sections||[]).map(section).join('')+(data.actions?.length?'<section class="rfsf-panel"><h3>Quick actions</h3><div class="rfsf-actions">'+data.actions.map(action).join('')+'</div></section>':'')+'</div></section>';
+ return '<section class="rfstu-record" aria-label="Student record"><button type="button" class="rfsf-button rfsf-back" data-rfsf-back>'+icon('back')+' Student list</button><section class="rfsf-panel rfsf-profile-head"><div class="rfsf-person-head">'+avatar(p,true)+'<div><h2>'+esc(p.name)+'</h2><p>'+esc([p.code,...p.groups,...p.roles].filter(Boolean).join(' · '))+'</p><div class="rfsf-badges">'+statusBadge(p)+'</div></div><div class="rfsf-profile-actions">'+(panel.headerActions||[]).map(action).join('')+'</div></div></section><div class="rfstu-record-body">'+groupedTabs(shownTabs,tab)+'<div id="rfsf-tabpanel" role="tabpanel" aria-labelledby="rfsf-tab-'+tab+'" class="rfsf-profile-content">'+(data.description?'<p class="rfsf-muted">'+esc(data.description)+'</p>':'')+(schedule?''+UI.dateRange({day:s.day&&dateValid(s.day)?s.day:vm.today,week:s.week})+'':'')+(data.fields?.length?'<section class="rfsf-panel"><h3>'+esc(data.title||'Student details')+'</h3><div class="rfsf-fields">'+data.fields.map(field).join('')+'</div></section>':'')+(data.sections||[]).map(section).join('')+(data.actions?.length?'<section class="rfsf-panel"><h3>Quick actions</h3><div class="rfsf-actions">'+data.actions.map(action).join('')+'</div></section>':'')+'</div></div></section>';
 }
 function render(vm,s){
  const p=vm.entries.find(x=>x.id===s.selected),record=p?profile(vm,s,p):null;
@@ -187,8 +199,8 @@ function connect(document,get){
  },true);
  document.addEventListener('keydown',e=>{
   if(e.target.matches?.('[data-rfsf-query]')&&e.key==='Enter'){const c=context(e),rows=c?matches(c.vm,c.state):[];if(rows.length===1){e.preventDefault();choose(c,rows[0].id);return}}
-  const b=e.target.closest?.('[data-rfsf-tab]'),c=b&&context(e);if(!c||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
-  e.preventDefault();const tabs=availableTabs(c.vm);const i=tabs.findIndex(([k])=>k===b.dataset.rfsfTab),j=e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;c.state.tab=tabs[j][0];c.render();focus('[data-rfsf-tab="'+c.state.tab+'"]');
+  const b=e.target.closest?.('[data-rfsf-tab]'),c=b&&context(e);if(!c||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+  e.preventDefault();const tabs=availableTabs(c.vm);const i=tabs.findIndex(([k])=>k===b.dataset.rfsfTab),j=e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(['ArrowDown','ArrowRight'].includes(e.key)?1:-1)+tabs.length)%tabs.length;c.state.tab=tabs[j][0];c.render();focus('[data-rfsf-tab="'+c.state.tab+'"]');
  },true);
 }
 const api={state,dates,dateValid,matches,render,results,connect};if(typeof module!=='undefined'&&module.exports)module.exports.studentFinder=api;else root.RollFlowStudentFinder=api;
