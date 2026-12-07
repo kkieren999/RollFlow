@@ -63,10 +63,14 @@ const movementClock=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Brisban
 function movementTime(value){const stamp=Date.parse(value);return Number.isFinite(stamp)?movementClock.format(new Date(stamp)):value||'Not recorded'}
 const movementHour=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Brisbane',hour:'numeric',minute:'2-digit'});
 function movementLiveRows(rows,today){
- return rows.filter(r=>r.status==='Out').sort((a,b)=>a.date.localeCompare(b.date)||(Date.parse(a.meta.departedAt)||0)-(Date.parse(b.meta.departedAt)||0)).map(r=>{
-  const stamp=Date.parse(r.meta.departedAt);
-  const time=Number.isFinite(stamp)&&r.date===today?movementHour.format(stamp):r.meta.departure;
-  return {...r,cells:[r.cells[0],r.meta.destination,time,r.meta.elapsed+(r.meta.flagged?' · Overdue':'')]};
+ return rows.filter(r=>r.status==='Out').sort((a,b)=>
+  Number(Boolean(b.meta.ownPass))-Number(Boolean(a.meta.ownPass))||
+  a.date.localeCompare(b.date)||(Date.parse(a.meta.departedAt)||0)-(Date.parse(b.meta.departedAt)||0)).map(r=>{
+  const {departedAt,departure,destination,elapsed,flagged,ownPass,schoolwideName}=r.meta;
+  const stamp=Date.parse(departedAt),time=Number.isFinite(stamp)&&r.date===today?movementHour.format(stamp):departure;
+  const cells=[schoolwideName||r.cells[0],destination,time,elapsed+(flagged?' · Overdue':'')];
+  if(!schoolwideName)return {...r,ownPass,cells};
+  return {id:r.id,date:r.date,status:r.status,ownPass,cells,search:cells,actions:[]};
  });
 }
 function elapsed(departedAt,returnedAt,now=Date.now()){
@@ -130,7 +134,7 @@ function movementControls(vm,s){
  const select=(key,label,options)=>'<label>'+label+'<select '+({student:'data-smart-select="student" ',classFilter:'data-smart-select="class" ',issuer:'data-smart-select="staff" '}[key]||'')+'data-service-filter="'+key+'"><option value="">All</option>'+options.map(([value,text])=>'<option value="'+esc(value)+'"'+(s[key]===value?' selected':'')+'>'+esc(text)+'</option>').join('')+'</select></label>';
  if(s.tab==='active'){
   const n=vm.views.active.rows.length,exceptions=vm.views.exceptions.rows.length;
-  return '<div class="rf-movement-toolbar rf-service-controls">'+(n?'<h2>'+n+' student'+(n===1?'':'s')+' currently out</h2>':'')+(n?search('Search students'):'')+(exceptions?'<button type="button" class="rf-movement-exception" data-movement-exceptions>Exceptions ('+exceptions+')</button>':'')+'</div>';
+  return '<div class="rf-movement-toolbar rf-service-controls">'+(n?'<h2>'+n+' student'+(n===1?'':'s')+' currently out</h2>':'')+(vm.movementWorkspace.schoolwide?'<span class="rf-movement-scope">School-wide</span>':'')+(n?search('Search students'):'')+(exceptions?'<button type="button" class="rf-movement-exception" data-movement-exceptions>Exceptions ('+exceptions+')</button>':'')+'</div>';
  }
  if(s.tab==='destinations')return vm.movementWorkspace.manageDestinations?'':'<div class="rf-movement-toolbar rf-service-controls">'+search('Search destinations')+'</div>';
  const options=vm.filterOptions||{},keys=[['student','Student'],['classFilter','Class'],['destination','Destination'],['issuer','Issuing staff']];
@@ -156,7 +160,13 @@ function movementResult(vm,s){
   }
   return buttons.join(' ')||'—';
  };
- return UI.table({headers:[...v.headers,...(showActions?['Action']:[])],label:v.label,rowsHtml:rows.slice(0,s.limit).map(r=>[...r.cells.map(esc),...(showActions?[actions(r)]:[])])})+
+ const displayed=rows.slice(0,s.limit),live=s.tab==='active';
+ const rowsHtml=displayed.map(r=>{
+  const cells=r.cells.map(esc);
+  if(live&&r.ownPass)cells[0]+=' <small class="rf-movement-own-label">Your pass</small>';
+  return showActions?[...cells,actions(r)]:cells;
+ });
+ return UI.table({headers:[...v.headers,...(showActions?['Action']:[])],label:v.label,rowsHtml,rowClasses:live?displayed.map(r=>r.ownPass?'rf-movement-own-pass':''):[]})+
   (rows.length>s.limit?'<button type="button" data-service-more>Show more records</button>':'');
 }
 function movementChrome(vm,s){

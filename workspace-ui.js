@@ -10,8 +10,8 @@ function state({kind='empty',title='',message='',className=''}={}){
 function panel({title='',description='',bodyHtml='',className='rf-workspace-panel'}={}){
  return '<section class="'+esc(className)+'">'+(title?'<h2>'+esc(title)+'</h2>':'')+(description?'<p>'+esc(description)+'</p>':'')+bodyHtml+'</section>';
 }
-function table({headers=[],rowsHtml=[],label='',wrapClass='rf-workspace-table',tableClass='',empty='No matching records.'}={}){
- return '<div class="'+esc(wrapClass)+'" role="region" aria-label="'+esc(label||headers.join(', '))+'" tabindex="0"><table class="'+esc(tableClass)+'"><thead><tr>'+headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rowsHtml.map(row=>'<tr>'+row.map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join('')+(rowsHtml.length?'':'<tr><td colspan="'+Math.max(1,headers.length)+'">'+esc(empty)+'</td></tr>')+'</tbody></table></div>';
+function table({headers=[],rowsHtml=[],label='',wrapClass='rf-workspace-table',tableClass='',rowClasses=[],empty='No matching records.'}={}){
+ return '<div class="'+esc(wrapClass)+'" role="region" aria-label="'+esc(label||headers.join(', '))+'" tabindex="0"><table class="'+esc(tableClass)+'"><thead><tr>'+headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rowsHtml.map((row,i)=>'<tr'+(rowClasses[i]?' class="'+esc(rowClasses[i])+'"':'')+'>'+row.map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join('')+(rowsHtml.length?'':'<tr><td colspan="'+Math.max(1,headers.length)+'">'+esc(empty)+'</td></tr>')+'</tbody></table></div>';
 }
 function tabs({items=[],selected='',label='Profile sections',prefix='rfsf',className='rfsf-tabs'}={}){
  return '<div class="'+esc(className)+'" role="tablist" aria-label="'+esc(label)+'">'+items.map(([id,text])=>'<button type="button" role="tab" id="'+esc(prefix)+'-tab-'+esc(id)+'" aria-controls="'+esc(prefix)+'-tabpanel" aria-selected="'+(id===selected)+'" tabindex="'+(id===selected?0:-1)+'" data-rfsf-tab="'+esc(id)+'">'+esc(text)+'</button>').join('')+'</div>';
