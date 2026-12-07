@@ -354,12 +354,12 @@ function activityCreate(rows,access,input,{id,now=new Date()}){
  if(additions.some(row=>rows.some(r=>r.id===row.id)))throw Error('This activity session already exists.');
  return [...rows,...additions];
 }
-function activitySubmit(rows,{id,actor,today,marks,now=new Date()}){
- const row=rows.find(r=>r.id===id&&r.teachers.includes(actor));
+function activitySubmit(rows,{id,actor,today,marks,now=new Date(),coverage=false}){
+ const row=rows.find(r=>r.id===id&&(coverage||r.teachers.includes(actor)));
  if(!row||row.date>today)throw Error('This roll is unavailable in your teaching workspace.');
  if(row.receipt)throw Error('An assigned teacher has already submitted this roll. Reopen it to see the saved marks.');
  if(!marks||Object.keys(marks).length!==row.students.length||row.students.some(id=>!['P','A','L'].includes(marks[id])))throw Error('Mark every student before submitting.');
- return rows.map(r=>r===row?{...r,receipt:{actor,at:now.toISOString(),marks:{...marks}}}:r);
+ return rows.map(r=>r===row?{...r,receipt:{actor,at:now.toISOString(),marks:{...marks},...(!row.teachers.includes(actor)?{coverage:true}:{})}}:r);
 }
 function activityValidate(rows,students,staff){
  const identities=new Set(),unique=(ids,allowed)=>Array.isArray(ids)&&ids.length>0&&new Set(ids).size===ids.length&&ids.every(id=>allowed.has(id));
@@ -372,7 +372,7 @@ function activityValidate(rows,students,staff){
    if(periods.length!==r.periods.length||r.start!==periods[0].start||r.end!==periods.reduce((latest,p)=>p.end>latest?p.end:latest,''))throw Error('Snapshot contains invalid activity periods.');
   }
   const saved=r.receipt;
-  if(saved&&(!r.teachers.includes(saved.actor)||!Number.isFinite(Date.parse(saved.at))||!saved.marks||Object.keys(saved.marks).length!==r.students.length||r.students.some(id=>!['P','A','L'].includes(saved.marks[id]))))throw Error('Snapshot contains an invalid activity roll.');
+  if(saved&&(!(r.teachers.includes(saved.actor)||saved.coverage===true&&staff.has(saved.actor))||!Number.isFinite(Date.parse(saved.at))||!saved.marks||Object.keys(saved.marks).length!==r.students.length||r.students.some(id=>!['P','A','L'].includes(saved.marks[id]))))throw Error('Snapshot contains an invalid activity roll.');
   identities.add(r.id);
  }
 }
@@ -521,33 +521,63 @@ function activityCard(row,actor,staffName,{imported=false,week=false}={}){
  const staff=row.teachers.filter(id=>id!==actor).map(staffName),css=imported?'rfw-lesson '+(week?'':'rf-imported-day-row'):'day-lesson simple-row rf-timetable-card';
  return '<article class="'+css+' rf-activity-session" data-activity-session="'+esc(row.id)+'"><div class="'+(imported?'rf-imported-day-time':'lesson-time')+'"><strong>'+esc(activityPeriodLabel(row))+'</strong><small>Activity session</small></div><div class="lesson-details"><h3>'+esc(row.title)+'</h3><p>'+esc([row.room,row.students.length+' students',staff.length?'Also assigned: '+staff.join(', '):''].filter(Boolean).join(' · '))+'</p></div><div class="lesson-actions">'+(row.receipt?'<span>Submitted</span>':'')+'<button type="button" class="rf-ui-button" data-open-activity="'+esc(row.id)+'">'+(row.receipt?'View roll':'Open roll')+'</button></div></article>';
 }
-function openActivityRoll(container,{row,today,studentName,staffName,save,returned}){
- if(container.querySelector('.rf-activity-roll'))return;
- const dialog=container.ownerDocument.createElement('dialog'),locked=row.receipt||row.date>today;
- dialog.className='rf-ui-dialog rf-activity-roll';dialog.setAttribute('aria-labelledby','rf-activity-roll-title');
+function dailyRollPicker(options){
+ if(!options.length)return '';
+ return '<details class="rf-ui-card rf-daily-roll-picker"><summary>Find another roll</summary><label class="rf-ui-field">Class or activity<select data-daily-roll-picker data-smart-select="lesson" data-smart-min="1"><option value="">Choose a roll</option>'+options.map(o=>'<option value="'+esc(o.value)+'">'+esc(o.label)+'</option>').join('')+'</select></label><button type="button" class="rf-ui-button" data-open-daily-roll>Open roll</button></details>';
+}
+function attendanceTable(students,marks,{locked=false,note=()=>'',codeValues=true}={}){
+ return UI.table({headers:['Student','ID','Attendance'],label:'Class roll',rowsHtml:students.map(({id,name})=>[esc(name)+note(id),esc(id),'<select name="'+esc(id)+'" aria-label="Attendance for '+esc(name)+'" '+(locked?'disabled':'')+'><option value="">Not marked</option>'+Object.entries({P:'Present',A:'Absent',L:'Late'}).map(([key,label])=>'<option value="'+(codeValues?key:label)+'" '+(marks[id]===(codeValues?key:label)?'selected':'')+'>'+label+'</option>').join('')+'</select>'])});
+}
+function openActivityRoll(host,{row,today,studentName,staffName,save,returned,photoLayout}){
+ if(!host||host.querySelector('[data-activity-roll]'))return;
+ const form=document.createElement('form'),locked=Boolean(row.receipt)||row.date>today;
+ form.dataset.activityRoll='';form.className='rf-activity-roll-page';
+ if(photoLayout)form.dataset.schedulePhotoRoll='';
  const marks=Object.assign(Object.create(null),row.receipt?.marks||{});
- dialog.innerHTML='<form class="rf-ui-stack"><header class="rf-ui-header rf-attendance-rail-header">'+attendanceBackRail('data-activity-close')+'<div class="rf-ui-header-copy"><h2 id="rf-activity-roll-title">'+esc(row.title)+'</h2><p>'+esc('Activity session · '+row.date+' · '+activityPeriodLabel(row))+'</p></div></header>'+
- (row.receipt?'<p>Submitted by '+esc(staffName(row.receipt.actor))+'</p>':locked?'<p>Attendance opens on the scheduled date.</p>':'')+
- '<div>'+row.students.map(id=>'<div class="rf-activity-mark"><strong>'+esc(studentName(id))+'</strong><div role="group" aria-label="Attendance for '+esc(studentName(id))+'">'+Object.entries({P:'Present',A:'Absent',L:'Late'}).map(([k,label])=>'<button type="button" class="rf-ui-button" data-activity-student="'+esc(id)+'" data-activity-mark="'+k+'" aria-pressed="'+(marks[id]===k)+'" '+(locked?'disabled':'')+'>'+label+'</button>').join('')+'</div></div>').join('')+'</div>'+
- (!locked?'<footer class="rf-ui-footer"><p role="alert" data-activity-error></p><button type="submit" class="rf-ui-button rf-ui-button--primary" disabled>Submit roll</button></footer>':'')+'</form>';
- const form=dialog.querySelector('form'),submit=form.querySelector('[type=submit]');
+ const context=[row.date,activityPeriodLabel(row),row.room].filter(Boolean).join(' · ');
  let saving=false;
- dialog.addEventListener('click',e=>{
-  const b=e.target.closest('button');if(!b)return;
-  if(b.hasAttribute('data-activity-close')){dialog.close();return}
-  if(locked||saving||!b.dataset.activityMark)return;
-  const id=b.dataset.activityStudent;
-  marks[id]=b.dataset.activityMark;
-  for(const mark of b.parentElement.querySelectorAll('button'))mark.setAttribute('aria-pressed',String(mark===b));
-  submit.disabled=Object.keys(marks).length!==row.students.length;
+ const close=()=>{returned()};
+ function refresh(){
+  const count=row.students.filter(id=>marks[id]).length,submit=form.querySelector('[type=submit]');
+  if(submit)submit.disabled=saving||count!==row.students.length;
+  const caption=form.querySelector('.photo-roll-caption span');
+  if(caption&&!row.receipt)caption.textContent=count+' of '+row.students.length+' marked';
+  const message=form.querySelector('#footerMsg');
+  if(message&&!locked)message.textContent=count===row.students.length?'All students marked. Ready to save.':(row.students.length-count)+' students still need marking';
+ }
+ if(photoLayout)photoLayout(form,{row,marks,locked,period:activityPeriodLabel(row)});
+ else form.innerHTML='<header class="rf-ui-header rf-attendance-rail-header rf-imported-roll-header">'+attendanceBackRail('data-activity-close')+'<div class="rf-ui-header-copy"><h1>Take Attendance</h1><p>'+esc(context)+'</p></div></header><h2>'+esc(row.title)+'</h2>'+
+  attendanceTable(row.students.map(id=>({id,name:studentName(id)})),marks,{locked})+
+  (row.receipt?'<p>Submitted by '+esc(staffName(row.receipt.actor))+'</p>':locked?'<p>Attendance opens on the scheduled date.</p>':'<footer class="rf-ui-footer"><p role="alert" data-activity-error></p><button type="submit" class="rf-ui-button rf-ui-button--primary">Save fictional attendance</button></footer>');
+ form.addEventListener('click',e=>{
+  if(e.target.closest('[data-activity-close]')){close();return}
+  const button=e.target.closest('[data-activity-student]');
+  if(!button||locked||saving)return;
+  const id=button.dataset.activityStudent,next=({P:'A',A:'L',L:''})[marks[id]]??'P';
+  if(next)marks[id]=next;else delete marks[id];
+  const card=button.closest('article');
+  card.classList.remove('is-p','is-a','is-l');
+  if(next)card.classList.add('is-'+next.toLowerCase());
+  button.querySelector('.photo-letter').textContent=next||'?';
+  button.setAttribute('aria-label',studentName(id)+', '+({P:'Present',A:'Absent',L:'Late'}[next]||'Unmarked'));
+  const counts=Object.values(marks);
+  for(const mark of ['?','P','A','L'])form.querySelector('[data-activity-count-mark="'+mark+'"]').textContent=mark==='?'?row.students.length-counts.length:counts.filter(x=>x===mark).length;
+  refresh();
+ });
+ form.addEventListener('change',e=>{
+  if(locked||saving||!e.target.matches('select')||!row.students.includes(e.target.name))return;
+  if(e.target.value)marks[e.target.name]=e.target.value;else delete marks[e.target.name];
+  refresh();
  });
  form.addEventListener('submit',async e=>{
-  e.preventDefault();e.stopPropagation();if(locked||saving||submit.disabled)return;saving=true;submit.disabled=true;
-  try{await save({...marks});dialog.close();UI.showRollSuccess(returned)}
-  catch(err){form.querySelector('[data-activity-error]').textContent=err.message;saving=false;submit.disabled=false}
+  e.preventDefault();e.stopImmediatePropagation();
+  if(locked||saving||row.students.some(id=>!marks[id]))return;
+  saving=true;refresh();
+  try{await save({...marks});UI.showRollSuccess(returned)}
+  catch(err){form.querySelector('[data-activity-error]').textContent=err.message;saving=false;refresh()}
  });
- dialog.addEventListener('close',()=>dialog.remove(),{once:true});
- container.append(dialog);dialog.showModal();
+ host.replaceChildren(form);refresh();
+ form.querySelector('h1')?.setAttribute('tabindex','-1');form.querySelector('h1')?.focus({preventScroll:true});
 }
 function activityOverlaps(left,right){
  if(!activityTime(right.start)||!activityTime(right.end))return false;
@@ -658,5 +688,5 @@ function openCombinedRoll(host,{lessons,context,notes,save,returned}){
 }
 const combinedRoll=Object.freeze({open:openCombinedRoll,marks:combinedMarks});
 const activity=Object.freeze({roles:activityRoles,periods:activityPeriods,create:activityCreate,submit:activitySubmit,validate:activityValidate,notes:activityNotes,badge:activityBadge,refreshBadges:refreshActivityBadges,overlaps:activityOverlaps,assign:activityAssign,creator:activityCreator,mount:mountActivityCreator,card:activityCard,open:openActivityRoll});
-const api=Object.freeze({validDate,days,search,year,finderProjection,classState,restoreClassFilters,timetableState,classMatches,classListCsv,classRollData,classRollDocument,printClassRoll,classRender,classActionDialog,timetableMatches,timetableConflicts,timetableHighlight,lessonIndicator,timetableRender,dayScheduleLayout,attendanceBackRail,activity,combinedRoll,connect});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowSchoolWorkspaces=api;
+const api=Object.freeze({validDate,days,search,year,finderProjection,classState,restoreClassFilters,timetableState,classMatches,classListCsv,classRollData,classRollDocument,printClassRoll,classRender,classActionDialog,timetableMatches,timetableConflicts,timetableHighlight,lessonIndicator,timetableRender,dayScheduleLayout,attendanceBackRail,dailyRollPicker,attendanceTable,activity,combinedRoll,connect});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowSchoolWorkspaces=api;
 })(typeof window!=='undefined'?window:globalThis);

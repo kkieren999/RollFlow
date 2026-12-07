@@ -218,7 +218,7 @@ body[data-theme="Dark"] .rf-modern-page[data-rf-modern="timetable"] .rf-timetabl
 .rf-activity-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
 .rf-activity-chips button{min-height:34px;padding:4px 8px;background:var(--rf-success-bg);color:var(--rf-success-text)}
 .rf-activity-history{margin-top:var(--rf-space-4)}
-body :is(.day-lesson,.rfw-lesson).rf-activity-session{border:1px solid color-mix(in srgb,var(--rf-info-text) 50%,var(--rf-border));border-radius:var(--rf-control-radius);background:var(--rf-info-bg)}
+body :is(.rf-timetable-workspace .timetable-new .rf-timetable-card,.day-lesson.rf-timetable-card,.rfw-lesson):is(.rf-activity-session,.rf-pinned-lesson){box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--rf-info-text) 34%,var(--rf-info-bg));border-radius:var(--rf-control-radius)}
 .rf-activity-session :is(.lesson-time,.rf-imported-day-time) small{display:block;color:var(--rf-info-text);font-weight:650}
 .rf-activity-session .lesson-details h3{margin:0;overflow-wrap:anywhere}
 .rf-activity-session .lesson-details p{overflow-wrap:anywhere}
@@ -226,6 +226,11 @@ body :is(.day-lesson,.rfw-lesson).rf-activity-session{border:1px solid color-mix
 .rf-activity-mark{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--rf-border)}
 .rf-activity-mark [aria-pressed=true]{border-color:var(--rf-action);background:var(--rf-success-bg);color:var(--rf-success-text)}
 .rf-activity-mark [aria-pressed=true]:disabled{opacity:1}
+.rf-activity-roll-page{min-width:0}
+.roll-main>.rf-activity-roll-page{display:contents}
+.roll-main>.rf-scheduled-class-roll,.rf-scheduled-class-form{display:contents}
+.rf-daily-roll-picker{margin-block-end:var(--rf-space-2)}
+.rf-daily-roll-picker .rf-ui-field{max-width:420px;margin-block:var(--rf-space-2)}
 @media(max-width:720px){.rf-activity-form{grid-template-columns:minmax(0,1fr)}}
 
 [data-activity-context-student]{display:block}
