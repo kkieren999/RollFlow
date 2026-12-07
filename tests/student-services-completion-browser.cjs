@@ -117,5 +117,63 @@ stage='training office absence decisions and school labels';
  assert.doesNotMatch(await card.innerText(),/Orthodontist|Dental specialist|Parent confirmed/);
  await context.close();
 }
+
+stage='same-day unexplained absence follow-up';
+{
+ const day='2026-12-07',student='S7006',lesson=day+'|ENG071A|1';
+ const context=await browser.newContext({viewport:{width:1440,height:1000}}),page=await context.newPage();monitor(page);
+ await page.clock.setFixedTime(new Date(day+'T14:00:00+10:00'));await page.goto(url);
+ await page.evaluate(({student,lesson,day})=>{
+  localStorage.setItem('rollflow_teaching_rolls_v1',JSON.stringify({marks:{[lesson]:{[student]:'A'}},
+   submitted:{[lesson]:{by:'Sarah Williams',actor:'swilliams',at:day+'T09:00:00+10:00',period:'1'}}}));
+ },{student,lesson,day});
+ const signIn=async role=>{
+  await page.evaluate(()=>sessionStorage.removeItem('rollflow_demo_session_v1'));await page.reload();
+  await page.locator('#demo-username').fill(role);await page.locator('#demo-password').fill(role);
+  await page.locator('#demo-login-form button[type=submit]').click();
+  await page.locator('.nav-primary [data-rf-module=attendance]').first().click();
+ };
+ await signIn('office');
+ await tab(page,'unexplained').click();
+ await page.locator('[data-followup-student="'+student+'"]').click();
+ const detail=page.getByRole('region',{name:'Student case'});
+ const status=()=>detail.locator('.rf-followup-heading [data-followup-tone]').innerText();
+ assert.equal(await status(),'To check');
+ await page.setViewportSize({width:390,height:850});await fit(page);
+ await detail.getByLabel('Office check note').fill('Checked sign-in and absence register.');
+ await detail.getByRole('button',{name:'Confirm unexplained',exact:true}).click();
+ await detail.getByText(/choose a school date/i).waitFor();
+ await detail.getByLabel('Official absence type').selectOption('M');
+ await detail.getByRole('button',{name:'Confirm unexplained',exact:true}).click();
+ await detail.getByRole('button',{name:'Simulate SMS sent',exact:true}).waitFor();
+ assert.equal(await status(),'Ready to notify');
+ assert.match(await detail.locator('.rf-followup-message').innerText(),/unexplained absence/);
+ await detail.getByRole('button',{name:'Simulate SMS sent',exact:true}).click();
+ await detail.getByRole('button',{name:'Simulate delivery failure',exact:true}).waitFor();
+ assert.equal(await status(),'Awaiting reply');
+ await detail.getByRole('button',{name:'Simulate delivery failure',exact:true}).click();
+ await detail.getByText('Simulated SMS delivery failed',{exact:true}).waitFor();
+ assert.equal(await status(),'Needs follow-up');
+ await detail.getByRole('button',{name:'Log answered call',exact:true}).click();
+ await detail.getByText('Phone contact recorded',{exact:true}).waitFor();
+ assert.equal(await status(),'Awaiting reply');
+ await detail.getByRole('button',{name:'Record reply',exact:true}).click();
+ await detail.getByLabel('Parent or carer’s explanation').fill('Home sick today.');
+ await detail.getByLabel('Official reason').selectOption('I');
+ await detail.getByRole('button',{name:'Save reply',exact:true}).click();
+ await detail.getByText('Parent or carer reply recorded',{exact:true}).waitFor();
+ assert.equal(await status(),'Resolved');
+ assert.match(await detail.innerText(),/Home sick today/);
+ const persisted=await page.evaluate(()=>JSON.parse(localStorage.getItem('rollflow_training_office_attendance_v1')));
+ assert.deepEqual(persisted.followups.map(event=>event.kind),['confirm','sent','failed','call','reply']);
+ assert.deepEqual(persisted.decisions[0].revisions.map(revision=>revision.reason),['U','I']);
+ assert.equal(await page.evaluate(({lesson,student})=>JSON.parse(localStorage.getItem('rollflow_teaching_rolls_v1')).marks[lesson][student],{lesson,student}),'A');
+ await page.setViewportSize({width:1440,height:1000});
+ await signIn('office');await tab(page,'unexplained').click();
+ await page.locator('[data-followup-student="'+student+'"]').click();
+ assert.equal(await status(),'Resolved');
+ await signIn('principal');assert.equal(await tab(page,'unexplained').count(),0);
+ await context.close();
+}
 assert.deepEqual(errors,[]);console.log('PASS R4 browser: combined attendance filters/thresholds/trends/drill-down, immutable profile returns, movement exceptions/return authority, referral preparation without private-note copying, exact case work, primary cohort privacy, administrator URL round trip and training role review.');
 }catch(e){console.error('R4 failed at',stage);if(lastPage&&!lastPage.isClosed()){await lastPage.screenshot({path:path.join(out,'failure.png'),animations:'disabled'});fs.writeFileSync(path.join(out,'failure.txt'),await lastPage.locator('body').innerText())}throw e}finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e.stack);process.exitCode=1});

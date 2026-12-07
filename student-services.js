@@ -111,7 +111,8 @@ function attendanceExceptions(vm,s){
    const decision=officeDecisions.get(JSON.stringify([lesson.id,id]));
    const raw=lesson.marks[id],mark=!submitted?'pending':conflicts.has(id)?'conflict':raw==='A'&&(decision??(explained?.has(id)||outsideLesson))?'explained':['P','L','A'].includes(raw)?raw:'missing';
    const notes=relevant.map(r=>(r.kind==='arrival'?'Arrived at ':'Left at ')+attendanceMovementTime(r.time));
-   const entry={student:people.get(id),mark,lesson,notes};
+   const unexplained=submitted&&!conflicts.has(id)&&raw==='A'&&!(decision??explained?.has(id));
+   const entry={student:people.get(id),mark,lesson,notes,unexplained};
    if(!timeline.has(id))timeline.set(id,[]);
    timeline.get(id).push(entry);
    return entry;
@@ -122,7 +123,7 @@ function attendanceExceptions(vm,s){
  for(const roll of rolls.values())roll.entries.sort(byName);
  const studentsToCheck=[...timeline.values()].filter(entries=>entries.some(p=>p.mark==='A'&&entries.some(q=>q.mark==='P'&&q.lesson.period!==p.lesson.period))).sort((a,b)=>byName(a[0],b[0]));
  const rollsToCheck=[...rolls.values()].filter(r=>r.entries.some(e=>e.mark==='missing')).sort((a,b)=>periods.indexOf(a.lesson.period)-periods.indexOf(b.lesson.period)||a.lesson.code.localeCompare(b.lesson.code));
- return {day,periods,studentsToCheck,rollsToCheck,rolls};
+ return {day,periods,studentsToCheck,rollsToCheck,rolls,timeline};
 }
 function exceptionPeriod(vm,period){return vm.exceptionQueue.periods[period]?.label||(/^\d+$/.test(period)?'Period '+period:period)}
 function exceptionRollButton(vm,lesson,label,student){
@@ -282,6 +283,153 @@ function saveOfficeDecision(vm,data,student,fields,{id,actor,at}){
  const record={id:old?.id||id,studentId:student,date:day,revisions:[...(old?.revisions||[]),revision]};
  return {...data,decisions:old?data.decisions.map(item=>item.id===old.id?record:item):[...data.decisions,record]};
 }
+const followupStatuses=Object.freeze({
+ check:'To check',ready:'Ready to notify',waiting:'Awaiting reply',issue:'Needs follow-up',resolved:'Resolved'
+});
+function followupCases(vm,s){
+ if(!vm.officeAttendance?.writable||!vm.exceptionQueue)return [];
+ const {day,timeline,periods}=attendanceExceptions(vm,s);
+ const cases=new Map(),get=studentId=>{
+  if(!cases.has(studentId))cases.set(studentId,{studentId,day,entries:[],events:[],records:[],candidates:[]});
+  return cases.get(studentId);
+ };
+ for(const [id,entries] of timeline){
+  // A sign-in confirms location from that time. It does not explain the earlier absence.
+  if(entries.some(entry=>entry.unexplained))get(id).entries=entries;
+ }
+ for(const record of vm.officeAttendance.decisions)if(record.date===day)get(record.studentId).records.push(record);
+ for(const event of vm.officeAttendance.followups||[])if(event.date===day)get(event.studentId).events.push(event);
+ const students=new Map(vm.attendanceData.students.map(student=>[student.id,student]));
+ const result=[];
+ for(const item of cases.values()){
+  const student=students.get(item.studentId);
+  if(!student)continue;
+  const entries=item.entries.length?item.entries:timeline.get(item.studentId)||[];
+  item.entries=[...entries].sort((a,b)=>periods.indexOf(a.lesson.period)-periods.indexOf(b.lesson.period));
+  const linked=new Set(item.records.flatMap(record=>currentDecision(record).evidence.map(row=>row.key)));
+  const checked=new Set(item.events.filter(event=>event.kind==='located').flatMap(event=>event.evidence));
+  item.candidates=item.entries.filter(row=>row.unexplained&&!linked.has(row.lesson.id)&&!checked.has(row.lesson.id));
+  const unresolved=item.records.filter(record=>currentDecision(record).reason==='U').sort((a,b)=>{
+   const events=id=>item.events.some(event=>event.decisionId===id&&['sent','call','failed'].includes(event.kind));
+   return Number(events(a.id))-Number(events(b.id));
+  });
+  item.record=unresolved[0];
+  const contact=item.events.filter(event=>event.decisionId===item.record?.id&&['sent','failed','call','unanswered'].includes(event.kind)).at(-1);
+  item.status=item.record?(contact?(['failed','unanswered'].includes(contact.kind)?'issue':'waiting'):'ready'):item.candidates.length?'check':'resolved';
+  item.contact=contact;
+  item.student=student;
+  item.version=item.events.at(-1)?.id||'';
+  result.push(item);
+ }
+ const order=Object.keys(followupStatuses);
+ return result.sort((a,b)=>order.indexOf(a.status)-order.indexOf(b.status)||a.student.name.localeCompare(b.student.name)||a.studentId.localeCompare(b.studentId));
+}
+function saveAttendanceFollowup(vm,data,student,fields,stamp){
+ const item=followupCases(vm,{exceptionDay:fields.date}).find(row=>row.studentId===student);
+ if(!item||item.day!==fields.date)throw Error('Open an available student case for that school day.');
+ const {action}=fields,record=item.record,revision=record&&currentDecision(record);
+ if(item.version!==fields.version||(record?.id||'')!==(fields.decisionId||'')||
+  (revision?.version||0)!==Number(fields.decisionVersion))throw Error('This case changed. Reopen it to review the latest information.');
+ const note=String(fields.note||'').trim();
+ let event={...stamp,date:item.day,studentId:student,decisionId:record?.id||'',kind:action};
+ let next=data;
+ if(['confirm','located','early-reply'].includes(action)){
+  if(item.status!=='check')throw Error('This student already has a decision to follow up.');
+  const allowed=new Set(item.candidates.map(row=>row.lesson.id)),selected=fields.evidence||[];
+  if(!Array.isArray(selected)||!selected.length||new Set(selected).size!==selected.length||selected.some(key=>!allowed.has(key)))throw Error('Select the outstanding lesson marks you checked.');
+  if(!note||note.length>500)throw Error('Enter what you confirmed in 500 characters or fewer.');
+  if(action==='located'){
+   event={...event,note,evidence:selected};
+  }else{
+   const movement=vm.officeAttendance.movements.find(entry=>entry.id===fields.movementId&&entry.student===student&&entry.date===item.day);
+   const schoolMovements=vm.officeAttendance.movements.some(entry=>entry.student===student&&entry.date===item.day);
+   if(fields.type==='A'&&(schoolMovements||item.entries.some(row=>['P','L'].includes(row.mark))))
+    throw Error('Attendance was recorded during the day. Choose the affected portion of the day.');
+   for(const entry of item.candidates.filter(row=>selected.includes(row.lesson.id))){
+    const slot=vm.exceptionQueue.periods[entry.lesson.period];
+    if((fields.type==='M'&&slot?.start>='12:00')||(fields.type==='P'&&slot?.end<='12:00')||
+     (fields.type==='L'&&movement&&slot?.start>=movement.time)||(fields.type==='E'&&movement&&slot?.end<=movement.time))
+     throw Error('Select lesson marks within the absence period you are recording.');
+   }
+   if(action==='early-reply'&&(!Object.hasOwn(officialAbsenceReasons,fields.reason)||fields.reason==='U'))
+    throw Error('Choose an official reason for the explanation.');
+   next=saveOfficeDecision(vm,data,student,{date:item.day,type:fields.type,reason:action==='confirm'?'U':fields.reason,
+    note,evidence:selected,movementId:fields.movementId,movementKind:movement?.kind,time:movement?.time},stamp);
+   event={...event,decisionId:stamp.id,note};
+  }
+ }else if(action==='reply'){
+  if(!record||!note||note.length>500||!Object.hasOwn(officialAbsenceReasons,fields.reason)||fields.reason==='U')throw Error('Enter the explanation and choose an official reason.');
+  const stillAvailable=new Set(attendanceEvidence(vm,student,item.day).map(row=>row.key));
+  next=saveOfficeDecision(vm,data,student,{id:record.id,version:revision.version,type:revision.type,reason:fields.reason,note,
+   time:revision.time,movementKind:revision.movementKind,movementId:revision.movementId,labelId:revision.label?.id,
+   evidence:revision.evidence.filter(row=>stillAvailable.has(row.key)).map(row=>row.key)},stamp);
+  event={...event,note};
+ }else{
+  const canNotify=['ready','issue'].includes(item.status),canCall=item.status==='waiting'&&item.contact?.kind==='sent';
+  if(action==='failed'?(item.status!=='waiting'||item.contact?.kind!=='sent'):
+   !(['sent','call','unanswered'].includes(action)&&canNotify||['call','unanswered'].includes(action)&&canCall))
+   throw Error('That contact action is no longer available for this case.');
+  if(action!=='failed'&&revision.evidence.length&&!revision.evidence.some(row=>item.entries.some(entry=>entry.lesson.id===row.key&&entry.lesson.marks[student]==='A')))
+   throw Error('The linked lesson marks changed. Review the office decision before contacting the family.');
+  event={...event,recipient:'Authorised training contact',channel:action==='sent'||action==='failed'?'SMS':'Phone'};
+ }
+ return {...next,followups:[...(data.followups||[]),event]};
+}
+function followupResult(vm,s){
+ const cases=followupCases(vm,s),q=norm(s.query||'');
+ const rows=cases.filter(item=>(!s.followupStatus||item.status===s.followupStatus)&&norm(item.student.name+' '+item.studentId).includes(q));
+ const selected=cases.find(item=>item.studentId===s.followupStudent);
+ const buttons=Object.entries({all:'All',...followupStatuses}).map(([id,label])=>'<button type="button" data-followup-status="'+id+'" aria-pressed="'+((s.followupStatus||'all')===id)+'">'+label+' <strong>'+cases.filter(item=>id==='all'||item.status===id).length+'</strong></button>').join('');
+ const sample='2026-12-07',day=exceptionDay(vm,s);
+ const sampleAction=!cases.length&&day!==sample&&vm.today>=sample&&(vm.exceptionQueue.firstDay||'')<=sample?
+  '<button type="button" data-followup-sample="'+sample+'">Open 7 December training cases</button>':'';
+ return '<div class="rf-followup"><div class="rf-followup-filters" aria-label="Case status">'+buttons+'</div>'+sampleAction+'<div class="rf-followup-grid">'+
+  '<section aria-label="Absence queue"><p role="status">'+rows.length+' '+(rows.length===1?'student':'students')+'</p><div class="rf-followup-list">'+
+  (rows.length?rows.slice(0,s.limit).map(item=>'<button type="button" data-followup-student="'+esc(item.studentId)+'" aria-pressed="'+(selected===item)+'"><strong>'+esc(item.student.name)+'</strong><small>'+esc(item.studentId+(item.student.year?' · Year '+item.student.year:''))+'</small><span data-followup-tone="'+item.status+'">'+followupStatuses[item.status]+'</span></button>').join(''):'<p>No cases match this view.</p>')+'</div>'+
+  (rows.length>s.limit?'<button type="button" data-service-more>Show more students</button>':'')+'</section>'+
+  (selected?followupDetail(vm,s,selected):'<section class="rf-followup-detail"><p>Select a student to review their attendance.</p></section>')+'</div></div>';
+}
+function followupDetail(vm,s,item){
+ const movementRecords=vm.officeAttendance.movements.filter(movement=>movement.student===item.studentId&&movement.date===item.day);
+ const option=(entries,placeholder)=>officeOptions(entries,'',placeholder);
+ const submit=(id,label,primary=false)=>'<button name="operation" value="'+id+'" type="submit" '+(primary?'class="rf-absence-primary"':'')+'>'+label+'</button>';
+ const reason='<label class="rf-ui-field">Official reason<select name="reason">'+option(Object.entries(officialAbsenceReasons).filter(([key])=>key!=='U').map(([key,label])=>[key,key+' · '+label]),'Choose a reason')+'</select></label>';
+ const note='<label class="rf-ui-field">'+(s.followupReply?'Parent or carer’s explanation':'Office check note')+'<textarea name="note" maxlength="500" rows="2" required></textarea></label>';
+ const revision=item.record&&currentDecision(item.record);
+ const activityRows=vm.officeAttendance.activities?.(item.day,item.studentId)||[];
+ const marks=item.entries.map(entry=>'<li><strong>'+esc(exceptionPeriod(vm,entry.lesson.period)+' · '+entry.lesson.code)+'</strong><span>'+esc(entry.mark==='explained'&&entry.unexplained?'Absent · movement recorded':exceptionMarks[entry.mark])+'</span></li>').join('');
+ const movementNotes=movementRecords.filter(movement=>attendanceMovementTimeValid(movement.time)).map(movement=>'<li><strong>'+esc(attendanceMovementTypes[movement.kind])+'</strong><span>'+esc(attendanceMovementTime(movement.time))+'</span></li>').join('');
+ const activities=activityRows.map(activity=>'<li><strong>'+esc(activity.title)+'</strong><span>'+esc(activity.mark==='P'?'Present at activity':activity.mark==='A'?'Absent from activity':activity.mark==='L'?'Late to activity':'Scheduled · attendance unconfirmed')+'</span></li>').join('');
+ const choices=item.candidates.map(entry=>'<label><input name="evidence" type="checkbox" value="'+esc(entry.lesson.id)+'" checked> '+esc(exceptionPeriod(vm,entry.lesson.period)+' · '+entry.lesson.code)+'</label>').join('');
+ const timing='<label class="rf-ui-field">Link arrival or departure<select name="movementId">'+option(movementRecords.map(event=>[event.id,attendanceMovementTypes[event.kind]+' · '+attendanceMovementTime(event.time)]),'No timing record')+'</select></label>';
+ const period='<label class="rf-ui-field">Official absence type<select name="type">'+option(Object.entries(officialAbsenceTypes).map(([key,label])=>[key,key+' · '+label]),'Choose affected period')+'</select></label>';
+ const form=(content,actions)=>'<form data-followup-form data-version="'+esc(item.version)+'" data-decision="'+esc(item.record?.id||'')+'" data-revision="'+(revision?.version||0)+'">'+content+'<p data-followup-error role="alert" hidden></p><div class="rf-absence-actions">'+actions+'</div></form>';
+ const replyButton='<button type="button" data-followup-reply>Record reply</button>';
+ let controls='';
+ if(item.status==='check'){
+  controls=form('<fieldset><legend>Submitted absences checked</legend>'+choices+'</fieldset>'+
+   (s.followupReply?period+timing+reason+note:period+timing+note),s.followupReply?submit('early-reply','Save reply',true)+'<button type="button" data-followup-reply>Cancel</button>':
+    submit('confirm','Confirm unexplained',true)+submit('located','Confirm present elsewhere')+replyButton);
+ }else if(item.status!=='resolved'){
+  if(s.followupReply)controls=form(reason+note,submit('reply','Save reply',true)+'<button type="button" data-followup-reply>Cancel</button>');
+  else{
+   const sms='Rivergum State High School has recorded an unexplained absence for '+item.student.name+' on '+absenceDateLabel.format(new Date(item.day+'T12:00:00+10:00'))+' ('+officialAbsenceTypes[revision.type].toLowerCase()+'). Please contact the school to provide an explanation.';
+   const waiting=item.status==='waiting',smsSent=waiting&&item.contact?.kind==='sent';
+   const check=smsSent?'<p>Check delivery and replies by '+esc(movementTime(new Date(Date.parse(item.contact.at)+3600000).toISOString()))+'.</p>':'';
+   controls='<p>Authorised training contact · simulated contact only</p>'+check+
+    (!waiting?'<div class="rf-followup-message" data-followup-message>'+esc(sms)+'</div>':'')+
+    form('',(!waiting?'<button type="button" data-followup-copy>Copy SMS</button>'+submit('sent','Simulate SMS sent',true):'')+(smsSent?submit('failed','Simulate delivery failure'):'')+
+     (!waiting||smsSent?submit('call','Log answered call')+submit('unanswered','Log no answer'):'')+replyButton);
+  }
+ }
+ const eventNames={confirm:'Confirmed unexplained',located:'Confirmed present elsewhere',sent:'Simulated SMS sent',failed:'Simulated SMS delivery failed',call:'Phone contact recorded',unanswered:'Call unanswered',reply:'Parent or carer reply recorded','early-reply':'Explanation recorded before notification'};
+ return '<section class="rf-followup-detail" aria-label="Student case"><div class="rf-followup-heading"><h2>'+esc(item.student.name)+'</h2><strong data-followup-tone="'+item.status+'">'+followupStatuses[item.status]+'</strong></div>'+
+  '<section><h3>Attendance evidence</h3>'+(marks||movementNotes||activities?'<ul class="rf-followup-evidence">'+marks+movementNotes+activities+'</ul>':'<p>No lesson or movement evidence on this date.</p>')+'</section>'+
+  '<section><h3>Office decision and contact</h3><p data-followup-notice role="status" hidden></p>'+(revision?'<p>'+esc(revision.type+' · '+officialAbsenceTypes[revision.type]+' / '+revision.reason+' · '+officialAbsenceReasons[revision.reason])+'</p>':'')+
+  (item.status==='resolved'&&item.records.length?'<ul>'+item.records.map(record=>{const saved=currentDecision(record);return '<li>'+esc(saved.reason+' · '+officialAbsenceReasons[saved.reason]+(saved.note?' · '+saved.note:''))+'</li>'}).join('')+'</ul>':'')+controls+'</section>'+
+  '<section><h3>Contact and review history</h3>'+(item.events.length?'<ul class="rf-followup-evidence">'+[...item.events].reverse().map(event=>'<li><strong>'+esc(eventNames[event.kind])+'</strong><span>'+esc([movementTime(event.at),vm.absenceRecord.name(event.actor),event.recipient,event.note].filter(Boolean).join(' · '))+'</span></li>').join('')+'</ul>':'<p>No office actions logged for this case.</p>')+'</section></section>';
+}
+
 function officeRollNotes(records,date,key,notes=new Map()){
  for(const record of records){
   if(record.date!==date)continue;
@@ -502,7 +650,7 @@ function comparisonChart(rows){
 function matching(view,s){return (view.rows||[]).filter(r=>rowMatches(r,s))}
 const csvCell=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
 function csv(headers,rows){return '\uFEFF'+[headers,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n'}
-function tabs(vm){return [['overview','Overview'],...(vm.exceptionQueue?[['exceptions','Exceptions']]:[]),['workflows',vm.workflowLabel||'Current workflows'],...Object.entries(vm.views||{}).map(([id,v])=>[id,v.label]),...(vm.seating?[['seating','Seating plans']]:[])]}
+function tabs(vm){return [['overview','Overview'],...(vm.officeAttendance?.writable&&vm.exceptionQueue?[['unexplained','Unexplained absences']]:[]),...(vm.exceptionQueue?[['exceptions','Exceptions']]:[]),['workflows',vm.workflowLabel||'Current workflows'],...Object.entries(vm.views||{}).map(([id,v])=>[id,v.label]),...(vm.seating?[['seating','Seating plans']]:[])]}
 const movementTabs=[['active','Live'],['history','History'],['destinations','Destinations']];
 function serviceTabs(vm){
  if(vm.movementWorkspace)return movementTabs.filter(([id])=>vm.views[id]);
@@ -786,6 +934,7 @@ function controls(vm,s){
 }
 function result(vm,s){
  if(vm.staffUpdates)return staffUpdateFeed(vm,s);
+ if(s.tab==='unexplained'&&vm.officeAttendance?.writable&&vm.exceptionQueue)return followupResult(vm,s);
  if(s.tab==='exceptions'&&vm.exceptionQueue)return exceptionResult(vm,s);
  if(vm.movementWorkspace)return movementResult(vm,s);
  vm=serviceReview(vm,s);
@@ -798,11 +947,11 @@ function result(vm,s){
 function chrome(vm,s,hasPageHeading){
  if(vm.staffUpdates)return staffUpdateChrome(vm,s,hasPageHeading);
  if(vm.movementWorkspace)return movementChrome(vm,s,hasPageHeading);
- if(s.tab!=='exceptions'||!vm.exceptionQueue)vm=serviceReview(vm,s);
+ if(!['exceptions','unexplained'].includes(s.tab)||!vm.exceptionQueue)vm=serviceReview(vm,s);
  const list=tabs(vm);if(!list.some(([id])=>id===s.tab))s.tab='overview';
  const directory=s.tab==='overview'&&!vm.summaryInWorkflow&&vm.directory?.length?'<div class="rf-service-controls rf-service-directory"><label>Search authorised records<select data-service-directory><option value="">Find a student, staff member, class or room…</option>'+vm.directory.map(x=>'<option value="'+esc(x.key)+'">'+esc(x.label+' · '+x.detail)+'</option>').join('')+'</select></label></div>':'';
  const quick=s.tab==='overview'&&!vm.summaryInWorkflow&&vm.quickActions?.length?'<div class="rf-service-quick" aria-label="Quick access">'+vm.quickActions.map((a,i)=>'<button type="button" data-service-quick="'+i+'">'+esc(a.label)+'</button>').join('')+'</div>':'';
- return '<section class="rf-service-bar"><div class="rf-service-heading"><h2>'+esc(vm.title||labels[vm.kind]||vm.kind)+'</h2><span>'+esc(vm.contextLabel||'Current responsibility')+'</span>'+(vm.officeAttendance?.manageLabels?'<button type="button" class="rf-ui-button" data-office-labels>Attendance labels</button>':'')+'</div><div class="rf-service-tabs" role="tablist" aria-label="'+esc(vm.title||labels[vm.kind]||vm.kind)+' sections">'+list.map(([id,label])=>'<button type="button" role="tab" data-service-tab="'+id+'" id="rf-service-tab-'+id+'" aria-controls="'+(["overview","workflows"].includes(id)?"rf-service-workflow-panel":"rf-service-panel")+'" aria-selected="'+(id===s.tab)+'" tabindex="'+(id===s.tab?0:-1)+'">'+esc(label)+'</button>').join('')+'</div>'+directory+(s.tab==='overview'&&!vm.summaryInWorkflow?'<div class="rf-service-metrics">'+(vm.metrics||[]).map(([label,n],i)=>vm.metricLinks?.[i]?'<button type="button" data-service-metric="'+i+'"><span>'+esc(label)+'</span><strong>'+esc(n)+'</strong></button>':'<div><span>'+esc(label)+'</span><strong>'+esc(n)+'</strong></div>').join('')+'</div>'+quick:'')+(s.tab==='exceptions'&&vm.exceptionQueue?exceptionControls(vm,s):s.tab==='students'&&hasAbsenceRecord(vm,s)?'':reviewControls(vm,s)+(vm.reviewNote?'<p>'+esc(vm.reviewNote)+'</p>':'')+controls(vm,s))+'</section><section id="rf-service-panel" role="tabpanel" aria-labelledby="rf-service-tab-'+s.tab+'" class="rf-service-results" data-service-results '+(['overview','workflows'].includes(s.tab)?'hidden':'')+'>'+result(vm,s)+'</section>';
+ return '<section class="rf-service-bar"><div class="rf-service-heading"><h2>'+esc(vm.title||labels[vm.kind]||vm.kind)+'</h2><span>'+esc(vm.contextLabel||'Current responsibility')+'</span>'+(vm.officeAttendance?.manageLabels?'<button type="button" class="rf-ui-button" data-office-labels>Attendance labels</button>':'')+'</div><div class="rf-service-tabs" role="tablist" aria-label="'+esc(vm.title||labels[vm.kind]||vm.kind)+' sections">'+list.map(([id,label])=>'<button type="button" role="tab" data-service-tab="'+id+'" id="rf-service-tab-'+id+'" aria-controls="'+(["overview","workflows"].includes(id)?"rf-service-workflow-panel":"rf-service-panel")+'" aria-selected="'+(id===s.tab)+'" tabindex="'+(id===s.tab?0:-1)+'">'+esc(label)+'</button>').join('')+'</div>'+directory+(s.tab==='overview'&&!vm.summaryInWorkflow?'<div class="rf-service-metrics">'+(vm.metrics||[]).map(([label,n],i)=>vm.metricLinks?.[i]?'<button type="button" data-service-metric="'+i+'"><span>'+esc(label)+'</span><strong>'+esc(n)+'</strong></button>':'<div><span>'+esc(label)+'</span><strong>'+esc(n)+'</strong></div>').join('')+'</div>'+quick:'')+(s.tab==='unexplained'&&vm.officeAttendance?.writable&&vm.exceptionQueue?exceptionControls(vm,s)+'<div class="rf-service-controls">'+UI.finderSearch({id:'rf-followup-search',label:'Search students',placeholder:'Search students…',query:s.query,queryAttribute:'data-service-filter="query"'})+'</div>':s.tab==='exceptions'&&vm.exceptionQueue?exceptionControls(vm,s):s.tab==='students'&&hasAbsenceRecord(vm,s)?'':reviewControls(vm,s)+(vm.reviewNote?'<p>'+esc(vm.reviewNote)+'</p>':'')+controls(vm,s))+'</section><section id="rf-service-panel" role="tabpanel" aria-labelledby="rf-service-tab-'+s.tab+'" class="rf-service-results" data-service-results '+(['overview','workflows'].includes(s.tab)?'hidden':'')+'>'+result(vm,s)+'</section>';
 }
 function enhance(root,vm,s){
  if(!root||!vm||root.querySelector(':scope > .rf-service-workspace'))return;
@@ -865,6 +1014,36 @@ function connect(document,get){
  const pendingUpdates=new WeakMap();
  function update(c,focus){let task=pendingUpdates.get(c.host);if(task){task.c=c;if(focus)task.focus=focus;return}task={c,focus};pendingUpdates.set(c.host,task);queueMicrotask(()=>{try{if(task.c.host.isConnected)updateNow(task.c,task.focus)}finally{pendingUpdates.delete(c.host)}})}
  function selectTab(c,id){if(!serviceTabs(serviceReview(c.vm,c.state)).some(([key])=>key===id))return;const s=c.state;if(c.vm.movementWorkspace){if(s.tab!==id)s.query='';s.movementIssueOpen=false}else{s.status='';if(id==='destinations')s.query=''}s.tab=id;s.limit=100;if(id==='seating'&&s.classFilter)s.classCode=s.classFilter;update(c,'[data-service-tab="'+id+'"]')}
+ document.addEventListener('click',async e=>{
+  const button=e.target.closest?.('[data-followup-status],[data-followup-student],[data-followup-reply],[data-followup-sample],[data-followup-copy]'),c=button&&context(button);
+  if(!c?.vm.officeAttendance?.writable||c.state.tab!=='unexplained')return;
+  e.preventDefault();
+  const {dataset:d}=button;
+  if(button.hasAttribute('data-followup-copy')){
+   const panel=button.closest('.rf-followup-detail'),message=panel.querySelector('[data-followup-message]'),notice=panel.querySelector('[data-followup-notice]');
+   try{await navigator.clipboard.writeText(message.textContent);notice.textContent='SMS copied. The case is still ready to notify.'}
+   catch{const range=document.createRange();range.selectNodeContents(message);const selection=document.getSelection();selection.removeAllRanges();selection.addRange(range);notice.textContent='SMS selected. Use your device’s Copy command.'}
+   notice.hidden=false;return;
+  }
+  if(d.followupSample){c.state.exceptionDay=d.followupSample;c.state.followupStudent='';c.state.followupReply=false;c.state.followupStatus='';c.state.query=''}
+  if(d.followupStatus){c.state.followupStatus=d.followupStatus==='all'?'':d.followupStatus;c.state.limit=100}
+  if(d.followupStudent){c.state.followupStudent=d.followupStudent;c.state.followupReply=false}
+  if(button.hasAttribute('data-followup-reply'))c.state.followupReply=!c.state.followupReply;
+  update(c,c.state.followupReply?'[data-followup-form] textarea':d.followupStudent?'[data-followup-student][aria-pressed=true]':d.followupStatus?'[data-followup-status][aria-pressed=true]':d.followupSample?'[data-service-filter=exceptionDay]':'[data-followup-reply]');
+ },true);
+ document.addEventListener('submit',async e=>{
+  if(!e.target.matches?.('[data-followup-form]'))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  const form=e.target,c=context(form),error=form.querySelector('[data-followup-error]'),button=e.submitter;
+  if(!c?.vm.officeAttendance?.writable||c.state.tab!=='unexplained'||!button)return;
+  const entries=new FormData(form),{version,decision,revision}=form.dataset;
+  button.disabled=true;
+  try{
+   await c.action('save-attendance-followup',c.state.followupStudent,{...Object.fromEntries(entries),
+    action:button.value,date:exceptionDay(c.vm,c.state),version,decisionId:decision,decisionVersion:revision,evidence:entries.getAll('evidence')});
+  }catch(err){error.textContent=err.message;error.hidden=false}
+  finally{button.disabled=false}
+ },true);
  document.addEventListener('input',e=>{if(!e.target.matches?.('[data-service-filter=query]'))return;const c=context(e.target);if(!c)return;e.stopImmediatePropagation();c.state.query=e.target.value.slice(0,150);c.state.limit=100;c.host.querySelector('[data-service-results]').innerHTML=result(c.vm,c.state)},true);
  document.addEventListener('toggle',e=>{
   const disclosure=e.target;
@@ -873,7 +1052,8 @@ function connect(document,get){
   if(disclosure.hasAttribute('data-movement-filters'))c.state.movementFiltersOpen=disclosure.open;
   else c.state.movementDayOpen=disclosure.open;
  },true);
- document.addEventListener('change',e=>{const c=context(e.target);if(!c)return;const day=e.target.closest('[data-movement-day]');if(day)c.state.movementDayOpen=day.open;const k=e.target.dataset.serviceFilter;if(c.vm.movementWorkspace&&e.target.matches('[data-movement-exception-filter]')){c.state.movementExceptions=e.target.checked;c.state.limit=100;update(c,'[data-movement-exception-filter]');return}if(e.target.hasAttribute('data-service-directory')){e.stopImmediatePropagation();const item=c.vm.directory?.find(x=>x.key===e.target.value);if(item)c.action('dashboard-search',item.key);return}if(k&&['exceptionDay','date','status','from','to','threshold',...filterKeys].includes(k)){if(['exceptionDay','date','from','to'].includes(k)&&e.target.value&&!validDate(e.target.value))return;if(k==='threshold'&&(!Number.isInteger(Number(e.target.value))||Number(e.target.value)<1||Number(e.target.value)>100))return;e.stopImmediatePropagation();c.state[k]=k==='threshold'?Number(e.target.value):e.target.value;c.state.limit=100;update(c,'[data-service-filter="'+k+'"]')}else if(e.target.hasAttribute('data-service-seat-class')){e.stopImmediatePropagation();c.state.classCode=e.target.value;c.state.seatStamp='';update(c,'[data-service-seat-class]')}else if(e.target.hasAttribute('data-service-columns')){e.stopImmediatePropagation();c.state.columns=Number(e.target.value);update(c,'[data-service-columns]')}},true);
+ document.addEventListener('change',e=>{const c=context(e.target);if(!c)return;const day=e.target.closest('[data-movement-day]');if(day)c.state.movementDayOpen=day.open;const k=e.target.dataset.serviceFilter;if(c.vm.movementWorkspace&&e.target.matches('[data-movement-exception-filter]')){c.state.movementExceptions=e.target.checked;c.state.limit=100;update(c,'[data-movement-exception-filter]');return}if(e.target.hasAttribute('data-service-directory')){e.stopImmediatePropagation();const item=c.vm.directory?.find(x=>x.key===e.target.value);if(item)c.action('dashboard-search',item.key);return}if(k&&['exceptionDay','date','status','from','to','threshold',...filterKeys].includes(k)){if(['exceptionDay','date','from','to'].includes(k)&&e.target.value&&!validDate(e.target.value))return;if(k==='threshold'&&(!Number.isInteger(Number(e.target.value))||Number(e.target.value)<1||Number(e.target.value)>100))return;e.stopImmediatePropagation();if(k==='exceptionDay'&&c.state.tab==='unexplained'){c.state.followupStudent='';c.state.followupReply=false}
+ c.state[k]=k==='threshold'?Number(e.target.value):e.target.value;c.state.limit=100;update(c,'[data-service-filter="'+k+'"]')}else if(e.target.hasAttribute('data-service-seat-class')){e.stopImmediatePropagation();c.state.classCode=e.target.value;c.state.seatStamp='';update(c,'[data-service-seat-class]')}else if(e.target.hasAttribute('data-service-columns')){e.stopImmediatePropagation();c.state.columns=Number(e.target.value);update(c,'[data-service-columns]')}},true);
  document.addEventListener('submit',e=>{
   const dialog=e.target.closest?.('.rf-absence-dialog');if(!dialog)return;
   e.preventDefault();e.stopImmediatePropagation();
@@ -1395,5 +1575,5 @@ function mountGuidanceDashboard(host,{get,save,icon}){
  paint();
 }
 
-const api=Object.freeze({guidanceActive,guidanceDashboardView,mountGuidanceDashboard,officeAttendanceDefaults,saveOfficeDecision,saveAttendanceLabel,officeRollNotes,attendanceMovementRecord,attendanceMovementNotes,attendanceMovementBadge,mountAttendanceMovements,attendanceMovementTimeValid,supportData,supportWorkspace,supportMutation,mountSupport,reportReview,reportPeriod,state,matching,csv,chrome,result,seating,enhance,connect,attendanceReview,attendanceExceptions,serviceReview,absenceReasons,recordAbsenceExplanation,elapsed,validDate,movementTime,movementLiveRows});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowStudentServices=api;
+const api=Object.freeze({guidanceActive,guidanceDashboardView,mountGuidanceDashboard,followupCases,saveAttendanceFollowup,officeAttendanceDefaults,saveOfficeDecision,saveAttendanceLabel,officeRollNotes,attendanceMovementRecord,attendanceMovementNotes,attendanceMovementBadge,mountAttendanceMovements,attendanceMovementTimeValid,supportData,supportWorkspace,supportMutation,mountSupport,reportReview,reportPeriod,state,matching,csv,chrome,result,seating,enhance,connect,attendanceReview,attendanceExceptions,serviceReview,absenceReasons,recordAbsenceExplanation,elapsed,validDate,movementTime,movementLiveRows});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowStudentServices=api;
 })(typeof window!=='undefined'?window:globalThis);

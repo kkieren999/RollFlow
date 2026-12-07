@@ -645,3 +645,29 @@
 @media(max-width:750px) { .rf-guidance-columns { grid-template-columns:minmax(0,1fr); } }
 @media(max-width:540px) { .rf-guidance-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(pointer:coarse) { .rf-guidance-dialog :is(button,input) { min-height:44px; } .rf-guidance-dialog input { font-size:16px; } }
+
+.rf-followup{display:grid;gap:12px}
+.rf-followup-filters,.rf-followup-heading{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rf-followup-grid{display:grid;grid-template-columns:minmax(200px, 1fr) minmax(0, 2fr);gap:12px;align-items:start}
+.rf-followup-list{display:grid;gap:7px}
+.rf-followup-list button{display:grid;grid-template-columns:1fr auto;text-align:left;gap:4px 8px;align-items:center}
+.rf-followup-list button small{grid-row:2;color:var(--rf-muted)}
+.rf-followup-list button [data-followup-tone]{grid-column:2;grid-row:1 / span 2}
+.rf-followup :is(button,[data-followup-tone]){overflow-wrap:anywhere}
+.rf-followup :is(button[aria-pressed=true]){background:var(--rf-context);border-color:var(--rf-action)}
+.rf-followup-detail{display:grid;gap:12px;border:1px solid var(--rf-border);border-radius:var(--rf-control-radius);background:var(--rf-surface);padding:12px;min-width:0}
+.rf-followup-detail h2,.rf-followup-detail h3,.rf-followup-detail p{margin:0}
+.rf-followup-detail h3{font-size:1rem}
+.rf-followup-heading{justify-content:space-between}
+.rf-followup-evidence{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
+.rf-followup-evidence li{display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px 8px;padding:5px 0;border-top:1px solid var(--rf-border)}
+.rf-followup-evidence li span{color:var(--rf-muted);overflow-wrap:anywhere}
+.rf-followup [data-followup-tone]{border:1px solid var(--rf-border);border-radius:999px;padding:3px 8px;font-size:.82rem}
+.rf-followup [data-followup-tone=ready]{background:var(--rf-context)}
+.rf-followup [data-followup-tone=issue],.rf-followup [data-followup-error]{color:var(--rf-danger-text)}
+.rf-followup [data-followup-tone=resolved]{color:var(--rf-success-text)}
+.rf-followup-message{margin:7px 0;padding:8px;border-radius:var(--rf-control-radius);background:var(--rf-context)}
+.rf-followup form{display:grid;gap:8px;margin-top:8px}
+.rf-followup form fieldset{display:grid;gap:4px;min-width:0;border:1px solid var(--rf-border);border-radius:var(--rf-control-radius)}
+.rf-followup form textarea{width:100%}
+@media(max-width:720px){.rf-followup-grid{grid-template-columns:minmax(0,1fr)}}
