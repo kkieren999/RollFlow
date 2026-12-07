@@ -347,7 +347,7 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NEXT,N
     assert.equal(await dialog.locator('[data-rf-classroom-class]').count(),0);
     assert.equal(await page.locator('[data-service-kind=classroom]').count(),0,'Classroom launch leaves the current workspace in place');
     if(['teacher','aide'].includes(id)){
-     await classSearch.fill('7');
+     await classSearch.fill(id==='aide'?'08':'7');
      await dialog.locator('[data-rf-classroom-class]').first().click();
      const search=dialog.getByRole('searchbox',{name:'Search for a student'});
      await search.fill('S');
