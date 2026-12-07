@@ -32,9 +32,48 @@
 .rf-skip-workspace:focus{transform:none;outline:3px solid var(--school-accent,#e8b63e);outline-offset:2px}
 @media print{.rf-skip-workspace,.skip-link{display:none!important}}
 @media(min-width:1101px){
- .rf-compact-shell .rf-sidebar-toggle{display:flex;align-items:center;justify-content:center;min-width:32px;min-height:32px;border:1px solid currentColor;border-radius:5px;background:transparent;color:inherit;margin-left:auto}
+ .rf-compact-shell .permanent-sidebar .brand{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 40px;
+  align-items:center;
+  gap:8px;
+  padding-inline:10px;
+ }
+ .rf-compact-shell .permanent-sidebar .brand-home{width:100%;min-width:0}
+ .rf-compact-shell .permanent-sidebar .brand-word{min-width:0;overflow:hidden;text-overflow:ellipsis}
+ .rf-compact-shell .rf-sidebar-toggle{
+  display:grid;
+  place-items:center;
+  box-sizing:border-box;
+  width:40px;
+  height:40px;
+  min-width:0;
+  min-height:0;
+  margin:0;
+  padding:0;
+  border:1px solid color-mix(in srgb,currentColor 35%,transparent);
+  border-radius:8px;
+  background:color-mix(in srgb,currentColor 7%,transparent);
+  color:inherit;
+  cursor:pointer;
+ }
+ .rf-compact-shell .rf-sidebar-toggle svg{display:block;width:20px;height:20px}
+ .rf-compact-shell .rf-sidebar-toggle:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+ .rf-compact-shell .rf-sidebar-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
  .rf-compact-shell.rf-sidebar-collapsed>.permanent-sidebar{width:72px!important;flex:0 0 72px!important;min-width:72px}
- .rf-compact-shell.rf-sidebar-collapsed .permanent-sidebar .brand{padding:8px;gap:4px;flex-wrap:wrap;height:auto;flex:0 0 auto;min-height:90px;justify-content:center}
- .rf-sidebar-collapsed .permanent-sidebar .brand-home{padding:0;min-width:0;flex:0 0 auto;width:auto}:is(#app.rf-sidebar-collapsed,#app .rf-sidebar-collapsed) .permanent-sidebar :is(.brand-word,.nav-text,.nav-group-label,.side-foot){display:none!important}
- .rf-sidebar-collapsed .permanent-sidebar .brand-icon-new{display:flex!important}.rf-sidebar-collapsed .rf-sidebar-toggle{margin:0}.rf-sidebar-collapsed .nav-item{justify-content:center;padding:12px 0}.rf-sidebar-collapsed .nav-item.active{padding-left:0}
+ .rf-compact-shell.rf-sidebar-collapsed .permanent-sidebar .brand{
+  grid-template-columns:40px;
+  grid-template-rows:auto 40px;
+  justify-content:center;
+  justify-items:center;
+  height:auto;
+  min-height:0;
+  flex:0 0 auto;
+  padding:8px;
+ }
+ .rf-compact-shell.rf-sidebar-collapsed .permanent-sidebar .brand-home{justify-content:center}
+ :is(#app.rf-sidebar-collapsed,#app .rf-sidebar-collapsed) .permanent-sidebar :is(.brand-word,.nav-text,.nav-group-label,.side-foot){display:none!important}
+ .rf-sidebar-collapsed .permanent-sidebar .brand-icon-new{display:flex!important}
+ .rf-sidebar-collapsed .nav-item{justify-content:center;padding:12px 0}
+ .rf-sidebar-collapsed .nav-item.active{padding-left:0}
 }

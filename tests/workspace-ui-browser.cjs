@@ -21,9 +21,27 @@ const {startPublicServer}=require('./public-server.cjs');
  }
  await page.setViewportSize({width:1440,height:1000});
  await page.goto(url);await page.locator('#demo-username').fill('teacher');await page.locator('#demo-password').fill('teacher');await page.locator('#demo-login-form button[type="submit"]').click();
+ const toggle=page.locator('.rf-sidebar-toggle');
+ const aligned=collapsed=>toggle.evaluate((el,isCollapsed)=>{
+  const box=el.getBoundingClientRect(),brand=el.parentElement.getBoundingClientRect();
+  const logo=el.parentElement.querySelector('.brand-icon-new').getBoundingClientRect();
+  const icon=el.querySelector('svg').getBoundingClientRect();
+  const centerX=r=>r.left+r.width/2,centerY=r=>r.top+r.height/2;
+  const near=(a,b)=>Math.abs(a-b)<1;
+  return near(box.width,40)&&near(box.height,40)&&near(centerX(box),centerX(icon))&&near(centerY(box),centerY(icon))&&
+   (isCollapsed?near(centerX(box),centerX(brand))&&near(centerX(box),centerX(logo))&&box.top>=logo.bottom:
+    near(centerY(box),centerY(logo))&&box.left>=logo.right&&box.right<=brand.right);
+ },collapsed);
+ for(const width of [1440,1101]){
+  await page.setViewportSize({width,height:1000});
+  assert(await aligned(false),'Expanded toggle aligns with the logo at '+width);
+  if(dir)await page.screenshot({path:path.join(dir,'expanded-navigation-'+width+'.png'),animations:'disabled'});
+ }
+ await page.setViewportSize({width:1440,height:1000});
  const before=await page.locator('.nav-primary button').evaluateAll(bs=>bs.map(b=>b.getAttribute('data-nav')||b.getAttribute('data-rfu-page')));
  await page.getByRole('button',{name:'Collapse navigation',exact:true}).click();
  assert.equal(await page.locator('.permanent-sidebar').evaluate(el=>Math.round(el.getBoundingClientRect().width)),72);
+ assert(await aligned(true),'Collapsed toggle is centred below the logo');
  assert(await page.locator('.nav-primary .nav-text').evaluateAll(xs=>xs.every(x=>getComputedStyle(x).display==='none')),'Collapsed navigation hides text');
  assert.deepEqual(await page.locator('.nav-primary button').evaluateAll(bs=>bs.map(b=>b.getAttribute('data-nav')||b.getAttribute('data-rfu-page'))),before);
  assert(await page.locator('.nav-primary button').evaluateAll(bs=>bs.every(b=>b.getAttribute('aria-label')||b.title)));
