@@ -80,7 +80,7 @@
     const topLayer = typeof popup.showPopover === 'function';
     if (topLayer) popup.setAttribute('popover', 'manual');
     const status = element('div', 'rf-smart-status'); status.setAttribute('aria-hidden', 'true');
-    const list = element('div', 'rf-smart-list'); list.id = id + '-list'; list.setAttribute('role', 'listbox');
+    const list = element('div', 'rf-smart-list rfsf-results-list'); list.id = id + '-list'; list.setAttribute('role', 'listbox');
     list.setAttribute('aria-label', label + ' suggestions');
     const live = element('div', 'rf-smart-sr'); live.setAttribute('role', 'status'); live.setAttribute('aria-live','polite');
     const error = element('div', 'rf-smart-error'); error.id = id + '-error'; error.hidden = true; error.setAttribute('role', 'alert');
@@ -184,10 +184,14 @@
         `${matches.length} matching option${matches.length === 1 ? '' : 's'}`;
       live.textContent = status.textContent;
       results.forEach((item,i) => {
-        const row = element('div', 'rf-smart-option'); row.id = id + '-option-' + i;
+        const row = element('div', 'rf-smart-option rfsf-result'); row.id = id + '-option-' + i;
         row.setAttribute('role','option'); row.setAttribute('aria-selected', String(item.option === select.selectedOptions[0]));
-        const primary = element('span', 'rf-smart-name'); primary.textContent = item.primary; row.append(primary);
-        if (item.detail) { const detail = element('span', 'rf-smart-detail'); detail.textContent = item.detail; row.append(detail); }
+        const avatar = element('span', 'rfsf-avatar'); avatar.setAttribute('aria-hidden','true');
+        avatar.textContent = item.primary.trim().split(/\s+/u).slice(0,2).map(word => Array.from(word)[0]).join('').toLocaleUpperCase('en-AU');
+        const description = element('span', 'rfsf-result-person'), primary = element('strong', 'rf-smart-name');
+        primary.textContent = item.primary; description.append(primary);
+        if (item.detail) { const detail = element('small', 'rf-smart-detail'); detail.textContent = item.detail; description.append(detail); }
+        row.append(avatar, description);
         row.addEventListener('mousedown', e => e.preventDefault());
         row.addEventListener('click', e => {e.preventDefault(); e.stopPropagation(); choose(item.option)});
         list.append(row);

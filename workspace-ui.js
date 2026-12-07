@@ -24,6 +24,11 @@ function finderIcon(name){
  const paths={search:'<circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.4 15.4 4.4 4.4"/>',clear:'<path d="m6 6 12 12M18 6 6 18"/>',book:'<path d="M12 5v15M3 4c4-1 7 0 9 2 2-2 5-3 9-2v15c-4-1-7 0-9 2-2-2-5-3-9-2z"/>',chevron:'<path d="m9 6 6 6-6 6"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M10 9v11"/>'};
  return '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(paths[name]||'')+'</svg>';
 }
+function finderResult({title,detail='',attributes='',icon='',className='',trailing=''}){
+ const initials=String(title||'').trim().split(/\s+/u).slice(0,2).map(word=>Array.from(word)[0]).join('').toLocaleUpperCase('en-AU');
+ return '<button type="button" class="rfsf-result'+(className?' '+esc(className):'')+'" '+attributes+'><span class="rfsf-avatar" aria-hidden="true">'+(icon||esc(initials))+'</span>'+
+  '<span class="rfsf-result-person"><strong>'+esc(title)+'</strong>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</span>'+trailing+'</button>';
+}
 function finderSearchControl(inputHtml,{clearAttribute='data-rf-search-clear',clearLabel='Clear search',query='',submitOnClear=false}={}){
  return '<div class="rfsf-search rf-record-search"><span class="rfsf-search-icon">'+finderIcon('search')+'</span>'+inputHtml+
   '<button type="button" class="rfsf-search-clear" '+clearAttribute+(submitOnClear?' data-rf-search-submit':'')+
@@ -124,7 +129,7 @@ function connectNavigationFocus(win,selector){
  };
  win.addEventListener('click',onClick,true);return ()=>{win.removeEventListener('click',onClick,true);skip.removeEventListener('click',skipToWorkspace);if(created)skip.remove()};
 }
-const api=Object.freeze({escape:esc,pageHeading,state,panel,table,tabs,finderIcon,finderSearchControl,finderSearch,dateRange,showRollSuccess,enhanceEditor,connectNavigationFocus,rollCorrectionPrompt});
+const api=Object.freeze({escape:esc,pageHeading,state,panel,table,tabs,finderIcon,finderResult,finderSearchControl,finderSearch,dateRange,showRollSuccess,enhanceEditor,connectNavigationFocus,rollCorrectionPrompt});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.RollFlowWorkspaceUI=api;
 })(typeof window!=='undefined'?window:globalThis);

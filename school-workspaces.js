@@ -86,9 +86,9 @@ function classResults(ctx,s){
  if(!rows.length)return '<div class="rfsf-empty"><span>'+UI.finderIcon('search')+'</span><strong>No matching classes</strong><p>Try another class code, subject or teacher.</p></div>';
  const meta=c=>[c.subject,year(c.year),(c.staffIds||[]).map(id=>person(ctx,id)).join(', ')].filter(Boolean).join(' · ');
  const list='<div class="rfsf-results-list">'+visible.map(c=>{
-  const code=esc(c.code),title=esc(c.code+(c.name&&c.name!==c.code?' · '+c.name:''));
+  const code=esc(c.code),title=c.code+(c.name&&c.name!==c.code?' · '+c.name:'');
   const owned=c.isOwn?'<span class="rfsf-badge rfsf-success">My class</span>':'';
-  return '<div class="rf-class-result"><button type="button" class="rfsf-result" data-rfw-class="'+code+'" data-my-class="'+Boolean(c.isOwn)+'" aria-haspopup="dialog">'+classIcon()+'<span class="rfsf-result-person"><strong>'+title+'</strong><small>'+esc(meta(c))+'</small></span>'+owned+'</button><button type="button" class="rfsf-button rf-class-record-button" data-rfw-open-record="'+code+'" aria-label="Open class record for '+code+'" aria-haspopup="dialog" title="Open class record">'+UI.finderIcon('book')+'</button></div>';
+  return '<div class="rf-class-result">'+UI.finderResult({title,detail:meta(c),icon:UI.finderIcon('book'),attributes:'data-rfw-class="'+code+'" data-my-class="'+Boolean(c.isOwn)+'" aria-haspopup="dialog"',trailing:owned})+'<button type="button" class="rfsf-button rf-class-record-button" data-rfw-open-record="'+code+'" aria-label="Open class record for '+code+'" aria-haspopup="dialog" title="Open class record">'+UI.finderIcon('book')+'</button></div>';
  }).join('')+'</div>';
  return list+(rows.length>visible.length?button('Show more ('+(rows.length-visible.length)+' remaining)','data-rfw-more'):'');
 }
