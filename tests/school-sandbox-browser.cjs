@@ -162,7 +162,9 @@ async function signOut(page){
   assert.match(await staffPage.locator(".workspace-metrics").innerText(),/Scheduled lessons.*Submitted rolls.*Ready to mark/s);
   assert.equal(await staffPage.locator('[data-staff-page="schedule"]').getAttribute("aria-current"),"page");
   assert.equal(await staffPage.locator('[data-staff-page="students"]').innerText(),"Student Management");
-  assert.equal(await staffPage.locator('[data-staff-page="alerts"]').innerText(),"Staff updates");
+  const staffUpdates=staffPage.locator('.workspace-nav [data-staff-page="alerts"]');
+  assert.match(await staffUpdates.innerText(),/^Staff updates \d+$/);
+  assert.equal(await staffPage.locator('.school-header .school-update-count').count(),0);
   assert.equal(await staffPage.locator('[data-staff-page="students"]').getAttribute("data-rf-module"),"student-management");
 
   for(const width of [390,820,1440]){
