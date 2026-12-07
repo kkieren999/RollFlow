@@ -227,8 +227,8 @@ async function run(){
     assert.equal(await card.count(),1,id+' assigned class ownership');
     assert.match(await card.locator('..').locator('..').innerText(),/My class/);
     await page.locator('#finderQuery').fill('');
-    await page.locator('select[data-rfw-filter="year"]').selectOption(id==='swilliams'?'7':'10');
-    assert(await page.locator('[data-rfw-class]').count()>0,id+' filter-only search');
+    await page.locator('#finderQuery').fill(id==='swilliams'?'English':'Mathematics');
+    assert(await page.locator('[data-rfw-class]').count()>0,id+' subject search');
    }
    // Representative full-page geometry and light/dark checks on each account.
    for(const size of [{width:1366,height:768},{width:1024,height:768},{width:820,height:1180},{width:390,height:844}]){
