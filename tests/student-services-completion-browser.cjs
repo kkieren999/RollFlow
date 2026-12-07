@@ -175,5 +175,59 @@ stage='same-day unexplained absence follow-up';
  await signIn('principal');assert.equal(await tab(page,'unexplained').count(),0);
  await context.close();
 }
+stage='OneSchool transfer practice and daily attendance isolation';
+{
+ const context=await browser.newContext({viewport:{width:1440,height:1000}}),page=await context.newPage();monitor(page);
+ const day='2026-12-07',key='rollflow_training_office_attendance_v1';
+ await page.clock.setFixedTime(new Date(day+'T15:30:00+10:00'));await page.goto(url);
+ const signIn=async role=>{
+  await page.evaluate(()=>sessionStorage.removeItem('rollflow_demo_session_v1'));await page.reload();
+  await page.locator('#demo-username').fill(role);await page.locator('#demo-password').fill(role);
+  await page.locator('#demo-login-form button[type=submit]').click();
+  await page.locator('.nav-primary [data-rf-module=attendance]').first().click();
+ };
+ await page.evaluate(({day,key})=>localStorage.setItem(key,JSON.stringify({
+  labels:[],decisions:[{id:'source-test',date:day,studentId:'S7006',revisions:[{version:1,type:'M',reason:'I',note:'',
+   evidence:[{key:day+'|ENG071A|1',code:'ENG071A',period:'1',mark:'A'}],actor:'office',at:day+'T12:00:00+10:00'}]}]
+ })),{day,key});
+ await signIn('office');await tab(page,'oneschool-transfer').click();
+ const button=name=>page.getByRole('button',{name,exact:true});
+ const details=page.getByRole('region',{name:'Selected transfer record'});
+ const batch=page.getByRole('region',{name:'Batch actions'});
+ const practice=button('Open practice batch');
+ await page.locator('[data-transfer-record="source-test"]').waitFor();
+ await practice.click();
+ await page.setViewportSize({width:390,height:850});await fit(page);
+ await button('Review submitted roll').click();
+ await page.getByText('Final lesson roll and office decision reviewed',{exact:true}).waitFor();
+ await button('Prepare transfer batch').click();
+ await button('Simulate OneSchool upload').click();
+ await batch.getByRole('heading',{name:/Awaiting result/}).waitFor();
+ assert.equal(await button('Close school day').count(),0);
+ await button('Check simulated import result').click();
+ await button('Open rejected record').click();
+ await details.getByLabel('Verified student match').selectOption('DEMO-7183');
+ await button('Save verified match').click();
+ await button('Prepare retry batch').click();
+ await batch.getByText('1 record in this batch.',{exact:true}).waitFor();
+ await button('Simulate OneSchool upload').click();await button('Check simulated import result').click();
+ await button('Compare with OneSchool').click();
+ await page.getByRole('region',{name:'Compare attendance records'}).waitFor();
+ assert.equal(await button('Close school day').count(),0);
+ await button('Verify matches').click();await button('Close school day').click();
+ await batch.getByRole('heading',{name:'Day closed'}).waitFor();
+ const stored=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),key);
+ const trace=stored.transfers['practice|'+day];
+ assert.deepEqual(trace.batches.map(item=>item.rows.length),[4,1]);
+ assert.equal(trace.batches[0].rows.find(item=>item.name==='Noah Wilson').result,'failed');
+ assert.equal(trace.batches[1].rows[0].eq,'DEMO-7183');
+ assert.equal(stored.decisions[0].revisions[0].reason,'I');
+ assert.equal(stored.transfers['day|'+day],undefined);
+ await page.setViewportSize({width:1440,height:1000});
+ await signIn('office');await tab(page,'oneschool-transfer').click();await practice.click();
+ await batch.getByRole('heading',{name:'Day closed'}).waitFor();
+ await signIn('principal');assert.equal(await tab(page,'oneschool-transfer').count(),0);
+ await context.close();
+}
 assert.deepEqual(errors,[]);console.log('PASS R4 browser: combined attendance filters/thresholds/trends/drill-down, immutable profile returns, movement exceptions/return authority, referral preparation without private-note copying, exact case work, primary cohort privacy, administrator URL round trip and training role review.');
 }catch(e){console.error('R4 failed at',stage);if(lastPage&&!lastPage.isClosed()){await lastPage.screenshot({path:path.join(out,'failure.png'),animations:'disabled'});fs.writeFileSync(path.join(out,'failure.txt'),await lastPage.locator('body').innerText())}throw e}finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e.stack);process.exitCode=1});

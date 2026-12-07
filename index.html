@@ -257,7 +257,7 @@
 }
 </style>
 <link rel="stylesheet" href="styles/admin-dashboard.css?v=brand-5-1"><script src="admin-dashboard.js?v=record-search-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=popup-sizes-1"><script src="render-read-cache.js?v=nav-performance-1"></script><script src="workspace-ui.js?v=relief-tab-workflow-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=staff-updates-1"></script>
-<script src="student-services.js?v=guidance-dashboard-1"></script><link rel="stylesheet" href="styles/student-services.css?v=guidance-dashboard-1"><script src="school-workspaces.js?v=relief-tab-workflow-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=compact-activity-portraits-1"><script src="staff-finder.js?v=consistent-search-results-1"></script><script src="school-sandbox.js?v=daily-schedule-roll-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=activity-session-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=consistent-search-results-1"><script defer src="smart-select.js?v=consistent-search-results-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=popup-sizes-1">
+<script src="attendance-transfer.js?v=1"></script><script src="student-services.js?v=oneschool-transfer-1"></script><link rel="stylesheet" href="styles/student-services.css?v=oneschool-transfer-1"><script src="school-workspaces.js?v=relief-tab-workflow-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=compact-activity-portraits-1"><script src="staff-finder.js?v=consistent-search-results-1"></script><script src="school-sandbox.js?v=daily-schedule-roll-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=activity-session-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=consistent-search-results-1"><script defer src="smart-select.js?v=consistent-search-results-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=popup-sizes-1">
 <style>
 #overlay.rf-teaching-popup:not([open]) {display:none}
 #overlay.rf-teaching-popup {
@@ -5984,6 +5984,25 @@ async function rfSaveOfficeAttendance(action,target,fields){
    throw Error('Your attendance workspace changed. Reopen the record.');
   const vm=rfP3Projection('attendance'),data=rfOfficeAttendance();
   const stamp={id:rfModuleId(),actor,at:new Date().toISOString()};
+  if(action==='save-attendance-transfer'){
+   const review=rfP3State('attendance'),mode=review.transferMode==='practice'?'practice':'day';
+   const expectedDay=review.transferDay||vm?.today;
+   if(!vm?.officeAttendance?.writable||!vm.exceptionQueue||review.tab!=='oneschool-transfer'||
+    mode!==fields.mode||fields.day!==expectedDay)throw Error('Reopen the school day in OneSchool transfer.');
+   const input=rfServices.attendanceTransferInput(vm,fields.day,mode),transfers=data.transfers||{},key=mode+'|'+fields.day;
+   const transfer=window.RollFlowAttendanceTransfer,previous=transfers[key]||transfer.empty();
+   const next=transfer.mutate(input,previous,fields,stamp);
+   if(!rfuWrite(RF_OFFICE_ATTENDANCE_KEY,{...data,transfers:{...transfers,[key]:next}}))throw Error('The transfer change could not be saved. Try again.');
+   const message=next.events.at(-1).text;
+   rfuAudit('Simulated OneSchool transfer '+fields.operation,mode+' · '+fields.day);
+   render();
+   const focusAfter={prepare:'button[value=upload]',retry:'button[value=upload]',upload:'button[value=result]',
+    result:'[data-transfer-open-failed], [data-transfer-compare]',fix:'button[value=retry]',verify:'button[value=close]'};
+   const focus=app.querySelector('.rf-transfer '+(focusAfter[fields.operation]||'button.rf-absence-primary'));
+   (focus||app.querySelector('[data-service-tab=oneschool-transfer]'))?.focus();
+   showToast(message);
+   return;
+  }
   if(action==='save-attendance-followup'){
    const review=rfP3State('attendance');
    if(!vm?.officeAttendance?.writable||review.tab!=='unexplained'||review.followupStudent!==target)
@@ -6061,7 +6080,7 @@ function rfP3Projection(kind){
   // receive the full official case records, notes and label catalogue.
   vm.officeAttendance={writable,manageLabels:admin,decisions:writable?visibleDecisions:[],labels:writable?office.labels:[],
    movements:writable?rfAttendanceMovementRows().filter(record=>ids.has(record.student)):[],lesson:rfOfficeLessonEvidence,
-   followups:writable?(office.followups||[]).filter(event=>ids.has(event.studentId)):[],
+   followups:writable?(office.followups||[]).filter(event=>ids.has(event.studentId)):[],transfers:writable?(office.transfers||{}):{},
    activities:(day,student)=>rfActivityRows().filter(row=>row.date===day&&row.students.includes(student)).map(row=>({title:row.title,mark:row.receipt?.marks?.[student]}))};
   vm.officialReviews=visibleDecisions.flatMap(record=>{
    const current=record.revisions.at(-1);
@@ -6133,7 +6152,7 @@ function rfP3Projection(kind){
  return vm;
 }
 function rfP3Action(action,target,fields){
- if(['save-office-decision','save-attendance-label','save-attendance-followup'].includes(action))return rfSaveOfficeAttendance(action,target,fields);
+ if(['save-office-decision','save-attendance-label','save-attendance-followup','save-attendance-transfer'].includes(action))return rfSaveOfficeAttendance(action,target,fields);
  const kind=rfP3Kind(),vm=rfP3Projection(kind);if(!vm)return;
  if(action==='save-absence-explanation'){
   if(kind!=='attendance'||rfP3State(kind).absenceStudent!==target)throw Error('Open the student attendance record first.');

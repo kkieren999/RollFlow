@@ -18,6 +18,7 @@ on:
       - 'workspace-ui.js'
       - 'render-read-cache.js'
       - 'school-workspaces.js'
+      - 'attendance-transfer.js'
       - 'student-services.js'
       - 'operations-workspaces.js'
       - 'system-workspaces.js'
