@@ -72,3 +72,45 @@ body[data-theme="Dark"] .rf-modern-page[data-rf-modern="timetable"] .rf-timetabl
  .rf-day-layout .rf-imported-day-row {grid-template-columns:74px minmax(0,1fr);gap:5px 8px;padding:9px 10px}
  .rf-imported-day-action {grid-column:2;justify-items:start}
 }
+
+/* The weekly lesson's single action spans the card without changing grid geometry. */
+:is(.rf-timetable-card,.rfw-lesson):has(> .rf-week-roll) {position:relative}
+.rf-week-roll {
+ appearance:none;
+ position:absolute;
+ z-index:1;
+ inset:0;
+ width:100%;
+ height:100%;
+ padding:0;
+ border:0;
+ border-radius:inherit;
+ background:transparent;
+ color:inherit;
+ cursor:pointer;
+}
+.rf-week-roll::after {
+ content:"";
+ position:absolute;
+ inset-inline-end:8px;
+ inset-block-start:50%;
+ width:6px;
+ height:6px;
+ border-block-start:2px solid currentColor;
+ border-inline-end:2px solid currentColor;
+ transform:translateY(-50%) rotate(45deg);
+ opacity:0;
+}
+@media (hover:hover) {
+ .rf-week-roll:hover {
+  background:color-mix(in srgb,currentColor 5%,transparent);
+  box-shadow:inset 0 0 0 1px currentColor;
+ }
+ .rf-week-roll:hover::after {opacity:1}
+}
+.rf-week-roll:focus-visible {
+ outline:2px solid currentColor;
+ outline-offset:-3px;
+}
+.rf-week-roll:focus-visible::after {opacity:1}
+.rf-week-roll:active {background:color-mix(in srgb,currentColor 10%,transparent)}

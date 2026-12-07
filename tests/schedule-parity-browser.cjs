@@ -16,6 +16,8 @@ for(const role of ['teacher','hod','aide','admin']){
  }
  await p.setViewportSize({width:1440,height:1000});const schedule=role==='teacher'?'timetable':'schedule';if(await nav(schedule).count()){await nav(schedule).click();assert.equal(await p.locator('[data-rf-r3-view]').count(),0,'Daily Schedule has no secondary view buttons');if(role==='aide')assert.equal(await p.locator('[data-rf-teaching-roll]').count(),0,'Schedule access cannot create teaching authority');if(role==='teacher'){
  assert.equal(await p.locator('.rfw-schedule-detail').count(),0,'Day hides expandable lesson details');
+ assert.equal(await p.locator('.day-schedule .day-panel-heading p').count(),0,'Day omits the lesson and spare count');
+ assert.equal(await p.getByText('No roll required',{exact:true}).count(),0);
  const updates=p.getByRole('complementary',{name:'Staff updates'});
  assert(await updates.isVisible());
  assert.equal(await updates.getByRole('tab').count(),0,'Staff updates uses a single list');
@@ -26,7 +28,25 @@ for(const role of ['teacher','hod','aide','admin']){
  await p.setViewportSize({width:1440,height:1000});
  await p.getByRole('button',{name:'Week',exact:true}).click();
  assert.equal(await p.getByRole('complementary',{name:'Staff updates'}).count(),0);
- assert(await p.locator('.rfw-schedule-detail').count());await p.locator('.rfw-schedule-detail summary').first().click();await p.locator('[data-rf-r3-class]').first().click();await p.locator('[data-rf-r3-return]').click();assert(await p.locator('.rf-timetable-workspace').count())}}
+ assert.equal(await p.locator('.rfw-schedule-detail').count(),0,'Week hides expandable lesson details');
+ assert.equal(await p.locator('.rf-planning-slot button,.rf-assigned-supervision button').count(),0,'Spare and duty cards have no roll action');
+ const roll=p.locator('.rf-week-roll').first();
+ const label=await roll.getAttribute('aria-label');
+ assert.match(label,/^Open roll for /);
+ assert.equal((await roll.innerText()).trim(),'','Week shows no standalone Open button label');
+ await roll.hover();
+ assert.equal(await roll.evaluate(el=>getComputedStyle(el).cursor),'pointer');
+ assert.equal(await roll.evaluate(el=>getComputedStyle(el,'::after').opacity),'1');
+ await roll.focus();
+ assert.deepEqual(await roll.evaluate(el=>{
+  const a=el.getBoundingClientRect(),b=el.parentElement.getBoundingClientRect();
+  return [Math.abs(a.width-b.width)<1,Math.abs(a.height-b.height)<1];
+ }),[true,true],'The roll target covers the lesson card');
+ await roll.press('Tab');
+ await p.keyboard.press('Shift+Tab');
+ assert(await roll.evaluate(el=>el.matches(':focus-visible')),'Weekly roll can receive keyboard focus');
+ await p.keyboard.press('Enter');
+ assert.equal(await p.locator('.rf-example1-hero h1').innerText(),'Take Attendance');}}
  await c.close();
 }
 for(const role of ['teacher','principal','hod','business','admin']){
@@ -39,7 +59,13 @@ for(const role of ['teacher','principal','hod','business','admin']){
  card=p.locator('[data-rfw-lesson-card]').first();await card.locator('[data-rfw-action=roll]').click();assert(await p.locator('#roll').count(),'Existing roll remains available');await p.locator('[data-school-r3-return]').click();
  await p.getByRole('button',{name:'Week',exact:true}).click();
  assert.equal(await p.getByRole('complementary',{name:'Staff updates'}).count(),0);
- card=await openDetails(p);await card.locator('[data-rfw-action=schedule-classroom]').click();assert(await p.locator('.rf-service-workspace').count());assert.equal(await p.locator('[data-people-return]').count(),0,'A direct schedule link returns to the schedule, without a misleading class-profile back button');await p.locator('[data-school-r3-return]').click();assert(await p.locator('[data-rfw-kind=timetable]').count());}
+ assert.equal(await p.locator('[data-rfw-lesson-card] details').count(),0,'Imported personal Week has no lesson detail disclosures');
+ const weeklyRoll=p.locator('[data-rfw-lesson-card] .rf-week-roll').first();
+ assert.equal((await weeklyRoll.innerText()).trim(),'');
+ await weeklyRoll.click();
+ assert(await p.locator('#roll').count(),'Clicking an imported Week card opens its roll');
+ await p.locator('[data-school-r3-return]').click();
+ assert.equal(await p.getByRole('button',{name:'Week',exact:true}).getAttribute('aria-pressed'),'true','Return keeps the selected Week view');}
  if(role==='principal'){await p.locator('[data-act=teacher-mode]').click();assert(await p.locator('[data-rfw-kind=timetable]').count(),'Leadership keeps an independent personal teaching schedule')}if(await p.locator('[data-rfw-lesson-card]').count()){await p.locator('[data-rfw-lesson-card]').first().scrollIntoViewIfNeeded();await p.screenshot({path:path.join(out,'lessons-'+role+'.png'),animations:'disabled'})}assert.equal(await p.evaluate(key=>localStorage.getItem(key),KEY),raw,'Read navigation preserves imported records');await c.close();
 }
 stage='imported relief draft';{
