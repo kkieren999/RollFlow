@@ -20,7 +20,8 @@ const dir=process.env.RF_PHASE2_SCREENSHOTS;
     if(value){await filter.selectOption(value);assert(await p.locator('[data-rfw-class]').count()>0);await p.locator('[data-rfw-class]').first().click();await p.getByRole('tab',{name:'Timetable',exact:true}).click();await p.locator('#rfw-panel').waitFor();if(['admin','teacher','hod','aide'].includes(id))await capture(p,'legacy-'+id+'-class');}
    }else{
     assert.equal(await p.locator('[data-rfsf-pick]').count(),0,kind+' finder starts search-first for '+id);
-    await p.locator('[data-rfsf-summary="'+(kind==='staff'?'active':'all')+'"]').click();
+    if(kind==='staff')await p.locator('[data-rfsf-summary=active]').click();
+    else await p.locator('.rf-student-finder [data-rfsf-filter=status]').selectOption('any');
     if(await p.locator('[data-rfsf-pick]').count()){
      await p.locator('[data-rfsf-pick]').first().click();await p.getByRole('tab',{name:'Timetable',exact:true}).click();await p.getByRole('tab',{name:'Timetable',exact:true}).press('Home');
      assert.equal(await p.getByRole('tab',{name:'Overview',exact:true}).getAttribute('aria-selected'),'true');
@@ -48,7 +49,7 @@ const dir=process.env.RF_PHASE2_SCREENSHOTS;
   await route('classes').click();await p.locator('[data-rfw-filter=subject]').selectOption(role==='business'?'Mathematics':'English');await p.locator('[data-rfw-class]').first().click();await p.getByRole('tab',{name:'Timetable',exact:true}).click();assert(!await p.locator('#rfw-panel').innerText().then(t=>t.includes('confidential note')));
   if(['teacher','hod','business'].includes(role))await capture(p,'imported-'+role+'-class');
   if(role==='business')assert.equal(await p.getByRole('tab',{name:'Students',exact:true}).count(),0);
-  if(await route('students').count()){await route('students').click();await p.locator('[data-rfsf-summary=all]').click();if(role==='hod'||role==='teacher')assert.equal(await p.locator('[data-rfsf-pick="DEMO-S003"]').count(),0);await p.locator('[data-rfsf-pick]').first().click();assert.equal(await p.getByRole('tab',{name:'Account',exact:true}).count(),0)}
+  if(await route('students').count()){await route('students').click();await p.locator('.rf-student-finder [data-rfsf-filter=status]').selectOption('any');if(role==='hod'||role==='teacher')assert.equal(await p.locator('[data-rfsf-pick="DEMO-S003"]').count(),0);await p.locator('[data-rfsf-pick]').first().click();assert.equal(await p.getByRole('tab',{name:'Account',exact:true}).count(),0)}
   if(await route('staff').count()){await route('staff').click();await p.locator('[data-rfsf-summary=active]').click();await p.locator('[data-rfsf-pick]').first().click();assert.equal(await p.locator('[data-rfsf-action=accounts]').count(),0)}
   await route(role==='teacher'?'master':'timetable').click();await p.locator('[data-rfw-filter=date]').fill(DAY);await p.getByRole('button',{name:'Week',exact:true}).click();assert.equal(await p.locator('.rfw-day').count(),5);
   const before=await p.evaluate(key=>localStorage.getItem(key),KEY);

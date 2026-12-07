@@ -35,7 +35,7 @@ const M=require('../school-sandbox.js'),{fixture,KEY,DAY,NOW}=require('./admin-d
   await p.setViewportSize({width:1440,height:1000});await p.emulateMedia({media:'print'});assert.equal(await p.locator('[data-rfw-back]').evaluate(el=>getComputedStyle(el).display),'none');await p.emulateMedia({media:'screen'});await p.locator('[data-rfw-back]').click();assert.equal(await p.locator('[data-rfw-query]').inputValue(),code);
  };
  const reviewStudent=async(p,label)=>{
-  await p.locator('[data-rfsf-summary=all]').click();if(!await p.locator('[data-rfsf-pick]').count())return;
+  await p.locator('.rf-student-finder [data-rfsf-filter=status]').selectOption('any');if(!await p.locator('[data-rfsf-pick]').count())return;
   const id=await p.locator('[data-rfsf-pick]').first().getAttribute('data-rfsf-pick');await p.locator('[data-rfsf-query]').fill(id);await p.locator('[data-rfsf-pick]').first().click();
   await p.getByRole('tab',{name:'Activity History',exact:true}).click();assert(!await p.locator('#rfsf-tabpanel').innerText().then(t=>t.includes('confidential note')));
   for(const [tab,action]of [['Attendance','student-attendance'],['Movements','student-movements'],['Support & Actions','student-support']])if(await p.getByRole('tab',{name:tab,exact:true}).count()){
