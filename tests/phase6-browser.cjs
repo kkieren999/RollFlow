@@ -48,7 +48,7 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
    await audit(p,id+' '+module);
   }
   if(['teacher','swilliams','aide'].includes(id)){assert.equal(await p.locator('.nav-primary [data-rf-module=dashboard]').count(),0);await keyboardRoute(p,'.nav-primary [data-rf-module=daily-schedule]');if(id!=='aide')assert(await p.locator('.page-bar [data-date]').count(),'Schedule keeps its date input')}
-  const representative=['teacher','swilliams','aide'].includes(id)?'daily-schedule':modules.includes('student-support')?'student-support':modules.includes('reports-analytics')?'reports-analytics':'dashboard';
+  const representative=['teacher','swilliams','aide','relief'].includes(id)?'daily-schedule':modules.includes('student-support')?'student-support':modules.includes('reports-analytics')?'reports-analytics':'dashboard';
   for(const theme of ['Light','Dark']){await p.setViewportSize({width:1440,height:1000});await legacyTheme(p,id,theme);await keyboardRoute(p,'.nav-primary [data-rf-module="'+representative+'"]');for(const width of [1440,820,390]){await p.setViewportSize({width,height:1000});await audit(p,id+' '+width+' '+theme);if(['admin','teacher','aide','business','guidance'].includes(id))await screenshot(p,'training-'+id+'-'+width+'-'+theme)}}
   await p.setViewportSize({width:390,height:1000});await p.getByRole('button',{name:'Open navigation menu',exact:true}).click();await p.keyboard.press('Escape');assert.equal(await p.locator('.rf-portal-menu-open').count(),0);await c.close();
  }
