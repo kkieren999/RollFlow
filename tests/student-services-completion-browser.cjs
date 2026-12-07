@@ -152,7 +152,7 @@ stage='same-day unexplained absence follow-up';
  await detail.getByRole('button',{name:'Simulate delivery failure',exact:true}).waitFor();
  assert.equal(await status(),'Awaiting reply');
  await detail.getByRole('button',{name:'Simulate delivery failure',exact:true}).click();
- await detail.getByRole('button',{name:'Log answered call',exact:true}).waitFor();
+ await detail.getByText('Simulated SMS delivery failed',{exact:true}).waitFor();
  assert.equal(await status(),'Needs follow-up');
  await detail.getByRole('button',{name:'Log answered call',exact:true}).click();
  await detail.getByText('Phone contact recorded',{exact:true}).waitFor();
@@ -169,6 +169,9 @@ stage='same-day unexplained absence follow-up';
  assert.deepEqual(persisted.decisions[0].revisions.map(revision=>revision.reason),['U','I']);
  assert.equal(await page.evaluate(({lesson,student})=>JSON.parse(localStorage.getItem('rollflow_teaching_rolls_v1')).marks[lesson][student],{lesson,student}),'A');
  await page.setViewportSize({width:1440,height:1000});
+ await signIn('office');await tab(page,'unexplained').click();
+ await page.locator('[data-followup-student="'+student+'"]').click();
+ assert.equal(await status(),'Resolved');
  await signIn('principal');assert.equal(await tab(page,'unexplained').count(),0);
  await context.close();
 }
