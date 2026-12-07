@@ -261,7 +261,7 @@
 }
 </style>
 <link rel="stylesheet" href="styles/admin-dashboard.css?v=brand-5-1"><script src="admin-dashboard.js?v=record-search-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=class-finder-1"><script src="render-read-cache.js?v=nav-performance-1"></script><script src="workspace-ui.js?v=roll-success-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=staff-updates-1"></script>
-<script src="student-services.js?v=attendance-exceptions-list-1"></script><link rel="stylesheet" href="styles/student-services.css?v=attendance-exceptions-list-1"><script src="school-workspaces.js?v=activity-periods-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=activity-periods-1"><script src="staff-finder.js?v=record-search-1"></script><script src="school-sandbox.js?v=activity-periods-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=activity-session-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=brand-5-1"><script defer src="smart-select.js?v=record-search-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=roll-success-1">
+<script src="student-services.js?v=attendance-exceptions-list-1"></script><link rel="stylesheet" href="styles/student-services.css?v=attendance-exceptions-list-1"><script src="school-workspaces.js?v=class-print-roll-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=class-print-roll-1"><script src="staff-finder.js?v=record-search-1"></script><script src="school-sandbox.js?v=class-print-roll-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=activity-session-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=brand-5-1"><script defer src="smart-select.js?v=record-search-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=roll-success-1">
 <style>
 #overlay.rf-teaching-popup:not([open]) {display:none}
 #overlay.rf-teaching-popup {
@@ -2151,11 +2151,11 @@ function rfMasterPinnedLessons(date){
   return slot&&cls?[{...cls,myClass:false,explicitLesson:true,pinnedSupervision:true,slot:slot.period,period:slot.period==='ROLL'?'ROLL':'PERIOD '+slot.period,room:slot.room,scheduledDate:date}]:[];
  });
 }
-function rfClassLessonActions(klass,lessons,source,canUse){
+function rfClassLessonActions(klass,lessons,source,canUse,printRoll){
  const actor=rfuActor,code=klass.code;
  const match=(pin,l)=>pin.code===code&&pin.date===l.date&&pin.period===l.period;
  window.RollFlowSchoolWorkspaces.classActionDialog({
-  source,klass,lessons,
+  source,klass,lessons,printRoll,
   availability(l){
    if(rfuActor!==actor||!canUse())return {note:'These actions are unavailable in your current role.'};
    const slot=rfRoomOccurrence(code,l.date,l.period);
@@ -5674,7 +5674,7 @@ function rfP2LegacyContext(master=false,purpose='classes'){
  const admin=demoRole==='admin',today=brisbaneToday(),studentRows=admin?previewStudents:rfuStudents('students'),staffRows=admin?previewStaff:rfuStaff('staff');
  const classRows=master&&rfuCan('master')||admin?planning.classes.filter(c=>c.active):rfuClasses('classes'),studentIds=new Set(studentRows.map(p=>p.id));
  const staff=staffRows.map(p=>({id:p.username||p.id,name:p.first+' '+p.last,code:p.id,username:p.username,groups:[p.faculty].filter(Boolean),roles:[p.role].filter(Boolean),status:p.active?'active':'inactive'}));
- const people=studentRows.map(p=>({id:p.id,name:p.first+' '+p.last,preferred:p.preferred||'',code:p.id,groups:[rfMasterYearLabel(String(p.year))],roles:[p.group].filter(Boolean),status:p.status||'active',portraitSrc:p.portrait&&getPerson(p.id)?avatarSvg(getPerson(p.id)):''}));
+ const people=studentRows.map(p=>({id:p.id,name:p.first+' '+p.last,first:p.first,last:p.last,year:p.year,homeGroup:p.group,preferred:p.preferred||'',code:p.id,groups:[rfMasterYearLabel(String(p.year))],roles:[p.group].filter(Boolean),status:p.status||'active',portraitSrc:p.portrait&&getPerson(p.id)?avatarSvg(getPerson(p.id)):''}));
  const ownCodes=new Set(rfTeachingClassCodes(rfuActor)),staffByClass=new Map(),studentsByClass=new Map();
  for(const l of planning.slots)if(l.active){if(!staffByClass.has(l.classCode))staffByClass.set(l.classCode,[]);staffByClass.get(l.classCode).push(l.teacher)}
  for(const e of planning.enrolments)if(e.start<=today&&(!e.end||e.end>=today)&&studentIds.has(e.studentId)){if(!studentsByClass.has(e.classCode))studentsByClass.set(e.classCode,[]);studentsByClass.get(e.classCode).push(e.studentId)}
@@ -5743,7 +5743,9 @@ function rfP2LegacyAction(action,target,source){
    const bell=planning.periods.find(p=>rfRoomPeriod(p.code)===slot.period);
    return {date,period:slot.period,label:bell?.label||(slot.period==='ROLL'?'Home group':'Period '+slot.period),start:bell?.start||'',end:bell?.end||'',teacher:planTeacherName(slot.teacher),room:rfRoomEffective(target,date,slot.period,slot.room)};
   }));
-  rfClassLessonActions(klass,lessons,source,()=>source.isConnected&&rfP2ClassesVisible()&&(demoRole==='admin'||rfuClasses('classes').some(c=>c.code===target)));
+  const stamp=demoRole+':'+rfuActor,canUse=()=>source.isConnected&&rfP2ClassesVisible()&&(demoRole==='admin'||rfuClasses('classes').some(c=>c.code===target));
+  const getContext=()=>canUse()&&stamp===demoRole+':'+rfuActor?rfP2LegacyContext(false,'navigation'):null;
+  rfClassLessonActions(klass,lessons,source,canUse,rfP2.classRollData(ctx,target)?trigger=>rfP2.printClassRoll(getContext,target,trigger):null);
   return;
  }
  if(action==='staff'&&ctx.canStaff&&ctx.staff.some(p=>p.id===target)){rfStaffState.selected=target;rfStaffState.tab='overview';if(demoRole==='admin'){adminPage='staff';rfStaffState.selected=previewStaff.find(p=>p.username===target||p.id===target)?.id||target}else if(demoRole==='staff')rfuPage='staff';else return}
