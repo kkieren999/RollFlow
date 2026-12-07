@@ -3016,23 +3016,33 @@ function rfAttendanceSources(classCodes=null){
  const demo={marks:{},submitted:{}},today=brisbaneToday(),start=rfAttendanceStart(today);
  const occupied=new Set(all.flatMap(src=>Object.keys(src.submitted||{}).filter(k=>src.submitted[k]).map(k=>k.split('|').slice(0,2).join('|'))));
  const fixtures=new Set([...schoolClasses.map(c=>c.id),...planning.classes.filter(c=>c.fictionalTimetable).map(c=>c.code)]),enrolmentsByClass=new Map(),personIds=new Set(people.map(p=>p.id)),allowed=classCodes?new Set(classCodes):null,classesByDay=new Map();
+ const advanceHash=(value,seed=2166136261)=>{let hash=seed;for(const char of value)hash=Math.imul(hash^char.charCodeAt(0),16777619);return hash};
+ const studentProfiles=new Map();
  const active=new Set(planning.classes.filter(c=>c.active&&fixtures.has(c.code)&&(!allowed||allowed.has(c.code))).map(c=>c.code));
  for(const slot of planning.slots){if(!slot.active||!active.has(slot.classCode))continue;if(!classesByDay.has(slot.day))classesByDay.set(slot.day,new Set());classesByDay.get(slot.day).add(slot.classCode)}
- for(const e of planning.enrolments){if(!active.has(e.classCode)||!personIds.has(e.studentId))continue;if(!enrolmentsByClass.has(e.classCode))enrolmentsByClass.set(e.classCode,[]);enrolmentsByClass.get(e.classCode).push(e)}
+ for(const e of planning.enrolments){
+  if(!active.has(e.classCode)||!personIds.has(e.studentId))continue;
+  let profile=studentProfiles.get(e.studentId);
+  if(!profile){
+   const seed=advanceHash(e.studentId),band=(seed>>>0)%100;
+   profile={dateSeed:advanceHash('|',seed),band,absence:band<12?38:band<32?23:band<60?13:band<85?6:2};
+   studentProfiles.set(e.studentId,profile);
+  }
+  if(!enrolmentsByClass.has(e.classCode))enrolmentsByClass.set(e.classCode,[]);
+  enrolmentsByClass.get(e.classCode).push({enrolment:e,profile,lessonSeed:advanceHash(e.classCode+'|',profile.dateSeed)});
+ }
  for(let n=1;n<=250;n++){
   const date=dateOffset(today,-n);if(date<start)break;
   if(date.startsWith('2026-')&&sarahSchoolStatus(date))continue;
   const day=new Date(date+'T12:00:00Z').getUTCDay();if(day<1||day>5)continue;
+  const dayRisks=new Map();
   for(const code of classesByDay.get(day)||[]){
    const key=date+'|'+code;if(occupied.has(key))continue;
    const marks={};
-   for(const e of enrolmentsByClass.get(code)||[]){
+   for(const {enrolment:e,profile,lessonSeed} of enrolmentsByClass.get(code)||[]){
     if(e.start>date||e.end&&e.end<date)continue;
-    let h=2166136261;for(const ch of e.studentId+'|'+code+'|'+date)h=Math.imul(h^ch.charCodeAt(0),16777619);
-    let profile=2166136261;for(const ch of e.studentId)profile=Math.imul(profile^ch.charCodeAt(0),16777619);
-    const band=(profile>>>0)%100,absence=band<12?38:band<32?23:band<60?13:band<85?6:2;
-    let daily=2166136261;for(const ch of e.studentId+'|'+date)daily=Math.imul(daily^ch.charCodeAt(0),16777619);
-    const v=(h>>>0)%100,dayRisk=(daily>>>0)%100;
+    if(!dayRisks.has(profile))dayRisks.set(profile,(advanceHash(date,profile.dateSeed)>>>0)%100);
+    const {band,absence}=profile,v=(advanceHash(date,lessonSeed)>>>0)%100,dayRisk=dayRisks.get(profile);
     marks[e.studentId]=dayRisk<absence*0.7||v<absence*0.3?'A':v<absence*0.3+(band<32?16:8)?'L':'P';
    }
    if(Object.keys(marks).length){demo.marks[key]=marks;demo.submitted[key]={by:'Fictional demo',at:date+'T06:00:00Z'}}
@@ -6142,11 +6152,11 @@ function rfP4Projection(kind){
   const download=v=>({...v,download:true,downloadLabel:'Download filtered report CSV',filename:'rollflow-scoped-report.csv'}),ops=!admin&&rfuGrants(rfuActor,reportModule).every(g=>g.scope==='operations');
   vm.today=today;vm.reportData={events:[...work,...(!ops?support:[])].map(r=>({id:r.source+':'+r.id,date:r.date||'',area:work.includes(r)?'workforce':'support',type:r.source,status:r.status,reference:r.id,meta:{...(r.classCode?{classCode:r.classCode}:{}),...(r.studentId?{studentId:r.studentId}:{})}}))};
   if(!ops){
-   const classes=admin?planning.classes.filter(c=>c.active):rfuClasses(reportModule),people=admin?previewStudents.filter(p=>p.status==='active'):rfuStudents(reportModule),sem=rfStudentSemester(today),d=rfAdminAttendanceAggregate(rfAttendanceSources(new Set(classes.map(c=>c.code))),people,classes,planning.enrolments,sem.start,today),rate=r=>r.total?((r.P+r.L)*100/r.total).toFixed(1)+'%':'Not recorded';
+   const classes=admin?planning.classes.filter(c=>c.active):rfuClasses(reportModule),people=admin?previewStudents.filter(p=>p.status==='active'):rfuStudents(reportModule),sem=rfStudentSemester(today),sources=rfAttendanceSources(new Set(classes.map(c=>c.code))),d=rfAdminAttendanceAggregate(sources,people,classes,planning.enrolments,sem.start,today),rate=r=>r.total?((r.P+r.L)*100/r.total).toFixed(1)+'%':'Not recorded';
    vm.views.attendance=download(view('Class attendance',['Class','Present','Late','Absent','Attendance'],d.classes.map(r=>row(r.klass.code,'','Summary',[r.klass.code,r.P,r.L,r.A,rate(r)]))));
    vm.views.students=download(view('Student attendance',['Student','ID','Year','Present','Late','Absent','Attendance'],d.students.map(r=>row(r.student.id,'','Summary',[r.student.first+' '+r.student.last,r.student.id,r.student.year,r.P,r.L,r.A,rate(r)]))));
    vm.metrics=[['Report period',sem.start+' to '+today],['Authorised students',people.length],['Classes',classes.length]];
-   const history=rfAdminAttendanceAggregate(rfAttendanceSources(new Set(classes.map(c=>c.code))),people,classes,planning.enrolments,'2000-01-01',today,true),members=new Map();for(const e of planning.enrolments){if(!members.has(e.classCode))members.set(e.classCode,new Set());members.get(e.classCode).add(e.studentId)}
+   const history=rfAdminAttendanceAggregate(sources,people,classes,planning.enrolments,'2000-01-01',today,true),members=new Map();for(const e of planning.enrolments){if(!members.has(e.classCode))members.set(e.classCode,new Set());members.get(e.classCode).add(e.studentId)}
    vm.reportData.attendance={students:people.map(p=>({id:p.id,name:p.first+' '+p.last,year:p.year})),classes:classes.map(c=>({code:c.code,subject:c.subject,year:c.year,studentIds:[...(members.get(c.code)||[])]})),records:history.records.map(r=>({...r,status:'Submitted',actions:[]}))};
   }
   if(work.length)vm.views.workforce=download(view('Workforce summary',['Area','Status','Count'],Object.entries(work.reduce((a,r)=>{const k=r.source+'|'+r.status;a[k]=(a[k]||0)+1;return a},{})).map(([k,n])=>row(k,'','Summary',[...k.split('|'),n]))));
