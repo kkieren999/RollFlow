@@ -3343,6 +3343,7 @@ function rfOpenClassDisplay(classCode=rfModuleFilters.classCode){
  document.body.appendChild(dialog);dialog.showModal();fullscreen.focus();
 }
 
+function rfTeacherAttendanceOverview(){return demoRole==='teacher'&&!rfuTeacherExtra&&state.page==='attendance-overview'}
 function rfModuleAttendancePage(){
  const classes=rfModuleClasses(),code=classes.some(c=>c.code===rfModuleFilters.classCode)?rfModuleFilters.classCode:classes[0]?.code||'',codes=new Set(code?[code]:[]),threshold=90,today=brisbaneToday(),sem=rfStudentSemester(today),sources=rfAttendanceSources(codes);
  const selected=code?rfModuleRoster(code).map(p=>{const r=rfStudentAttendance(p.id,today,sources,'semester',codes).rows.find(x=>x.code===code);return r?{...r,student:p}:null}).filter(Boolean):[];
@@ -3356,7 +3357,7 @@ function rfModuleAttendancePage(){
  const table='<div class="rf-module-table-wrap"><table class="schedule-table rf-overview-table"><thead><tr>'+header+'<th scope="col">Details</th></tr></thead><tbody>'+visible.map(r=>'<tr><td><strong>'+esc(r.student.name)+'</strong></td><td><strong>'+fmt(r.percent)+'</strong>'+rfModernAttendanceBar(r.percent)+'</td><td>'+r.P+'</td><td>'+r.L+'</td><td>'+r.A+'</td><td>'+r.total+'</td><td><button class="btn small rf-modern-primary" data-rf-overview-student="'+esc(r.student.id)+'">Details</button></td></tr>').join('')+(visible.length?'':'<tr><td colspan="7">No matching attendance records.</td></tr>')+'</tbody></table></div>';
  const cls=classes.find(c=>c.code===code);
  const body=code?'<div class="rf-overview-metrics">'+rfModuleMetrics([[fmt(rate),'Class attendance'],[selected.length,'Students'],[below.length,'Students below 90%'],[late.length,'Repeated lateness']])+'</div>'+charts+rfModulePanel('Student attendance · '+cls.code+' · '+cls.name,filters+'<div id="rf-overview-results"><p class="rf-student-source">'+visible.length+' of '+selected.length+' students</p>'+table+'</div>'):rfModulePanel('My classes',rfModuleEmpty('No assigned classes.'));
- return shell('<div class="rf-module-root">'+toggles+body+'</div>','Attendance Overview',sem.name,'');
+ return shell('<div class="rf-module-root" data-rf-teacher-attendance>'+toggles+body+'</div>','Attendance Overview',sem.name,'');
 }
 function rfModuleFollowups(){
  const all=rfModuleData().filter(r=>r.kind==='followup'),today=brisbaneToday(),open=all.filter(r=>!r.done),due=open.filter(r=>r.due<=today);
@@ -5595,7 +5596,9 @@ rfServices.connect(document,kind=>rfP3Actor===demoRole+':'+rfuActor+':'+rfLegacy
 const rfP3OldRender=render;
 render=function(){
  const stamp=demoRole+':'+rfuActor+':'+rfLegacyAuthoritySignature();if(stamp!==rfP3Actor){rfP3Actor=stamp;rfP3States={};rfP3VM=null}
- rfP3OldRender();const kind=rfP3Kind();if(!kind||demoRole==='admin'&&rfHasConnectedFictionalSchool())return;
+ rfP3OldRender();
+ if(rfTeacherAttendanceOverview()){rfP3VM=null;return}
+ const kind=rfP3Kind();if(!kind||demoRole==='admin'&&rfHasConnectedFictionalSchool())return;
  const main=app.querySelector('.content-shell>main');if(!main)return;
  try{rfP3VM=rfP3Projection(kind);if(rfP3VM)rfServices.enhance(main,rfP3VM,rfP3State(kind))}catch(err){rfP3VM=null;main.insertAdjacentHTML('afterbegin','<p role="alert">Service summary unavailable. Existing authorised workflows remain available.</p>')}
 };
@@ -5759,11 +5762,21 @@ function rfPeopleOpenService(action,target,ctx){
  const vm=rfP3Projection(kind);if(!vm||action==='class-seating'&&!vm.seating?.classes.some(c=>c.code===target))return false;
  const page=kind==='attendance'?(demoRole==='teacher'?'attendance-overview':'attendance'):kind==='movements'?'movements':kind==='support'?(demoRole==='staff'?['referrals','observations','tasks','followups'].find(m=>rfuCan(m)):'student-support'):'classroom-management';if(!page)return false;
  rfPeopleReturn=(demoRole==='teacher'&&state.page==='timetable'||demoRole==='staff'&&rfuPage==='schedule')?null:{actor:demoRole+':'+rfuActor,student,page:demoRole==='teacher'?state.page:demoRole==='admin'?adminPage:rfuPage};
+ if(kind==='attendance'&&demoRole==='teacher'&&!rfuTeacherExtra){
+  const classes=rfModuleClasses(),selected=student?classes.find(c=>c.code===rfModuleFilters.classCode&&rfModuleRoster(c.code).some(p=>p.id===target))||classes.find(c=>rfModuleRoster(c.code).some(p=>p.id===target)):classes.find(c=>c.code===target);
+  if(!student&&!selected){rfPeopleReturn=null;return false}
+  rfModuleFilters.classCode=selected?.code||'';
+  rfOverviewQuery=student?target:'';
+  rfOverviewFilter='all';
+  state.page=page;
+  render();
+  return true;
+ }
  const st=rfP3State(kind);st.tab=action==='class-seating'?'seating':student?kind==='attendance'?'students':kind==='movements'?'history':Object.keys(vm.views).find(k=>k!=='caseload')||'caseload':kind==='attendance'?'daily':'records';st.query=target;st.date='';st.status='';st.recordFilter=action==='class-seating'?null:{column:student?0:kind==='attendance'?1:2,value:student?ctx.people.find(p=>p.id===target).name+' · '+target:target,label:target,metaKey:student?'studentId':'classCode',metaValue:target};if(action==='class-seating')st.classCode=target;
  if(demoRole==='teacher')state.page=page;else if(demoRole==='admin')adminPage=page;else rfuPage=page;render();return true;
 }
 const rfPeopleOldRender=render;
-render=function(){rfPeopleOldRender();if(rfPeopleReturn&&rfPeopleReturn.actor!==demoRole+':'+rfuActor)rfPeopleReturn=null;if(rfPeopleReturn&&rfP3Kind()&&!app.querySelector('[data-people-return]'))app.querySelector('.rf-service-workspace')?.insertAdjacentHTML('afterbegin','<button type="button" class="rfsf-button" data-people-return>Back to '+(rfPeopleReturn.student?'student':'class')+' profile</button>')};
+render=function(){rfPeopleOldRender();if(rfPeopleReturn&&rfPeopleReturn.actor!==demoRole+':'+rfuActor)rfPeopleReturn=null;if(rfPeopleReturn&&rfP3Kind()&&!app.querySelector('[data-people-return]'))app.querySelector(rfTeacherAttendanceOverview()?'[data-rf-teacher-attendance]':'.rf-service-workspace')?.insertAdjacentHTML('afterbegin','<button type="button" class="rfsf-button" data-people-return>Back to '+(rfPeopleReturn.student?'student':'class')+' profile</button>')};
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-people-return]');if(!b||!rfPeopleReturn)return;e.preventDefault();e.stopImmediatePropagation();const back=rfPeopleReturn;rfPeopleReturn=null;if(back.actor!==demoRole+':'+rfuActor)return;if(demoRole==='teacher')state.page=back.page;else if(demoRole==='admin')adminPage=back.page;else rfuPage=back.page;render()},true);
 window.RollFlowWorkspaceUI.connectNavigationFocus(window,'.nav-primary button,.rf-compact-tabs button,.brand-home');
 // Cached reads exist only inside this synchronous render. Actions always recheck live data.
