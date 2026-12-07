@@ -505,7 +505,7 @@ async function test() {
     const classResult=page.locator('[data-rfw-class="MAT072D"]');
     await classResult.press('Enter');
     const actions=page.getByRole('dialog',{name:'Class actions',exact:true});
-    assert.deepEqual(await actions.locator('button:not([data-master-lesson=close])').allTextContents(),['Pin to Supervisions','Change room','Print roll','Mark roll']);
+    assert.deepEqual(await actions.locator('button:not([data-master-lesson=close])').allTextContents(),['Pin to Supervisions','Change room','Mark roll']);
     await page.keyboard.press('Escape');
     await actions.waitFor({state:'detached'});
     assert(await classResult.evaluate(el=>el===document.activeElement),'Class results keep keyboard focus when the actions close');
@@ -517,6 +517,13 @@ async function test() {
     await page.keyboard.press('Escape');
     await classRecord.waitFor({state:'detached'});
     assert.equal(await searchByClass.inputValue(),'MAT072D');
+
+    // Printing is available for Sarah’s authorised rosters.
+    await searchByClass.fill('ENG071A');
+    await page.locator('[data-rfw-class="ENG071A"]').press('Enter');
+    await actions.getByRole('button',{name:'Print roll',exact:true}).waitFor();
+    await page.keyboard.press('Escape');
+    await actions.waitFor({state:'detached'});
 
     await openRoute(page,'data-nav','movements');
     const movementTab = id => page.locator('[data-service-kind=movements] [data-service-tab="'+id+'"]');
