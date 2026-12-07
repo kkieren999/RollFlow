@@ -40,7 +40,8 @@ const dir=process.env.RF_PHASE2_SCREENSHOTS;
    }
    await fit(p,id+' '+kind);
   }
-  if(await route('master').count()){
+  if(['teacher','swilliams','learning','aide','relief'].includes(id))assert.equal(await route('master').count(),0);
+  else if(await route('master').count()){
    await route('master').click();
    assert.equal(await p.getByRole('button',{name:'Day / week timetable',exact:true}).count(),0);
    assert.equal(await p.getByRole('button',{name:'Full planning grid',exact:true}).count(),0);
@@ -62,7 +63,8 @@ const dir=process.env.RF_PHASE2_SCREENSHOTS;
   await p.getByRole('button',{name:'Close class record'}).click();
   if(await route('students').count()){await route('students').click();await p.locator('.rf-student-finder [data-rfsf-filter=status]').selectOption('any');if(role==='hod'||role==='teacher')assert.equal(await p.locator('[data-rfsf-pick="DEMO-S003"]').count(),0);await p.locator('[data-rfsf-pick]').first().click();assert.equal(await p.getByRole('tab',{name:'Account',exact:true}).count(),0);await p.getByRole('button',{name:'Close student record'}).click()}
   if(await route('staff').count()){await route('staff').click();await p.locator('[data-rfsf-summary=active]').click();await p.locator('[data-rfsf-pick]').first().click();assert.equal(await p.locator('[data-rfsf-action=accounts]').count(),0)}
-  await route(role==='teacher'?'master':'timetable').click();await p.locator('[data-rfw-filter=date]').fill(DAY);await p.getByRole('button',{name:'Week',exact:true}).click();assert.equal(await p.locator('.rfw-day').count(),5);
+  if(role==='teacher')assert.equal(await route('master').count(),0);
+  await route(role==='teacher'?'schedule':'timetable').click();await p.locator('[data-rfw-filter=date]').fill(DAY);await p.getByRole('button',{name:'Week',exact:true}).click();assert.equal(await p.locator('.rfw-day').count(),5);
   const before=await p.evaluate(key=>localStorage.getItem(key),KEY);
   for(const width of [1440,820,390]){await p.setViewportSize({width,height:1000});for(const dark of [false,true]){await p.evaluate(d=>document.documentElement.dataset.theme=d?'dark':'light',dark);await fit(p,role+' '+width);if(['teacher','hod','business'].includes(role))await capture(p,'imported-'+role+'-'+width+'-'+(dark?'dark':'light'))}}
   assert.equal(await p.evaluate(key=>localStorage.getItem(key),KEY),before,'Browsing never changes school records');

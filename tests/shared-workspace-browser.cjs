@@ -30,7 +30,7 @@ async function assertSearchFirstControls(page,stage){
  assert.deepEqual(errors,[],stage+' search-first controls');
 }
 const users=['admin','principal','deputy','hod','ylc','business','office','teacher','swilliams','learning','aide','relief','guidance'];
-const counts={admin:18,principal:12,deputy:12,hod:10,ylc:10,business:6,office:9,teacher:9,swilliams:9,learning:9,aide:7,relief:8,guidance:4};
+const counts={admin:18,principal:12,deputy:12,hod:10,ylc:10,business:6,office:9,teacher:8,swilliams:8,learning:8,aide:7,relief:7,guidance:4};
 async function run(){
  const {server,url}=await startPublicServer();
  let browser;
@@ -58,6 +58,7 @@ async function run(){
    const moduleIds=await page.locator('.nav-primary button').evaluateAll(bs=>bs.map(b=>b.dataset.rfModule));
    assert.equal(new Set(moduleIds).size,moduleIds.length,id+' one destination per canonical workspace');
    assert(moduleIds.every(Boolean),id+' all destinations use the canonical registry');
+   if(['teacher','swilliams','learning','aide','relief'].includes(id))assert(!moduleIds.includes('master-timetable'),id+' has no Master Timetable');
    if(['teacher','swilliams','aide'].includes(id)){
     assert(!moduleIds.includes('dashboard'),id+' dashboard hidden');
     assert.equal(await page.locator('.nav-primary [data-rf-module=daily-schedule]').getAttribute('aria-current'),'page',id+' starts in Daily Schedule');
