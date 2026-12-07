@@ -349,6 +349,7 @@ async function signOut(page){
   caseAdmin.on("pageerror",e=>errors.push(e.message));
   await caseAdmin.clock.setFixedTime(new Date("2026-12-01T00:30:00Z"));
   await caseAdmin.goto("http://127.0.0.1:"+server.address().port+"/school-sandbox.html?view=support");
+  await caseAdmin.locator('.rf-support-existing > summary').click();
   await caseAdmin.locator(".case-detail summary").click();
   await caseAdmin.locator('[data-case-form="Assign"] [name="owner"]').selectOption("DEMO-T003");
   await caseAdmin.getByRole("button",{name:"Assign case owner"}).click();
@@ -361,6 +362,7 @@ async function signOut(page){
   await caseOwner.locator('#login select').selectOption("DEMO-T003");
   await caseOwner.locator('#login button:not([type=button])').click();
   await caseOwner.locator('[data-leader-page="support"]').click();
+  await caseOwner.locator('.rf-support-existing > summary').click();
   await caseOwner.locator(".case-detail summary").click();
   assert.match(await caseOwner.locator(".case-detail").innerText(),/Fictional referral for case regression/);
   await caseOwner.locator('[data-case-form="Intervention"] [name="note"]').fill("Fictional intervention strategy");
