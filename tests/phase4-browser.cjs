@@ -24,6 +24,48 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
  for(const id of ['admin','principal','deputy','hod','ylc','business','office','teacher','swilliams','learning','aide','relief','guidance']){
   stage='training operations '+id;c=await browser.newContext({viewport:{width:1440,height:1000}});p=await c.newPage();watch(p);await p.clock.setFixedTime(new Date(NOW));await p.goto(url);await p.locator('#demo-username').fill(id);await p.locator('#demo-password').fill(id);await p.locator('#demo-login-form button[type=submit]').click();
   for(const [module,kind,view]of [['dashboard','dashboard','queue'],['alerts-notices','alerts','notices'],['relief-workforce','workforce','allocations'],['reports-analytics','reports',id==='business'?'workforce':'attendance']]){
+   if(id==='guidance'&&kind==='dashboard'){
+    await p.evaluate(({day,now})=>{
+     const records=JSON.parse(localStorage.getItem('rollflow_unified_records_v1')||'[]');
+     const record=records.find(row=>row.module==='referrals'&&row.owner==='guidance');
+     if(!record?.studentId)throw Error('Missing seeded guidance referral');
+     const request={student:record.studentId,type:'Guidance inbox request',typeId:'guidance',recipients:['guidance'],createdBy:'teacher',createdAt:now,status:'Received',due:day,note:'Shared request details',privateNote:'Existing team note',updates:[]};
+     localStorage.setItem('rollflow_support_requests_v1',JSON.stringify({requests:[
+      {...request,id:'guidance-dashboard-inbox'},
+      {...request,id:'guidance-dashboard-other',type:'Another officer’s request',recipients:['learning']}
+     ]}));
+    },{day:DAY,now:new Date(NOW).toISOString()});
+    await p.locator('.nav-primary [data-rf-module="dashboard"]').click();
+    const dashboard=p.locator('.rf-guidance-dashboard'),filter=key=>dashboard.locator('[data-guidance-filter="'+key+'"]');
+    const queue=dashboard.locator('[data-guidance-list]'),caseDialog=dashboard.getByRole('dialog');
+    assert.equal(await filter('attention').getAttribute('aria-pressed'),'true');
+    assert.doesNotMatch(await dashboard.innerText(),/Another officer’s request/);
+    const inbox=queue.locator('[data-guidance-record="inbox:guidance-dashboard-inbox"]');
+    await inbox.click();
+    await caseDialog.getByRole('button',{name:'Start review'}).click();
+    assert.equal(await inbox.count(),0,'Reviewed request clears the attention filter');
+    await filter('referrals').click();
+    assert.equal(await inbox.count(),1,'Reviewed request stays in open referrals');
+    const savedRequest=await p.evaluate(()=>JSON.parse(localStorage.getItem('rollflow_support_requests_v1')).requests[0]);
+    assert.equal(savedRequest.status,'In review');
+    assert.equal(savedRequest.privateNote,'Existing team note');
+    await filter('followups').click();
+    const checkIn=queue.locator('[data-guidance-record^="followups:"]').first();
+    const recordKey=await checkIn.getAttribute('data-guidance-record');
+    await checkIn.click();
+    await caseDialog.getByRole('button',{name:'Reschedule'}).click();
+    const nextDay=new Date(Date.parse(DAY)+86400000).toISOString().slice(0,10);
+    await caseDialog.getByLabel('New due date').fill(nextDay);
+    await caseDialog.getByRole('button',{name:'Save date'}).click();
+    const scheduled=dashboard.locator('[data-guidance-upcoming] [data-guidance-record="'+recordKey+'"]');
+    await scheduled.click();
+    await caseDialog.getByRole('button',{name:'Mark complete'}).click();
+    assert.equal(await scheduled.count(),0);
+    assert.equal(await queue.locator('[data-guidance-record="'+recordKey+'"]').count(),0);
+    await p.setViewportSize({width:390,height:850});await fit(p,'guidance dashboard');
+    await capture(p,'training-guidance-dashboard-390');
+    continue;
+   }
    await p.setViewportSize({width:1440,height:1000});const b=p.locator('.nav-primary [data-rf-module="'+module+'"]');if(!await b.count())continue;await b.first().click();await p.locator('[data-service-kind='+kind+']').waitFor();if(['teacher','swilliams'].includes(id)&&kind==='dashboard')assert.equal((await p.locator('.page-bar h1').innerText()).trim(),'Dashboard');const chosen=await tab(p,kind,view).count()?view:await p.locator('[data-service-kind='+kind+'] [data-service-tab]:not([data-service-tab=overview]):not([data-service-tab=workflows])').first().getAttribute('data-service-tab');await tab(p,kind,chosen).click();await tab(p,kind,chosen).press('Home');assert.equal(await tab(p,kind,kind==='alerts'?'all':'overview').getAttribute('aria-selected'),'true');await tab(p,kind,chosen).click();
    if(['admin','teacher','hod','business','aide'].includes(id))for(const width of [1440,390]){await p.setViewportSize({width,height:1000});await fit(p,id+kind);await capture(p,'training-'+id+'-'+kind+'-'+width)}
   }

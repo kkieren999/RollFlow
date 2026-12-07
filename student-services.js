@@ -1273,5 +1273,127 @@ function mountSupport(root,get,save,{settings=false,initialStudent='',initialOpe
  paint();
  if(initialOpen&&vm.canSubmit&&vm.types.length)newRequest(vm,initialStudent);
 }
-const api=Object.freeze({officeAttendanceDefaults,saveOfficeDecision,saveAttendanceLabel,officeRollNotes,attendanceMovementRecord,attendanceMovementNotes,attendanceMovementBadge,mountAttendanceMovements,attendanceMovementTimeValid,supportData,supportWorkspace,supportMutation,mountSupport,reportReview,reportPeriod,state,matching,csv,chrome,result,seating,enhance,connect,attendanceReview,attendanceExceptions,serviceReview,absenceReasons,recordAbsenceExplanation,elapsed,validDate,movementTime,movementLiveRows});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowStudentServices=api;
+const guidanceQueues = [
+ ['attention','Needs attention','bell-ring','No new referrals or work due today.'],
+ ['referrals','Open referrals','clipboard-check','No open referrals are assigned to you.'],
+ ['followups','Follow-ups','calendar-days','No follow-ups are scheduled.'],
+ ['caseload','My caseload','users','No active support work is assigned to you.']
+];
+const guidanceActive = status => !['Complete','Completed','Reviewed','Resolved','Recorded','Approved','Closed','Declined','Cancelled'].includes(status);
+const guidanceNew = status => ['Received','Open','Awaiting review','New'].includes(status);
+const guidanceDate = (date,options) => new Intl.DateTimeFormat('en-AU',{...options,timeZone:'UTC'}).format(new Date(date+'T12:00:00Z'));
+function guidanceStatus(row,today){
+ if(row.type==='referral'&&guidanceNew(row.status))return ['New referral','warning'];
+ if(row.type!=='referral'&&row.date&&row.date<today)return ['Overdue','critical'];
+ if(row.type!=='referral'&&row.date===today)return ['Due today','warning'];
+ return [row.type!=='referral'&&row.date?'Due '+guidanceDate(row.date,{day:'numeric',month:'short'}):row.status,'neutral'];
+}
+function guidanceDashboardView(rows,today){
+ const active=rows.filter(row=>row.active??guidanceActive(row.status));
+ const referrals=active.filter(row=>row.type==='referral');
+ const followups=active.filter(row=>row.type==='followup');
+ const attention=active.filter(row=>row.type==='referral'?guidanceNew(row.status):row.date&&row.date<=today);
+ const byDate=(a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||a.title.localeCompare(b.title);
+ const caseload=new Set(active.map(row=>row.studentId).filter(Boolean)).size;
+ return {lists:{attention:attention.sort(byDate),referrals:referrals.sort(byDate),followups:followups.sort(byDate),caseload:active.sort(byDate)},
+  counts:{attention:attention.length,referrals:referrals.length,followups:followups.length,caseload},
+  upcoming:followups.filter(row=>row.date>today).slice(0,3)};
+}
+function mountGuidanceDashboard(host,{get,save,icon}){
+ const doc=host.ownerDocument;
+ const panel=doc.createElement('section');
+ panel.className='rf-guidance-dashboard';
+ host.replaceChildren(panel);
+ panel.innerHTML='<header class="rf-guidance-heading"><div><p>Guidance Officer</p><h2>Your support work</h2></div><time></time></header>'+
+  '<div class="rf-guidance-metrics" role="group" aria-label="Filter assigned support work">'+guidanceQueues.map(([id,label,glyph])=>
+   '<button type="button" data-guidance-filter="'+id+'" aria-pressed="false"><span>'+icon(glyph)+esc(label)+'</span><strong></strong></button>').join('')+'</div>'+
+  '<div class="rf-guidance-columns"><section aria-labelledby="rf-guidance-queue"><header><h3 id="rf-guidance-queue"></h3><p data-guidance-count></p></header><div data-guidance-list></div></section>'+
+  '<section aria-labelledby="rf-guidance-upcoming"><header><h3 id="rf-guidance-upcoming">Coming up</h3><p>Upcoming follow-ups</p></header><div data-guidance-upcoming></div></section></div>'+
+  '<p class="rf-guidance-feedback" role="status" aria-atomic="true"></p>';
+ const dialog=doc.createElement('dialog');
+ dialog.className='rf-ui-dialog rf-guidance-dialog';
+ dialog.setAttribute('aria-labelledby','rf-guidance-detail-title');
+ panel.append(dialog);
+ const find=selector=>panel.querySelector(selector);
+ const buttons=[...panel.querySelectorAll('[data-guidance-filter]')];
+ let filter='attention',selected='',vm;
+ function listRow(row,upcoming){
+  const [status,tone]=guidanceStatus(row,vm.today);
+  const marker=upcoming?'<span class="rf-guidance-date" aria-hidden="true"><b>'+esc(guidanceDate(row.date,{day:'numeric'}))+'</b>'+esc(guidanceDate(row.date,{month:'short'}))+'</span>':
+   '<span class="rf-guidance-initials" aria-hidden="true">'+esc(row.student.split(/\s+/).slice(0,2).map(part=>part[0]||'').join(''))+'</span>';
+  return '<button type="button" class="rf-guidance-row'+(upcoming?' is-upcoming':'')+'" data-guidance-record="'+esc(row.key)+'">'+marker+
+   '<span><strong>'+esc(row.student)+'</strong><small>'+esc((upcoming?guidanceDate(row.date,{day:'numeric',month:'short'})+' · ':'')+row.title)+'</small></span>'+
+   (upcoming?'':'<span class="rf-guidance-status" data-tone="'+tone+'">'+esc(status)+'</span>')+'<span aria-hidden="true">›</span></button>';
+ }
+ function paint(message='',restoreFocus=false){
+  vm=get();
+  const {lists,counts,upcoming}=guidanceDashboardView(vm.rows,vm.today);
+  const [,title,,empty]=guidanceQueues.find(([id])=>id===filter);
+  const date=find('time');
+  date.dateTime=vm.today;
+  date.textContent=guidanceDate(vm.today,{weekday:'long',day:'numeric',month:'long'});
+  for(const button of buttons){
+   button.querySelector('strong').textContent=counts[button.dataset.guidanceFilter];
+   button.setAttribute('aria-pressed',String(button.dataset.guidanceFilter===filter));
+  }
+  find('#rf-guidance-queue').textContent=title;
+  find('[data-guidance-count]').textContent=lists[filter].length+(lists[filter].length===1?' assigned item':' assigned items');
+  find('[data-guidance-list]').innerHTML=lists[filter].map(row=>listRow(row,false)).join('')||'<p class="rf-guidance-empty">'+esc(empty)+'</p>';
+  find('[data-guidance-upcoming]').innerHTML=upcoming.map(row=>listRow(row,true)).join('')||'<p class="rf-guidance-empty">No upcoming follow-ups.</p>';
+  find('.rf-guidance-feedback').textContent=message;
+  if(restoreFocus)buttons.find(button=>button.dataset.guidanceFilter===filter).focus();
+ }
+ function showRecord(key){
+  const row=vm.rows.find(item=>item.key===key);
+  if(!row)return;
+  selected=key;
+  const isReferral=row.type==='referral',canReschedule=row.canChange&&row.type==='followup';
+  const action=row.canChange&&(isReferral?(guidanceNew(row.status)?'review':''):'complete');
+  const primary=action?'<button type="button" class="rf-ui-button rf-ui-button--primary" data-guidance-action="'+action+'">'+(isReferral?'Start review':'Mark complete')+'</button>':'';
+  dialog.innerHTML='<header><div><p>'+esc(({referral:'Referral',followup:'Follow-up',task:'Support task'})[row.type])+'</p><h2 id="rf-guidance-detail-title">'+esc(row.title)+'</h2></div>'+
+   '<button type="button" class="rf-ui-button" data-guidance-close aria-label="Close case">×</button></header>'+
+   '<p>'+esc(row.student+(row.year?' · Year '+row.year:''))+'</p><dl><div><dt>Status</dt><dd>'+esc(row.status)+'</dd></div><div><dt>'+esc(row.dateLabel)+'</dt><dd>'+
+   (row.date?esc(guidanceDate(row.date,{day:'numeric',month:'short',year:'numeric'})):'Not scheduled')+'</dd></div></dl>'+
+   (row.detail?'<section class="rf-guidance-detail"><h3>Case details</h3><p>'+esc(row.detail)+'</p></section>':'')+
+   (canReschedule?'<form hidden data-guidance-date-form><label for="rf-guidance-new-date">New due date</label><div><input id="rf-guidance-new-date" type="date" name="date" min="'+esc(vm.today)+'" required>'+
+    '<button type="submit" class="rf-ui-button rf-ui-button--primary">Save date</button></div></form>':'')+
+   '<p role="alert" data-guidance-error></p><footer>'+(canReschedule?'<button type="button" class="rf-ui-button" data-guidance-reschedule>Reschedule</button>':'')+primary+
+   '<button type="button" class="rf-ui-button" data-guidance-close>Close</button></footer>';
+  dialog.showModal();
+ }
+ function change(action,date){
+  try{
+   save(selected,action,date);
+   dialog.close();
+   paint(({review:'Review started.',complete:'Work marked complete.',reschedule:'Follow-up rescheduled.'})[action],true);
+  }catch(error){
+   dialog.querySelector('[data-guidance-error]').textContent=error.message;
+  }
+ }
+ panel.addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if(!button||!panel.contains(button))return;
+  if(button.dataset.guidanceFilter){filter=button.dataset.guidanceFilter;paint();}
+  else if(button.dataset.guidanceRecord)showRecord(button.dataset.guidanceRecord);
+  else if(button.hasAttribute('data-guidance-close'))dialog.close();
+  else if(button.dataset.guidanceAction)change(button.dataset.guidanceAction);
+  else if(button.hasAttribute('data-guidance-reschedule')){
+   const row=vm.rows.find(item=>item.key===selected),form=dialog.querySelector('form');
+   form.hidden=!form.hidden;
+   if(!form.hidden){
+    const date=form.elements.date;
+    date.value=row.date>=vm.today?row.date:vm.today;
+    date.focus();
+   }
+  }
+ });
+ dialog.addEventListener('submit',event=>{
+  if(!event.target.matches('[data-guidance-date-form]'))return;
+  event.preventDefault();
+  change('reschedule',event.target.elements.date.value);
+ });
+ paint();
+}
+
+const api=Object.freeze({guidanceActive,guidanceDashboardView,mountGuidanceDashboard,officeAttendanceDefaults,saveOfficeDecision,saveAttendanceLabel,officeRollNotes,attendanceMovementRecord,attendanceMovementNotes,attendanceMovementBadge,mountAttendanceMovements,attendanceMovementTimeValid,supportData,supportWorkspace,supportMutation,mountSupport,reportReview,reportPeriod,state,matching,csv,chrome,result,seating,enhance,connect,attendanceReview,attendanceExceptions,serviceReview,absenceReasons,recordAbsenceExplanation,elapsed,validDate,movementTime,movementLiveRows});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowStudentServices=api;
 })(typeof window!=='undefined'?window:globalThis);

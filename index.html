@@ -257,7 +257,7 @@
 }
 </style>
 <link rel="stylesheet" href="styles/admin-dashboard.css?v=brand-5-1"><script src="admin-dashboard.js?v=record-search-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=popup-sizes-1"><script src="render-read-cache.js?v=nav-performance-1"></script><script src="workspace-ui.js?v=consistent-search-results-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=staff-updates-1"></script>
-<script src="student-services.js?v=office-attendance-1"></script><link rel="stylesheet" href="styles/student-services.css?v=office-attendance-1"><script src="school-workspaces.js?v=daily-schedule-roll-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=compact-activity-portraits-1"><script src="staff-finder.js?v=consistent-search-results-1"></script><script src="school-sandbox.js?v=daily-schedule-roll-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=activity-session-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=consistent-search-results-1"><script defer src="smart-select.js?v=consistent-search-results-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=popup-sizes-1">
+<script src="student-services.js?v=guidance-dashboard-1"></script><link rel="stylesheet" href="styles/student-services.css?v=guidance-dashboard-1"><script src="school-workspaces.js?v=daily-schedule-roll-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=compact-activity-portraits-1"><script src="staff-finder.js?v=consistent-search-results-1"></script><script src="school-sandbox.js?v=daily-schedule-roll-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=activity-session-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=consistent-search-results-1"><script defer src="smart-select.js?v=consistent-search-results-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=popup-sizes-1">
 <style>
 #overlay.rf-teaching-popup:not([open]) {display:none}
 #overlay.rf-teaching-popup {
@@ -4071,7 +4071,7 @@ function rfuDashboard(){
  return rfAdminMetrics(metrics.slice(0,6))+rfuPanel('Your workspace','<div class="rfa-quick-grid">'+modules.map(([id,label,icon])=>'<button type="button" data-rfu-page="'+id+'">'+navSvg(icon)+'<strong>'+esc(label)+'</strong><span>›</span></button>').join('')+'</div>','Only modules enabled for your role are shown.');
 }
 function rfuContent(){
- if(rfuPage==='dashboard')return rfuDashboard();
+ if(rfuPage==='dashboard')return rfGuidanceDashboardSelected()?'':rfuDashboard();
  if(!rfuCan(rfuPage))return rfuPanel('Access unavailable',rfuEmpty('This module is not assigned to your account.'));
  if(rfuPage==='class-creator'){const access=rfActivityAccess();return access?rfUnifiedRoot(rfActivityUI.creator(access,rfActivityRows())):''}
  if(rfuPage==='master')return rfMasterTeacherContent();
@@ -6173,6 +6173,56 @@ const rfP4OldStaffContent=rfuContent;
 rfuContent=function(){if(rfuPage==='alerts'&&rfuCan('alerts'))return rfP4Guide('alerts');return rfP4OldStaffContent()};
 const rfP4OldAdminContent=demoAdminContent;
 demoAdminContent=function(){if(!rfHasConnectedFictionalSchool()&&['reports','workforce','alerts'].includes(adminPage))return rfP4Guide(adminPage);return rfP4OldAdminContent()};
+function rfGuidanceDashboardSelected(){
+ return !rfPersonalPage&&demoRole==='staff'&&rfuPage==='dashboard'&&rfuConfig().roles.includes('guidance')&&rfuCan('dashboard');
+}
+function rfGuidanceDashboardRecords(){
+ const today=brisbaneToday(),actor=rfuActor;
+ const sources=new Map(),rows=[];
+ const add=(record,source,type,studentId,title,date,dateLabel,detail,canChange)=>{
+  const key=source+':'+record.id,student=previewStudents.find(person=>person.id===studentId);
+  sources.set(key,{source,record,canChange});
+  rows.push({key,type,studentId,student:studentId?rfuStudentName(studentId):'No student recorded',year:student?.year,
+   title,date:rfServices.validDate(date)?date:'',dateLabel,status:record.status,detail,canChange});
+ };
+ for(const [source,type] of [['referrals','referral'],['followups','followup'],['tasks','task']]){
+  for(const record of rfuRows(source).filter(item=>item.owner===actor)){
+   if(!rfServices.guidanceActive(record.status))continue;
+   add(record,source,type,record.studentId,record.title,record.date,type==='referral'?'Received':'Due',record.detail,rfuCanChange(source,record));
+  }
+ }
+ const access=rfuCan('referrals',['review','manage'])?rfLegacySupportAccess():null;
+ const inbox=access?rfServices.supportData(rfuRead(RF_SUPPORT_INBOX_KEY,null),true):null;
+ if(inbox){
+  for(const record of rfServices.supportWorkspace(inbox,access).requests.filter(item=>item.assigned&&!['Closed','Declined'].includes(item.status))){
+   const due=record.due||record.createdAt?.slice(0,10);
+   add(record,'inbox','referral',record.student,record.type,due,record.due?'Due':'Received',record.note,true);
+   rows.at(-1).active=true;
+  }
+ }
+ return {today,rows,sources,inbox,access};
+}
+function rfChangeGuidanceDashboardRecord(key,action,date){
+ if(!rfGuidanceDashboardSelected())throw Error('This dashboard is unavailable.');
+ const {today,sources,inbox,access}=rfGuidanceDashboardRecords(),item=sources.get(key);
+ if(!item?.canChange)throw Error('This item is no longer available for changes.');
+ const {source,record}=item,at=new Date().toISOString();
+ if(source==='inbox'){
+  if(action!=='review')throw Error('This action is unavailable for a support request.');
+  const next=rfServices.supportMutation(inbox,{...access,now:at},'review',{id:record.id,status:'In review',privateNote:record.privateNote});
+  if(!rfuWrite(RF_SUPPORT_INBOX_KEY,next))throw Error('Could not save the review.');
+ }else{
+  let changes;
+  if(source==='referrals'&&action==='review'&&['Open','Awaiting review','Received','New'].includes(record.status))changes={status:'In review'};
+  if(source!=='referrals'&&action==='complete')changes={status:'Complete',resolvedAt:at};
+  if(source==='followups'&&action==='reschedule'&&rfServices.validDate(date)&&date>=today)changes={date};
+  if(!changes)throw Error('This action is unavailable. Choose an allowed action or date.');
+  const next=rfuRecords().map(row=>row.id===record.id&&row.module===source?{...row,...changes}:row);
+  if(!rfuWrite(RFU_DATA_KEY,next))throw Error('Could not save this change.');
+ }
+ rfuAudit(({review:'Started guidance review',complete:'Completed guidance work',reschedule:'Rescheduled guidance follow-up'})[action],record.id);
+}
+
 function rfP4Kind(){if(rfPersonalPage)return '';const p=demoRole==='admin'?adminPage:demoRole==='teacher'&&!rfuTeacherExtra?state.page:rfuPage;return ({home:'dashboard',dashboard:'dashboard',workforce:'workforce',availability:'workforce',relief:'workforce',reports:'reports',department:'reports',yearlevel:'reports',alerts:'alerts'})[p]||''}
 function rfP4Notices(){const rows=rfuRead(RF_OPS_NOTICES,[]);rfOps.validate(rows,RFU_IDENTITIES.map(p=>p.id));return rows}
 function rfP4Guide(kind){
@@ -6282,6 +6332,11 @@ render=function(){
  const stamp=demoRole+':'+rfuActor+':'+rfLegacyAuthoritySignature();if(stamp!==rfP4Stamp){rfP4Stamp=stamp;rfP4States={};rfP4VM=null}
  rfP4OldRender();const kind=rfP4Kind();if(!kind||demoRole==='admin'&&rfHasConnectedFictionalSchool())return;
  const main=app.querySelector('main.main,.rf-admin-main');if(!main)return;
+ if(kind==='dashboard'&&rfGuidanceDashboardSelected()){
+  rfP4VM=null;
+  rfServices.mountGuidanceDashboard(main,{get:rfGuidanceDashboardRecords,save:rfChangeGuidanceDashboardRecord,icon:navSvg});
+  return;
+ }
  if(kind==='dashboard'&&demoRole==='teacher'){const heading=app.querySelector('.page-bar h1');if(heading)heading.textContent='Dashboard';app.querySelectorAll('.page-bar [data-date]').forEach(el=>el.closest('label')?.remove())}
  try{rfP4VM=rfP4Projection(kind);if(rfP4VM){if(kind==='dashboard'&&demoRole==='admin')rfP4VM={...rfP4VM,summaryInWorkflow:true};if(kind==='alerts')main.innerHTML=rfP4Guide(kind);if(kind==='dashboard'&&demoRole==='teacher')main.innerHTML='<section class="v31-panel"><h2>My operational dashboard</h2><p>Review your current teaching and assigned support work. Open Daily Schedule for lessons, rolls and supervision duties.</p></section>';rfServices.enhance(main,rfP4VM,rfP4States[kind]??=rfServices.state())}}catch(err){rfP4VM=null;main.insertAdjacentHTML('afterbegin','<p role="alert">Operational summary unavailable. '+esc(err.message)+'</p>')}
 };
