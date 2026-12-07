@@ -245,6 +245,10 @@
   border-color: var(--rf-focus);
 }
 
+.rf-classroom-dialog.rf-ui-dialog {
+  width: min(760px, calc(100% - 24px));
+}
+
 .rf-classroom-dialog .rf-wiz {
   max-width: none;
   margin: 0;
@@ -276,6 +280,15 @@
 }
 
 @media (max-width: 420px) {
+  .rf-classroom-dialog .rf-wiz-steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rf-classroom-dialog .rf-wiz-steps li::after {
+    display: none;
+  }
+
   .rf-classroom-dialog .rf-student-incident-form {
     grid-template-columns: minmax(0,1fr);
   }
