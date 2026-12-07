@@ -562,15 +562,19 @@ function mountSupport(root,get,save,{settings=false,initialStudent='',initialOpe
  const header=(title,action='')=>'<header class="rf-support-inbox-head"><'+(settings?'h2':'h1')+'>'+title+'</'+(settings?'h2':'h1')+'>'+action+'</header>';
  const portalHeading=settings?null:root.closest('.content-shell')?.querySelector(':scope > .rf-workspace-heading');
  const portalActions=portalHeading?.querySelector('.page-right');
- const actions=(vm.canSubmit?button('New request','data-support-new',true):'')+(vm.manage?button('Request types','data-support-configure'):'');
+ const configure=vm.manage?button('Request types','data-support-configure'):'';
  if(portalActions){
   portalHeading.querySelector('h1').textContent='Student Support';
-  portalActions.insertAdjacentHTML('beforeend',actions);
+  portalActions.insertAdjacentHTML('beforeend',configure);
  }
+ const requestTabs=(vm.canSubmit?button('My requests','data-support-list="mine"'):'')+
+  (vm.hasQueue?button('Team queue','data-support-list="team"'):'')+
+  (vm.canSubmit||vm.hasQueue?button('Closed','data-support-list="closed"'):'');
+ const newRequestButton=vm.canSubmit?button('New request','data-support-new aria-haspopup="dialog"',true):'';
  pane.innerHTML=settings?header('Support request types',button('Manage request types','data-support-configure',true)):
-  (portalActions?'':header('Student Support',actions))+
-  '<div class="rf-support-inbox-filters"><div role="group" aria-label="Request list">'+(vm.canSubmit?button('My requests','data-support-list="mine"'):'')+(vm.hasQueue?button('Team queue','data-support-list="team"'):'')+
-  (vm.canSubmit||vm.hasQueue?button('Closed','data-support-list="closed"'):'')+'</div><label>Find a request<input type="search" data-support-query placeholder="Student or request type"></label></div><div data-support-rows></div>';
+  (portalActions?'':header('Student Support',configure))+
+  (requestTabs?'<div class="rf-support-inbox-navigation"><div role="group" aria-label="Request list">'+requestTabs+'</div>'+newRequestButton+'</div>':'')+
+  '<div class="rf-support-inbox-filters"><label>Find a request<input type="search" data-support-query placeholder="Student or request type"></label></div><div data-support-rows></div>';
  root.prepend(pane);
  const dialog=document.createElement('dialog');
  dialog.className='rf-ui-dialog rf-support-request-dialog';dialog.setAttribute('aria-labelledby','rf-support-dialog-title');

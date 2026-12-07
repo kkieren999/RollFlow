@@ -43,6 +43,8 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
   await p.goto(url+'school-sandbox.html?view=rehearsal');
   await login(p,'DEMO-T001');await p.locator('[data-staff-page=support]').click();
   await p.clock.setFixedTime(new Date(DAY+'T09:40:00+10:00'));
+  assert(await p.locator('.rf-support-inbox-navigation [data-support-new]').isVisible());
+  assert.equal(await p.locator('.rf-support-inbox-head [data-support-new]').count(),0);
   await p.locator('[data-support-new]').click();await dialog.locator('[name=type]').selectOption(type.id);
   assert(await dialog.locator('[name=subject]').evaluate(el=>el.required));
   assert.match(await dialog.locator('[data-support-lesson-label]').innerText(),/DEMO-ENG7/);
@@ -82,8 +84,11 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
   const heading=page.locator('.content-shell > .rf-workspace-heading');
   assert.deepEqual(await supportNav.getByRole('button').allTextContents(),['Student Support','Learning Observations','Student Referrals','My Follow-ups']);
   assert.equal(await heading.getByRole('heading',{level:1}).innerText(),'Student Support');
-  assert(await supportNav.evaluate(nav=>nav.nextElementSibling?.matches('.rf-workspace-heading')),'Support navigation sits immediately above the shared page heading');
-  assert(await heading.getByRole('button',{name:'New request',exact:true}).isVisible());
+  assert(await supportNav.evaluate(nav=>nav.previousElementSibling?.matches('.rf-workspace-heading')),'Support navigation sits immediately below the shared page heading');
+  const requestButton=page.locator('.rf-support-inbox-navigation').getByRole('button',{name:'New request',exact:true});
+  assert(await requestButton.isVisible());
+  assert.equal(await heading.getByRole('button',{name:'New request',exact:true}).count(),0);
+  assert(await heading.evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector('[data-support-new]'))&Node.DOCUMENT_POSITION_FOLLOWING)));
 
   assert.equal(await page.locator('[data-support-configure]').count(),0);
   await page.locator('[data-support-new]').click();

@@ -1467,7 +1467,7 @@ function schoolWorkspaceNav(context,routes,attribute,active){
   group.routes.map(route=>'<button type="button" class="secondary" '+attribute+'="'+esc(route)+'" data-rf-module="'+esc(group.moduleId)+'" aria-pressed="'+(active===route)+'" '+(active===route?'aria-current="page"':'')+'>'+esc(group.label)+'</button>').join("")
  ).join("");
 }
-const schoolStaffPages=["workforce","schedule","master","classes","students","attendance","movements","classroom-management","support","alerts"];
+const schoolStaffPages=["workforce","schedule","classes","students","attendance","movements","classroom-management","support","alerts"];
 function leadershipPanel(m,u,index){
  const assignment=schoolLeadershipAssignment(m,u.id,index);
  const dates=[...index.byDate.keys()].sort(),today=schoolToday();
@@ -1969,7 +1969,7 @@ renderWorkspace=function(){
  }
  if(leaderMode&&schoolLeadershipAssignment(model,session)){if(['classes','staff','students','timetable'].includes(leaderPage))app.querySelector('#leader-day')?.closest('label')?.remove();return}
  const head=app.querySelector('.workspace-heading')?.closest('.panel');if(!head)return;
- if(['students','classes','master'].includes(staffPage)){app.innerHTML=head.outerHTML+(staffPage==='students'?schoolP2Directory('students'):staffPage==='classes'?schoolP2ClassContent():schoolP2MasterContent());return}
+ if(['students','classes'].includes(staffPage)){app.innerHTML=head.outerHTML+(staffPage==='students'?schoolP2Directory('students'):schoolP2ClassContent());return}
  if(staffPage==='schedule'){
   app.querySelector('#staff-day')?.closest('label')?.remove();
   schoolP2Schedule.date=staffDate||schoolToday();
