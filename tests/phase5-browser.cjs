@@ -23,6 +23,41 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
   await p.setViewportSize({width:1440,height:1000});await p.locator('.nav-primary [data-rf-module="'+module+'"]').click();await tab(p,kind,review).click();if(kind==='accounts'){await p.locator('[data-service-action=configure-account][data-service-target=teacher]').click();await p.locator('#rfu-account-form').waitFor();assert.equal(await p.locator('#rfu-account-form [name=teachingMode]').count(),1);await tab(p,kind,review).click()}
   for(const width of [1440,390]){await p.setViewportSize({width,height:1000});await fit(p,'legacy '+kind+width);await capture(p,'legacy-'+kind+'-'+width)}
  }await c.close();
+ stage='legacy profile editing permission';
+ c=await browser.newContext({viewport:{width:1440,height:1000}});
+ const admin=await c.newPage();watch(admin);await legacyLogin(admin,'admin');
+ const openProfile=async page=>{
+  await page.locator('.rf-compact-account summary').click();
+  await page.locator('.rf-compact-account-panel').getByRole('button',{name:'My Profile',exact:true}).click();
+ };
+ const editProfile=page=>page.getByRole('button',{name:'Edit profile',exact:true});
+ await openProfile(admin);assert(await editProfile(admin).isVisible());
+ const editor=admin.locator('#rfu-account-form');
+ const configure=async (id,enabled)=>{
+  await admin.locator('.nav-primary [data-rf-module=account-management]').click();
+  await tab(admin,'accounts','accounts').click();
+  await admin.locator('[data-service-action=configure-account][data-service-target="'+id+'"]').click();
+  await editor.locator('[name=profileEdit]').setChecked(enabled);
+  await editor.getByRole('button',{name:'Save access',exact:true}).click();
+ };
+ for(const [id,formId] of [['teacher','v2-profile'],['office','rf-personal-profile-form']]){
+  const profile=await c.newPage();watch(profile);await legacyLogin(profile,id);await openProfile(profile);
+  assert.equal(await editProfile(profile).count(),0,id+' profile is read-only by default');
+  await configure(id,true);
+  await profile.reload();await openProfile(profile);await editProfile(profile).click();
+  const form=profile.locator('#'+formId);
+  assert.deepEqual(await form.locator('input').evaluateAll(inputs=>inputs.map(input=>input.name)),['name','avatar']);
+  await form.locator('[name=name]').fill('Fictional Profile '+id);
+  await form.getByRole('button',{name:'Save changes',exact:true}).click();
+  assert.equal(await profile.locator('.teacher-profile-title h2').innerText(),'Fictional Profile '+id);
+  await editProfile(profile).click();
+  await configure(id,false);
+  await form.waitFor({state:'detached'});
+  await profile.reload();await openProfile(profile);
+  assert.equal(await editProfile(profile).count(),0,id+' profile becomes read-only after access is removed');
+  await profile.close();
+ }
+ await c.close();
  for(const id of ['principal','deputy','hod','ylc','business','office','teacher','swilliams','learning','aide','relief','guidance']){
   stage='restricted training identity '+id;c=await browser.newContext({viewport:{width:1440,height:1000}});p=await c.newPage();watch(p);await p.clock.setFixedTime(new Date(NOW));await legacyLogin(p,id);assert.equal(await p.locator('[data-service-kind^=system-]').count(),0);assert.equal(await p.locator('.nav-primary [data-rf-module=account-management],.nav-primary [data-rf-module=roles-permissions],.nav-primary [data-rf-module=audit-activity]').count(),0);await c.close();
  }
