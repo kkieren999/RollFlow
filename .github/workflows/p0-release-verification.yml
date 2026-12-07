@@ -8,6 +8,7 @@ on:
       - 'index.html'
       - 'school-sandbox.html'
       - 'school-sandbox.js'
+      - 'rollflow-brand.js'
       - 'sm110-reader.js'
       - 'smart-select.js'
       - 'admin-dashboard.js'
@@ -64,6 +65,7 @@ jobs:
       - name: Check source syntax
         run: |
           node --check school-sandbox.js
+          node --check rollflow-brand.js
           node --check sm110-reader.js
           node --check smart-select.js
           node --check admin-dashboard.js

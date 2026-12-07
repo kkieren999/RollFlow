@@ -1,11 +1,35 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright-core');
 const {startPublicServer}=require('./public-server.cjs');
+const {contrast}=require('../rollflow-brand.js');
 (async()=>{
  const {server,url}=await startPublicServer();let browser;
  try{
  browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  const page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(String(e)));
+ await page.goto(url+'design-system.html');
+ assert.equal(await page.locator('#swatches .swatch').count(),7);
+ assert.equal(await page.locator('#functional-swatches .swatch').count(),6);
+ for(const route of ['design-system.html','school-sandbox.html','']){
+  await page.goto(url+route);
+  for(const theme of ['light','dark']){
+   const tokens=await page.evaluate(theme=>{
+    const host=location.pathname.endsWith('/school-sandbox.html')?document.documentElement:document.body;
+    host.dataset.theme=theme;
+    const style=getComputedStyle(document.body);
+    const semantic=['text','muted','surface','action','action-text','focus','success-text','success-bg','info-text','info-bg','warning-text','warning-bg','danger-text','danger-bg','support-text','support-bg','neutral-text','neutral-bg'];
+    return Object.fromEntries([...semantic,'brand-green','brand-navy','status-warning'].map(name=>[name,style.getPropertyValue('--rf-'+name).trim()]));
+   },theme);
+   assert.equal(tokens['brand-green'],'#168A38');
+   assert.equal(tokens['brand-navy'],'#172C3D');
+   assert.equal(tokens['status-warning'],'#B45309');
+   assert.equal(tokens.surface,theme==='dark'?'#172C3D':'#FFFFFF');
+   for(const [ink,background] of [['text','surface'],['muted','surface'],['action-text','action'],...['success','info','warning','danger','support','neutral'].map(name=>[name+'-text',name+'-bg'])]){
+    assert(contrast(tokens[ink],tokens[background])>=4.5,route+' '+theme+' '+ink+' must meet text contrast');
+   }
+   assert(contrast(tokens.focus,tokens.surface)>=3,route+' '+theme+' focus must contrast with the surface');
+  }
+ }
  await page.goto(url+'design-system.html');
  assert.equal(await page.locator('#workspace-components th[scope="col"]').count(),4);
  await page.locator('#workspace-components [role="region"]').first().focus();assert(await page.locator('#workspace-components [role="region"]').first().evaluate(el=>el===document.activeElement));

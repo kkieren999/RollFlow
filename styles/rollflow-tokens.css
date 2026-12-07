@@ -1,0 +1,109 @@
+/* RollFlow 5.0. Product and status swatches are invariant. Components use
+   semantic foreground/background pairs so each theme preserves contrast. */
+:root {
+  --rf-brand-green: #168A38;
+  --rf-brand-navy: #172C3D;
+  --rf-brand-emerald: #116B2C;
+  --rf-brand-mint: #E8F5EC;
+  --rf-brand-cloud: #F4F7F6;
+  --rf-brand-white: #FFFFFF;
+  --rf-brand-slate: #64748B;
+
+  --rf-status-success: var(--rf-brand-green);
+  --rf-status-info: #2563EB;
+  --rf-status-warning: #B45309;
+  --rf-status-critical: #DC2626;
+  --rf-status-support: #7C3AED;
+  --rf-status-neutral: var(--rf-brand-slate);
+
+  color-scheme: light;
+  --rf-canvas: var(--rf-brand-cloud);
+  --rf-surface: var(--rf-brand-white);
+  --rf-context: #EDF3F0;
+  --rf-hover: var(--rf-brand-mint);
+  --rf-border: #CFDBD5;
+  --rf-text: var(--rf-brand-navy);
+  --rf-muted: #46566B;
+  --rf-action: var(--rf-brand-emerald);
+  --rf-action-hover: #0D5624;
+  --rf-action-text: var(--rf-brand-white);
+  --rf-focus: var(--rf-status-info);
+  --rf-icon-bg: var(--rf-brand-mint);
+  --rf-icon-ink: var(--rf-brand-emerald);
+  --rf-sidebar: var(--rf-brand-navy);
+  --rf-school-trim: var(--rf-brand-green);
+  --rf-hero: linear-gradient(110deg, var(--rf-brand-navy), var(--rf-brand-emerald));
+  --rf-heading-shadow: 0 1px 4px rgb(23 44 61 / 8%);
+
+  --rf-success-text: var(--rf-brand-emerald);
+  --rf-success-bg: var(--rf-brand-mint);
+  --rf-info-text: #1946BD;
+  --rf-info-bg: #EAF1FF;
+  --rf-warning-text: #873E08;
+  --rf-warning-bg: #FFF1D6;
+  --rf-danger-text: #A62020;
+  --rf-danger-bg: #FEEAEA;
+  --rf-support-text: #6427BB;
+  --rf-support-bg: #F1EAFE;
+  --rf-neutral-text: var(--rf-muted);
+  --rf-neutral-bg: var(--rf-context);
+
+  --rf-font: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --rf-type-xs: 12px;
+  --rf-type-sm: 13px;
+  --rf-type-base: 14px;
+  --rf-type-md: 16px;
+  --rf-type-lg: 18px;
+  --rf-type-xl: 22px;
+  --rf-type-2xl: 28px;
+  --rf-space-1: 4px;
+  --rf-space-2: 8px;
+  --rf-space-3: 12px;
+  --rf-space-4: 16px;
+  --rf-space-5: 20px;
+  --rf-space-6: 24px;
+  --rf-space-8: 32px;
+  --rf-control-height: 42px;
+  --rf-control-radius: 8px;
+  --rf-card-radius: 12px;
+  --rf-heading-radius: 10px;
+  --rf-dialog-radius: 14px;
+  --rf-dialog-shadow: 0 16px 48px rgb(23 44 61 / 22%);
+
+  /* Compatibility aliases. New components should use the semantic tokens. */
+  --school-primary: var(--rf-brand-emerald);
+  --school-secondary: var(--rf-brand-emerald);
+  --school-secondary-end: var(--rf-brand-emerald);
+  --school-on-brand: var(--rf-brand-white);
+  --school-accent: var(--rf-brand-green);
+  --school-tint: var(--rf-brand-mint);
+}
+
+:root[data-theme="dark" i], body[data-theme="dark" i] {
+  color-scheme: dark;
+  --rf-canvas: #12212D;
+  --rf-surface: var(--rf-brand-navy);
+  --rf-context: #223947;
+  --rf-hover: #274438;
+  --rf-border: #486171;
+  --rf-text: #F0F7F4;
+  --rf-muted: #B8C9D4;
+  --rf-action: #A7DFB5;
+  --rf-action-hover: #C9EDCF;
+  --rf-action-text: var(--rf-brand-navy);
+  --rf-focus: #ADD1FF;
+  --rf-icon-bg: #253F33;
+  --rf-icon-ink: #B8EAC4;
+  --rf-success-text: #B8EAC4;
+  --rf-success-bg: #253F33;
+  --rf-info-text: #C1D7FF;
+  --rf-info-bg: #283E60;
+  --rf-warning-text: #FFD89B;
+  --rf-warning-bg: #483521;
+  --rf-danger-text: #FFC4C4;
+  --rf-danger-bg: #4D2931;
+  --rf-support-text: #E1CEFF;
+  --rf-support-bg: #3C3054;
+  --rf-neutral-text: var(--rf-muted);
+  --rf-neutral-bg: var(--rf-context);
+}

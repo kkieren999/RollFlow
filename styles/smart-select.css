@@ -5,7 +5,7 @@ body .rf-smart-select {
   --smart-text:var(--rf-ink,var(--rf-text,#243a48));
   --smart-muted:var(--rf-muted,#526762);
   --smart-hover:var(--rf-soft,var(--rf-hover,#edf4f0));
-  --smart-focus:var(--rf-accent,var(--rf-focus,#176b42));
+  --smart-focus:var(--rf-focus);
   --smart-danger:var(--rf-danger,var(--rf-danger-text,#991b1b));
   position:relative;display:block;flex:1 1 auto;min-width:0;width:100%;max-width:100%;font-weight:400;color:var(--smart-text);
 }
