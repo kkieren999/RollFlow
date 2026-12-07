@@ -903,23 +903,34 @@ function mountSupport(root,get,save,{settings=false,initialStudent='',initialOpe
  const lessonLabel=lesson=>[lesson.code,lesson.subject].filter(Boolean).join(' · ');
  const lessonTime=lesson=>[lesson.period,lesson.start&&lesson.end?lesson.start+'–'+lesson.end:''].filter(Boolean).join(' · ');
  function newRequest(next,student=''){
-  const date=next.today,lessons=next.lessonsOn(date);
-  let lesson;
-  const now=Date.now(),current=lessons.filter(item=>now>=Date.parse(date+'T'+item.start+'+10:00')&&now<Date.parse(date+'T'+item.end+'+10:00'));
-  if(current.length===1&&(!student||current[0].students.has(student)))lesson=current[0];
+  const now=Date.now();
+  let lesson, timetable, choices=[];
+  function availableLessons(){
+   const upcoming=[],past=[];
+   for(let offset=-14;offset<=14;offset++){
+    const date=shiftDay(next.today,offset);
+    for(const item of next.lessonsOn(date)){
+     const entry={...item,date,starts:Date.parse(date+'T'+item.start+'+10:00'),ends:Date.parse(date+'T'+item.end+'+10:00')};
+     (entry.ends>now?upcoming:past).push(entry);
+    }
+   }
+   return [...upcoming.sort((a,b)=>a.starts-b.starts),...past.sort((a,b)=>b.ends-a.ends)];
+  }
   const picks=new Set(next.studentIds.has(student)?[student]:[]);
   const studentById=new Map(next.students.map(p=>[p.id,p]));
   show('New support request',next.types.length?'<form class="rf-ui-stack" data-support-form="create">'+
-   '<section class="rf-ui-stack rf-support-lesson-picker" aria-label="Timetable lesson"><div class="rf-ui-context rf-support-lesson"><div><small>Timetable lesson</small><strong data-support-lesson-label></strong><small data-support-lesson-time></small></div>'+button('No lesson','data-support-clear-lesson hidden')+'</div></section>'+
    '<input type="hidden" name="lessonDate"><input type="hidden" name="lessonId"><section class="rf-ui-stack rf-support-recipient-picker" aria-label="Select students">'+
    UI.finderSearch({id:'rf-support-recipient-query',label:'Student name',searchLabel:'Search by student name',placeholder:'Search by student name…',clearLabel:'Clear student search'})+
    '<div data-support-matches></div><div class="rf-support-lesson"><strong>Selected students</strong><small data-support-count aria-live="polite"></small></div>'+
-   '<div class="rf-support-picks" data-support-picks></div><small data-support-roster-note role="status"></small></section>'+
+   '<div class="rf-support-picks" data-support-picks></div></section>'+
+   '<section class="rf-ui-stack rf-support-lesson-picker" aria-labelledby="rf-support-class-heading" data-support-class-picker hidden><div><h3 id="rf-support-class-heading">Link a class <small>· Optional</small></h3><p>Classes from your timetable for the selected students.</p></div>'+
+   '<div class="rfsf-results-list" data-support-class-results role="group" aria-label="Select a class"></div><p data-support-roster-note role="status" hidden></p></section>'+
    '<label class="rf-ui-field">Request type<select name="type" required>'+option('','Choose a request type')+next.types.map(t=>option(t.id,t.name)).join('')+'</select></label><div class="rf-ui-stack" data-support-fields hidden></div>'+area('Support requested','note','',true)+'<small>Each student gets a separate request.</small>'+footer('Submit request')+'</form>':'<p>No support request types are available. A school administrator can configure recipients in Settings.</p>');
   const form=dialog.querySelector('[data-support-form=create]');
   if(!form)return;
   const search=form.querySelector('#rf-support-recipient-query'),results=form.querySelector('[data-support-matches]');
-  const clearLesson=form.querySelector('[data-support-clear-lesson]'),rosterNote=form.querySelector('[data-support-roster-note]');
+  const picker=form.querySelector('[data-support-class-picker]'),classResults=form.querySelector('[data-support-class-results]'),rosterNote=form.querySelector('[data-support-roster-note]');
+  const classDate=new Intl.DateTimeFormat('en-AU',{weekday:'short',day:'numeric',month:'short',timeZone:'Australia/Brisbane'});
   function renderMatches(){
    const terms=norm(search.value).trim().split(/\s+/).filter(Boolean);
    if(!terms.length){
@@ -937,28 +948,41 @@ function mountSupport(root,get,save,{settings=false,initialStudent='',initialOpe
    const submit=form.querySelector('[type=submit]');
    submit.disabled=picks.size===0;
    submit.textContent=picks.size>1?'Submit '+picks.size+' requests':'Submit request';
-   rosterNote.textContent='';
   }
   function renderLesson(){
-   form.querySelector('[data-support-lesson-label]').textContent=lesson?lessonLabel(lesson):'General referral';
-   form.querySelector('[data-support-lesson-time]').textContent=lesson?[date===next.today?'Today':dateLabel(date),lessonTime(lesson)].join(' · '):'No lesson selected';
-   form.elements.lessonDate.value=lesson?date:'';
+   picker.hidden=!picks.size;
+   choices=[];
+   if(picks.size){
+    timetable??=availableLessons();
+    const classChoices=new Map();
+    for(const item of timetable)if(!classChoices.has(item.code)&&[...picks].every(id=>item.students.has(id)))classChoices.set(item.code,item);
+    choices=[...classChoices.values()].sort((a,b)=>a.code.localeCompare(b.code,'en-AU',{numeric:true}));
+   }
+   if(!picks.size)lesson=undefined;
+   else if(lesson===undefined){
+    const current=choices.filter(item=>item.starts<=now&&now<item.ends);
+    lesson=current.length===1?current[0]:null;
+   }else if(lesson&&!choices.includes(lesson))lesson=null;
+   form.elements.lessonDate.value=lesson?.date||'';
    form.elements.lessonId.value=lesson?.id||'';
-   clearLesson.hidden=!lesson;
-   renderSelection();
-   renderMatches();
+   const row=(title,detail,index,active)=>UI.finderResult({title,detail,icon:UI.finderIcon('book'),
+    attributes:'data-support-class-choice="'+index+'" aria-pressed="'+active+'"',trailing:active?'<span class="rf-support-choice-mark" aria-hidden="true">✓</span>':''});
+   classResults.innerHTML=choices.map((item,i)=>row(lessonLabel(item),[classDate.format(new Date(item.date+'T12:00:00+10:00')),lessonTime(item)].join(' · '),i,lesson===item)).join('')+
+    row('No class','General support request',-1,!lesson);
+   rosterNote.hidden=!picks.size||choices.length>0;
+   rosterNote.textContent=picks.size>1?'No class on your timetable includes all selected students.':'No matching class on your timetable for this student.';
   }
   function resetSearch(){search.value='';search.focus()}
-  clearLesson.addEventListener('click',()=>{lesson=undefined;resetSearch();renderLesson()});
   form.addEventListener('click',event=>{
    const control=event.target.closest('button'),id=control?.dataset.supportAdd;
    if(id&&studentById.has(id)){
-    const outsideLesson=lesson&&!lesson.students.has(id);
-    if(outsideLesson)lesson=undefined;
-    picks.add(id);resetSearch();renderLesson();
-    if(outsideLesson)rosterNote.textContent='Lesson removed because the selected student is outside this class.';
+    picks.add(id);resetSearch();renderSelection();renderMatches();renderLesson();
    }else if(control?.dataset.supportRemove){
-    picks.delete(control.dataset.supportRemove);renderSelection();renderMatches();search.focus();
+    picks.delete(control.dataset.supportRemove);renderSelection();renderMatches();renderLesson();search.focus();
+   }else if(control?.hasAttribute('data-support-class-choice')){
+    lesson=choices[Number(control.dataset.supportClassChoice)]||null;
+    renderLesson();
+    classResults.querySelector('[aria-pressed="true"]')?.focus();
    }
   });
   search.addEventListener('input',renderMatches);
@@ -969,6 +993,8 @@ function mountSupport(root,get,save,{settings=false,initialStudent='',initialOpe
    if(buttons.length===1)buttons[0].click();
    else buttons[0]?.focus();
   });
+  renderSelection();
+  renderMatches();
   renderLesson();
   search.focus();
  }
@@ -997,7 +1023,7 @@ function mountSupport(root,get,save,{settings=false,initialStudent='',initialOpe
    (t?.active?button('Archive type','data-support-archive'):'')+footer(t&&!t.active?'Save and restore type':'Save request type')+'</form>');
  }
  function handleClick(event){
-  const b=event.target.closest('button');if(!b||b.matches('[data-support-add],[data-support-remove],[data-support-clear-lesson],[data-rf-search-clear]'))return;const next=get();if(!next)return;
+  const b=event.target.closest('button');if(!b||b.matches('[data-support-add],[data-support-remove],[data-support-class-choice],[data-rf-search-clear]'))return;const next=get();if(!next)return;
   if(b.matches('[data-support-close]'))dialog.close();
   if(b.matches('[data-support-new]')&&next.canSubmit)newRequest(next);
   if(b.matches('[data-support-configure]')&&next.manage)settingsForm(next);

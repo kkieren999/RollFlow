@@ -499,6 +499,12 @@
 .rf-support-lesson strong,.rf-support-lesson small{display:block}
 .rf-support-request-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px}
 .rf-support-request-fields:empty{display:none}
+.rf-support-lesson-picker[hidden]{display:none}
+.rf-support-lesson-picker h3,.rf-support-lesson-picker p{margin:0}
+.rf-support-lesson-picker h3{font-size:15px}
+.rf-support-lesson-picker h3 small{font-weight:400;color:var(--rf-muted)}
+.rf-support-lesson-picker [aria-pressed="true"]{border-color:var(--rf-accent,#258456);background:var(--rf-success-bg,#e6f4ec)}
+.rf-support-choice-mark{color:var(--rf-success-text,#166534);font-weight:750}
 .rf-support-recipient-picker [data-support-matches]{display:grid;gap:10px}
 .rf-support-recipient-picker .rfsf-empty{margin:0}
 .rf-support-picks{display:flex;gap:6px;flex-wrap:wrap}
