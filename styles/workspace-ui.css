@@ -164,3 +164,72 @@
   .rf-workspace-heading .rf-brand-hero { padding-block: 8px; }
   .rf-workspace-heading .rf-brand-context { padding-block: 7px; min-height: 0; }
 }
+
+/* Student Management's search field, shared by record searches and marked pickers. */
+.rfsf-search-group, label.rf-record-picker {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+body .rfsf-search-group > .rfsf-search-label, body label.rf-record-picker {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--rf-ink,var(--rf-text));
+}
+.rf-record-search { position: relative; display: flex; align-items: center; width: 100%; min-width: 0; }
+.rf-record-search > .rfsf-search-icon {
+  position: absolute;
+  inset-inline-start: 13px;
+  display: flex;
+  color: var(--rf-muted);
+  pointer-events: none;
+}
+body :is(#app, main, dialog) .rf-record-search > input[type=search],
+body .rf-record-picker .rf-smart-select[data-smart-kind] .rf-smart-field .rf-smart-input,
+body .rf-smart-select:has(select[data-rf-dash-search])[data-smart-kind] .rf-smart-field .rf-smart-input {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 48px;
+  min-width: 0;
+  max-width: none;
+  margin: 0;
+  border: 1px solid var(--rf-line,var(--rf-border));
+  border-radius: 9px;
+  background: var(--rf-surface);
+  color: var(--rf-ink,var(--rf-text));
+  font: inherit;
+  font-size: 15px;
+  font-weight: 400;
+  padding: 11px 45px 11px 42px;
+}
+body :is(.rf-record-picker .rf-smart-select,.rf-smart-select:has(select[data-rf-dash-search]))[data-smart-kind].rf-smart-has-value .rf-smart-field .rf-smart-input { padding-inline-end: 76px; }
+:is(.rf-record-picker .rf-smart-select,.rf-smart-select:has(select[data-rf-dash-search])) .rf-smart-field .rf-smart-search-icon { inset-inline-start: 13px; width: 18px; height: 18px; }
+body :is(#app, main, dialog) .rf-record-search > input[type=search]:focus-visible {
+  outline: 2px solid var(--rf-action);
+  outline-offset: 2px;
+}
+.rf-record-search > input::-webkit-search-cancel-button { display: none; }
+body :is(#app, main, dialog) .rf-record-search > button.rfsf-search-clear {
+  position: absolute;
+  inset-inline-end: 5px;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  width: 39px;
+  height: 39px;
+  margin: 0;
+  padding: 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--rf-muted);
+}
+body :is(#app, main, dialog) .rf-record-search > button.rfsf-search-clear:hover { background: var(--rf-hover); }
+.rf-record-search > button.rfsf-search-clear[hidden],
+.rf-record-search:has(input:placeholder-shown) > [data-rf-search-clear] { display: none !important; }
+body label.rfsf-search-label { font-size: 12px; font-weight: 650; }
+.directory-search > .rfsf-search-group { flex: 1; min-width: min(230px,100%); }
+.rf-service-controls > .rfsf-search-group, .rf-module-controls > .rfsf-search-group { flex: 1 1 200px; }

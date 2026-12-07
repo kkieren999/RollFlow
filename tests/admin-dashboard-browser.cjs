@@ -94,6 +94,12 @@ async function run(){
   await geometry(demo,'demo desktop');await capture(demo,'01-admin-demo-desktop-light',true);
   stage='demo search and navigation';
   await search(demo).fill('not-a-rollflow-record');assert.equal(await dashboard(demo).getByRole('option').count(),0);assert.match(await dashboard(demo).locator('.rf-smart-status').innerText(),/No matching/);
+  assert.deepEqual(await search(demo).evaluate(input=>{
+   const style=getComputedStyle(input);return [style.minHeight,style.borderRadius,style.fontSize,style.paddingInlineStart];
+  }),['48px','9px','15px','42px']);
+  await dashboard(demo).getByRole('button',{name:'Clear school-wide search'}).click();
+  assert.equal(await search(demo).inputValue(),'');
+  assert.equal(await dashboard(demo).locator('[data-rf-dash-search]').inputValue(),'');
   await search(demo).press('Escape');
   await pick(demo,'STF003','Sarah Williams');assert.match(await demo.locator('main.main').innerText(),/Sarah Williams/);
   await goDashboard(demo,'demo');await pick(demo,'S18001','Olivia Bennett','click');assert.match(await demo.locator('main.main').innerText(),/Olivia Bennett/);await demo.getByRole('button',{name:'Close student record'}).click();

@@ -267,7 +267,7 @@ async function demo(browser,url,watch){
     for(const file of ['', 'school-sandbox.html','design-system.html']){
       await page.goto(url+file);
       const assetRefs=await page.locator('script[src*="smart-select.js"],link[href*="smart-select.css"]').evaluateAll(xs=>xs.map(x=>x.getAttribute('src')||x.getAttribute('href')));
-      assert.deepEqual(assetRefs,['styles/smart-select.css?v=brand-5-1','smart-select.js?v=search-first-2'],file+' revisioned assets');
+      assert.deepEqual(assetRefs,['styles/smart-select.css?v=brand-5-1','smart-select.js?v=record-search-1'],file+' revisioned assets');
     }
     if(process.env.RF_EXPECT_SHA)for(const file of ['', 'school-sandbox.html']){await page.goto(url+file);assert.equal(await page.locator('meta[name=rollflow-build]').getAttribute('content'),process.env.RF_EXPECT_SHA)}
     await contract(page,url);await gallery(page,url);await page.close();await imported(browser,url,watch);await demo(browser,url,watch);

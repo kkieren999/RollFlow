@@ -3,7 +3,7 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="styles/rollflow-tokens.css?v=brand-5-1">
 <title>RollFlow 5.0 Design System</title>
 <link rel="stylesheet" href="styles/rollflow-design.css?v=workspace-headers-1">
-<link rel="stylesheet" href="styles/smart-select.css?v=brand-5-1"><script defer src="smart-select.js?v=search-first-2"></script>
+<link rel="stylesheet" href="styles/smart-select.css?v=brand-5-1"><script defer src="smart-select.js?v=record-search-1"></script>
 <style>
 body{margin:0;background:var(--rf-canvas);color:var(--rf-text);font:var(--rf-type-base)/1.5 var(--rf-font)}
 .gallery{max-width:1100px;margin:auto;padding:var(--rf-space-6);display:grid;gap:var(--rf-space-5)}
@@ -22,8 +22,8 @@ h1,h2,h3,p{margin:0}h1{font-size:28px}h2{font-size:18px}.gallery-grid{display:gr
 .notice{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--rf-border)}.notice>div{display:grid;flex:1}
 .demo-actions{display:flex;flex-wrap:wrap;gap:8px}.gallery input[type=radio]{accent-color:var(--rf-action)}.gallery .rf-ui-stack>p{margin:0}
 @media(max-width:480px){.gallery{padding:12px}}
-</style><link rel="stylesheet" href="styles/workspace-ui.css?v=workspace-headers-1">
-<script src="workspace-ui.js?v=workspace-headers-1"></script>
+</style><link rel="stylesheet" href="styles/workspace-ui.css?v=record-search-1">
+<script src="workspace-ui.js?v=record-search-1"></script>
 </head>
 <body><main class="gallery">
 <header class="gallery-top"><div><h1>RollFlow 5.0 Design System</h1><p>Every part of your school, connected.</p><p class="rf-ui-muted">The unified school management platform.</p></div><button type="button" class="rf-ui-button" id="theme">Switch to dark mode</button></header>
@@ -53,6 +53,7 @@ h1,h2,h3,p{margin:0}h1{font-size:28px}h2{font-size:18px}.gallery-grid{display:gr
 <section class="rf-ui-card"><h2>Tables &amp; empty states</h2><table class="gallery-table"><thead><tr><th>Class</th><th>Room</th><th>Status</th></tr></thead><tbody><tr><td>MAT072D</td><td>C04</td><td>Available</td></tr><tr><td>ENG081A</td><td>B08</td><td>Occupied</td></tr></tbody></table><div class="rf-ui-context"><strong>No matching records</strong><small>Try a different search or clear the filters.</small></div></section>
 <section class="rf-ui-card"><h2>Interaction and responsive layouts</h2><ul>
 <li>Use the Attendance Overview header for every workspace. Put the workspace title in the gradient band, any relevant context in the strip below it, and navigation tabs after the header.</li>
+<li>Use the Student Management search style for record searches. Use a label above a 48px field with a search icon and a clear button.</li>
 <li>Use labelled controls and shared button styles for default, hover, focus, selected and disabled states. Pair icons with text for important actions and status changes.</li>
 <li>Use the 4px spacing scale and shared card, field and dialog radii. Keep one main action per card or dialog.</li>
 <li>Keep navigation labels visible on desktop. Use the workspace menu on smaller screens, stack forms and cards when space is limited, and let wide tables scroll within their own region.</li>

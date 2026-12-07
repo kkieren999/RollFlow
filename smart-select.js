@@ -60,6 +60,7 @@
   }
   function mount(select) {
     const kind = select.dataset.smartSelect, id = 'rf-smart-' + (++sequence), label = labelFor(select);
+    const recordSearch = select.matches('[data-rf-dash-search]') || Boolean(select.closest('.rf-record-picker'));
     const labels = Array.from(select.labels || []);
     const wrapper = element('div', 'rf-smart-select'); wrapper.dataset.smartKind = kind;
     const field = element('div', 'rf-smart-field');
@@ -112,13 +113,16 @@
     function clearError() {
       input.removeAttribute('aria-invalid'); error.hidden = true; error.textContent = '';
     }
+    function syncClear() {
+      clear.hidden = !(select.value && canClear() || recordSearch && open && query);
+      wrapper.classList.toggle('rf-smart-has-value', !clear.hidden);
+    }
     function sync() {
       const locked = disabled();
       wrapper.hidden = select.hidden;
       input.disabled = locked; toggle.disabled = locked; clear.disabled = locked;
       input.setAttribute('aria-required', String(select.required));
-      clear.hidden = !select.value || !canClear();
-      if (!clear.hidden) wrapper.classList.add('rf-smart-has-value'); else wrapper.classList.remove('rf-smart-has-value');
+      syncClear();
       if (!open) input.value = selectionText();
       if (committed !== select.selectedIndex || select.validity.valid) clearError();
       committed = select.selectedIndex;
@@ -168,6 +172,7 @@
         .sort((a,b) => collator.compare(a.primary,b.primary) || collator.compare(a.detail,b.detail));
     }
     function draw() {
+      syncClear();
       const terms = normalize(query).split(/\s+/u).filter(Boolean);
       const matches = rows.filter(row => terms.every(term => row.searchable.includes(term)));
       results = matches.slice(0, LIMIT);
@@ -227,7 +232,14 @@
       else if (e.key === 'Tab') close();
     });
     clear.addEventListener('mousedown', e => e.preventDefault());
-    clear.addEventListener('click', e => {e.preventDefault(); e.stopPropagation(); choose(emptyOption()); if (input.isConnected) {input.focus(); show(); input.select()}});
+    clear.addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation();
+      if (recordSearch && open && query) {
+        query = ''; input.value = ''; input.focus(); draw(); return;
+      }
+      choose(emptyOption());
+      if (input.isConnected) {input.focus(); show(); input.select()}
+    });
     toggle.addEventListener('mousedown', e => e.preventDefault());
     toggle.addEventListener('click', e => {e.preventDefault(); e.stopPropagation(); if (open) close(); else {input.focus(); show(); input.select()}});
     popup.addEventListener('pointerdown', () => {pointerInPopup = true});

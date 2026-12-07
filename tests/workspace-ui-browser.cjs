@@ -53,11 +53,25 @@ const {contrast}=require('../rollflow-brand.js');
  await page.locator('.nav-primary [data-rf-module=attendance]').click();
  assert.equal(await pageHeading.locator('h1').innerText(),'Attendance Overview');
  const attendanceHeader=await headingStyle();
+ const searchStyle=locator=>locator.evaluate(input=>{
+  const style=getComputedStyle(input);
+  return [style.minHeight,style.borderRadius,style.fontSize,style.paddingInlineStart];
+ });
+ const attendanceSearch=page.locator('#rf-overview-query');
+ const referenceSearchStyle=await searchStyle(attendanceSearch);
+ assert.deepEqual(referenceSearchStyle,['48px','9px','15px','42px']);
+ const clearAttendance=attendanceSearch.locator('..').getByRole('button',{name:'Clear student search'});
+ assert.equal(await clearAttendance.isVisible(),false);
+ await attendanceSearch.fill('Fictional');
+ await clearAttendance.click();
+ assert.equal(await attendanceSearch.inputValue(),'');
+ assert(await attendanceSearch.evaluate(input=>input===document.activeElement));
  for(const [module,title] of [['daily-schedule','Daily Schedule'],['student-movements','↔ Student Movements'],['student-management','Student Management']]){
   await page.locator('.nav-primary [data-rf-module="'+module+'"]').click();
   assert.equal(await pageHeading.locator('h1').innerText(),title);
   assert.deepEqual(await headingStyle(),attendanceHeader,title+' matches the Attendance Overview masthead');
  }
+ assert.deepEqual(await searchStyle(page.locator('#studentQuery')),referenceSearchStyle);
  const brand=page.getByRole('button',{name:'RollFlow home',exact:true});
  const word=brand.locator('.brand-word');
  assert.equal(await word.innerText(),'RollFlow');

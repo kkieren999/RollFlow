@@ -186,7 +186,7 @@ function movementTabMarkup(tabs,s){
  return '<div class="rf-service-tabs rf-movement-tabs" role="tablist" aria-label="Student Movements sections">'+tabs.map(([id,label])=>'<button type="button" role="tab" data-service-tab="'+id+'" id="rf-service-tab-'+id+'" aria-controls="rf-service-panel" aria-selected="'+(id===s.tab)+'" tabindex="'+(id===s.tab?0:-1)+'">'+label+'</button>').join('')+'</div>';
 }
 function movementControls(vm,s){
- const search=label=>'<label>'+label+'<input type="search" data-service-filter="query" maxlength="150" value="'+esc(s.query)+'"></label>';
+ const search=label=>UI.finderSearch({id:'rf-movement-query',label,placeholder:label+'…',query:s.query,queryAttribute:'data-service-filter="query"'});
  const date=(key,label)=>'<label>'+label+'<input type="date" data-service-filter="'+key+'" value="'+esc(s[key])+'"></label>';
  const select=(key,label,options)=>'<label>'+label+'<select '+({student:'data-smart-select="student" ',classFilter:'data-smart-select="class" ',issuer:'data-smart-select="staff" '}[key]||'')+'data-service-filter="'+key+'"><option value="">All</option>'+options.map(([value,text])=>'<option value="'+esc(value)+'"'+(s[key]===value?' selected':'')+'>'+esc(text)+'</option>').join('')+'</select></label>';
  if(s.tab==='active'){
@@ -313,7 +313,7 @@ function seating(vm,s){
 function controls(vm,s){
  const view=vm.views?.[s.tab];if(!view)return '';
  const statuses=[...new Set(view.rows.map(r=>r.status).filter(Boolean))].sort();
- return '<div class="rf-service-controls"><label>Search '+esc(view.label.toLowerCase())+'<input type="search" data-service-filter="query" maxlength="150" value="'+esc(s.query)+'"></label>'+(!vm.attendanceData&&view.rows.some(r=>r.date)?'<label>Date<input type="date" data-service-filter="date" value="'+esc(s.date)+'"></label>':'')+(statuses.length?'<label>Status<select data-service-filter="status"><option value="">All statuses</option>'+statuses.map(v=>'<option '+(s.status===v?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>':'')+'<button type="button" data-service-clear>Clear filters</button></div>';
+ return '<div class="rf-service-controls">'+UI.finderSearch({id:'rf-service-query-'+vm.kind,label:'Search '+view.label.toLowerCase(),placeholder:'Search records…',query:s.query,queryAttribute:'data-service-filter="query"'})+(!vm.attendanceData&&view.rows.some(r=>r.date)?'<label>Date<input type="date" data-service-filter="date" value="'+esc(s.date)+'"></label>':'')+(statuses.length?'<label>Status<select data-service-filter="status"><option value="">All statuses</option>'+statuses.map(v=>'<option '+(s.status===v?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>':'')+'<button type="button" data-service-clear>Clear filters</button></div>';
 }
 function result(vm,s){
  if(vm.staffUpdates)return staffUpdateFeed(vm,s);
@@ -574,7 +574,7 @@ function mountSupport(root,get,save,{settings=false,initialStudent='',initialOpe
  pane.innerHTML=settings?header('Support request types',button('Manage request types','data-support-configure',true)):
   (portalActions?'':header('Student Support',configure))+
   (requestTabs?'<div class="rf-support-inbox-navigation"><div role="group" aria-label="Request list">'+requestTabs+'</div>'+newRequestButton+'</div>':'')+
-  '<div class="rf-support-inbox-filters"><label>Find a request<input type="search" data-support-query placeholder="Student or request type"></label></div><div data-support-rows></div>';
+  '<div class="rf-support-inbox-filters">'+UI.finderSearch({id:'rf-support-inbox-query',label:'Find a request',placeholder:'Search by student or request type…',queryAttribute:'data-support-query',clearLabel:'Clear request search'})+'</div><div data-support-rows></div>';
  root.prepend(pane);
  const dialog=document.createElement('dialog');
  dialog.className='rf-ui-dialog rf-support-request-dialog';dialog.setAttribute('aria-labelledby','rf-support-dialog-title');
@@ -611,7 +611,7 @@ function mountSupport(root,get,save,{settings=false,initialStudent='',initialOpe
   show('New support request',next.types.length?'<form class="rf-ui-stack" data-support-form="create">'+
    '<div class="rf-ui-context rf-support-lesson"><div><small>Timetable lesson</small><strong data-support-lesson-label></strong><small data-support-lesson-time></small></div>'+button('Change lesson','data-support-change-lesson aria-expanded="false" aria-controls="rf-support-lessons"')+'</div>'+
    '<div class="rf-support-lesson-picker" id="rf-support-lessons" hidden><label class="rf-ui-field">Lesson date<input type="date" data-support-lesson-date value="'+esc(date)+'"></label><label class="rf-ui-field">Lesson<select data-support-lesson></select></label></div>'+
-   '<input type="hidden" name="lessonDate"><input type="hidden" name="lessonId"><section class="rf-ui-stack rf-support-students" aria-label="Select students"><div class="rf-support-lesson"><label for="rf-support-student-query">Students</label><small data-support-count aria-live="polite"></small></div><div class="rf-support-picks" data-support-picks></div><input id="rf-support-student-query" type="search" placeholder="Type a student’s name…" autocomplete="off" aria-controls="rf-support-student-results"><div id="rf-support-student-results" class="rf-support-student-results"></div><small data-support-roster-note role="status"></small></section>'+
+   '<input type="hidden" name="lessonDate"><input type="hidden" name="lessonId"><section class="rf-ui-stack rf-support-students" aria-label="Select students"><div class="rf-support-lesson"><label class="rfsf-search-label" for="rf-support-student-query">Students</label><small data-support-count aria-live="polite"></small></div><div class="rf-support-picks" data-support-picks></div>'+UI.finderSearchControl('<input id="rf-support-student-query" type="search" placeholder="Type a student’s name…" autocomplete="off" aria-controls="rf-support-student-results">',{clearLabel:'Clear student search'})+'<div id="rf-support-student-results" class="rf-support-student-results"></div><small data-support-roster-note role="status"></small></section>'+
    '<label class="rf-ui-field">Request type<select name="type" required>'+option('','Choose a request type')+next.types.map(t=>option(t.id,t.name)).join('')+'</select></label><div class="rf-ui-stack" data-support-fields hidden></div>'+area('Support requested','note','',true)+'<small>Each student gets a separate request.</small>'+footer('Submit request')+'</form>':'<p>No support request types are available. A school administrator can configure recipients in Settings.</p>');
   const form=dialog.querySelector('[data-support-form=create]');
   if(!form)return;
