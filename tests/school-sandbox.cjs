@@ -234,7 +234,7 @@ assert.throws(()=>schoolSetLeadership(leaders,teacher,"admin"),/supported/);
 assert.throws(()=>schoolSetLeadership(leaders,teacher,"hod","Missing subject"),/imported subject/);
 assert.throws(()=>schoolSetLeadership(leaders,teacher,"ylc",""),/year level/);
 assert.throws(()=>schoolSetLeadership(leaders,teacher,"ylc","12"),/year level/);
-assert.equal(Object.keys(LEADERSHIP_ROLES).length,7);
+assert.equal(Object.keys(LEADERSHIP_ROLES).length,9);
 leaders=schoolSetLeadership(leaders,teacher,"principal","",departure);
 const principal=schoolLeadershipSnapshot(leaders,teacher,leaderDay);
 assert.equal(principal.students.length,3);

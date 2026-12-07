@@ -62,6 +62,56 @@ function rowMatches(r,s){
 const movementClock=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Brisbane',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function movementTime(value){const stamp=Date.parse(value);return Number.isFinite(stamp)?movementClock.format(new Date(stamp)):value||'Not recorded'}
 const movementHour=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Brisbane',hour:'numeric',minute:'2-digit'});
+const movementReceivingRoles=Object.freeze({
+ 'school office':['office','attendance-officer'],office:['office','attendance-officer'],
+ 'student services':['office','attendance-officer'],guidance:['guidance'],'learning support':['learning']
+});
+const movementRequiresHandoff=destination=>Object.hasOwn(movementReceivingRoles,String(destination).toLowerCase());
+const movementReceivingRole=(destination,roles)=>movementRequiresHandoff(destination)&&movementReceivingRoles[destination.toLowerCase()].some(role=>roles.includes(role));
+function movementHandoffEvent(pass,kind,actor,now){
+ const previous=pass.sentBack||pass.arrival;
+ if(!pass.handoff||pass.returnedAt||!actor||
+    (kind==='arrive'?previous:kind!=='send-back'||!pass.arrival||pass.sentBack))throw Error('This pass has already changed. Review its current status.');
+ const at=now.toISOString(),departure=pass.departedISO||pass.departedAt;
+ if(Date.parse(at)<Date.parse(previous?.at||departure))throw Error('Confirmation time cannot precede the last pass update.');
+ return {actor,at};
+}
+function movementHandoffStatus(pass){
+ return pass.returnedAt?'Back in class':pass.sentBack?'Returning to class':pass.arrival?'At '+pass.destination:'Awaiting arrival';
+}
+function movementHandoffDetails(pass,fields,actions){
+ const {student,origin,period,issuer,name,returnTime}=fields;
+ const departure=pass.departedISO||pass.departedAt;
+ return {student,origin,period,date:pass.date,destination:pass.destination,status:movementHandoffStatus(pass),actions,
+  history:[
+   ['Pass issued',issuer,departure],
+   ...(pass.arrival?[['Arrived at '+pass.destination,name(pass.arrival.actor),pass.arrival.at]]:[]),
+   ...(pass.sentBack?[['Sent back to class',name(pass.sentBack.actor),pass.sentBack.at]]:[]),
+   ...(pass.returnedAt?[['Back in class',fields.closedBy||'',returnTime||pass.returnedAt]]:[])
+  ].map(([label,actor,at])=>[label,actor,Number.isFinite(Date.parse(at))?movementHour.format(new Date(at)):at])
+ };
+}
+function openMovementHandoff(host,row,dispatch){
+ const detail=row.meta.handoff,dialog=document.createElement('dialog');
+ dialog.className='rf-ui-dialog rf-movement-handoff';
+ dialog.setAttribute('aria-labelledby','rf-movement-handoff-title');
+ dialog.innerHTML='<header class="rf-ui-header"><div class="rf-ui-header-copy"><h2 id="rf-movement-handoff-title">Movement pass</h2></div>'+
+  '<button class="rf-ui-close" type="button" aria-label="Close">×</button></header>'+
+  '<div class="rf-movement-handoff-body"><div class="rf-ui-context rf-movement-handoff-context"><div><strong>'+esc(detail.student)+'</strong><small>'+
+  esc([detail.origin,detail.destination].filter(Boolean).join(' → '))+'</small><small>'+esc([detail.date,detail.period].filter(Boolean).join(' · '))+
+  '</small></div><span class="rf-movement-handoff-status">'+esc(detail.status)+'</span></div>'+
+  '<ol aria-label="Pass history">'+detail.history.map(([label,actor,time])=>'<li><div><strong>'+esc(label)+'</strong>'+
+   (actor?'<small>'+esc(actor)+'</small>':'')+'</div><span>'+esc(time)+'</span></li>').join('')+'</ol>'+
+  (detail.actions.length?'<footer class="rf-ui-footer">'+detail.actions.map(a=>'<button type="button" class="rf-ui-button rf-ui-button--primary" data-pass-confirm="'+esc(a.id)+'">'+esc(a.label)+'</button>').join('')+'</footer>':'')+'</div>';
+ host.append(dialog);
+ dialog.querySelector('.rf-ui-close').addEventListener('click',()=>dialog.close());
+ dialog.addEventListener('close',()=>dialog.remove());
+ dialog.addEventListener('click',e=>{
+  const confirmation=e.target.closest('[data-pass-confirm]');
+  if(confirmation)dispatch(confirmation.dataset.passConfirm,dialog);
+ });
+ dialog.showModal();
+}
 function movementLiveRows(rows,today){
  return rows.filter(r=>r.status==='Out').sort((a,b)=>
   Number(Boolean(b.meta.ownPass))-Number(Boolean(a.meta.ownPass))||
@@ -394,6 +444,7 @@ function movementResult(vm,s){
  const rowsHtml=displayed.map(r=>{
   const cells=r.cells.map(esc);
   if(live&&r.ownPass)cells[0]+=' <small class="rf-movement-own-label">Your pass</small>';
+  if(live&&r.meta?.handoff)cells[1]+='<small class="rf-movement-handoff-status">'+esc(r.meta.handoff.status)+'</small>';
   return showActions?[...cells,actions(r)]:cells;
  });
  return UI.table({headers:[...v.headers,...(showActions?['Action']:[])],label:v.label,rowsHtml,rowClasses:live?displayed.map(r=>r.ownPass?'rf-movement-own-pass':''):[]})+
@@ -728,6 +779,19 @@ function connect(document,get){
   else if(d.serviceAction&&['review-student','review-class','review-day'].includes(d.serviceAction)){const vm=attendanceReview(c.vm,s),row=Object.values(vm.views).flatMap(v=>v.rows).find(r=>(r.actions||[]).some(a=>a.id===d.serviceAction&&a.target===d.serviceTarget));if(row){s[d.serviceAction==='review-day'?'date':d.serviceAction==='review-class'?'classFilter':'student']=d.serviceTarget;s.tab='daily';s.status='';s.query='';update(c,'[data-service-tab=daily]')}return}
   else if(d.serviceAction){
    const row=Object.values(c.vm.views||{}).flatMap(v=>v.rows).find(r=>(r.actions||[]).some(a=>a.id===d.serviceAction&&(a.target||r.id)===d.serviceTarget));if(!row)return;
+   if(d.serviceAction==='pass-details'){
+    const show=(current,record)=>openMovementHandoff(current.host,record,async(action,dialog)=>{
+     const active=context(dialog);
+     if(!active)return;
+     await active.action(action,record.id);
+     if(dialog.isConnected)return;
+     const root=document.querySelector('[data-service-kind="movements"]'),updated=root&&context(root);
+     const latest=updated?.vm.views.history.rows.find(r=>r.id===record.id&&r.meta?.handoff);
+     if(latest)show(updated,latest);
+    });
+    if(row.meta?.handoff)show(c,row);
+    return;
+   }
    const dialog=b.closest('[data-staff-update-dialog]');
    if(dialog)dialog.close();
    c.action(d.serviceAction,d.serviceTarget);
@@ -1023,5 +1087,5 @@ function mountSupport(root,get,save,{settings=false,initialStudent='',initialOpe
  paint();
  if(initialOpen&&vm.canSubmit&&vm.types.length)newRequest(vm,initialStudent);
 }
-const api=Object.freeze({attendanceMovementRecord,attendanceMovementNotes,attendanceMovementBadge,mountAttendanceMovements,attendanceMovementTimeValid,supportData,supportWorkspace,supportMutation,mountSupport,supportLegacyTools,reportReview,reportPeriod,state,matching,csv,chrome,result,seating,enhance,connect,attendanceReview,attendanceExceptions,serviceReview,absenceReasons,recordAbsenceExplanation,elapsed,validDate,movementTime,movementLiveRows});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowStudentServices=api;
+const api=Object.freeze({movementRequiresHandoff,movementReceivingRole,movementHandoffEvent,movementHandoffStatus,movementHandoffDetails,attendanceMovementRecord,attendanceMovementNotes,attendanceMovementBadge,mountAttendanceMovements,attendanceMovementTimeValid,supportData,supportWorkspace,supportMutation,mountSupport,supportLegacyTools,reportReview,reportPeriod,state,matching,csv,chrome,result,seating,enhance,connect,attendanceReview,attendanceExceptions,serviceReview,absenceReasons,recordAbsenceExplanation,elapsed,validDate,movementTime,movementLiveRows});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowStudentServices=api;
 })(typeof window!=='undefined'?window:globalThis);

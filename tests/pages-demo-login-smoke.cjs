@@ -776,11 +776,11 @@ async function test() {
     await movementTab('destinations').click();
     assert.equal((await page.locator('#rf-admin-destinations-title').innerText()).trim(),
       'Manage movement destinations');
-    assert.equal(await page.locator('.rf-admin-destination-item').count(), 4,
-      'The four defaults should be available initially');
+    assert.equal(await page.locator('.rf-admin-destination-item').count(), 6,
+      'The six defaults should be available initially');
     await page.locator('#rf-new-movement-destination').fill('Wellbeing Centre');
     await page.locator('#rf-add-movement-destination button[type="submit"]').click();
-    assert.equal(await page.locator('.rf-admin-destination-item').count(), 5);
+    assert.equal(await page.locator('.rf-admin-destination-item').count(), 7);
     assert(await page.getByRole('button', {name:'Remove Wellbeing Centre'}).isVisible());
     assert((await page.evaluate(() =>
       JSON.parse(localStorage.getItem('rollflow_demo_movement_destinations_v1'))
@@ -793,13 +793,13 @@ async function test() {
 
     await page.locator('#rf-new-movement-destination').fill('wellbeing centre');
     await page.locator('#rf-add-movement-destination button[type="submit"]').click();
-    assert.equal(await page.locator('.rf-admin-destination-item').count(), 5,
+    assert.equal(await page.locator('.rf-admin-destination-item').count(), 7,
       'Duplicate destination should be rejected case-insensitively');
     assert.match(await page.locator('.v31-message').innerText(), /already exists/i);
 
     await page.locator('#rf-new-movement-destination').fill('Bad <tag>');
     await page.locator('#rf-add-movement-destination button[type="submit"]').click();
-    assert.equal(await page.locator('.rf-admin-destination-item').count(), 5,
+    assert.equal(await page.locator('.rf-admin-destination-item').count(), 7,
       'HTML-like destination names must be rejected');
 
     await signOut(page);
@@ -826,7 +826,7 @@ async function test() {
     await movementTab('destinations').click();
     page.once('dialog', dialog => dialog.accept());
     await page.getByRole('button', {name:'Remove Wellbeing Centre'}).click();
-    assert.equal(await page.locator('.rf-admin-destination-item').count(), 4);
+    assert.equal(await page.locator('.rf-admin-destination-item').count(), 6);
     assert.equal(await page.getByRole('button', {name:'Remove Wellbeing Centre'}).count(), 0);
     assert(!(await page.evaluate(() =>
       JSON.parse(localStorage.getItem('rollflow_demo_movement_destinations_v1'))
