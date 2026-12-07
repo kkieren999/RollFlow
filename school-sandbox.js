@@ -1425,7 +1425,7 @@ function schoolWorkspaceNav(context,routes,attribute,active){
   group.routes.map(route=>'<button type="button" class="secondary" '+attribute+'="'+esc(route)+'" data-rf-module="'+esc(group.moduleId)+'" aria-pressed="'+(active===route)+'" '+(active===route?'aria-current="page"':'')+'>'+esc(group.label)+'</button>').join("")
  ).join("");
 }
-const schoolStaffPages=["dashboard","workforce","schedule","master","classes","students","attendance","movements","classroom-management","support","alerts"];
+const schoolStaffPages=["workforce","schedule","master","classes","students","attendance","movements","classroom-management","support","alerts"];
 function leadershipPanel(m,u,index){
  const assignment=schoolLeadershipAssignment(m,u.id,index);
  const dates=[...index.byDate.keys()].sort(),today=schoolToday();

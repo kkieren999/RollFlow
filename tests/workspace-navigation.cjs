@@ -33,7 +33,8 @@ assert.equal(navigation.resolveRoute('timetable', 'admin').moduleId, 'timetable-
 assert.equal(navigation.resolveRoute('finder', 'teacher').moduleId, 'class-management');
 assert.equal(navigation.resolveRoute('search', 'teacher').moduleId, 'student-management');
 assert.equal(navigation.resolveRoute('availability', 'admin').tab, 'staff-availability');
-assert.equal(navigation.resolveRoute('supervision', 'teacher').tab, 'duties');
+assert.equal(navigation.resolveRoute('supervision', 'teacher').moduleId, 'daily-schedule');
+assert.equal(navigation.resolveRoute('supervision', 'teacher').tab, '', 'Removed secondary views resolve to the single schedule');
 assert.equal(navigation.resolveRoute('security', 'admin').moduleId, 'roles-permissions');
 assert.equal(navigation.resolveRoute('department', 'staff').tab, 'department-reports');
 assert.equal(navigation.resolveRoute('yearlevel', 'admin').tab, 'year-level-reports');

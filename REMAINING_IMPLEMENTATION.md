@@ -4,6 +4,8 @@ The six earlier phases were implementation milestones. They did not fulfil every
 
 ## Current supported acceptance
 
+Subsequent user amendment: Teacher/Teacher Aide navigation now starts at Daily Schedule, omits Dashboard and uses a single schedule section. See [docs/DAILY_SCHEDULE_SIMPLIFICATION.md](docs/DAILY_SCHEDULE_SIMPLIFICATION.md) for the requested change, superseded tab requirements, verification and the proposed future layout.
+
 The final supported-work release is documented in [docs/FINAL_SUPPORTED_ACCEPTANCE.md](docs/FINAL_SUPPORTED_ACCEPTANCE.md) and PR #119. All 735 original requirement rows now have a reviewed disposition: 703 Complete within supported/conditional scope, 32 explicitly Partial, and 0 Verify. This replaces the earlier unreviewed inventory; it does not claim the 32 source/model limitations are implemented. The permission inventory remains in PLATFORM_MODERNISATION.md.
 
 This final increment adds imported responsibility-scoped header notifications, optional recorded roster portraits, progressive large rosters and paged pre-publication previews of students/classes/lessons. All previous suites remain required, with a final-supported gate for 30 total. Screenshot review, exact stamped bundle checks, publication and the changed workflows on the actual live origin are required for release completion. Final evidence is recorded in PR #119.
