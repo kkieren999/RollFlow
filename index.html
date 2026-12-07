@@ -4789,12 +4789,12 @@ function rfScheduleContext(){
  if(!rfScheduleAllowed()||typeof rfPersonalPage!=='undefined'&&rfPersonalPage)return;
  const main=app.querySelector('.content-shell>main');if(!main)return;
  const route=demoRole==='admin'?adminPage:demoRole==='teacher'&&!rfuTeacherExtra?state.page:rfuPage,today=brisbaneToday();
- const schedule=['timetable','schedule'].includes(route),ops=['workforce','relief','availability','supervision'].includes(route),attendance=['attendance','attendance-overview','approvals'].includes(route),dashboard=route==='dashboard'&&demoRole==='staff'&&!rfuCan('schedule')&&!rfuCan('master');
- if(schedule&&demoRole!=='admin'||ops||attendance||dashboard){
+ const schedule=['timetable','schedule'].includes(route),master=route==='master',ops=['workforce','relief','availability','supervision'].includes(route),attendance=['attendance','attendance-overview','approvals'].includes(route),dashboard=route==='dashboard'&&demoRole==='staff'&&!rfuCan('schedule')&&!rfuCan('master');
+ if(schedule&&demoRole!=='admin'||master||ops||attendance||dashboard){
   const date=demoRole==='teacher'?state.date||today:rfUnifiedState.date||today;
   const week=schedule&&(demoRole==='teacher'?workspace.settings.timetableView==='week':rfUnifiedState.view==='week');
   const monday=dateOffset(date,-((new Date(date+'T12:00:00Z').getUTCDay()+6)%7));
-  const from=week?monday:ops?today:date,to=week?dateOffset(monday,4):ops?dateOffset(today,14):date;
+  const from=week?monday:ops||master?today:date,to=week?dateOffset(monday,4):ops||master?dateOffset(today,14):date;
   const html=rfScheduleNotice(rfScheduleRange(from,to,ops?'staff':attendance?'attendance':'schedule'));
   if(html)main.insertAdjacentHTML('afterbegin',html);
  }
