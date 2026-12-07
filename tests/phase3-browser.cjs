@@ -400,6 +400,25 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NEXT,N
   const firstPhoto=teacher.locator('[data-photo-mark]').first();
   await firstPhoto.click();
   assert.match(await firstPhoto.getAttribute('aria-label'),/Present/);
+  await teacher.evaluate(({date})=>{
+   const key='rollflow_training_activity_sessions_v1',rows=JSON.parse(localStorage.getItem(key));
+   const {room,start,end,createdBy,createdAt}=rows[0];
+   rows.push({id:'seaworld-grid',title:'SeaWorld',date,room,start,end,createdBy,createdAt,allDay:true,teachers:['teacher','swilliams'],students:['S7001','S7002','S7003','DEMO-NO-PHOTO']});
+   localStorage.setItem(key,JSON.stringify(rows));
+  },{date:DAY});
+  const secondTeacher=await enter('swilliams');
+  await secondTeacher.locator('.nav-primary [data-rf-module=daily-schedule]').click();
+  await secondTeacher.locator('[data-activity-session=seaworld-grid]').getByRole('button',{name:'Open roll'}).click();
+  const excursion=secondTeacher.locator('[data-activity-roll] .student-grid');
+  assert.equal(await excursion.locator('.minimal-photo-card').count(),4);
+  assert.equal(await excursion.locator('.rf-roll-portrait-fallback').count(),1);
+  await secondTeacher.waitForFunction(()=>[...document.querySelectorAll('[data-activity-roll] .student-grid img')].every(img=>img.complete&&img.naturalWidth>0));
+  for(const width of [1440,390]){
+   await secondTeacher.setViewportSize({width,height:900});
+   const frames=await excursion.locator('.photo-frame').evaluateAll(nodes=>nodes.map(el=>{const box=el.getBoundingClientRect();return [box.width,box.height]}));
+   assert(frames.every(([w,h])=>w>=40&&w<=128&&h>=55&&h<=170),'Small activity rosters use readable, classroom-sized portrait tiles');
+   await fit(secondTeacher,'activity portrait grid at width '+width);
+  }
   await shared.close();
  }
  for(const id of ['admin','principal','deputy','hod','ylc','business','office','teacher','swilliams','learning','aide','relief','guidance']){
