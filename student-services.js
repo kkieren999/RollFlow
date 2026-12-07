@@ -61,6 +61,14 @@ function rowMatches(r,s){
 }
 const movementClock=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Brisbane',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function movementTime(value){const stamp=Date.parse(value);return Number.isFinite(stamp)?movementClock.format(new Date(stamp)):value||'Not recorded'}
+const movementHour=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Brisbane',hour:'numeric',minute:'2-digit'});
+function movementLiveRows(rows,today){
+ return rows.filter(r=>r.status==='Out').sort((a,b)=>a.date.localeCompare(b.date)||(Date.parse(a.meta.departedAt)||0)-(Date.parse(b.meta.departedAt)||0)).map(r=>{
+  const stamp=Date.parse(r.meta.departedAt);
+  const time=Number.isFinite(stamp)&&r.date===today?movementHour.format(stamp):r.meta.departure;
+  return {...r,cells:[r.cells[0],r.meta.destination,time,r.meta.elapsed+(r.meta.flagged?' · Overdue':'')]};
+ });
+}
 function elapsed(departedAt,returnedAt,now=Date.now()){
  const start=Date.parse(departedAt),end=returnedAt?Date.parse(returnedAt):now;
  return Number.isFinite(start)&&Number.isFinite(end)&&end>=start?Math.floor((end-start)/60000):null;
@@ -111,6 +119,85 @@ function matching(view,s){return (view.rows||[]).filter(r=>rowMatches(r,s))}
 const csvCell=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
 function csv(headers,rows){return '\uFEFF'+[headers,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n'}
 function tabs(vm){return [['overview','Overview'],['workflows',vm.workflowLabel||'Current workflows'],...Object.entries(vm.views||{}).map(([id,v])=>[id,v.label]),...(vm.seating?[['seating','Seating plans']]:[])]}
+const movementTabs=[['active','Live'],['history','History'],['destinations','Destinations']];
+function serviceTabs(vm){return vm.movementWorkspace?movementTabs:tabs(vm)}
+function movementTabMarkup(s){
+ return '<div class="rf-service-tabs rf-movement-tabs" role="tablist" aria-label="Student Movements sections">'+movementTabs.map(([id,label])=>'<button type="button" role="tab" data-service-tab="'+id+'" id="rf-service-tab-'+id+'" aria-controls="rf-service-panel" aria-selected="'+(id===s.tab)+'" tabindex="'+(id===s.tab?0:-1)+'">'+label+'</button>').join('')+'</div>';
+}
+function movementControls(vm,s){
+ const search=label=>'<label>'+label+'<input type="search" data-service-filter="query" maxlength="150" value="'+esc(s.query)+'"></label>';
+ const date=(key,label)=>'<label>'+label+'<input type="date" data-service-filter="'+key+'" value="'+esc(s[key])+'"></label>';
+ const select=(key,label,options)=>'<label>'+label+'<select '+({student:'data-smart-select="student" ',classFilter:'data-smart-select="class" ',issuer:'data-smart-select="staff" '}[key]||'')+'data-service-filter="'+key+'"><option value="">All</option>'+options.map(([value,text])=>'<option value="'+esc(value)+'"'+(s[key]===value?' selected':'')+'>'+esc(text)+'</option>').join('')+'</select></label>';
+ if(s.tab==='active'){
+  const n=vm.views.active.rows.length,exceptions=vm.views.exceptions.rows.length;
+  return '<div class="rf-movement-toolbar rf-service-controls">'+(n?'<h2>'+n+' student'+(n===1?'':'s')+' currently out</h2>':'')+(n?search('Search students'):'')+(exceptions?'<button type="button" class="rf-movement-exception" data-movement-exceptions>Exceptions ('+exceptions+')</button>':'')+'</div>';
+ }
+ if(s.tab==='destinations')return vm.movementWorkspace.manageDestinations?'':'<div class="rf-movement-toolbar rf-service-controls">'+search('Search destinations')+'</div>';
+ const options=vm.filterOptions||{},keys=[['student','Student'],['classFilter','Class'],['destination','Destination'],['issuer','Issuing staff']];
+ const filterCount=keys.filter(([key])=>s[key]).length+Number(Boolean(s.status))+Number(Boolean(s.movementExceptions));
+ return '<div class="rf-movement-toolbar rf-service-controls">'+search('Search history')+date('from','From')+date('to','To')+'<button type="button" data-service-clear>Clear filters</button></div>'+
+  '<details class="rf-movement-history-filters" data-movement-filters'+((s.movementFiltersOpen??Boolean(filterCount))?' open':'')+'><summary>More filters'+(filterCount?' ('+filterCount+')':'')+'</summary><div class="rf-service-controls">'+
+  keys.map(([key,label])=>select(key,label,options[key]||[])).join('')+select('status','Status',[['Out','Currently out'],['Returned','Returned']])+
+  '<label class="rf-movement-checkbox"><input type="checkbox" data-movement-exception-filter'+(s.movementExceptions?' checked':'')+'> Exceptions only</label></div></details>'+
+  (s.from&&s.to&&s.from>s.to?'<p role="alert">From must be on or before To.</p>':'');
+}
+function movementResult(vm,s){
+ const v=vm.views[s.tab];
+ if(s.tab==='destinations'&&vm.movementWorkspace.manageDestinations)return '';
+ const filters=s.tab==='active'||s.tab==='destinations'?{query:s.query}:{...s};
+ const rows=matching(v,filters).filter(r=>s.tab!=='history'||!s.movementExceptions||r.meta.flagged);
+ if(s.tab==='active'&&!rows.length)return UI.state({title:v.rows.length?'No students match your search':'No students currently out'});
+ const showActions=s.tab==='history'||v.rows.some(r=>r.actions.length);
+ const actions=r=>{
+  const buttons=r.actions.map(a=>'<button type="button" data-service-action="'+esc(a.id)+'" data-service-target="'+esc(a.target||r.id)+'">'+esc(a.label)+'</button>');
+  if(s.tab==='history'){
+   if(vm.profileStudentIds?.includes(r.meta.studentId))buttons.push('<button type="button" data-service-profile="'+esc(r.meta.studentId)+'">Student profile</button>');
+   if(vm.movementWorkspace.legacyDay)buttons.push('<button type="button" data-rf-view-day="'+esc(r.meta.studentId)+'" data-rf-view-date="'+esc(r.date)+'">View in template</button>');
+  }
+  return buttons.join(' ')||'—';
+ };
+ return UI.table({headers:[...v.headers,...(showActions?['Action']:[])],label:v.label,rowsHtml:rows.slice(0,s.limit).map(r=>[...r.cells.map(esc),...(showActions?[actions(r)]:[])])})+
+  (rows.length>s.limit?'<button type="button" data-service-more>Show more records</button>':'');
+}
+function movementChrome(vm,s){
+ if(s.tab==='exceptions'){s.tab='history';s.movementExceptions=true}
+ if(!movementTabs.some(([id])=>id===s.tab))s.tab='active';
+ const showIssue=vm.movementWorkspace.canIssue;
+ return '<section class="rf-service-bar rf-movement-chrome"><div class="rf-brand-panel"><header class="rf-movements-hero rf-brand-hero"><h1>↔ Student Movements</h1>'+
+  (showIssue?'<button type="button" class="rf-movement-issue" data-movement-issue aria-controls="rf-service-workflow-panel" aria-expanded="'+Boolean(s.movementIssueOpen)+'">'+(s.movementIssueOpen?'Close pass form':'+ Issue pass')+'</button>':'')+
+  '</header></div>'+movementTabMarkup(s)+'</section><section id="rf-service-panel" class="rf-service-results rf-movement-results" role="tabpanel" aria-labelledby="rf-service-tab-'+s.tab+'">'+
+  movementControls(vm,s)+'<div data-service-results>'+movementResult(vm,s)+'</div></section>';
+}
+function movementEditors(workflow,wrapper,s){
+ const issue=workflow.querySelector('[data-movement-issue-editor]');
+ const day=workflow.querySelector('[data-movement-day-editor]');
+ const destinations=workflow.querySelector('[data-movement-destination-editor]');
+ workflow.replaceChildren(...(issue?[issue]:[]));
+ workflow.removeAttribute('role');
+ workflow.removeAttribute('aria-labelledby');
+ workflow.classList.add('rf-movement-editor');
+ if(day){
+  const review=workflow.ownerDocument.createElement('details');
+  review.className='rf-service-results rf-movement-day';
+  review.dataset.movementDay='';
+  review.innerHTML='<summary>Student movements by period</summary>';
+  review.open=Boolean(s.movementDayOpen);
+  review.append(day);wrapper.append(review);
+ }
+ if(destinations){
+  destinations.classList.add('rf-movement-destination-editor');
+  wrapper.append(destinations);
+ }
+}
+function showMovementEditors(wrapper,flow,s){
+ const results=wrapper.querySelector('#rf-service-panel');
+ results.before(flow);
+ flow.hidden=!s.movementIssueOpen;
+ for(const [selector,tab] of [['[data-movement-day]','history'],['[data-movement-destination-editor]','destinations']]){
+  const editor=wrapper.querySelector(selector);
+  if(editor){editor.hidden=s.tab!==tab;results.append(editor)}
+ }
+}
 function seating(vm,s){
  const classes=vm.seating.classes||[];if(!classes.some(c=>c.code===s.classCode))s.classCode=classes[0]?.code||'';
  const c=classes.find(c=>c.code===s.classCode);if(!c)return UI.state({kind:'restricted',title:'No complete class roster available',message:'Seating plans require access to every student in the class.'});
@@ -125,6 +212,7 @@ function controls(vm,s){
  return '<div class="rf-service-controls"><label>Search '+esc(view.label.toLowerCase())+'<input type="search" data-service-filter="query" maxlength="150" value="'+esc(s.query)+'"></label>'+(!vm.attendanceData&&view.rows.some(r=>r.date)?'<label>Date<input type="date" data-service-filter="date" value="'+esc(s.date)+'"></label>':'')+(statuses.length?'<label>Status<select data-service-filter="status"><option value="">All statuses</option>'+statuses.map(v=>'<option '+(s.status===v?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>':'')+'<button type="button" data-service-clear>Clear filters</button></div>';
 }
 function result(vm,s){
+ if(vm.movementWorkspace)return movementResult(vm,s);
  vm=serviceReview(vm,s);
  if(s.tab==='seating')return seating(vm,s);
  const v=vm.views?.[s.tab];if(!v)return '';
@@ -132,6 +220,7 @@ function result(vm,s){
  return (vm.reportData?'<div class="rf-report-caption"><h2>'+esc(vm.title)+' · '+esc(v.label)+'</h2><p>'+esc(vm.contextLabel)+'</p><p>'+esc(vm.reviewNote)+'</p><p>Filters: '+esc(['year','subject','classFilter','student','query','status'].filter(k=>s[k]).map(k=>k+': '+s[k]).join(' · ')||'All authorised records')+'</p></div>':'')+(catalogue?'<p>Current configured destinations. Pass-history filters do not change this list.</p>':'')+(s.tab==='trends'?trendChart(vm.trendRows):'')+(vm.reportData&&s.tab==='comparison'?comparisonChart(rows):'')+'<p role="status">Showing '+Math.min(rows.length,s.limit)+' of '+rows.length+' matching records.'+(v.download?' CSV includes all matching records; print includes displayed records.':'')+'</p>'+UI.table({headers:[...v.headers,...(v.actions?['Action']:[])],rowsHtml:body,label:v.label})+(rows.length>s.limit?'<button type="button" data-service-more>Show more records</button>':'')+(v.download&&rows.length?'<button type="button" data-service-download>'+esc(v.downloadLabel||'Download authorised class list CSV')+'</button><button type="button" data-service-print>Print displayed records</button>':'');
 }
 function chrome(vm,s){
+ if(vm.movementWorkspace)return movementChrome(vm,s);
  vm=serviceReview(vm,s);
  const list=tabs(vm);if(!list.some(([id])=>id===s.tab))s.tab='overview';
  const directory=s.tab==='overview'&&!vm.summaryInWorkflow&&vm.directory?.length?'<div class="rf-service-controls rf-service-directory"><label>Search authorised records<select data-service-directory><option value="">Find a student, staff member, class or room…</option>'+vm.directory.map(x=>'<option value="'+esc(x.key)+'">'+esc(x.label+' · '+x.detail)+'</option>').join('')+'</select></label></div>':'';
@@ -144,27 +233,65 @@ function enhance(root,vm,s){
  const workflow=document.createElement('div');workflow.dataset.serviceWorkflow='';workflow.id='rf-service-workflow-panel';workflow.setAttribute('role','tabpanel');workflow.setAttribute('aria-labelledby','rf-service-tab-'+s.tab);const notices=[];while(root.firstChild){const node=root.firstChild;if(node.nodeType===1&&(node.id==='notice'||node.matches('p.v31-message,p[role=alert],p[role=status]'))){notices.push(node);root.removeChild(node)}else workflow.append(node)}
  for(const panel of workflow.querySelectorAll(':scope > .panel,:scope > .v31-panel')){const heading=panel.firstElementChild;if(panel.children.length===1&&heading?.matches('h1,h2')&&!heading.id&&!panel.id&&panel.textContent.trim()===heading.textContent.trim())panel.remove()}
  UI.enhanceEditor(workflow,{kind:vm.kind});
- wrapper.innerHTML=chrome(vm,s);for(const node of notices)wrapper.prepend(node);workflow.hidden=!['overview','workflows'].includes(s.tab);wrapper.append(workflow);root.append(wrapper);
+ wrapper.innerHTML=chrome(vm,s);
+ if(vm.movementWorkspace){
+  wrapper.firstElementChild.after(...notices);
+  root.closest('.content-shell')?.querySelector(':scope > .page-bar')?.remove();
+  wrapper.classList.add('rf-movement-workspace');movementEditors(workflow,wrapper,s);showMovementEditors(wrapper,workflow,s)}
+ else{for(const node of notices)wrapper.prepend(node);workflow.hidden=!['overview','workflows'].includes(s.tab);wrapper.append(workflow)}
+ root.append(wrapper);
 }
 function connect(document,get){
  const host=el=>el.closest?.('[data-service-kind]'),context=el=>{const h=host(el);const c=h&&get(h.dataset.serviceKind);return c?{...c,host:h}:null};
- function updateNow(c,focus){const flow=c.host.querySelector('[data-service-workflow]');c.host.querySelectorAll(':scope > .rf-service-bar,:scope > .rf-service-results').forEach(x=>x.remove());c.host.insertAdjacentHTML('afterbegin',chrome(c.vm,c.state));flow.hidden=!['overview','workflows'].includes(c.state.tab);flow.setAttribute('aria-labelledby','rf-service-tab-'+c.state.tab);if(focus)requestAnimationFrame(()=>c.host.querySelector(focus)?.focus({preventScroll:true}))}
+ function updateNow(c,focus){
+  const flow=c.host.querySelector('[data-service-workflow]');
+  const movement=c.vm.movementWorkspace;
+  if(movement){
+   const current=c.host.querySelector('#rf-service-panel');
+   c.state.movementFiltersOpen=current.querySelector('[data-movement-filters]')?.open??c.state.movementFiltersOpen;
+   const day=current.querySelector('[data-movement-day]');
+   if(day)c.state.movementDayOpen=day.open;
+   for(const editor of current.querySelectorAll('[data-movement-day],[data-movement-destination-editor]'))c.host.append(editor);
+  }
+  c.host.querySelectorAll(':scope > .rf-service-bar,:scope > .rf-service-results:not([data-movement-day])').forEach(x=>x.remove());
+  c.host.insertAdjacentHTML('afterbegin',chrome(c.vm,c.state));
+  if(movement)showMovementEditors(c.host,flow,c.state);
+  else{flow.hidden=!['overview','workflows'].includes(c.state.tab);flow.setAttribute('aria-labelledby','rf-service-tab-'+c.state.tab)}
+  if(focus)requestAnimationFrame(()=>c.host.querySelector(focus)?.focus({preventScroll:true}));
+ }
  // A committing native date/number field may dispatch change again while it
  // loses focus. Batch the structural update so blur cannot remove the same bar twice.
  const pendingUpdates=new WeakMap();
  function update(c,focus){let task=pendingUpdates.get(c.host);if(task){task.c=c;if(focus)task.focus=focus;return}task={c,focus};pendingUpdates.set(c.host,task);queueMicrotask(()=>{try{if(task.c.host.isConnected)updateNow(task.c,task.focus)}finally{pendingUpdates.delete(c.host)}})}
- function selectTab(c,id){if(!tabs(serviceReview(c.vm,c.state)).some(([key])=>key===id))return;const s=c.state;s.tab=id;s.status='';s.limit=100;if(id==='destinations')s.query='';if(id==='seating'&&s.classFilter)s.classCode=s.classFilter;update(c,'[data-service-tab="'+id+'"]')}
+ function selectTab(c,id){if(!serviceTabs(serviceReview(c.vm,c.state)).some(([key])=>key===id))return;const s=c.state;if(c.vm.movementWorkspace){if(s.tab!==id)s.query='';s.movementIssueOpen=false}else{s.status='';if(id==='destinations')s.query=''}s.tab=id;s.limit=100;if(id==='seating'&&s.classFilter)s.classCode=s.classFilter;update(c,'[data-service-tab="'+id+'"]')}
  document.addEventListener('input',e=>{if(!e.target.matches?.('[data-service-filter=query]'))return;const c=context(e.target);if(!c)return;e.stopImmediatePropagation();c.state.query=e.target.value.slice(0,150);c.state.limit=100;c.host.querySelector('[data-service-results]').innerHTML=result(c.vm,c.state)},true);
- document.addEventListener('change',e=>{const c=context(e.target);if(!c)return;const k=e.target.dataset.serviceFilter;if(e.target.hasAttribute('data-service-directory')){e.stopImmediatePropagation();const item=c.vm.directory?.find(x=>x.key===e.target.value);if(item)c.action('dashboard-search',item.key);return}if(k&&['date','status','from','to','threshold',...filterKeys].includes(k)){if(['date','from','to'].includes(k)&&e.target.value&&!validDate(e.target.value))return;if(k==='threshold'&&(!Number.isInteger(Number(e.target.value))||Number(e.target.value)<1||Number(e.target.value)>100))return;e.stopImmediatePropagation();c.state[k]=k==='threshold'?Number(e.target.value):e.target.value;c.state.limit=100;update(c,'[data-service-filter="'+k+'"]')}else if(e.target.hasAttribute('data-service-seat-class')){e.stopImmediatePropagation();c.state.classCode=e.target.value;c.state.seatStamp='';update(c,'[data-service-seat-class]')}else if(e.target.hasAttribute('data-service-columns')){e.stopImmediatePropagation();c.state.columns=Number(e.target.value);update(c,'[data-service-columns]')}},true);
+ document.addEventListener('toggle',e=>{
+  const disclosure=e.target;
+  if(!disclosure.matches?.('[data-movement-filters],[data-movement-day]'))return;
+  const c=context(disclosure);if(!c)return;
+  if(disclosure.hasAttribute('data-movement-filters'))c.state.movementFiltersOpen=disclosure.open;
+  else c.state.movementDayOpen=disclosure.open;
+ },true);
+ document.addEventListener('change',e=>{const c=context(e.target);if(!c)return;const k=e.target.dataset.serviceFilter;if(c.vm.movementWorkspace&&e.target.matches('[data-movement-exception-filter]')){c.state.movementExceptions=e.target.checked;c.state.limit=100;update(c,'[data-movement-exception-filter]');return}if(e.target.hasAttribute('data-service-directory')){e.stopImmediatePropagation();const item=c.vm.directory?.find(x=>x.key===e.target.value);if(item)c.action('dashboard-search',item.key);return}if(k&&['date','status','from','to','threshold',...filterKeys].includes(k)){if(['date','from','to'].includes(k)&&e.target.value&&!validDate(e.target.value))return;if(k==='threshold'&&(!Number.isInteger(Number(e.target.value))||Number(e.target.value)<1||Number(e.target.value)>100))return;e.stopImmediatePropagation();c.state[k]=k==='threshold'?Number(e.target.value):e.target.value;c.state.limit=100;update(c,'[data-service-filter="'+k+'"]')}else if(e.target.hasAttribute('data-service-seat-class')){e.stopImmediatePropagation();c.state.classCode=e.target.value;c.state.seatStamp='';update(c,'[data-service-seat-class]')}else if(e.target.hasAttribute('data-service-columns')){e.stopImmediatePropagation();c.state.columns=Number(e.target.value);update(c,'[data-service-columns]')}},true);
  document.addEventListener('click',e=>{
-  const b=e.target.closest?.('[data-report-period],[data-service-tab],[data-service-clear],[data-service-more],[data-service-action],[data-service-seat],[data-service-seat-save],[data-service-seat-reset],[data-service-download],[data-service-metric],[data-service-quick],[data-service-profile],[data-service-print]'),c=b&&context(b);if(!c)return;e.preventDefault();e.stopImmediatePropagation();const d=b.dataset,s=c.state;
+  const b=e.target.closest?.('[data-movement-issue],[data-movement-exceptions],[data-report-period],[data-service-tab],[data-service-clear],[data-service-more],[data-service-action],[data-service-seat],[data-service-seat-save],[data-service-seat-reset],[data-service-download],[data-service-metric],[data-service-quick],[data-service-profile],[data-service-print]'),c=b&&context(b);if(!c)return;e.preventDefault();e.stopImmediatePropagation();const d=b.dataset,s=c.state;
+  if(b.hasAttribute('data-movement-issue')){
+   if(!c.vm.movementWorkspace?.canIssue)return;
+   s.movementIssueOpen=!s.movementIssueOpen;
+   if(s.movementIssueOpen){s.tab='active';s.query='';if(c.vm.movementWorkspace.legacyDay)c.action('prepare-movement','')}
+   update(c,s.movementIssueOpen?'[data-service-workflow] :is(input:not([type=hidden]),select,button)':'[data-movement-issue]');return;
+  }
+  if(b.hasAttribute('data-movement-exceptions')){
+   Object.assign(s,{tab:'history',movementExceptions:true,movementFiltersOpen:true,movementIssueOpen:false,query:'',student:'',status:'',from:'',to:'',classFilter:'',destination:'',issuer:'',recordFilter:null,limit:100});
+   update(c,'[data-service-tab=history]');return;
+  }
   if(d.reportPeriod){if(!c.vm.reportData)return;const dates=[...(c.vm.reportData.attendance?.records||[]),...(c.vm.reportData.events||[])].map(r=>r.date).filter(validDate).sort();s.to=d.reportPeriod==='all'?(dates.at(-1)||c.vm.today):c.vm.today;s.from=d.reportPeriod==='all'?(dates[0]||s.to):shiftDay(s.to,-Number(d.reportPeriod)+1);s.date='';s.reportDrill=null;update(c);return}
   if(d.serviceMetric!==undefined){const vm=serviceReview(c.vm,s),link=vm.metricLinks?.[Number(d.serviceMetric)];if(link?.action)c.action(link.action,link.target||'');else if(link){s.tab=link.tab;s.status=link.status||'';s.query=link.query||'';if(link.date!==undefined)s.date=link.date;update(c,'[data-service-tab="'+s.tab+'"]')}return}
   if(d.serviceQuick!==undefined){const a=c.vm.quickActions?.[Number(d.serviceQuick)];if(a)c.action(a.action||'navigate',a.target||'');return}
   if(d.serviceProfile){if(c.vm.profileStudentIds?.includes(d.serviceProfile))c.action('student-profile',d.serviceProfile);return}
   if(b.hasAttribute('data-service-print')){if(serviceReview(c.vm,s).views?.[s.tab]?.download)window.print();return}
   if(d.serviceTab)selectTab(c,d.serviceTab)
-  else if(b.hasAttribute('data-service-clear')){Object.assign(s,{role:'',actor:'',eventAction:'',recordType:'',reportDrill:null,query:'',date:'',status:'',recordFilter:null,limit:100,from:'',to:'',year:'',subject:'',classFilter:'',student:'',destination:'',issuer:'',owner:'',priority:'',category:''});update(c,'[data-service-filter=query]')}
+  else if(b.hasAttribute('data-service-clear')){Object.assign(s,{role:'',actor:'',eventAction:'',recordType:'',reportDrill:null,query:'',date:'',status:'',recordFilter:null,movementExceptions:false,limit:100,from:'',to:'',year:'',subject:'',classFilter:'',student:'',destination:'',issuer:'',owner:'',priority:'',category:''});update(c,'[data-service-filter=query]')}
   else if(b.hasAttribute('data-service-more')){s.limit+=100;update(c)}
   else if(d.serviceAction==='report-drill'){const vm=serviceReview(c.vm,s),row=Object.values(vm.views).flatMap(v=>v.rows).find(r=>r.actions?.some(a=>a.id==='report-drill'&&a.target===d.serviceTarget));if(row){try{s.reportDrill=JSON.parse(d.serviceTarget);s.tab='detail';s.query='';s.status='';update(c)}catch{}}return}
   else if(d.serviceAction&&['review-student','review-class','review-day'].includes(d.serviceAction)){const vm=attendanceReview(c.vm,s),row=Object.values(vm.views).flatMap(v=>v.rows).find(r=>(r.actions||[]).some(a=>a.id===d.serviceAction&&a.target===d.serviceTarget));if(row){s[d.serviceAction==='review-day'?'date':d.serviceAction==='review-class'?'classFilter':'student']=d.serviceTarget;s.tab='daily';s.status='';s.query='';update(c,'[data-service-tab=daily]')}return}
@@ -176,7 +303,7 @@ function connect(document,get){
    else if(b.hasAttribute('data-service-seat-save'))c.action('save-seats',cls.code,{order:s.seatOrder.slice(),columns:s.columns});
   }
  },true);
- document.addEventListener('keydown',e=>{const b=e.target.closest?.('[data-service-tab]'),c=b&&context(b);if(!c||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const list=tabs(serviceReview(c.vm,c.state)),i=list.findIndex(([id])=>id===b.dataset.serviceTab),j=e.key==='Home'?0:e.key==='End'?list.length-1:(i+(e.key==='ArrowRight'?1:-1)+list.length)%list.length;selectTab(c,list[j][0])},true);
+ document.addEventListener('keydown',e=>{const b=e.target.closest?.('[data-service-tab]'),c=b&&context(b);if(!c||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const list=serviceTabs(serviceReview(c.vm,c.state)),i=list.findIndex(([id])=>id===b.dataset.serviceTab),j=e.key==='Home'?0:e.key==='End'?list.length-1:(i+(e.key==='ArrowRight'?1:-1)+list.length)%list.length;selectTab(c,list[j][0])},true);
 }
-const api=Object.freeze({reportReview,reportPeriod,state,matching,csv,chrome,result,seating,enhance,connect,attendanceReview,serviceReview,elapsed,validDate,movementTime});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowStudentServices=api;
+const api=Object.freeze({reportReview,reportPeriod,state,matching,csv,chrome,result,seating,enhance,connect,attendanceReview,serviceReview,elapsed,validDate,movementTime,movementLiveRows});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowStudentServices=api;
 })(typeof window!=='undefined'?window:globalThis);

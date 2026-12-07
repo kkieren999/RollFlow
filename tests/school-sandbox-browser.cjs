@@ -142,6 +142,7 @@ async function signOut(page){
   // P0.4: staff and administrator work from the same published school snapshot.
   await main.locator('.nav-primary [data-admin-page="movements"]').click();
   let movement=main.frameLocator('iframe[title="Imported movements"]');
+  await movement.getByRole('tab',{name:'Destinations',exact:true}).click();
   await movement.locator('#destination [name="name"]').fill("Fictional wellbeing");
   await movement.getByRole("button",{name:"Add destination"}).click();
   const staffPage=await main.context().newPage();
@@ -180,6 +181,7 @@ async function signOut(page){
   assert.match(await staffPage.locator("#app").innerText(),/DEMO-S002/);
   assert(!(await staffPage.locator("#app").innerText()).includes("DEMO-S003"),"Imported staff search must be scoped");
   await staffPage.locator('[data-staff-page="movements"]').click();
+  await staffPage.locator('[data-movement-issue]').click();
   await staffPage.locator('#movement [name="student"]').selectOption("DEMO-S002");
   await staffPage.locator('#movement [name="destination"]').selectOption("Fictional wellbeing");
   await staffPage.locator('#movement button:not([type=button])').click();
@@ -202,6 +204,8 @@ async function signOut(page){
   movement=main.frameLocator('iframe[title="Imported movements"]');
   await movement.getByRole("button",{name:"Mark returned"}).waitFor();
   assert.match(await movement.locator("#app").innerText(),/Fictional wellbeing/);
+  await movement.getByRole('tab',{name:'History',exact:true}).click();
+  await movement.locator('[data-movement-day] summary').click();
   await movement.locator("#movement-student").selectOption("DEMO-S002");
   assert.match(await movement.getByRole("heading",{name:"Student movement day review"}).locator("..").innerText(),/P1.*09:00.*Fictional wellbeing/s);
   await movement.getByRole("button",{name:"Mark returned"}).click();

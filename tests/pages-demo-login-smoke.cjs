@@ -475,40 +475,30 @@ async function test() {
     await page.locator('#finderQuery').fill('MAT072D');await page.locator('[data-rfw-class="MAT072D"]').click();await page.getByRole('tab',{name:'Timetable',exact:true}).click();
     assert(await page.locator('#rfw-panel tbody tr').count()>1,'Class profile must show multiple dated weekly lessons');
 
-    // Student Movements Example 1 uses real browser-local pass records,
-    // including live return actions and filters; no server or school records.
     await openRoute(page,'data-nav','movements');
-    assert.equal(await page.locator('.rf-movements-hero h1').innerText(),
-      '↔ Student Movements', 'New dashboard header should render');
-    assert.equal(await page.locator('.rf-movement-stat').count(), 3,
-      'Currently out, Returned and Total passes summaries are required');
-    assert.equal(await page.locator('#movementStudentSearch').count(), 1,
-      'Existing student autocomplete must remain on the new page');
-    assert.match(await page.locator('.rf-wiz-steps [aria-current="step"]').innerText(), /Select student/);
-    assert.equal(await page.locator('#movementIssueButton').count(), 0,'Issuing must require student and destination selection');
-    assert.equal(await page.locator('#rfMovementView').count(), 1,
-      'Movement status filter must remain usable');
+    const movementTab = id => page.locator('[data-service-kind=movements] [data-service-tab="'+id+'"]');
+    const movementRows = () => page.locator('[data-service-kind=movements] [data-service-results] tbody');
+    const openIssue = async () => {
+      const button = page.locator('[data-movement-issue]');
+      if (await button.getAttribute('aria-expanded') === 'false') await button.click();
+    };
+    const historyDate = async date => {
+      await movementTab('history').click();
+      for (const key of ['from','to']) await page.locator('[data-service-filter="'+key+'"]').fill(date);
+    };
+    assert.equal(await page.locator('.rf-movements-hero h1').innerText(),'↔ Student Movements');
+    assert.equal(await page.getByRole('heading',{name:/Student Movements/}).count(),1);
+    assert.deepEqual(await page.locator('[data-service-kind=movements] [role=tab]').allTextContents(),['Live','History','Destinations']);
+    assert.equal(await movementTab('active').getAttribute('aria-selected'),'true');
+    assert.match(await page.locator('[data-service-results]').innerText(),/No students currently out/);
+    assert(!(await page.locator('#movementStudentSearch').isVisible()));
+    assert.equal(await page.locator('.rf-movement-stat').count(),0);
 
     const dateParts = Object.fromEntries(new Intl.DateTimeFormat('en-AU', {
       timeZone: 'Australia/Brisbane', year: 'numeric', month: '2-digit',
       day: '2-digit'
     }).formatToParts(new Date()).map(part => [part.type, part.value]));
     const today = dateParts.year + '-' + dateParts.month + '-' + dateParts.day;
-    const movementDate = page.locator('#rf-movements-date');
-    await movementDate.fill(today);
-    await movementDate.dispatchEvent('change');
-    assert.equal(await page.locator('.rf-movement-stat-out strong').innerText(), '0');
-    const initialReturned = Number(await page.locator('.rf-movement-stat-returned strong').innerText());
-    const initialTotal = Number(await page.locator('.rf-movement-stat-total strong').innerText());
-    assert.equal(initialTotal, initialReturned,
-      'Prefilled examples must all be completed, not active live passes');
-    assert.equal(await page.getByText('DAILY SERVICE USAGE', { exact: false }).count(), 0,
-      'Unused Daily Service Usage section should be removed');
-    assert.equal(await page.getByText('STUDENTS USING EACH SERVICE', { exact: false }).count(), 0);
-    assert.equal(await page.getByText('VISITS TO EACH SERVICE', { exact: false }).count(), 0);
-    assert.equal(await page.locator('.movement-chart-grid').count(), 0,
-      'Student Movements should show the compact dashboard without service-usage charts');
-
     const samples = await page.evaluate(() => {
       const key = Object.keys(localStorage).find(x => x.startsWith('rollflow_workspace_swilliams_'));
       const stored = JSON.parse(localStorage.getItem(key) || '{}');
@@ -526,17 +516,14 @@ async function test() {
     assert(new Set(samples.map(m => m.destination)).size === 4,
       'Include a variety of destinations');
     const newestSampleDate = samples.map(m => m.date).sort().at(-1);
-    await page.locator('#rf-movements-date').fill(newestSampleDate);
-    await page.locator('#rf-movements-date').dispatchEvent('change');
-    assert(Number(await page.locator('.rf-movement-stat-returned strong').innerText()) > 0,
-      'Fictional completed movements should appear in the dated movement log');
-    assert.match(await page.locator('.rf-movement-table tbody').innerText(), /Training record/,
-      'Sample history must be clearly labelled rather than mistaken for real passes');
-    await page.locator('#rf-movements-date').fill(today);
-    await page.locator('#rf-movements-date').dispatchEvent('change');
+    await historyDate(newestSampleDate);
+    assert.match(await movementRows().innerText(), /Training record/);
+    assert.equal(await page.locator('[data-service-action=return-pass]').count(),0);
 
     async function choosePass(destination) {
+      await openIssue();
       const change=page.locator('[data-rf-move-clear]');if(await change.count())await change.click();
+      assert.match(await page.locator('.rf-wiz-steps [aria-current="step"]').innerText(), /Select student/);
       await page.locator('#movementStudentSearch').fill('S7001');
       await page.locator('[data-movement-choice="S7001"]').click();
       await page.locator('[data-rf-move-dest="'+destination+'"]').click();
@@ -545,10 +532,10 @@ async function test() {
     await choosePass('Library');
     assert(await page.locator('#movementIssueButton').isEnabled());
     await page.locator('#movementIssueButton').click();
-    assert.equal(await page.locator('.rf-movement-stat-out strong').innerText(), '1');
-    assert.equal(Number(await page.locator('.rf-movement-stat-total strong').innerText()), initialTotal + 1);
-    assert.match(await page.locator('.rf-movement-table tbody').innerText(), /Library/);
-    assert.equal(await page.locator('.rf-movement-return-button').count(), 1);
+    assert.equal(await movementTab('active').getAttribute('aria-selected'),'true');
+    assert.match(await page.locator('.rf-movement-toolbar').innerText(),/1 student currently out/);
+    assert.match(await movementRows().innerText(),/Library/);
+    assert.equal(await page.locator('[data-service-action=return-pass]').count(),1);
     const livePass = await page.evaluate(() => {
       const stored = JSON.parse(localStorage.getItem('rollflow_teacher_swilliams_2026_v1') || '{}');
       return stored.movements?.at(-1);
@@ -558,50 +545,27 @@ async function test() {
     assert.equal(typeof livePass.session, 'string',
       'Store the actual Care/Period session on newly issued services');
     assert(livePass?.time, 'The service visit must record a readable departure time');
-    assert(await page.locator('.rf-movement-view-day').count() > 0,
-      'Each service log entry needs a way to display its day template');
-    const issuedRow = page.locator('.rf-movement-table tbody tr').filter({hasText:'S7001'}).first();
+    await historyDate(today);
+    const issuedRow = movementRows().locator('tr').filter({hasText:'S7001'}).first();
     await issuedRow.locator('[data-rf-view-day="S7001"]').click();
     assert.match(await page.locator('.rf-day-selected-student').innerText(), /S7001/);
-    assert.match(await page.locator('#rf-day-period-result').innerText(), /Library/,
-      'The just-issued service pass must automatically appear in the student day template');
-    assert.match(await page.locator('#rf-day-period-result').innerText(), /Currently out/,
-      'The template should update while the student is out');
-    assert.equal(await page.locator('#rf-movements-date').inputValue(), today,
-      'Opening a current pass must keep the current date');
-
-
-    await page.locator('#rfMovementView').selectOption('returned');
-    assert.equal(await page.locator('.rf-movement-return-button').count(), 0,
-      'Returned filter must hide active student passes');
-    await page.locator('#rfMovementView').selectOption('out');
-    assert.equal(await page.locator('.rf-movement-return-button').count(), 1);
-    await page.locator('#rfMovementView').selectOption('all');
-    await page.locator('.rf-movement-return-button').click();
-    assert.match(await page.locator('#rf-day-period-result').innerText(), /Library/,
-      'Completing a service must not remove its entry from the student day');
-    assert.match(await page.locator('#rf-day-period-result').innerText(), /Returned/,
-      'The selected student template must refresh to show a returned service');
-    assert.equal(await page.locator('.rf-movement-stat-out strong').innerText(), '0');
-    assert.equal(Number(await page.locator('.rf-movement-stat-returned strong').innerText()), initialReturned + 1);
-    assert.equal(Number(await page.locator('.rf-movement-stat-total strong').innerText()), initialTotal + 1);
-    assert.match(await page.locator('.rf-movement-table tbody').innerText(), /Returned/);
-
-    await page.locator('#rf-movements-date').fill('2026-03-09');
-    await page.locator('#rf-movements-date').dispatchEvent('change');
-    await choosePass('Library');
-    assert(await page.locator('#movementIssueButton').isDisabled(),
-      'Historical dates must not allow new live movement passes');
-    assert.match(await page.locator('.rf-move-wiz').innerText(), /Select today’s date/);
-    await page.locator('[data-rf-move-clear]').click();
-    if(await page.locator('[data-rf-day-clear]').count())await page.locator('[data-rf-day-clear]').click();
-
-    // A read-only student day template sits below the main movement log.
+    assert.match(await page.locator('#rf-day-period-result').innerText(), /Library/);
+    assert.match(await page.locator('#rf-day-period-result').innerText(), /Currently out/);
+    assert.equal(await page.locator('#rf-movements-date').inputValue(), today);
+    await page.locator('[data-movement-filters] summary').click();
+    await page.locator('[data-service-filter=status]').selectOption('Returned');
+    assert.equal(await page.locator('[data-service-action=return-pass]').count(),0);
+    await page.locator('[data-service-filter=status]').selectOption('Out');
+    assert.equal(await page.locator('[data-service-action=return-pass]').count(),1);
+    await page.locator('[data-service-filter=status]').selectOption('');
+    await page.locator('[data-service-action=return-pass]').click();
+    assert.match(await page.locator('#rf-day-period-result').innerText(), /Returned/);
+    await movementTab('active').click();
+    assert.match(await page.locator('[data-service-results]').innerText(),/No students currently out/);
+    await movementTab('history').click();
     const studentDaySection = page.locator('.rf-day-review');
     assert(await studentDaySection.isVisible());
-    assert(await page.locator('.rf-movement-log').evaluate(el =>
-      el.nextElementSibling?.classList.contains('rf-day-review') === true),
-      'Student day review must sit directly below Movement log');
+    await page.locator('[data-rf-day-clear]').click();
     assert.deepEqual(await page.locator('.rf-day-period-table tbody th strong').allInnerTexts(),
       ['Care class','Period 1','Period 2','Period 3','Period 4']);
     assert.equal(await page.locator('.rf-day-period-cell').count(), 5);
@@ -628,7 +592,8 @@ async function test() {
     assert(await page.locator('.rf-day-quick-picks').isVisible(),
       'Students with service movements on this date must be directly selectable');
     assert(await page.locator('.rf-day-quick-pick[data-rf-day-quick-student="S7001"]').isVisible());
-    const logVisitRow = page.locator('.rf-movement-table tbody tr').filter({hasText:'S7001'}).first();
+    await historyDate(sampleInPeriodOne.date);
+    const logVisitRow = movementRows().locator('tr').filter({hasText:'S7001'}).first();
     assert(await logVisitRow.locator('[data-rf-view-day="S7001"]').isVisible(),
       'A recorded service visit should offer View in template from the Movement log');
     await logVisitRow.locator('[data-rf-view-day="S7001"]').click();
@@ -668,9 +633,8 @@ async function test() {
     });
     await page.reload();
     await openRoute(page,'data-nav','movements');
-    await page.locator('#rf-movements-date').fill('2026-03-09');
-    await page.locator('#rf-movements-date').dispatchEvent('change');
-    const loggedRow = page.locator('.rf-movement-table tbody tr').filter({hasText:'S18030'}).first();
+    await historyDate('2026-03-09');
+    const loggedRow = movementRows().locator('tr').filter({hasText:'S18030'}).first();
     await loggedRow.locator('[data-rf-view-day="S18030"]').click();
     assert.match(await page.locator('.rf-day-visit-count').innerText(), /5 recorded service visits/);
     assert.equal(await page.locator('[data-rf-day-period="care"] .rf-day-movement-entry').count(),1);
@@ -751,6 +715,7 @@ async function test() {
       await staffFinder.locator('[data-rfsf-back]').click();
     }
     await openRoute(page,'data-admin-page','movements');
+    await movementTab('destinations').click();
     assert.equal((await page.locator('#rf-admin-destinations-title').innerText()).trim(),
       'Manage movement destinations');
     assert.equal(await page.locator('.rf-admin-destination-item').count(), 4,
@@ -764,6 +729,7 @@ async function test() {
     )).includes('Wellbeing Centre'), 'New destination was not saved');
     await page.reload();
     await openRoute(page,'data-admin-page','movements');
+    await movementTab('destinations').click();
     assert(await page.getByRole('button', {name:'Remove Wellbeing Centre'}).isVisible(),
       'Admin destination changes should survive a reload');
 
@@ -782,8 +748,6 @@ async function test() {
     await page.locator('#demo-login-form').waitFor();
     await logIn(page, 'swilliams', 'swilliams');
     await openRoute(page,'data-nav','movements');
-    await page.locator('#rf-movements-date').fill(today);
-    await page.locator('#rf-movements-date').dispatchEvent('change');
     await choosePass('Wellbeing Centre');
     assert.equal(await page.locator('#movementDestination').inputValue(),'Wellbeing Centre',
       'Teacher should see the new administrator destination');
@@ -791,15 +755,17 @@ async function test() {
       'Teacher page must not expose admin removal controls');
 
     await page.locator('#movementIssueButton').click();
-    assert.equal(await page.locator('.rf-movement-return-button').count(), 1,
+    assert.equal(await page.locator('[data-service-action=return-pass]').count(), 1,
       'New destination needs to work with the existing live pass action');
-    await page.locator('.rf-movement-return-button').click();
-    assert.match(await page.locator('.rf-movement-table tbody').innerText(), /Wellbeing Centre/);
+    await page.locator('[data-service-action=return-pass]').click();
+    await historyDate(today);
+    assert.match(await movementRows().innerText(), /Wellbeing Centre/);
 
     await signOut(page);
     await page.locator('#demo-login-form').waitFor();
     await logIn(page, 'admin', 'admin', '.v31-admin');
     await openRoute(page,'data-admin-page','movements');
+    await movementTab('destinations').click();
     page.once('dialog', dialog => dialog.accept());
     await page.getByRole('button', {name:'Remove Wellbeing Centre'}).click();
     assert.equal(await page.locator('.rf-admin-destination-item').count(), 4);
@@ -812,22 +778,22 @@ async function test() {
     await page.locator('#demo-login-form').waitFor();
     await logIn(page, 'swilliams', 'swilliams');
     await openRoute(page,'data-nav','movements');
-    await page.locator('#rf-movements-date').fill(today);
-    await page.locator('#rf-movements-date').dispatchEvent('change');
+    await historyDate(today);
+    assert.match(await movementRows().innerText(), /Wellbeing Centre/,'Returned passes keep their destination after deletion');
+    await openIssue();
     await page.locator('#movementStudentSearch').fill('S7001');
     await page.locator('[data-movement-choice="S7001"]').click();
     assert.equal(await page.locator('[data-rf-move-dest="Wellbeing Centre"]').count(), 0,
       'Removed destination must not be selectable for new passes');
-    assert.match(await page.locator('.rf-movement-table tbody').innerText(), /Wellbeing Centre/,
-      'Previously returned passes must keep their destination after deletion');
 
     await page.locator('[data-rf-move-dest="Library"]').click();
     await page.evaluate(() => {
       document.getElementById('movementDestination').value = 'Wellbeing Centre';
     });
-    const beforeInvalid = await page.locator('.rf-movement-stat-total strong').innerText();
+    const savedPasses = () => page.evaluate(() => JSON.parse(localStorage.getItem('rollflow_teacher_swilliams_2026_v1')).movements.length);
+    const beforeInvalid = await savedPasses();
     await page.locator('#movementIssueButton').click();
-    assert.equal(await page.locator('.rf-movement-stat-total strong').innerText(), beforeInvalid,
+    assert.equal(await savedPasses(), beforeInvalid,
       'A stale/forged removed destination should not create a pass');
 
     // Exercise visible teacher/admin navigation across representative desktop and iPad sizes.
