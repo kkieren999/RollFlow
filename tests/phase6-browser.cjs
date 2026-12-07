@@ -5,7 +5,7 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
  const output=(file,data)=>{if(folder){fs.mkdirSync(folder,{recursive:true});fs.writeFileSync(path.join(folder,file),JSON.stringify(data,null,2))}},watch=p=>{page=p;p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(e.message))};
  const audit=async(p,label)=>{const r=await p.evaluate(auditDocument);checks.push({label,...r});assert(r.documentWidth<=r.viewport+2,label+' document overflow');assert.equal(await p.getByText(/(?:System|Operational|Service) (?:review|summary) unavailable\./).count(),0,label+' review must render');for(const f of p.frames().filter(f=>f.parentFrame())){await f.waitForLoadState('domcontentloaded');const report=await f.evaluate(auditDocument);checks.push({label:label+' frame',...report});}};
  const screenshot=async(p,name)=>{if(folder){fs.mkdirSync(path.join(folder,'screenshots'),{recursive:true});await p.screenshot({path:path.join(folder,'screenshots',name+'.png'),animations:'disabled'})}};
- const keyboardRoute=async(p,selector)=>{await p.locator(selector).press('Enter');await p.waitForFunction(()=>document.activeElement?.matches('.page-bar h1,#app .rf-service-heading h2,#app .rf-staff-finder h2,#app h1'));};
+ const keyboardRoute=async(p,selector)=>{await p.locator(selector).press('Enter');await p.waitForFunction(()=>document.activeElement?.matches('.page-bar h1,#app .rf-support-inbox-head h1,#app .rf-service-heading h2,#app .rf-staff-finder h2,#app h1'));};
  const legacyLogin=async(p,id)=>{await p.goto(url);await p.locator('#demo-username').fill(id);await p.locator('#demo-password').fill(id);await p.locator('#demo-login-form button[type=submit]').click();await p.locator('.nav-primary').waitFor()};
  const legacyTheme=async(p,id,theme)=>{await p.locator('.rf-compact-account summary').click();await p.locator('.rf-compact-account-panel').getByRole('button',{name:'My Preferences',exact:true}).click();await p.locator(['teacher','swilliams'].includes(id)?'[data-v2-setting=theme]':'[data-rf-personal-setting=theme]').selectOption(theme);assert.equal(await p.locator('body').getAttribute('data-theme'),theme)};
  const imported=async(model,view='rehearsal')=>{const c=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'}),p=await c.newPage();watch(p);await p.clock.setFixedTime(new Date(NOW));await p.goto(url+'school-sandbox.html?view='+view);await p.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key:KEY,raw:M.encodeSchool(model)});await p.reload();return {c,p}};
@@ -15,7 +15,27 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
  browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const id of ['admin','principal','deputy','hod','ylc','business','office','teacher','swilliams','learning','aide','relief','guidance']){
   stage='training '+id;const c=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'}),p=await c.newPage();watch(p);await p.clock.setFixedTime(new Date(NOW));await legacyLogin(p,id);if(['teacher','swilliams','aide'].includes(id)){await p.locator('.nav-primary [data-rf-module=daily-schedule][aria-current=page]').waitFor();assert.equal(await p.locator('.nav-primary [data-rf-module=dashboard]').count(),0);await p.locator('.brand-home').press('Enter');await p.locator('.nav-primary [data-rf-module=daily-schedule][aria-current=page]').waitFor();assert.equal(await p.locator('[data-rf-r3-view]').count(),0);}
-  const modules=await p.locator('.nav-primary button[data-rf-module]').evaluateAll(bs=>bs.map(b=>b.dataset.rfModule));assert.equal(new Set(modules).size,modules.length);for(const module of modules){stage='training '+id+' '+module;const start=performance.now();await keyboardRoute(p,'.nav-primary [data-rf-module="'+module+'"]');if(await p.locator('iframe').count())await p.frameLocator('iframe').locator('#app').waitFor();timings.push({label:id+' '+module,milliseconds:+(performance.now()-start).toFixed(1)});await audit(p,id+' '+module)}
+  const modules=await p.locator('.nav-primary button[data-rf-module]').evaluateAll(bs=>bs.map(b=>b.dataset.rfModule));
+  assert.equal(new Set(modules).size,modules.length);
+  for(const module of modules){
+   stage='training '+id+' '+module;
+   const start=performance.now(),selector='.nav-primary [data-rf-module="'+module+'"]',trigger=p.locator(selector);
+   if(await trigger.getAttribute('aria-haspopup')==='dialog'){
+    await trigger.press('Enter');
+    const dialog=p.getByRole('dialog',{name:'Classroom Management'}),search=dialog.getByRole('searchbox');
+    assert.equal(await search.evaluate(el=>el===document.activeElement),true);
+    timings.push({label:id+' '+module,milliseconds:+(performance.now()-start).toFixed(1)});
+    await audit(p,id+' '+module);
+    await p.keyboard.press('Escape');
+    await dialog.waitFor({state:'detached'});
+    await p.waitForFunction(sel=>document.activeElement?.matches(sel),selector);
+    continue;
+   }
+   await keyboardRoute(p,selector);
+   if(await p.locator('iframe').count())await p.frameLocator('iframe').locator('#app').waitFor();
+   timings.push({label:id+' '+module,milliseconds:+(performance.now()-start).toFixed(1)});
+   await audit(p,id+' '+module);
+  }
   if(['teacher','swilliams','aide'].includes(id)){assert.equal(await p.locator('.nav-primary [data-rf-module=dashboard]').count(),0);await keyboardRoute(p,'.nav-primary [data-rf-module=daily-schedule]');if(id!=='aide')assert(await p.locator('.page-bar [data-date]').count(),'Schedule keeps its date input')}
   const representative=['teacher','swilliams','aide'].includes(id)?'daily-schedule':modules.includes('student-support')?'student-support':modules.includes('reports-analytics')?'reports-analytics':'dashboard';
   for(const theme of ['Light','Dark']){await p.setViewportSize({width:1440,height:1000});await legacyTheme(p,id,theme);await keyboardRoute(p,'.nav-primary [data-rf-module="'+representative+'"]');for(const width of [1440,820,390]){await p.setViewportSize({width,height:1000});await audit(p,id+' '+width+' '+theme);if(['admin','teacher','aide','business','guidance'].includes(id))await screenshot(p,'training-'+id+'-'+width+'-'+theme)}}

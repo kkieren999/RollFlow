@@ -183,7 +183,7 @@
   border-inline-end: 1px solid var(--rf-own-pass-outline);
 }
 
-.rf-movement-editor .rf-move-wiz .rf-wiz-panel,
+:is(.rf-movement-editor,.rf-classroom-dialog) .rf-wiz .rf-wiz-panel,
 .rf-movement-editor [data-movement-issue-editor] > .panel {
   margin: 0;
   padding: 0;
@@ -193,27 +193,27 @@
   color: inherit;
 }
 
-.rf-movement-editor .rf-move-wiz .rf-wiz-actions {
+:is(.rf-movement-editor,.rf-classroom-dialog) .rf-wiz .rf-wiz-actions {
   grid-template-columns: 1fr;
   gap: 8px;
 }
 
-.rf-movement-editor .rf-move-wiz .rf-wiz-actions button {
+:is(.rf-movement-editor,.rf-classroom-dialog) .rf-wiz .rf-wiz-actions button {
   padding: 8px 12px;
 }
 
-.rf-movement-editor .rf-move-wiz .rf-wiz-student {
+:is(.rf-movement-editor,.rf-classroom-dialog) .rf-wiz .rf-wiz-student {
   padding: 10px 12px;
   margin-bottom: 12px;
   background: var(--rf-context);
   border-color: var(--rf-border);
 }
 
-.rf-movement-editor .rf-move-wiz :is(h2,.rf-wiz-person strong,.rf-wiz-person span) {
+:is(.rf-movement-editor,.rf-classroom-dialog) .rf-wiz :is(h2,.rf-wiz-person strong,.rf-wiz-person span) {
   color: var(--rf-text);
 }
 
-.rf-movement-editor .rf-move-wiz .rf-wiz-person small {
+:is(.rf-movement-editor,.rf-classroom-dialog) .rf-wiz .rf-wiz-person small {
   color: var(--rf-muted);
 }
 
@@ -234,15 +234,51 @@
   font-size: 22px;
 }
 
-.rf-movement-editor .rf-move-wiz :is(.rf-wiz-actions button,.rf-wiz-change,.rf-wiz-search) {
+:is(.rf-movement-editor,.rf-classroom-dialog) .rf-wiz :is(.rf-wiz-actions button,.rf-wiz-change,.rf-wiz-search) {
   background: var(--rf-surface);
   border-color: var(--rf-border);
   color: var(--rf-text);
 }
 
-.rf-movement-editor .rf-move-wiz :is(.rf-wiz-actions button,.rf-wiz-change):hover {
+:is(.rf-movement-editor,.rf-classroom-dialog) .rf-wiz :is(.rf-wiz-actions button,.rf-wiz-change):hover {
   background: var(--rf-hover);
   border-color: var(--rf-focus);
+}
+
+.rf-classroom-dialog .rf-wiz {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rf-classroom-dialog .rf-wiz-steps {
+  padding-block: 0 12px;
+  margin-bottom: 12px;
+}
+
+.rf-classroom-dialog .rf-wiz-steps .current {
+  color: var(--rf-text);
+}
+
+.rf-classroom-dialog .rf-wiz-steps .current .rf-wiz-number {
+  background: var(--rf-action);
+  border-color: var(--rf-action);
+  color: var(--school-on-brand);
+}
+
+.rf-classroom-dialog .rf-wiz-search input {
+  width: 100%;
+  color: var(--rf-text);
+}
+
+.rf-classroom-dialog .rf-classroom-note {
+  margin: 0;
+}
+
+@media (max-width: 420px) {
+  .rf-classroom-dialog .rf-student-incident-form {
+    grid-template-columns: minmax(0,1fr);
+  }
 }
 
 .rf-staff-updates-bar {
