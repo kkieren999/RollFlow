@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright-core');
 const {startPublicServer}=require('./public-server.cjs');
+const {checkPopupLayout}=require('./popup-layout-browser.cjs');
 const {contrast}=require('../rollflow-brand.js');
 (async()=>{
  const {server,url}=await startPublicServer();let browser;
@@ -136,6 +137,7 @@ const {contrast}=require('../rollflow-brand.js');
  assert(await page.locator('.permanent-sidebar').evaluate(el=>el.getBoundingClientRect().width>88));
  await page.setViewportSize({width:390,height:844});assert.equal(await page.locator('.rf-sidebar-toggle').isVisible(),false);await page.getByRole('button',{name:'Open navigation menu',exact:true}).click();
  assert(await page.locator('.nav-primary').isVisible());
+ await checkPopupLayout(browser,url);
  assert.deepEqual(errors,[]);console.log('Shared component responsive themes, table focus, sidebar persistence and mobile navigation passed.');
  }finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -236,8 +236,6 @@ body label.rfsf-search-label { font-size: 12px; font-weight: 650; }
 
 /* The correction reason stays with the open roll and uses the native popover layer. */
 .rf-roll-reason {
- width:min(410px,calc(100vw - 28px));
- max-height:calc(100dvh - 28px);
  padding:16px;
  box-sizing:border-box;
  border:1px solid var(--rf-border);
@@ -253,7 +251,7 @@ body label.rfsf-search-label { font-size: 12px; font-weight: 650; }
 .rf-roll-reason [role=alert]:empty{display:none}
 
 .rf-roll-success {
- position:fixed;inset:0;box-sizing:border-box;width:min(calc(100% - 32px),368px);max-width:none;
+ position:fixed;inset:0;box-sizing:border-box;
  margin:auto;padding:26px 18px 29px;overflow:hidden;text-align:center;
  border:1px solid var(--rf-border);border-radius:var(--rf-dialog-radius);
  background:var(--rf-surface);color:var(--rf-text);box-shadow:var(--rf-dialog-shadow);

@@ -162,9 +162,6 @@
 .rfstu-workspace[data-rfsf-profile] .rfstu-directory {display:grid}
 .rf-staff-finder :is(.rfstu-modal,.rfstu-pass-modal) {
  box-sizing:border-box;
- width:min(480px,calc(100% - 24px));
- max-width:none;
- max-height:90dvh;
  overflow:auto;
  overscroll-behavior:contain;
  padding:16px;

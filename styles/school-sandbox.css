@@ -97,8 +97,6 @@ html[data-reduce-motion=true] *,html[data-reduce-motion=true] *::before,html[dat
 .rf-movement-editor[open] {
   --rf-danger-text: var(--rf-danger);
   display: grid;
-  width: min(480px, calc(100% - 16px));
-  max-height: 90dvh;
   margin: auto;
   padding: clamp(16px, 4vw, 24px);
   overflow: auto;

@@ -1,11 +1,9 @@
 /* Shared RollFlow component primitives and progressively migrated legacy controls. */
-.rf-ui-card,.rf-ui-context,.rf-ui-compare-panel,.rf-ui-disclosure,.rf-ui-dialog {box-sizing:border-box;min-width:0;color:var(--rf-text)}
+.rf-ui-card,.rf-ui-context,.rf-ui-compare-panel,.rf-ui-disclosure {box-sizing:border-box;min-width:0;color:var(--rf-text)}
 .rf-ui-card,.rf-ui-compare-panel,.rf-ui-disclosure {background:var(--rf-surface);border:1px solid var(--rf-border);border-radius:var(--rf-card-radius);padding:var(--rf-space-4)}
 .rf-ui-context {display:grid;gap:var(--rf-space-1);padding:var(--rf-space-3) var(--rf-space-4);background:var(--rf-context);border-radius:var(--rf-card-radius);overflow-wrap:anywhere}
 .rf-ui-context strong {font-size:var(--rf-type-md);font-weight:650}
 .rf-ui-context small,.rf-ui-muted,.rf-ui-helper {color:var(--rf-muted);font-size:var(--rf-type-xs);line-height:1.5}
-.rf-ui-dialog,body .rf-room-dialog.rf-ui-dialog {width:min(480px,calc(100% - 24px));max-width:none;max-height:90dvh;overflow:auto;padding:var(--rf-space-6);margin:auto;border:1px solid var(--rf-border);border-radius:var(--rf-dialog-radius);background:var(--rf-surface);color:var(--rf-text);box-shadow:var(--rf-dialog-shadow)}
-.rf-ui-dialog::backdrop {background:rgb(17 35 50 / 48%)}
 .rf-ui-stack,body .rf-room-dialog .rf-ui-stack {display:grid;gap:var(--rf-space-4)}
 .rf-ui-header {display:flex;align-items:center;gap:var(--rf-space-3);min-width:0}
 .rf-ui-header-copy {flex:1;min-width:0}
@@ -86,7 +84,6 @@ body .rf-wiz-panel .rf-wiz-student {background:var(--rf-context);border-color:va
 body .rf-wiz-panel .rf-wiz-steps li:not(.current):not(.complete) {color:var(--rf-muted)}
 body .rf-ui-lesson-context {margin-bottom:var(--rf-space-3)}
 @media(max-width:480px) {
- body .rf-room-dialog.rf-ui-dialog,.rf-ui-dialog {width:calc(100% - 16px);padding:var(--rf-space-4)}
  .rf-ui-compare-panel {padding:var(--rf-space-2)}
  .rf-ui-value {font-size:24px}
  .rf-ui-footer {flex-wrap:wrap}
@@ -115,8 +112,6 @@ body input[type=date],body input[type=month]{border-radius:var(--rf-control-radi
 body input[type=date]:focus-visible,body input[type=month]:focus-visible{outline:2px solid var(--rf-focus);outline-offset:2px}
 @media(forced-colors:active){body select:not([multiple]):not([size]:not([size="1"])){appearance:auto;background-image:none;padding-inline-end:8px}}
 /* Shared school-aware calendar: compact picker and full calendar view. */
-body .rf-ui-calendar-dialog{width:min(420px,calc(100% - 20px));padding:16px;max-height:90dvh}
-body .rf-ui-calendar-dialog--full{width:min(920px,calc(100% - 20px))}
 .rf-ui-calendar-dialog .rf-ui-header{margin-bottom:12px}
 .rf-cal-toolbar{display:flex;align-items:center;gap:8px;justify-content:space-between;flex-wrap:wrap;margin:0 0 10px}
 .rf-cal-heading{flex:1;text-align:center;min-width:120px;display:grid;gap:2px}
@@ -158,7 +153,6 @@ body .rf-ui-calendar-dialog--full{width:min(920px,calc(100% - 20px))}
 .rf-cal-day.rf-cal-range-preview:not(.rf-cal-selected){outline:1px dashed var(--rf-focus);outline-offset:-2px;background:var(--rf-icon-bg);color:var(--rf-icon-ink)}
 
 /* Permission-enabled teaching roll. */
-body .rf-teaching-roll{width:min(680px,calc(100% - 24px))}
 .rf-teaching-students{display:grid;gap:4px;max-height:50dvh;overflow:auto}
 .rf-teaching-student{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 2px;border-bottom:1px solid var(--rf-border)}
 .rf-teaching-student>div:first-child{display:grid;gap:2px;min-width:0}
