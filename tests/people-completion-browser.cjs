@@ -9,7 +9,7 @@ const M=require('../school-sandbox.js'),{fixture,KEY,DAY,NOW}=require('./admin-d
   await p.locator('[data-rfw-browse=all]').click();if(!await p.locator('[data-rfw-class]').count())return;
   const code=await p.locator('[data-rfw-class]').first().getAttribute('data-rfw-class');
   await p.locator('[data-rfw-query]').fill(code);await p.locator('[data-rfw-class]').first().click();
-  if(label==='teacher'){await p.getByRole('tab',{name:'Attendance',exact:true}).click();await p.locator('[data-rfw-action=class-attendance]').click();assert.match(await p.locator('.page-bar h1').innerText(),/Attendance/);assert.equal(await p.locator('[data-service-filter=query]').inputValue(),code);await p.locator('[data-people-return]').click()}
+  if(label==='teacher'){await p.getByRole('tab',{name:'Attendance',exact:true}).click();await p.locator('[data-rfw-action=class-attendance]').click();assert.match(await p.locator('.page-bar h1').innerText(),/Attendance/);assert.equal(await p.locator('[data-rf-overview-class][aria-pressed=true]').getAttribute('data-rf-overview-class'),code);await p.locator('[data-people-return]').click()}
   if(await p.getByRole('tab',{name:'Enrolments',exact:true}).count()){await p.getByRole('tab',{name:'Enrolments',exact:true}).click();assert(!await p.locator('#rfw-panel').innerText().then(s=>s.includes('confidential note')))}
   if(await p.getByRole('tab',{name:'Classroom Management',exact:true}).count()){
    await p.getByRole('tab',{name:'Classroom Management',exact:true}).click();await p.locator('[data-rfw-action=classroom-records]').click();
@@ -39,7 +39,7 @@ const M=require('../school-sandbox.js'),{fixture,KEY,DAY,NOW}=require('./admin-d
   const id=await p.locator('[data-rfsf-pick]').first().getAttribute('data-rfsf-pick');await p.locator('[data-rfsf-query]').fill(id);await p.locator('[data-rfsf-pick]').first().click();
   await p.getByRole('tab',{name:'Activity History',exact:true}).click();assert(!await p.locator('#rfsf-tabpanel').innerText().then(t=>t.includes('confidential note')));
   for(const [tab,action]of [['Attendance','student-attendance'],['Movements','student-movements'],['Support & Actions','student-support']])if(await p.getByRole('tab',{name:tab,exact:true}).count()){
-   await p.getByRole('tab',{name:tab,exact:true}).click();const b=p.locator('[data-rfsf-action='+action+']');if(await b.count()){await b.click();await p.locator('[data-service-filter=query]').waitFor();assert.equal(await p.locator('[data-service-filter=query]').inputValue(),id);if(label==='teacher'&&action==='student-attendance')assert.match(await p.locator('.page-bar h1').innerText(),/Attendance/);await p.locator('[data-people-return]').click();assert.equal(await p.locator('[data-rfsf-profile]').getAttribute('data-rfsf-profile'),id)}
+   await p.getByRole('tab',{name:tab,exact:true}).click();const b=p.locator('[data-rfsf-action='+action+']');if(await b.count()){await b.click();const search=p.locator(label==='teacher'&&action==='student-attendance'?'#rf-overview-query':'[data-service-filter=query]');await search.waitFor();assert.equal(await search.inputValue(),id);if(label==='teacher'&&action==='student-attendance')assert.match(await p.locator('.page-bar h1').innerText(),/Attendance/);await p.locator('[data-people-return]').click();assert.equal(await p.locator('[data-rfsf-profile]').getAttribute('data-rfsf-profile'),id)}
   }
   await p.locator('[data-rfsf-back]').click();assert.equal(await p.locator('[data-rfsf-query]').inputValue(),id);await fit(p);
  };
