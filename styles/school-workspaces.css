@@ -196,6 +196,7 @@ body[data-theme="Dark"] .rf-modern-page[data-rf-modern="timetable"] .rf-timetabl
 .rf-activity-form [data-activity-error],.rf-activity-roll [data-activity-error]{color:var(--rf-danger-text);margin:0}
 .rf-activity-schedule,.rf-activity-days{display:grid;gap:var(--rf-space-2)}
 .rf-activity-schedule>button{justify-self:start}
+/* Keep the roll count line occupied before periods are selected. */
 .rf-activity-schedule>[role=status]{min-block-size:1lh;margin:0;color:var(--rf-muted);font-size:var(--rf-type-sm)}
 .rf-activity-day{min-inline-size:0;margin:0;padding:var(--rf-space-2);border:1px solid var(--rf-border);border-radius:var(--rf-control-radius)}
 .rf-activity-day-heading{display:flex;align-items:end;flex-wrap:wrap;gap:var(--rf-space-2)}
