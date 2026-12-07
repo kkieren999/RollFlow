@@ -65,7 +65,7 @@ async function run(){
    if(id==='admin'){
     for(const module of ['master-timetable','class-management','timetable-management','account-management','roles-permissions'])
      assert.equal(await page.locator('.nav-primary [data-rf-module="'+module+'"]').count(),1,'Independent '+module+' destination');
-    assert.equal(await page.locator('.nav-primary [data-admin-page="classes"]').innerText(),'Class Management');
+    assert.equal(await page.locator('.nav-primary [data-admin-page="classes"]').innerText(),'Class Finder');
    }
    if(['business','guidance','aide','relief'].includes(id))
     assert.equal(await page.locator('.nav-primary [data-rf-module="account-management"]').count(),0,id+' restricted administration hidden');

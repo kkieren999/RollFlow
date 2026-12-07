@@ -1963,7 +1963,7 @@ renderWorkspace=function(){
  const ctx=schoolP2Context();if(!ctx)return;
  if(delegationMode){
   const heading=app.querySelector('.workspace-heading')?.closest('.panel');if(!heading)return;
-  const routes=[['management','Management'],...['dashboard','workforce','alerts','reports'].filter(k=>schoolP4VM(k)).map(k=>[k,({dashboard:'Dashboard',workforce:'Relief & Workforce',alerts:'Staff updates',reports:'Reports & Analytics'})[k]]),...(ctx.canClasses?[['classes','Class Management'],['timetable','Master Timetable']]:[]),...(ctx.canStudents?[['students','Student Management']]:[]),...(ctx.canStaff?[['staff','Staff Management']]:[]),...['attendance','movements','support','classroom-management'].filter(k=>schoolServiceProjection(model,k==='classroom-management'?'classroom':k,schoolP3Options())).map(k=>[k,({attendance:'Attendance',movements:'Student Movements',support:'Student Support','classroom-management':'Classroom Management'})[k]])];
+  const routes=[['management','Management'],...['dashboard','workforce','alerts','reports'].filter(k=>schoolP4VM(k)).map(k=>[k,({dashboard:'Dashboard',workforce:'Relief & Workforce',alerts:'Staff updates',reports:'Reports & Analytics'})[k]]),...(ctx.canClasses?[['classes','Class Finder'],['timetable','Master Timetable']]:[]),...(ctx.canStudents?[['students','Student Management']]:[]),...(ctx.canStaff?[['staff','Staff Management']]:[]),...['attendance','movements','support','classroom-management'].filter(k=>schoolServiceProjection(model,k==='classroom-management'?'classroom':k,schoolP3Options())).map(k=>[k,({attendance:'Attendance',movements:'Student Movements',support:'Student Support','classroom-management':'Classroom Management'})[k]])];
   heading.insertAdjacentHTML('beforeend','<nav class="workspace-nav" aria-label="Delegated directory sections">'+routes.map(([id,label])=>'<button type="button" class="secondary" data-school-p2-page="'+id+'" aria-current="'+(schoolP2DelegatedPage===id?'page':'false')+'">'+label+'</button>').join('')+'</nav>');
   const page=schoolP2DelegatedPage;if(page){app.innerHTML=(app.querySelector('#notice')?.outerHTML||'')+heading.outerHTML+(['dashboard','workforce','alerts','reports'].includes(page)?schoolP4Workflow(page):page==='classes'?schoolP2ClassContent():page==='timetable'?schoolP2MasterContent():['attendance','movements','support','classroom-management'].includes(page)?schoolP3Workflow(page==='classroom-management'?'classroom':page):schoolP2Directory(page))}return;
  }
@@ -2262,7 +2262,8 @@ render=function(){
   if(context?.matches('p.muted'))copy.append(context);
   return;
  }
- app.querySelector('.rf-class-workspace,.rf-staff-finder,.rf-service-workspace')?.insertAdjacentHTML('beforebegin','<div class="rfw-return"><button type="button" class="rfsf-button" data-school-r3-return data-school-r3-source="'+esc(back.page)+'">Back to '+(back.page==='schedule'?'Daily Schedule':'Master Timetable')+'</button></div>');
+ const dialog=app.querySelector('[data-rfw-dialog]'),target=dialog||app.querySelector('.rf-class-workspace,.rf-staff-finder,.rf-service-workspace');
+ target?.insertAdjacentHTML(dialog?'beforeend':'beforebegin','<div class="rfw-return"><button type="button" class="rfsf-button" data-school-r3-return data-school-r3-source="'+esc(back.page)+'">Back to '+(back.page==='schedule'?'Daily Schedule':'Master Timetable')+'</button></div>');
 };
 document.addEventListener('click',e=>{
  if(!e.target.closest?.('[data-school-r3-return]'))return;
@@ -2284,7 +2285,7 @@ if(params.get('serviceState')){schoolP3Stamp=JSON.stringify([session,schoolP3Opt
 const schoolR4Render=render;render=function(){schoolR4Render();if(schoolR4Prepare){const f=app.querySelector('#support'),ctx=schoolP2Context();if(f&&schoolP3Options().mode==='teacher'&&ctx?.people.some(p=>p.id===schoolR4Prepare.studentId)){f.elements.student.value=schoolR4Prepare.studentId;f.elements.kind.value=schoolR4Prepare.kind;f.querySelector('#referral-fields').hidden=false;f.querySelector('[name=priority]')?.closest('label')?.toggleAttribute('hidden',schoolR4Prepare.kind!=='Referral');f.elements.note.value='';schoolR4Prepare=null}}
  if(schoolR4Return&&schoolR4Return.stamp!==JSON.stringify([session,leaderMode,delegationMode,delegationId]))schoolR4Return=null;
  if(schoolR4Return&&['students','classes'].includes(schoolP2Page())){
-  const dialog=app.querySelector('[data-rfstu-modal]'),returnControl='<div class="rfw-return"><button type="button" class="rfsf-button" data-school-service-return>Back to student service review</button></div>';
+  const dialog=app.querySelector('[data-rfw-dialog],[data-rfstu-modal]'),returnControl='<div class="rfw-return"><button type="button" class="rfsf-button" data-school-service-return>Back to student service review</button></div>';
   if(dialog)dialog.insertAdjacentHTML('beforeend',returnControl);
   else app.querySelector('.rf-student-finder,.rf-class-workspace')?.insertAdjacentHTML('beforebegin',returnControl);
  }
@@ -2308,7 +2309,7 @@ function schoolRenderNotificationBadge(){
 document.addEventListener('click',e=>{if(!e.target.closest?.('[data-school-day-updates]'))return;e.preventDefault();e.stopImmediatePropagation();try{checkCurrent();if(!session&&view==='rehearsal')fail('Sign in to review your alerts.');const counts=schoolNotificationSummary(model,schoolP3Options());if(!counts)fail('The current responsibility is unavailable.');schoolPersonalPage='';schoolP4States.alerts={...schoolServices.state(),tab:'all'};if(!session){schoolP2AdminNavigate('alerts','');return}if(delegationMode)schoolP2DelegatedPage='alerts';else if(leaderMode&&schoolLeadershipAssignment(model,session))leaderPage='alerts';else staffPage='alerts';render();const heading=app.querySelector('.rf-service-heading h2')||app.querySelector('h1');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}}catch(err){message(err.message,true);showNotice()}},true);
 const schoolPageTitles={
  accounts:'Account Management',alerts:'Staff updates',attendance:'Attendance Overview',audit:'Audit & Activity',
- classes:'Class Management','classroom-management':'Classroom Management',dashboard:'Dashboard',leadership:'Leadership Management',
+ classes:'Class Finder','classroom-management':'Classroom Management',dashboard:'Dashboard',leadership:'Leadership Management',
  management:'Delegated Management',master:'Master Timetable',movements:'↔ Student Movements',overview:'Dashboard',
  permissions:'Roles & Permissions',rehearsal:'Staff Rehearsal',reports:'Reports & Analytics',roles:'Roles & Permissions',
  schedule:'Daily Schedule',security:'Audit & Activity',settings:'Settings',staff:'Staff Management',

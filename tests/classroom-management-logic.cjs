@@ -15,7 +15,7 @@ const rfuActiveClasses=()=>[{code:'M8',subject:'Mathematics',year:8},{code:'E9',
 const rfuClassAllowed=(c,g)=>g.scope==='school'||g.scope==='assigned'&&c.code==='M8'||g.scope==='year'&&String(c.year)===config.year||g.scope==='faculty'&&c.subject===config.faculty;
 const checks=[];function check(name,v){if(!v)throw Error(name);checks.push(name)}
 const teacher=rfCompactGroups('teacher',['finder','classroom-management','seating-plans','class-lists','timetable']);
-check('Class Management stands alone',teacher.find(g=>g.label==='Class Management').routes.join(',')==='finder');
+check('Class Finder stands alone',teacher.find(g=>g.label==='Class Finder').routes.join(',')==='finder');
 check('Teacher Dashboard removed',!rfCompactGroups('teacher',['home','timetable']).some(g=>g.moduleId==='dashboard'));
 check('Aide Dashboard removed',!rfCompactGroups('staff',['dashboard','schedule'],['aide']).some(g=>g.moduleId==='dashboard'));
 check('Leadership Dashboard retained',rfCompactGroups('staff',['dashboard','schedule'],['principal']).some(g=>g.moduleId==='dashboard'));

@@ -26,7 +26,7 @@
 .rfsf-search-icon{position:absolute;left:13px;color:var(--sf-muted);display:flex;pointer-events:none}
 .rf-staff-finder .rfsf-search input{display:block;width:100%;max-width:none;min-height:48px;border:1px solid var(--sf-line);border-radius:9px;background:var(--sf-bg);color:var(--sf-ink);font:inherit;font-size:15px;padding:11px 45px 11px 42px}
 .rfsf-search input::-webkit-search-cancel-button{display:none}
-.rf-staff-finder [data-rfsf-clear]{position:absolute;right:5px;display:grid;place-items:center;border:0;background:transparent;padding:7px;width:39px;height:39px;min-height:0;color:var(--sf-muted);border-radius:6px}
+.rf-staff-finder :is([data-rfsf-clear],.rfsf-search-clear){position:absolute;right:5px;display:grid;place-items:center;border:0;background:transparent;padding:7px;width:39px;height:39px;min-height:0;color:var(--sf-muted);border-radius:6px}
 .rfsf-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .rf-staff-finder .rfsf-filters select,.rf-staff-finder .rfsf-dates input{width:100%;min-height:40px;border:1px solid var(--sf-line);border-radius:7px;background:var(--sf-bg);color:var(--sf-ink);padding:8px 10px;font:inherit;max-width:none}
 .rfsf-empty{display:grid;justify-items:center;text-align:center;padding:clamp(24px,5vw,52px) 14px;background:var(--sf-soft);border:1px dashed var(--sf-line);border-radius:10px;gap:9px;color:var(--sf-muted)}
@@ -66,7 +66,7 @@
 
 .rfsf-search-group{display:grid;gap:6px}
 .rf-staff-finder .rfsf-search input{font-weight:400}
-.rf-staff-finder [data-rfsf-clear][hidden]{display:none!important}
+.rf-staff-finder :is([data-rfsf-clear],.rfsf-search-clear)[hidden]{display:none!important}
 .rf-staff-finder .rfsf-summary-chip[data-rfsf-summary=active] strong{color:var(--sf-good)}
 .rf-staff-finder .rfsf-summary-chip[data-rfsf-summary=pending] strong{color:var(--sf-warn)}
 .rfsf-fields{grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -159,7 +159,7 @@
 /* Search uses the workspace width; the selected record sits in the native top layer. */
 .rfstu-workspace .rfstu-directory {display:grid}
 .rfstu-workspace[data-rfsf-profile] .rfstu-directory {display:grid}
-.rf-student-finder :is(.rfstu-modal,.rfstu-pass-modal) {
+.rf-staff-finder :is(.rfstu-modal,.rfstu-pass-modal) {
  box-sizing:border-box;
  width:min(480px,calc(100% - 24px));
  max-width:none;
@@ -174,12 +174,12 @@
  color:var(--sf-ink);
  box-shadow:0 16px 48px rgb(17 35 50 / 18%);
 }
-.rf-student-finder :is(.rfstu-modal,.rfstu-pass-modal)::backdrop {background:rgb(17 35 50 / 48%)}
+.rf-staff-finder :is(.rfstu-modal,.rfstu-pass-modal)::backdrop {background:rgb(17 35 50 / 48%)}
 .rfstu-modal .rfstu-record-body {grid-template-columns:minmax(0,1fr)}
 .rfstu-modal .rfstu-section-nav {grid-template-columns:repeat(2,minmax(0,1fr))}
 .rfstu-modal .rfstu-section-nav > div + div {border-top:0;padding-top:0}
 .rfstu-modal .rfstu-section-nav button {min-height:40px}
-.rf-student-finder :is(.rfstu-modal,.rfstu-pass-modal) .rf-ui-header {
+.rf-staff-finder :is(.rfstu-modal,.rfstu-pass-modal) .rf-ui-header {
  display:flex;
  align-items:center;
  justify-content:space-between;
@@ -188,8 +188,8 @@
  color:inherit;
  padding:0;
 }
-.rf-student-finder :is(.rfstu-modal,.rfstu-pass-modal) .rf-ui-header h2 {margin:0;font-size:17px;color:inherit}
-.rf-student-finder :is(.rfstu-modal,.rfstu-pass-modal) .rf-ui-close {
+.rf-staff-finder :is(.rfstu-modal,.rfstu-pass-modal) .rf-ui-header h2 {margin:0;font-size:17px;color:inherit}
+.rf-staff-finder :is(.rfstu-modal,.rfstu-pass-modal) .rf-ui-close {
  display:grid;
  place-items:center;
  flex:none;
