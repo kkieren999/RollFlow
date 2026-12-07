@@ -30,8 +30,14 @@ const dir=process.env.RF_PHASE2_SCREENSHOTS;
    await fit(p,id+' '+kind);
   }
   if(await route('master').count()){
-   await route('master').click();await p.getByRole('button',{name:'Day / week timetable',exact:true}).click();await p.locator('[data-rfw-filter=date]').fill(DAY);await p.getByRole('button',{name:'Week',exact:true}).click();assert.equal(await p.locator('.rfw-day').count(),5);await fit(p,id+' week');
-   if(['teacher','principal','admin','aide'].includes(id))for(const width of [1440,820,390]){await p.setViewportSize({width,height:1000});await fit(p,id+' '+width);await capture(p,'legacy-'+id+'-week-'+width)}
+   await route('master').click();
+   assert.equal(await p.getByRole('button',{name:'Day / week timetable',exact:true}).count(),0);
+   assert.equal(await p.getByRole('button',{name:'Full planning grid',exact:true}).count(),0);
+   assert(await p.locator('.rf-master-year-grid').isVisible());
+   await p.locator('.rf-master-tile').first().click();
+   assert(await p.locator('.rf-master-year-results table').isVisible());
+   await fit(p,id+' year-level tiles');
+   if(['teacher','principal','admin','aide'].includes(id))for(const width of [1440,820,390]){await p.setViewportSize({width,height:1000});await fit(p,id+' '+width);await capture(p,'legacy-'+id+'-year-tiles-'+width)}
   }
   await c.close();
  }

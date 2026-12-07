@@ -8,11 +8,75 @@ for(const role of ['teacher','hod','aide','admin']){
  stage='training '+role;const c=await browser.newContext({viewport:{width:1440,height:1000}}),p=await c.newPage();monitor(p);await p.clock.setFixedTime(new Date(NOW));await p.goto(url);await p.locator('#demo-username').fill(role);await p.locator('#demo-password').fill(role);await p.locator('#demo-login-form button[type=submit]').click();
  const attr=role==='teacher'?'data-nav':role==='admin'?'data-admin-page':'data-rfu-page',nav=id=>p.locator('.nav-primary ['+attr+'="'+id+'"]');
  if(await nav('master').count()){
- await nav('master').click();await p.locator('[data-rf-p2-master=browse]').click();await p.locator('[data-rfw-filter=date]').fill(DAY);
- for(const view of ['year','staff','classes','rooms','school']){await p.locator('[data-rfw-view='+view+']').click();assert.equal(await p.locator('[data-rfw-view='+view+']').getAttribute('aria-pressed'),'true');assert(await p.locator('[data-rfw-lesson-card]').count())}
- await p.locator('[data-rfw-density=compact]').click();assert.equal(await p.locator('[data-rfw-kind=timetable]').getAttribute('data-rfw-spacing'),'compact');await openDetails(p);
- const link=p.locator('[data-rfw-action=class]').filter({visible:true}).first();if(await link.count()){await link.click();await p.locator('[data-rf-r3-return]').click();assert.equal(await p.locator('[data-rfw-filter=date]').inputValue(),DAY);assert.equal(await p.locator('[data-rfw-density=compact]').getAttribute('aria-pressed'),'true')}
- await p.getByRole('button',{name:'Week',exact:true}).click();for(const width of [1440,820,390]){await p.setViewportSize({width,height:1000});await fit(p,stage);await p.screenshot({path:path.join(out,'training-'+role+'-'+width+'.png'),animations:'disabled'})}
+ await nav('master').click();
+ assert.equal(await p.locator('[data-rf-p2-master], [data-rfa-action=master-mode], .rf-room-notices').count(),0);
+ const period=p.getByRole('combobox',{name:'Change teaching period'}),search=p.getByRole('searchbox',{name:'Search timetable'});
+ assert(await period.isVisible());
+ const actions=p.getByRole('dialog',{name:'Class actions'});
+ const close=actions.getByRole('button',{name:'Close',exact:true});
+ const findLesson=async action=>{
+  for(const value of await period.locator('option').evaluateAll(options=>options.map(option=>option.value))){
+   await period.selectOption(value);
+   const all=p.getByRole('button',{name:'Select all',exact:true});
+   if(!await all.count())continue;
+   await all.click();
+   for(const trigger of await p.getByRole('button',{name:/Class actions for /}).all()){
+    const code=(await trigger.getAttribute('aria-label')).replace('Class actions for ','');
+    await trigger.focus();
+    await p.keyboard.press('Enter');
+    assert(await actions.isVisible());
+    if(await actions.getByRole('button',{name:action,exact:true}).isEnabled())return {code,period:value,trigger};
+    await close.click();
+   }
+  }
+  assert.fail('No scheduled lesson has '+action);
+ };
+ const sample=await findLesson(role==='teacher'?'Mark roll':'Change room');
+ assert((await actions.innerText()).includes(sample.code));
+ assert.equal(await actions.getByRole('button').count(),4,'Three actions and the close control');
+ const rollAction=actions.getByRole('button',{name:'Mark roll',exact:true});
+ const changeRoom=actions.getByRole('button',{name:'Change room',exact:true});
+ if(role==='teacher'){
+  assert(await rollAction.isEnabled());
+  await rollAction.click();
+  const roll=p.getByRole('dialog',{name:'Take attendance'});
+  assert(await roll.isVisible());
+  assert((await roll.innerText()).includes(sample.code));
+  await roll.press('Escape');
+ }else{
+  assert(await rollAction.isDisabled(),'Timetable access alone cannot grant attendance authority');
+  await changeRoom.click();
+  const room=p.getByRole('dialog',{name:'Change room'});
+  assert(await room.isVisible());
+  assert((await room.innerText()).includes(sample.code));
+  await room.getByRole('button',{name:'Cancel',exact:true}).click();
+ }
+ if(role==='teacher'){
+  const candidate=await findLesson('Pin to Supervisions');
+  const pinTrigger=candidate.trigger;
+  const pin=actions.getByRole('button',{name:'Pin to Supervisions',exact:true});
+  await pin.click();
+  assert(await actions.getByRole('button',{name:'Unpin from Supervisions',exact:true}).isVisible());
+  await actions.getByRole('button',{name:'Close',exact:true}).click();
+  assert(await pinTrigger.evaluate(el=>el===document.activeElement));
+  await nav('timetable').click();
+  const schedulePeriod=candidate.period==='ROLL'?'0':candidate.period;
+  const pinned=p.locator('[data-timetable-class="'+candidate.code+'"][data-timetable-date="'+DAY+'"][data-rf-period="'+schedulePeriod+'"]');
+  assert(await pinned.getByText('PINNED CLASS',{exact:true}).isVisible());
+  assert.equal(await pinned.locator('[data-open-report]').count(),0,'A pin alone cannot create a roll action');
+  await nav('master').click();
+  await period.selectOption(candidate.period);
+  await search.fill(candidate.code);
+  await p.getByRole('button',{name:'Class actions for '+candidate.code,exact:true}).click();
+  await actions.getByRole('button',{name:'Unpin from Supervisions',exact:true}).click();
+  assert(await pin.isVisible());
+  await actions.press('Escape');
+ }
+ for(const width of [1440,820,390]){
+  await p.setViewportSize({width,height:1000});
+  await fit(p,stage);
+  await p.screenshot({path:path.join(out,'training-'+role+'-'+width+'.png'),animations:'disabled'});
+ }
  }
  await p.setViewportSize({width:1440,height:1000});const schedule=role==='teacher'?'timetable':'schedule';if(await nav(schedule).count()){await nav(schedule).click();assert.equal(await p.locator('[data-rf-r3-view]').count(),0,'Daily Schedule has no secondary view buttons');if(role==='aide')assert.equal(await p.locator('[data-rf-teaching-roll]').count(),0,'Schedule access cannot create teaching authority');if(role==='teacher'){
  assert.equal(await p.locator('.rfw-schedule-detail').count(),0,'Day hides expandable lesson details');
