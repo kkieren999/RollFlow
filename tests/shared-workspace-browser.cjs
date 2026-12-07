@@ -60,6 +60,14 @@ async function run(){
    const moduleIds=await page.locator('.nav-primary button').evaluateAll(bs=>bs.map(b=>b.dataset.rfModule));
    assert.equal(new Set(moduleIds).size,moduleIds.length,id+' one destination per canonical workspace');
    assert(moduleIds.every(Boolean),id+' all destinations use the canonical registry');
+   if(id==='aide'){
+    const navIcon=module=>page.locator('.nav-primary [data-rf-module="'+module+'"] .nav-icon svg');
+    for(const module of ['student-management','student-support']){
+     const person=navIcon(module).locator('circle[cx="9"][cy="7"]');
+     assert.equal(await person.count(),1,module+' uses the shared people icon');
+    }
+    assert.equal(await navIcon('class-management').locator('path[d="M9 4.5V3h6v1.5M9 15l2 2 4-4"]').count(),1,'Class Finder uses the shared class icon');
+   }
    if(['teacher','swilliams','learning','aide','relief'].includes(id))assert(!moduleIds.includes('master-timetable'),id+' has no Master Timetable');
    if(['teacher','swilliams','aide'].includes(id)){
     assert(!moduleIds.includes('dashboard'),id+' dashboard hidden');
