@@ -108,7 +108,15 @@ async function run(){
     const routes=await page.locator('.nav-primary button').evaluateAll((bs,a)=>bs.map(b=>b.getAttribute(a)).filter(Boolean),attr);
     for(const route of routes){
      stage='desktop '+route;
-     await page.locator('.nav-primary ['+attr+'="'+route+'"]').click();
+     const trigger=page.locator('.nav-primary ['+attr+'="'+route+'"]');
+     await trigger.click();
+     if(await trigger.getAttribute('aria-haspopup')==='dialog'){
+      const dialog=page.getByRole('dialog',{name:'Classroom Management'});
+      await dialog.getByRole('searchbox').waitFor();
+      await capture(page,id+'-desktop-'+route);
+      await dialog.getByRole('button',{name:'Close',exact:true}).click();
+      continue;
+     }
      assert((await page.locator('.content-shell>main').innerText()).trim().length>0,id+' '+route);
      await assertSearchFirstControls(page,id+' '+route);
      await capture(page,id+'-desktop-'+route);
