@@ -6,7 +6,13 @@ async function capture(p,name){if(screenshots){fs.mkdirSync(screenshots,{recursi
 async function login(p,url,id='admin'){await p.goto(url);await p.locator('#demo-username').fill(id);await p.locator('#demo-password').fill(id);await p.locator('#demo-login-form button[type=submit]').click();await p.locator('.rf-compact-account summary').waitFor()}
 async function goStaff(p){await p.locator('.nav-primary [data-admin-page=staff]').click();await query(p).waitFor();const filtered=await query(p).inputValue()||await root(p).locator('[data-rfsf-filter]').evaluateAll(xs=>xs.some(x=>x.value&&x.value!=='all'));if(!filtered)assert.equal(await root(p).locator('[data-rfsf-pick]').count(),0,'An empty finder never automatically displays staff records')}
 async function back(p){await root(p).locator('[data-rfsf-back]').click();await query(p).waitFor()}
-async function geo(p,name){const d=await root(p).evaluate(el=>({w:el.clientWidth,s:el.scrollWidth,r:el.getBoundingClientRect().right,v:innerWidth,doc:document.documentElement.scrollWidth,heading:el.querySelector('h2')?.getBoundingClientRect().width||0}));assert(d.s<=d.w+3&&d.r<=d.v+3&&d.doc<=d.v+3&&d.heading>=120,name+' overflow '+JSON.stringify(d))}
+async function geo(p,name){
+ const d=await root(p).evaluate(el=>{
+  const heading=el.querySelector('h2')||el.closest('#app')?.querySelector(':scope > .rf-workspace-heading h1');
+  return {w:el.clientWidth,s:el.scrollWidth,r:el.getBoundingClientRect().right,v:innerWidth,doc:document.documentElement.scrollWidth,heading:heading?.getBoundingClientRect().width||0};
+ });
+ assert(d.s<=d.w+3&&d.r<=d.v+3&&d.doc<=d.v+3&&d.heading>=120,name+' overflow '+JSON.stringify(d));
+}
 async function theme(p,v){await p.locator('.rf-compact-account summary').click();await p.locator('.rf-compact-account-panel').getByRole('button',{name:'My Preferences',exact:true}).click();await p.locator('[data-rf-personal-setting=theme]').selectOption(v);assert.equal(await p.locator('body').getAttribute('data-theme'),v)}
 async function run(){
  const local=process.env.RF_PUBLIC_URL?null:await startPublicServer({prefix:'/RollFlow/'}),url=process.env.RF_PUBLIC_URL||local.url;let browser,stage='launch';const errors=[];
