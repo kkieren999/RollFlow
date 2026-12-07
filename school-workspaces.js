@@ -83,7 +83,7 @@ function classIcon(large=false){
  return '<span class="rfsf-avatar'+(large?' rfsf-avatar-lg':'')+'" aria-hidden="true">'+UI.finderIcon('book')+'</span>';
 }
 function classResults(ctx,s){
- if(!s.query.trim())return '';
+ if(!s.query.trim())return '<div class="rfsf-empty"><span>'+UI.finderIcon('search')+'</span><strong>Find a class to get started</strong><p>Enter a class code, name, subject or teacher. The full class list stays hidden.</p></div>';
  const rows=classMatches(ctx,s),visible=rows.slice(0,s.resultLimit);
  if(!rows.length)return '<div class="rfsf-empty"><span>'+UI.finderIcon('search')+'</span><strong>No matching classes</strong><p>Try another class code, subject or teacher.</p></div>';
  const meta=c=>[c.subject,year(c.year),(c.staffIds||[]).map(id=>person(ctx,id)).join(', ')].filter(Boolean).join(' · ');
@@ -96,7 +96,7 @@ function classResults(ctx,s){
 }
 function classDirectory(ctx,s){
  const heading='<section class="rfsf-panel rfsf-intro"><div class="rfsf-heading"><div><h2>Class Finder</h2></div><div class="rfsf-actions">'+(ctx.actions||[]).map(a=>button(a.label,'data-rfw-action="'+esc(a.id)+'"')).join('')+'</div></div></section>';
- const search=UI.finderSearch({id:'rfw-query',label:'Class code, subject or teacher',searchLabel:'Search classes by code, name, subject or teacher',placeholder:'Search class code, subject or teacher…',query:s.query,queryAttribute:'data-rfw-query',clearAttribute:'data-rfw-clear-search',clearLabel:'Clear class search'});
+ const search=UI.finderSearch({id:'rfw-query',label:'Class code, subject or teacher',searchLabel:'Search classes by code, name, subject or teacher',placeholder:'Search class code, name, subject or teacher…',query:s.query,queryAttribute:'data-rfw-query',clearAttribute:'data-rfw-clear-search',clearLabel:'Clear class search'});
  return '<div class="rfstu-directory">'+heading+'<section class="rfsf-panel rfsf-find">'+search+'<div class="rf-class-results" data-rfw-results aria-label="Class search results">'+classResults(ctx,s)+'</div><span class="rfsf-sr" role="status" data-rfw-announcement></span></section></div>';
 }
 function classActionDialog({source,container=source.ownerDocument.body,klass,lessons,availability,perform,printRoll,now=Date.now()}){
