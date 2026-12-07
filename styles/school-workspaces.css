@@ -174,7 +174,6 @@ body[data-theme="Dark"] .rf-modern-page[data-rf-modern="timetable"] .rf-timetabl
 .rf-class-actions .rf-ui-footer button {width:100%}
 .rf-class-action-status {margin:0}
 .rf-class-action-status:empty {display:none}
-.rf-class-workspace .rf-class-record {width:min(680px,calc(100% - 24px))}
 .rf-class-record .rfstu-section-nav {grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr))}
 .rf-class-record .rfstu-section-nav .rfsf-button {justify-content:flex-start}
 .rf-class-record #rfw-panel {padding:14px}
@@ -224,7 +223,6 @@ body :is(.day-lesson,.rfw-lesson).rf-activity-session{border:1px solid color-mix
 .rf-activity-session .lesson-details h3{margin:0;overflow-wrap:anywhere}
 .rf-activity-session .lesson-details p{overflow-wrap:anywhere}
 .rf-activity-session .lesson-actions,.rf-activity-mark>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.rf-activity-roll.rf-ui-dialog{width:min(650px,calc(100% - 20px))}
 .rf-activity-mark{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--rf-border)}
 .rf-activity-mark [aria-pressed=true]{border-color:var(--rf-action);background:var(--rf-success-bg);color:var(--rf-success-text)}
 .rf-activity-mark [aria-pressed=true]:disabled{opacity:1}

@@ -245,10 +245,6 @@
   border-color: var(--rf-focus);
 }
 
-.rf-classroom-dialog.rf-ui-dialog {
-  width: min(760px, calc(100% - 24px));
-}
-
 .rf-classroom-dialog .rf-wiz {
   max-width: none;
   margin: 0;
@@ -412,8 +408,6 @@
 .rf-staff-update-dialog[open] {
   display: grid;
   gap: 12px;
-  width: min(480px, calc(100% - 20px));
-  max-height: 90dvh;
   padding: clamp(15px, 4vw, 23px);
   margin: auto;
   overflow: auto;
@@ -540,7 +534,6 @@
 .rf-exception-mark button { justify-self:start; margin-top:.2rem; }
 .rf-exception-row { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem 1rem; padding:.65rem .8rem; }
 .rf-exception-row > div:first-child { flex:1 1 9rem; overflow-wrap:anywhere; }
-.rf-exception-dialog { width:min(42rem,calc(100% - 2rem)); }
 .rf-exception-roll-list { max-height:60vh; overflow:auto; }
 .rf-exception-row[data-exception-highlight] { background:var(--rf-surface-subtle,#f1f5f9); }
 @media(max-width:700px) {
@@ -555,7 +548,6 @@
 .rf-absence-record details p{margin-top:5px}
 .rf-absence-record summary{color:var(--rf-success-text);cursor:pointer}
 .rf-absence-record>button{justify-self:start}
-.rf-absence-dialog{width:min(620px,calc(100% - 24px));box-sizing:border-box}
 .rf-absence-dialog .rf-ui-close{flex:none}
 .rf-absence-dialog fieldset{border:0;padding:0;margin:0;min-width:0}
 .rf-absence-dialog legend{font-weight:700;margin-bottom:6px}
