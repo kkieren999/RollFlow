@@ -86,3 +86,41 @@ body[data-theme=Dark] .rf-staff-finder .rfsf-primary{color:#18323d}
 .rf-student-finder img.rfstu-portrait{object-fit:cover}
 @media(max-width:900px){.rf-student-finder .rfsf-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:480px){.rf-student-finder .rfsf-filters{grid-template-columns:minmax(0,1fr)}}
+
+/* Keep the student directory and the active record in the same workspace. */
+.rfstu-workspace {container:rf-student-workspace / inline-size}
+.rfstu-layout {
+ display:grid;
+ grid-template-columns:minmax(300px,2fr) minmax(0,3fr);
+ align-items:start;
+ gap:14px;
+ min-width:0;
+}
+.rfstu-directory,.rfstu-record {display:grid;gap:10px;min-width:0}
+.rfstu-directory .rfsf-intro {padding:14px}
+.rfstu-directory .rfsf-find {padding:12px;gap:10px}
+.rfstu-directory .rfsf-summary {gap:5px}
+.rfstu-directory .rfsf-summary-chip {gap:5px;min-height:34px;padding:4px 7px;font-size:12px}
+.rfstu-directory .rfsf-summary-chip strong {font-size:13px}
+.rfstu-search-row {display:grid;grid-template-columns:minmax(0,1.7fr) minmax(95px,1fr);gap:8px;align-items:end}
+.rfstu-search-row > label {display:grid;gap:6px;margin:0;font-size:12px;font-weight:650}
+.rfstu-search-row > label select {width:100%;max-width:none;min-height:40px}
+.rfstu-directory .rfsf-filters {grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.rfstu-directory .rfsf-result[aria-pressed=true],
+.rfstu-directory .rfsf-name[aria-pressed=true] {
+ background:var(--sf-soft);
+ box-shadow:inset 3px 0 var(--sf-action);
+}
+.rfstu-record > .rfsf-back {justify-self:start}
+.rfstu-record .rfsf-profile-head {padding:14px}
+.rfstu-record .rfsf-person-head {flex-wrap:wrap}
+.rfstu-record .rfsf-person-head > div:nth-child(2) {min-width:0}
+.rfstu-record .rfsf-profile-actions {margin-inline-start:0}
+.rfstu-record .rfsf-tabs {flex-wrap:wrap}
+@container rf-student-workspace (max-width:760px) {
+ .rfstu-layout {grid-template-columns:minmax(0,1fr)}
+ .rfstu-workspace[data-rfsf-profile] .rfstu-directory,.rfstu-placeholder {display:none}
+}
+@container rf-student-workspace (max-width:420px) {
+ .rfstu-directory .rfsf-filters {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
