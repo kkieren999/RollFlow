@@ -985,14 +985,17 @@ function schoolActivityAccess(model,actor,now=new Date(),index=schoolIndex(model
   return {id:p.id,name:p.first+' '+p.last,preferred:p.preferred,year:p.year,group:p.group,classCodes:classes.map(c=>c.code),classes:[p.group,...classes.flatMap(c=>[c.code,c.subject,c.year+' '+c.subject])].filter(Boolean)};
  });
  const teachers=model.staff.filter(p=>p.active).map(p=>({id:p.id,name:p.first+' '+p.last,code:p.staffCode||p.id,classes:[p.id]}));
- return {actor,today:schoolToday(now),students,teachers,teacherName:id=>schoolActivityName(index.staff.get(id),id),available:(id,row)=>schoolActivityTeacherAvailable(model,id,row,index)};
+ const periodsOn=date=>schoolP2Activity().periods((index.byDate.get(date)||[]).filter(l=>!/\b(break|recess|lunch|interval)\b/i.test(l.period)).map(l=>({
+  label:/^P?\d+$/i.test(l.period)?'Period '+l.period.replace(/^P/i,''):l.period,start:l.start,end:l.end
+ })));
+ return {actor,today:schoolToday(now),students,teachers,periodsOn,teacherName:id=>schoolActivityName(index.staff.get(id),id),available:(id,row)=>schoolActivityTeacherAvailable(model,id,row,index)};
 }
 function schoolWorkspaceModule(){return typeof module!=='undefined'&&module.exports?require('./school-workspaces.js'):window.RollFlowSchoolWorkspaces}
 function schoolP2Activity(){return schoolWorkspaceModule().activity}
 function schoolActivityName(p,id){return p?p.first+' '+p.last:id}
 function schoolCreateActivity(model,actor,input,id,now=new Date()){
  const entries=schoolP2Activity().create(schoolServiceArray(model,'activitySessions'),schoolActivityAccess(model,actor,now),input,{id,now});
- return schoolSystemEvent({...model,activitySessions:entries},'Created activity session','Class Creator','Assigned to '+input.teachers.length+' teachers',now,'attendance',actor);
+ return schoolSystemEvent({...model,activitySessions:entries},'Created activity schedule','Class Creator',input.schedule.length+' school days · '+input.teachers.length+' assigned teachers',now,'attendance',actor);
 }
 function schoolSubmitActivity(model,actor,id,marks,now=new Date()){
  const user=schoolIndex(model).staff.get(actor);
@@ -2545,7 +2548,7 @@ function schoolMountActivityCreator(){
   checkCurrent();
   if(access.actor!==session||schoolP3Options().mode!=='leadership'||schoolP2Page()!=='class-creator')fail('Class Creator is no longer available.');
   persist(schoolCreateActivity(model,session,input,crypto.randomUUID()));
-  message(input.teachers.length?'Activity session added to the assigned teachers’ schedules.':'Activity session saved. Needs a teacher.');
+  message(input.teachers.length?'Activity added to the assigned teachers’ schedules.':'Activity saved. Needs a teacher.');
   render();
  },{rows:schoolServiceArray(model,'activitySessions'),assign:(id,teachers)=>{
   checkCurrent();

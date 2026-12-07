@@ -615,15 +615,27 @@ console.log('Absence explanation scope, original marks, duplicate protection, sn
  const {schoolCreateActivity,schoolSubmitActivity}=require('../school-sandbox.js');
  const now=new Date('2026-12-01T02:00:00Z');
  const school=schoolSetLeadership({ ...published,staff:published.staff.map(p=>({...p,active:true,changed:true})) },'DEMO-T001','hod','English',now);
- const input={title:'Lab workshop',date:'2026-12-01',start:'12:15',end:'12:45',room:'Science lab',teachers:['DEMO-T001','DEMO-T002'],students:['DEMO-S002']};
+ const date='2026-12-01',otherDate='2026-12-02';
+ const nextLesson={...school.lessons[0],date:otherDate,start:'09:30',end:'10:00'};
+ nextLesson.key=JSON.stringify([nextLesson.date,nextLesson.code,nextLesson.period,nextLesson.start,nextLesson.end,nextLesson.staff,nextLesson.room]);
+ school.lessons=[...school.lessons,nextLesson];
+ const input={title:'Lab workshop',schedule:[{date,allDay:true},{date:otherDate,allDay:true}],room:'Science lab',teachers:['DEMO-T001','DEMO-T002'],students:['DEMO-S002']};
  assert.throws(()=>schoolCreateActivity(school,'DEMO-T002',input,'activity:1',now),/leadership/);
  assert.throws(()=>schoolCreateActivity(school,'DEMO-T001',{...input,students:['DEMO-S003']},'activity:1',now),/authorised roster/);
+ assert.throws(()=>schoolCreateActivity(school,'DEMO-T001',{...input,schedule:[{date,allDay:true},{date,allDay:true}]},'activity:1',now),/each school day once/);
+ assert.throws(()=>schoolCreateActivity(school,'DEMO-T001',{...input,schedule:[{date,periodIds:['unknown']}]},'activity:1',now),/Choose periods/);
+ const unavailable=schoolRecordAbsence(school,'DEMO-T002',otherDate,now);
+ assert.throws(()=>schoolCreateActivity(unavailable,'DEMO-T001',input,'activity:1',now),/available for all selected periods/);
  const created=schoolCreateActivity(school,'DEMO-T001',input,'activity:1',now);
+ assert.deepEqual(created.activitySessions.map(({date,start,allDay})=>[date,start,allDay]),[[date,'09:00',true],[otherDate,'09:30',true]]);
  const marked=schoolSubmitActivity(created,'DEMO-T002','activity:1',{'DEMO-S002':'P'},now);
+ assert.equal(marked.activitySessions[1].receipt,undefined);
  assert.equal(marked.attendance,school.attendance);
  assert.deepEqual(marked.activitySessions[0].receipt,{actor:'DEMO-T002',at:now.toISOString(),marks:{'DEMO-S002':'P'}});
  assert.throws(()=>schoolSubmitActivity(marked,'DEMO-T001','activity:1',{'DEMO-S002':'A'},now),/already submitted/);
  assert.deepEqual(restoreSnapshot(JSON.stringify({profile,school:marked})).school.activitySessions,marked.activitySessions);
+ const {periods,allDay,...legacy}=marked.activitySessions[0];
+ assert.deepEqual(restoreSnapshot(JSON.stringify({profile,school:{...marked,activitySessions:[legacy]}})).school.activitySessions,[legacy]);
  assert.deepEqual(preparePublication(marked,m,profile).activitySessions,marked.activitySessions);
  console.log('Activity sessions enforce leadership scope, share one receipt and survive snapshot restore.');
 }
@@ -633,11 +645,12 @@ console.log('Absence explanation scope, original marks, duplicate protection, sn
  const {activity}=require('../school-workspaces.js');
  const now=new Date('2026-12-01T02:00:00Z');
  const school=schoolSetLeadership({...published,attendance:{},attendanceReceipts:{},staff:published.staff.map(p=>({...p,active:true,changed:true}))},'DEMO-T001','principal','',now);
- const input={title:'Maths workshop',date:'2026-12-01',start:'09:05',end:'09:30',room:'',teachers:[],students:['DEMO-S001','DEMO-S002']};
+ const date='2026-12-01',periodIds=[JSON.stringify(['Period 1','09:00','10:10'])];
+ const input={title:'Maths workshop',schedule:[{date,periodIds}],room:'',teachers:[],students:['DEMO-S001','DEMO-S002']};
  const unassigned=schoolCreateActivity(school,'DEMO-T001',input,'activity:1',now);
  assert.deepEqual(restoreSnapshot(JSON.stringify({profile,school:unassigned})).school.activitySessions[0].teachers,[]);
  const assigned=schoolAssignActivity(unassigned,'DEMO-T001','activity:1',['DEMO-T002'],now);
- const absent=schoolRecordAbsence(assigned,'DEMO-T002',input.date,now);
+ const absent=schoolRecordAbsence(assigned,'DEMO-T002',date,now);
  assert.throws(()=>schoolAssignActivity(absent,'DEMO-T001','activity:1',['DEMO-T002'],now),/available teacher/);
  assert.throws(()=>schoolSubmitActivity(absent,'DEMO-T002','activity:1',{'DEMO-S001':'P','DEMO-S002':'A'},now),/unavailable/);
  const reassigned=schoolAssignActivity(absent,'DEMO-T001','activity:1',['DEMO-T001'],now);
@@ -646,7 +659,7 @@ console.log('Absence explanation scope, original marks, duplicate protection, sn
  assert.match(activity.badge(activity.notes(unassigned.activitySessions,lesson),'DEMO-S001'),/Scheduled for Maths workshop/);
  assert.match(activity.badge(activity.notes(marked.activitySessions,lesson),'DEMO-S001'),/Present at Maths workshop/);
  assert.match(activity.badge(activity.notes(marked.activitySessions,lesson),'DEMO-S002'),/Absent from Maths workshop/);
- assert.equal(activity.notes(marked.activitySessions,{...lesson,start:'09:30',end:'11:00'}).size,0);
+ assert.equal(activity.notes(marked.activitySessions,{...lesson,start:'10:10',end:'11:00'}).size,0);
  assert.equal(marked.attendance,school.attendance);
 
  const other={...school.lessons.find(l=>l.code==='DEMO-MAT8'),staff:lesson.staff};

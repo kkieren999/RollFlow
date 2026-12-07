@@ -261,7 +261,7 @@
 }
 </style>
 <link rel="stylesheet" href="styles/admin-dashboard.css?v=brand-5-1"><script src="admin-dashboard.js?v=record-search-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=class-finder-1"><script src="render-read-cache.js?v=nav-performance-1"></script><script src="workspace-ui.js?v=roll-success-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=staff-updates-1"></script>
-<script src="student-services.js?v=attendance-exceptions-list-1"></script><link rel="stylesheet" href="styles/student-services.css?v=attendance-exceptions-list-1"><script src="school-workspaces.js?v=creator-search-first-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=creator-search-first-1"><script src="staff-finder.js?v=record-search-1"></script><script src="school-sandbox.js?v=creator-search-first-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=activity-session-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=brand-5-1"><script defer src="smart-select.js?v=record-search-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=roll-success-1">
+<script src="student-services.js?v=attendance-exceptions-list-1"></script><link rel="stylesheet" href="styles/student-services.css?v=attendance-exceptions-list-1"><script src="school-workspaces.js?v=activity-periods-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=activity-periods-1"><script src="staff-finder.js?v=record-search-1"></script><script src="school-sandbox.js?v=activity-periods-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=activity-session-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=brand-5-1"><script defer src="smart-select.js?v=record-search-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=roll-success-1">
 <style>
 #overlay.rf-teaching-popup:not([open]) {display:none}
 #overlay.rf-teaching-popup {
@@ -6287,7 +6287,7 @@ function rfActivityPeriodWindow(period,legacy=false){
  return {start:hhmm(times[0]),end:hhmm(times[1])};
 }
 function rfActivityRollNotes(date,period,legacy=false){
- return rfActivityUI.notes(rfActivityRows(),{date,...rfActivityPeriodWindow(period,legacy)});
+ return rfActivityUI.notes(rfActivityRows(),{date,key:rfRoomPeriod(period),...rfActivityPeriodWindow(period,legacy)});
 }
 function rfActivityTeacherAvailable(id,row,records=rfuRecords()){
  return rfActivityCanTeach(id)&&!records.some(r=>{
@@ -6295,7 +6295,7 @@ function rfActivityTeacherAvailable(id,row,records=rfuRecords()){
   const period=r.period||String(r.detail||'').match(/Period\s+(\d+)/i)?.[1];
   if(!period||!row.start||!row.end)return true;
   const time=rfActivityPeriodWindow(period);
-  return !time.start||rfActivityUI.overlaps(row,time);
+  return !time.start||rfActivityUI.overlaps(row,{...time,key:rfRoomPeriod(period)});
  });
 }
 function rfCombinedLessons(date,period,actor=rfuActor){
@@ -6351,17 +6351,25 @@ function rfActivityCanTeach(id=rfuActor){return rfTeachingMode(id)!=='none'&&rfu
 function rfTeacherActivities(date){
  return rfActivityCanTeach()?rfActivityRows().filter(r=>(!date||r.date===date)&&r.teachers.includes(rfuActor)):[];
 }
-function rfActivityAccess(date=brisbaneToday()){
- if(demoRole!=='staff'||!rfuCan('class-creator',['create']))return null;
+function rfActivityStudents(date){
  const codes=new Map(rfuClasses('students').map(c=>[c.code,c])),byStudent=new Map();
  for(const e of planning.enrolments){
   const c=codes.get(e.classCode);if(!c||e.start>date||e.end&&e.end<date)continue;
   if(!byStudent.has(e.studentId))byStudent.set(e.studentId,new Set());
   byStudent.get(e.studentId).add(c.code);byStudent.get(e.studentId).add(c.name);byStudent.get(e.studentId).add(c.year+' '+c.subject);
  }
- const students=rfuStudents('students').filter(p=>(!p.enrolled||p.enrolled<=date)&&(!p.left||date<=p.left)).map(p=>{const classes=[...(byStudent.get(p.id)||[])];return {id:p.id,name:rfuStudentName(p.id),preferred:p.preferred,year:p.year,group:p.group,classCodes:classes.filter(code=>codes.has(code)),classes:[p.group,...classes].filter(Boolean)}});
+ return rfuStudents('students').filter(p=>(!p.enrolled||p.enrolled<=date)&&(!p.left||date<=p.left)).map(p=>{const classes=[...(byStudent.get(p.id)||[])];return {id:p.id,name:rfuStudentName(p.id),preferred:p.preferred,year:p.year,group:p.group,classCodes:classes.filter(code=>codes.has(code)),classes:[p.group,...classes].filter(Boolean)}});
+}
+function rfActivityPeriods(date){
+ if(sarahSchoolStatus(date))return [];
+ const options=planning.periods.filter(p=>p.active!==false&&!isMasterBreak(p)).map(p=>({label:p.label,key:rfRoomPeriod(p.code),start:p.start,end:p.end}));
+ if(!planning.periods.some(p=>rfRoomPeriod(p.code)==='5')&&SARAH_2026_WEEKLY[weekdayFor(date)]?.[5])options.push({label:'Period 5',key:'5',...rfActivityPeriodWindow('5',true)});
+ return rfActivityUI.periods(options);
+}
+function rfActivityAccess(date=brisbaneToday()){
+ if(demoRole!=='staff'||!rfuCan('class-creator',['create']))return null;
  const teachers=RFU_IDENTITIES.filter(p=>rfActivityCanTeach(p.id)).map(p=>({id:p.id,name:p.name,code:previewStaff.find(s=>s.username===p.id)?.id||p.id,classes:[p.id]}));
- const records=rfuRecords();return {actor:rfuActor,today:brisbaneToday(),students,teachers,teacherName:rfuStaffName,available:(id,row)=>rfActivityTeacherAvailable(id,row,records)};
+ const records=rfuRecords();return {actor:rfuActor,today:brisbaneToday(),students:rfActivityStudents(date),studentsOn:rfActivityStudents,teachers,periodsOn:rfActivityPeriods,teacherName:rfuStaffName,available:(id,row)=>rfActivityTeacherAvailable(id,row,records)};
 }
 function rfUpdateActivities(change){
  const update=()=>{
@@ -6381,12 +6389,12 @@ render=function(){
  rfActivityUI.mount(host,access,async input=>{
   const id=crypto.randomUUID();
   await rfUpdateActivities(rows=>{
-   const current=rfuPage==='class-creator'&&!rfPersonalPage&&rfActivityAccess(input.date);
+   const current=rfuPage==='class-creator'&&!rfPersonalPage&&rfActivityAccess();
    if(!current||current.actor!==access.actor)throw Error('Class Creator is no longer available.');
    return rfActivityUI.create(rows,current,input,{id});
   });
-  rfuAudit('Created activity session',id);render();
-  showToast(input.teachers.length?'Activity session added to the assigned teachers’ schedules.':'Activity session saved. Needs a teacher.');
+  rfuAudit('Created activity schedule',id);render();
+  showToast(input.teachers.length?'Activity added to the assigned teachers’ schedules.':'Activity saved. Needs a teacher.');
  },{rows:rfActivityRows(),assign:async (id,teachers)=>{
   await rfUpdateActivities(rows=>{
    const row=rows.find(r=>r.id===id),current=row&&rfuPage==='class-creator'&&!rfPersonalPage&&rfActivityAccess(row.date);
