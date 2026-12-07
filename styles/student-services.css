@@ -508,6 +508,13 @@ button.rf-support-request-row:hover,button.rf-support-request-row:focus-visible{
 .rf-attendance-movement-register label{display:block;margin:10px 0}
 .rf-attendance-movement-register td{overflow-wrap:anywhere}
 .rf-attendance-movement-editor [role=alert]:empty{display:none}
+.rf-movement-handoff-body{display:grid;gap:var(--rf-space-3,12px);padding:var(--rf-space-4,16px)}
+.rf-movement-handoff-context{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px}
+.rf-movement-handoff-status{display:block;width:fit-content;margin-top:4px;padding:2px 8px;border-radius:999px;background:var(--rf-info-bg);color:var(--rf-info-text);font-size:.85em;font-weight:600}
+.rf-movement-handoff-body ol{list-style:none;margin:0;padding:0}
+.rf-movement-handoff-body li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--rf-border,var(--line))}
+.rf-movement-handoff-body li small{display:block}
+.rf-movement-handoff-body li span{white-space:nowrap;font-variant-numeric:tabular-nums}
 .rf-roll-movement-note{display:block;color:var(--rf-text);font-size:11px;font-weight:600;white-space:normal;line-height:1.2}
 .minimal-photo-card:has(.rf-roll-movement-note) .tile-name{height:auto;min-height:30px;white-space:normal}
 .rf-exception-queue { display:grid; grid-template-columns:minmax(0,1fr); gap:1rem; }

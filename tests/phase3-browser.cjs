@@ -18,6 +18,43 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
  stage='imported teacher task';await p.locator('[data-staff-page=support]').click();await p.locator('.rf-support-existing > summary').click();await p.locator('#support [name=student]').selectOption('DEMO-S001');await p.locator('#support [name=kind]').selectOption('Follow-up');await p.locator('#support [name=due]').fill(DAY);await p.locator('#support [name=note]').fill('Fictional task due today');await p.locator('#support button:not([type=button])').click();await tab(p,'support','tasks').click();assert.match(await p.locator('[data-service-results]').innerText(),/Fictional task due today/);await p.locator('[data-service-results] [data-service-action=complete-support]').click();assert.match(await p.locator('#notice').innerText(),/completed/);
  stage='imported teacher movements';await p.locator('[data-staff-page=movements]').click();await tab(p,'movements','active').click();assert.match(await p.locator('[data-service-results]').innerText(),/Toilet/);await p.locator('[data-service-action=return-pass]').click();assert.match(await p.locator('#notice').innerText(),/Pass returned/);
  await c.close();
+ stage='imported destination handoff';
+ {
+  const sender='DEMO-T001',guidance='DEMO-T003',wrongDestination='DEMO-T002';
+  let school=model.schoolSetLeadership(fixture(),guidance,'guidance','',new Date(NOW));
+  school=model.schoolSetLeadership(school,wrongDestination,'learning','',new Date(NOW));
+  const lesson=school.lessons.find(l=>l.date===DAY&&l.staff===sender);
+  school=model.schoolIssueMovement(school,sender,lesson.key,'DEMO-S002','Guidance',new Date(NOW));
+  const pass=school.movements.at(-1);
+  assert.throws(()=>model.schoolConfirmMovementHandoff(school,{actor:guidance,mode:'teacher'},pass.id,'arrive',new Date(NOW)),/assigned to this destination/);
+  assert.throws(()=>model.schoolConfirmMovementHandoff(school,{actor:wrongDestination,mode:'leadership'},pass.id,'arrive',new Date(NOW)),/assigned to this destination/);
+  assert.throws(()=>model.schoolConfirmMovementHandoff(school,{actor:guidance,mode:'leadership'},pass.id,'send-back',new Date(NOW)),/already changed/);
+  const {c:shared,p:teacherPage}=await start(school);
+  await login(teacherPage,sender);
+  await teacherPage.locator('[data-staff-page=movements]').click();
+  const receiver=await shared.newPage();monitor(receiver);
+  await receiver.clock.setFixedTime(new Date('2026-12-01T11:25:00+10:00'));
+  await receiver.goto(url+'school-sandbox.html?view=rehearsal');await login(receiver,guidance);
+  await receiver.locator('[data-leader-page=movements]').click();
+  await receiver.getByRole('button',{name:'Pass details'}).click();
+  const card=receiver.getByRole('dialog',{name:'Movement pass'});
+  await card.getByRole('button',{name:'Arrived',exact:true}).click();
+  await card.getByText('At Guidance',{exact:true}).waitFor();
+  await teacherPage.getByText('At Guidance',{exact:true}).waitFor();
+  await receiver.clock.setFixedTime(new Date('2026-12-01T11:30:00+10:00'));
+  await card.getByRole('button',{name:'Returned to class'}).click();
+  await card.getByText('Returning to class',{exact:true}).waitFor();
+  await teacherPage.getByText('Returning to class',{exact:true}).waitFor();
+  await teacherPage.clock.setFixedTime(new Date('2026-12-01T11:32:00+10:00'));
+  await teacherPage.getByRole('button',{name:'Pass details'}).click();
+  const senderCard=teacherPage.getByRole('dialog',{name:'Movement pass'});
+  assert.equal(await senderCard.getByRole('button',{name:'Arrived',exact:true}).count(),0);
+  await senderCard.getByRole('button',{name:'Confirm back in class'}).click();
+  await senderCard.getByText('Back in class',{exact:true}).first().waitFor();
+  const saved=model.decodeSchool(await teacherPage.evaluate(key=>localStorage.getItem(key),KEY)).movements.find(r=>r.id===pass.id);
+  assert.equal(saved.arrival.actor,guidance);assert.equal(saved.sentBack.actor,guidance);assert.equal(saved.returnedBy,sender);
+  await shared.close();
+ }
  stage='imported attendance officer arrivals';
  {
   const officeId='DEMO-T003',schoolWithOfficer=model.schoolSetLeadership(fixture(),officeId,'attendance-officer','',new Date(NOW));
@@ -166,6 +203,37 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
   assert.doesNotMatch(await dialog.innerText(),/Private coordination notes/);
   await page.setViewportSize({width:390,height:950});await fit(page,'support dialog mobile');
   await context.close();
+ }
+ stage='training destination handoff';
+ {
+  const shared=await browser.newContext({viewport:{width:1440,height:950}});
+  const enter=async(id,time)=>{const page=await shared.newPage();monitor(page);await page.clock.setFixedTime(new Date(time));await page.goto(url);
+   await page.locator('#demo-username').fill(id);await page.locator('#demo-password').fill(id);await page.locator('#demo-login-form button[type=submit]').click();
+   await page.locator('.nav-primary [data-rf-module=student-movements]').click();return page;};
+  const teacherPage=await enter('teacher',NOW);
+  await teacherPage.locator('[data-movement-issue]').click();
+  await teacherPage.locator('#movementStudentSearch').fill('S7001');
+  await teacherPage.locator('[data-movement-choice="S7001"]').click();
+  await teacherPage.locator('[data-rf-move-dest="Guidance"]').click();
+  await teacherPage.locator('#movementIssueButton').click();
+  const wrongReceiver=await enter('learning','2026-12-01T11:24:00+10:00');
+  assert.equal(await wrongReceiver.getByRole('button',{name:'Pass details'}).count(),0);
+  const receiver=await enter('guidance','2026-12-01T11:25:00+10:00');
+  await receiver.getByRole('button',{name:'Pass details'}).click();
+  const card=receiver.getByRole('dialog',{name:'Movement pass'});
+  await card.getByRole('button',{name:'Arrived',exact:true}).click();
+  await card.getByText('At Guidance',{exact:true}).waitFor();
+  await teacherPage.getByText('At Guidance',{exact:true}).waitFor();
+  await receiver.clock.setFixedTime(new Date('2026-12-01T11:29:00+10:00'));
+  await card.getByRole('button',{name:'Returned to class'}).click();
+  await teacherPage.getByText('Returning to class',{exact:true}).waitFor();
+  await teacherPage.clock.setFixedTime(new Date('2026-12-01T11:31:00+10:00'));
+  await teacherPage.getByRole('button',{name:'Pass details'}).click();
+  const senderCard=teacherPage.getByRole('dialog',{name:'Movement pass'});
+  assert.match(await senderCard.innerText(),/Avery Scott/);
+  await senderCard.getByRole('button',{name:'Confirm back in class'}).click();
+  await senderCard.getByText('Back in class',{exact:true}).first().waitFor();
+  await shared.close();
  }
  for(const id of ['admin','principal','deputy','hod','ylc','business','office','teacher','swilliams','learning','aide','relief','guidance']){
   stage='training services '+id;const context=await browser.newContext({viewport:{width:1440,height:1000}}),page=await context.newPage();monitor(page);await page.clock.setFixedTime(new Date(NOW));await page.goto(url);await page.locator('#demo-username').fill(id);await page.locator('#demo-password').fill(id);await page.locator('#demo-login-form button[type=submit]').click();
