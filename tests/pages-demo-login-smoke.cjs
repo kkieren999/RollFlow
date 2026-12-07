@@ -243,7 +243,7 @@ async function test() {
     }
     await openRoute(page,'data-nav','classroom-management');
     const classroomDialog=page.getByRole('dialog',{name:'Classroom Management'});
-    await classroomDialog.getByRole('searchbox',{name:'Search classes by code, name, subject or teacher'}).waitFor();
+    await classroomDialog.getByRole('searchbox',{name:'Search for a student'}).waitFor();
     await classroomDialog.getByRole('button',{name:'Cancel',exact:true}).click();
     assert.equal(await page.locator('.rf-compact-tabs [data-nav="follow-ups"]').count(),0,'The retired Student Support menu stays hidden');
     await page.getByRole('button',{name:'New request',exact:true}).click();
