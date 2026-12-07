@@ -353,15 +353,30 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NEXT,N
      await dialog.getByRole('button',{name:'Change action'}).click();
      await dialog.getByRole('heading',{name:'Choose an action'}).waitFor();
      await dialog.getByRole('button',{name:'Uniform violation'}).click();
-     await dialog.getByLabel('Uniform item').selectOption('Incorrect shirt');
-     await dialog.getByRole('button',{name:'Record uniform violation'}).click();
-     await dialog.getByText('Classroom action saved',{exact:true}).waitFor();
+     const item=dialog.getByLabel('Uniform item');
+     const save=dialog.getByRole('button',{name:'Record uniform violation'});
+     await item.selectOption('Incorrect shirt');
+     if(id==='teacher'){
+      await page.evaluate(()=>{
+       const setItem=Storage.prototype.setItem;
+       Storage.prototype.setItem=function(key,value){
+        if(key==='rollflow_student_incidents_v1'){
+         Storage.prototype.setItem=setItem;
+         throw new DOMException('Simulated full storage','QuotaExceededError');
+        }
+        return setItem.call(this,key,value);
+       };
+      });
+      await save.click();
+      await dialog.getByText('Unable to save in this browser. Retry before closing.',{exact:true}).waitFor();
+      assert.equal(await item.inputValue(),'Incorrect shirt');
+     }
+     await save.click();
+     await dialog.waitFor({state:'detached'});
+     await page.locator('.toast').filter({hasText:/^Classroom action saved$/}).waitFor();
      const record=await page.evaluate(()=>JSON.parse(localStorage.getItem('rollflow_student_incidents_v1')).at(-1));
      assert.deepEqual([record.studentId,record.recordedBy,record.type],[studentId,id,'Incorrect shirt']);
-     await dialog.getByRole('button',{name:'Change student'}).click();
-     assert.equal(await search.inputValue(),'');
-    }
-    await page.keyboard.press('Escape');
+    }else await page.keyboard.press('Escape');
     await dialog.waitFor({state:'detached'});
     assert.equal(await b.first().evaluate(el=>el===document.activeElement),true);
     continue;

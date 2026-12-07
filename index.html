@@ -3191,9 +3191,8 @@ document.addEventListener('submit',e=>{
  const record={id:'incident-'+Date.now()+'-'+Math.random().toString(36).slice(2,8),studentId:p.id,studentName:p.name,actionId:a.id,actionName:a.name,date,time,classCode:code,type,response,notes,refer:!!a.refer||data.has('refer')||response==='Refer to admin support',resolved:false,recordedAt:new Date().toISOString(),recordedBy:rfuActor||demoTeacherUsername};
  if(!rfWriteStudentLocal(RF_STUDENT_INCIDENT_KEY,[...rfStudentIncidents(),record]))return;
  if(classroom){
-  delete classroom.dataset.actionId;
+  classroom.close();
   if(rfP3Kind()==='classroom')render();
-  rfPaintClassroomDialog(classroom);
  }else{
   document.getElementById('review-dialog')?.remove();
   if(rfModuleStudentId&&!state.drawer){if(state.page==='student-support'){rfSupportAction='';rfSupportType='';rfModuleStudentId=rfSupportStudent}else rfModuleStudentId='';render()}
