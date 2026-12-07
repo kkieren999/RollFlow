@@ -524,3 +524,35 @@ button.rf-support-request-row:hover,button.rf-support-request-row:focus-visible{
 .rf-exception-dialog { width:min(42rem,calc(100% - 2rem)); }
 .rf-exception-roll-table { max-height:60vh; overflow:auto; }
 .rf-exception-roll-table tr:has([data-exception-highlight]) { background:var(--rf-surface-subtle,#f1f5f9); }
+
+.rf-absence-record{display:grid;gap:12px}
+.rf-absence-record>header,.rf-absence-preview>header,.rf-absence-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rf-absence-record h2,.rf-absence-record p,.rf-absence-dialog p{margin:0}
+.rf-absence-record header p,.rf-absence-preview p,.rf-absence-record details p{color:var(--rf-muted)}
+.rf-absence-record details{white-space:normal;min-width:160px;overflow-wrap:anywhere}
+.rf-absence-record details p{margin-top:5px}
+.rf-absence-record summary{color:var(--rf-success-text);cursor:pointer}
+.rf-absence-record>button{justify-self:start}
+.rf-absence-dialog{width:min(620px,calc(100% - 24px));box-sizing:border-box}
+.rf-absence-dialog .rf-ui-close{flex:none}
+.rf-absence-dialog fieldset{border:0;padding:0;margin:0;min-width:0}
+.rf-absence-dialog legend{font-weight:700;margin-bottom:6px}
+.rf-absence-options{display:flex;gap:6px;flex-wrap:wrap}
+.rf-absence-dialog .rf-absence-options label,.rf-absence-preview label{display:flex;align-items:center;gap:8px;min-height:40px}
+.rf-absence-options label{border:1px solid var(--rf-border);border-radius:var(--rf-control-radius);padding:5px 9px}
+.rf-absence-options label:has(:checked){border-color:var(--rf-action);background:var(--rf-context)}
+.rf-absence-dialog input:is([type=radio],[type=checkbox]){width:auto;margin:0;accent-color:var(--rf-action)}
+.rf-absence-fields{display:flex;gap:8px;flex-wrap:wrap}
+.rf-absence-fields label{flex:1 1 155px;min-width:0}
+.rf-absence-fields :is(input,select){width:100%;min-width:0;box-sizing:border-box}
+.rf-absence-preview{display:grid;gap:6px;border:1px solid var(--rf-border);border-radius:var(--rf-control-radius);padding:10px;background:var(--rf-context)}
+.rf-absence-preview label{border-top:1px solid var(--rf-border)}
+.rf-absence-preview label span:last-child{margin-left:auto;color:var(--rf-muted)}
+.rf-absence-preview [data-absence-periods]{max-height:210px;overflow:auto;padding:4px}
+.rf-absence-dialog footer{justify-content:flex-end}
+.rf-absence-actions button{font:inherit;min-height:40px;border:1px solid var(--rf-border);border-radius:var(--rf-control-radius);padding:7px 12px;background:var(--rf-surface);color:var(--rf-text);cursor:pointer}
+.rf-absence-actions button.rf-absence-primary{background:var(--rf-action);color:var(--rf-action-text);border-color:var(--rf-action);font-weight:700}
+.rf-absence-actions button:disabled{opacity:.55;cursor:default}
+.rf-absence-record .rf-absence-notice{background:var(--rf-context);padding:8px 10px;border-radius:var(--rf-control-radius)}
+.rf-absence-dialog [data-absence-error]{color:var(--rf-danger-text)}
+@media(max-width:480px){.rf-absence-preview label{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;padding:5px 0}.rf-absence-preview label span:last-child{grid-column:2;margin-left:0}}

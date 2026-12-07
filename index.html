@@ -261,7 +261,7 @@
 }
 </style>
 <link rel="stylesheet" href="styles/admin-dashboard.css?v=brand-5-1"><script src="admin-dashboard.js?v=record-search-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=class-finder-1"><script src="render-read-cache.js?v=nav-performance-1"></script><script src="workspace-ui.js?v=roll-success-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=staff-updates-1"></script>
-<script src="student-services.js?v=attendance-exceptions-1"></script><link rel="stylesheet" href="styles/student-services.css?v=attendance-exceptions-1"><script src="school-workspaces.js?v=record-search-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=class-actions-1"><script src="staff-finder.js?v=record-search-1"></script><script src="school-sandbox.js?v=attendance-exceptions-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=teacher-schedule-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=brand-5-1"><script defer src="smart-select.js?v=record-search-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=roll-success-1">
+<script src="student-services.js?v=attendance-exceptions-2"></script><link rel="stylesheet" href="styles/student-services.css?v=attendance-exceptions-2"><script src="school-workspaces.js?v=record-search-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=class-actions-1"><script src="staff-finder.js?v=record-search-1"></script><script src="school-sandbox.js?v=attendance-exceptions-2" data-rollflow-model-only></script><script src="workspace-navigation.js?v=teacher-schedule-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=brand-5-1"><script defer src="smart-select.js?v=record-search-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=roll-success-1">
 <style>
 #overlay.rf-teaching-popup:not([open]) {display:none}
 #overlay.rf-teaching-popup {
@@ -486,7 +486,7 @@ const RFU_ROLES={
  learning:{label:'Learning Support Teacher',grants:{'classroom-management':'assigned:create',dashboard:'assigned:view',schedule:'assigned:view',classes:'assigned:view',students:'assigned:view',observations:'assigned:create',tasks:'assigned:manage',referrals:'assigned:review',followups:'assigned:manage',supervision:'assigned:view',calendar:'school:view',approvals:'assigned:create'}},
  aide:{label:'Teacher Aide',grants:{'classroom-management':'assigned:create',dashboard:'assigned:view',schedule:'assigned:view',classes:'assigned:view',students:'assigned:view',observations:'assigned:create',tasks:'assigned:complete',supervision:'assigned:view',calendar:'school:view',approvals:'assigned:create'}},
  relief:{label:'Relief Teacher',grants:{'classroom-management':'assigned:create',dashboard:'assigned:view',schedule:'assigned:view',classes:'assigned:view',students:'assigned:view',approvals:'assigned:create',supervision:'assigned:view',calendar:'school:view'}},
- 'attendance-officer':{label:'Attendance Officer',grants:{students:'school:view',movements:'school:record-attendance-movement'}},
+ 'attendance-officer':{label:'Attendance Officer',grants:{students:'school:view',attendance:'school:explain',movements:'school:record-attendance-movement'}},
  guidance:{label:'Guidance Officer',grants:{dashboard:'referred:view',students:'referred:view',referrals:'referred:review',observations:'referred:create',followups:'referred:manage',calendar:'school:view'}}
 };
 const RFU_IDENTITIES=[
@@ -5825,7 +5825,7 @@ function rfRollMovementNotes(date,code,period){
  return window.RollFlowStudentServices.attendanceMovementNotes(rfAttendanceMovementRows(),date,rfRollKey(date,code,period));
 }
 function rfTrainingExceptionQueue(admin,classes,students,firstDay){
- const grants=admin?[]:rfuGrants(rfuActor,'attendance').filter(g=>['office','principal','deputy','hod','ylc'].includes(g.role));
+ const grants=admin?[]:rfuGrants(rfuActor,'attendance').filter(g=>['office','attendance-officer','principal','deputy','hod','ylc'].includes(g.role));
  if(!admin&&!grants.length)return null;
  const year=rfuConfig().year,matches=new Map(classes.map(c=>[c.code,grants.filter(g=>rfuClassAllowed(c,g,rfuActor))]));
  const people=new Map(students.map(p=>[p.id,p])),enrolments=new Map();
@@ -5845,6 +5845,12 @@ function rfTrainingExceptionQueue(admin,classes,students,firstDay){
   return e.start<=lesson.date&&(!e.end||e.end>=lesson.date)&&(!p.enrolled||p.enrolled<=lesson.date)&&(!p.left||p.left>=lesson.date);
  }).map(e=>e.studentId);
  return {periods,roster,firstDay,movements:rfAttendanceMovementRows()};
+}
+
+const RF_ABSENCE_EXPLANATIONS_KEY='rollflow_training_absence_explanations_v1';
+function rfAbsenceExplanations(){
+ const records=rfuRead(RF_ABSENCE_EXPLANATIONS_KEY,[]);
+ return Array.isArray(records)?records:[];
 }
 function rfP3Projection(kind){
  const admin=demoRole==='admin'&&!rfAdminTeachingPage(adminPage),today=brisbaneToday(),view=(label,headers,rows,actions=false)=>({label,headers,rows,actions}),row=(id,date,status,cells,actions=[])=>({id,date,status,cells,search:[...cells,id],actions}),action=(target,label='Open workflow')=>({id:'workflow',target,label});
@@ -5875,6 +5881,18 @@ function rfP3Projection(kind){
   const membersByClass=new Map();for(const e of planning.enrolments)if(ids.has(e.studentId)){if(!membersByClass.has(e.classCode))membersByClass.set(e.classCode,new Set());membersByClass.get(e.classCode).add(e.studentId)}
   vm.views.daily.rows=rolls;vm.views.missing.rows=rolls.filter(r=>r.status==='Not submitted');
   vm.attendanceData={students:students.map(p=>({id:p.id,name:name(p.id),year:p.year})),classes:classes.map(c=>({code:c.code,year:c.year,subject:c.subject,studentIds:[...(membersByClass.get(c.code)||[])]})),records:[...recordMap.values()]};
+  const datesByMember=new Map();
+  for(const e of planning.enrolments){
+   if(!ids.has(e.studentId)||!codes.has(e.classCode))continue;
+   const key=JSON.stringify([e.studentId,e.classCode]);
+   if(!datesByMember.has(key))datesByMember.set(key,[]);
+   datesByMember.get(key).push(e);
+  }
+  const writable=admin||rfuCan('attendance',['explain']);
+  vm.absenceRecord={writable,canWrite:()=>writable,explanations:rfAbsenceExplanations(),start:r=>periodMap.get(rfRoomPeriod(r.period))?.start||'',
+   enrolled:(id,r)=>(datesByMember.get(JSON.stringify([id,r.code]))||[]).some(e=>e.start<=r.date&&(!e.end||e.end>=r.date)),
+   name:rfuStaffName};
+
   }
   for(const r of drafts)r.meta={classCode:r.cells[2]};
   vm.metrics=[['Submitted rolls',rolls.filter(r=>r.status==='Submitted').length],['Missing rolls',rolls.filter(r=>r.status==='Not submitted').length],['Assistance drafts',drafts.length],['Correction entries',corrections.length]];vm.workflowLabel='Mark & review';
@@ -5938,6 +5956,15 @@ function rfP3Projection(kind){
 }
 function rfP3Action(action,target,fields){
  const kind=rfP3Kind(),vm=rfP3Projection(kind);if(!vm)return;
+ if(action==='save-absence-explanation'){
+  if(kind!=='attendance'||rfP3State(kind).absenceStudent!==target)throw Error('Open the student attendance record first.');
+  const entries=rfServices.recordAbsenceExplanation(vm,target,fields,rfuActor);
+  if(!rfuWrite(RF_ABSENCE_EXPLANATIONS_KEY,[...rfAbsenceExplanations(),...entries]))throw Error('The explanation could not be saved. Try again.');
+  rfuAudit('Recorded absence explanation',entries.length+' attendance periods');
+  Object.assign(rfP3State(kind),{absenceSavedRange:[fields.from,fields.scope==='range'?fields.to:fields.from],absenceNotice:'Explanation saved for '+entries.length+(entries.length===1?' period.':' periods.')});
+  render();return;
+ }
+
  if(kind==='movements'&&action==='prepare-movement'&&vm.movementWorkspace.canIssue){state.date=brisbaneToday();return}
  if(kind==='movements'&&action==='return-pass'){
   if(!vm.views.active.rows.some(r=>r.id===target&&r.actions.some(a=>a.id===action)))return;
@@ -6168,7 +6195,10 @@ function rfPeopleOpenService(action,target,ctx){
   render();
   return true;
  }
- const st=rfP3State(kind);st.tab=action==='class-seating'?'seating':student?kind==='attendance'?'students':kind==='movements'?'history':Object.keys(vm.views).find(k=>k!=='caseload')||'caseload':kind==='attendance'?'daily':'records';st.query=target;st.date='';st.status='';st.recordFilter=action==='class-seating'?null:{column:student?0:kind==='attendance'?1:2,value:student?ctx.people.find(p=>p.id===target).name+' · '+target:target,label:target,metaKey:student?'studentId':'classCode',metaValue:target};if(action==='class-seating')st.classCode=target;
+ const st=rfP3State(kind);st.tab=action==='class-seating'?'seating':student?kind==='attendance'?'students':kind==='movements'?'history':Object.keys(vm.views).find(k=>k!=='caseload')||'caseload':kind==='attendance'?'daily':'records';st.query=target;st.date='';st.status='';st.recordFilter=action==='class-seating'?null:{column:student?0:kind==='attendance'?1:2,value:student?ctx.people.find(p=>p.id===target).name+' · '+target:target,label:target,metaKey:student?'studentId':'classCode',metaValue:target};if(action==='class-seating')st.classCode=target;if(kind==='attendance'){
+  const recordStudents=demoRole==='admin'?previewStudents:rfuCan('attendance',['explain'])?rfuStudents('attendance'):[];
+  Object.assign(st,{absenceStudent:student&&recordStudents.some(p=>p.id===target)?target:'',absenceSavedRange:null,absenceNotice:''});
+ }
  if(demoRole==='teacher')state.page=page;else if(demoRole==='admin')adminPage=page;else rfuPage=page;render();return true;
 }
 const rfPeopleOldRender=render;

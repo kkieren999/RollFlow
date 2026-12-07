@@ -60,7 +60,7 @@ const scopedSchool={...mixed,attendance:queueSchool.attendance};
 const scoped=UI.attendanceExceptions(project(scopedSchool,'attendance',{actor:'DEMO-T003',mode:'leadership'}),{});
 assert(!scoped.rolls.get(second.key).entries.some(e=>e.student.id==='QA-MIXED'));
 const record=queueVM.attendanceData.records.find(r=>r.id===second.key);
-record.explainedIds=[roster[0]];
+queueVM.absenceRecord.explanations=[{studentId:roster[0],lessonKey:second.key}];
 assert.equal(UI.attendanceExceptions(queueVM,{}).studentsToCheck.length,0,'Explained absence does not flag a student');
 record.conflicts=[roster[1]];
 assert.equal(UI.attendanceExceptions(queueVM,{}).rollsToCheck.length,0,'A conflicting mark is not an empty mark');
