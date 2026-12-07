@@ -7,6 +7,18 @@ const M=require('../school-sandbox.js'),{fixture,KEY,DAY,NOW}=require('./admin-d
  const fit=async p=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'No document overflow');
  const reviewClass=async(p,label)=>{
   const search=p.locator('[data-rfw-query]');
+  if(label==='teacher'||label==='imported-teacher'){
+   const results=p.locator('[data-rfw-results]'),prompt=results.getByText('Find a class to get started',{exact:true});
+   await prompt.waitFor();
+   assert.equal(await results.locator('[data-rfw-class]').count(),0);
+   await search.fill('   ');
+   await prompt.waitFor();
+   await search.fill('no-such-class');
+   await results.getByText('No matching classes',{exact:true}).waitFor();
+   await p.getByRole('button',{name:'Clear class search',exact:true}).click();
+   await prompt.waitFor();
+   assert(await search.evaluate(el=>document.activeElement===el),'Clearing class search restores focus');
+  }
   for(const term of label.startsWith('imported-')?['DEMO-']:['Mathematics','English','Care']){
    await search.fill(term);
    if(await p.locator('[data-rfw-class]').count())break;
