@@ -60,6 +60,7 @@ async function run(){
   assert(await pass.evaluate(el=>el.matches(':modal')),'Issue pass opens a second modal');
   assert.match(await pass.innerText(),/Fictional Casey Example/);
   await pass.getByRole('button',{name:'Cancel',exact:true}).click();
+  await pass.waitFor({state:'hidden'});
   assert.equal(await p.evaluate(k=>localStorage.getItem(k),KEY),raw,'Closing does not issue a pass');
   await root(p).locator('[data-rfstu-issue]').click();
   const destination=await pass.locator('[name=destination] option').nth(1).getAttribute('value');

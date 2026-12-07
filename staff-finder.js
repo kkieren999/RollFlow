@@ -219,12 +219,11 @@ function connect(document,get){
   issue.className='rf-ui-dialog rfstu-pass-modal';
   issue.setAttribute('aria-labelledby','rfstu-pass-title');
   const opts=rows=>rows.map(([value,label])=>'<option value="'+esc(value)+'">'+esc(label)+'</option>').join('');
-  issue.innerHTML='<form class="rf-ui-stack"><header class="rf-ui-header"><div class="rf-ui-header-copy"><h2 id="rfstu-pass-title">Issue pass</h2><p>'+esc(p.name)+' · '+esc(p.code)+'</p></div><button class="rf-ui-close" type="button" data-pass-close aria-label="Close pass form">'+icon('clear')+'</button></header>'+
+  issue.innerHTML='<form class="rf-ui-stack"><header class="rf-ui-header"><div class="rf-ui-header-copy"><h2 id="rfstu-pass-title">Issue pass</h2><p>'+esc(p.name)+' · '+esc(p.code)+'</p></div><button class="rf-ui-close" type="button" data-rfstu-pass-close aria-label="Close pass form">'+icon('clear')+'</button></header>'+
    (options.lessons?.length?'<label class="rf-ui-field">Today’s lesson<select name="lesson" required>'+opts(options.lessons)+'</select></label>':'')+
    '<label class="rf-ui-field">Destination<select name="destination" required><option value="">Choose a destination</option>'+opts(options.destinations.map(value=>[value,value]))+'</select></label>'+
-   '<p class="rfstu-pass-feedback" role="alert"></p><footer class="rf-ui-footer"><button type="button" class="rf-ui-button" data-pass-close>Cancel</button><button type="submit" class="rf-ui-button rf-ui-button--primary">Issue pass</button></footer></form>';
+   '<p class="rfstu-pass-feedback" role="alert"></p><footer class="rf-ui-footer"><button type="button" class="rf-ui-button" data-rfstu-pass-close>Cancel</button><button type="submit" class="rf-ui-button rf-ui-button--primary">Issue pass</button></footer></form>';
   root.querySelector('[data-rfstu-modal]').append(issue);
-  issue.addEventListener('click',event=>{if(event.target.closest('[data-pass-close]'))issue.close()});
   issue.addEventListener('close',()=>{issue.remove();focus('[data-rfstu-issue]',root)});
   issue.querySelector('form').addEventListener('submit',event=>{
    event.preventDefault();event.stopPropagation();
@@ -249,10 +248,15 @@ function connect(document,get){
  document.addEventListener('input',e=>{if(!e.target.matches?.('[data-rfsf-query]'))return;const c=context(e);if(c){e.stopImmediatePropagation();c.state.query=e.target.value.slice(0,150);c.state.limit=12;update(c,e.target.closest('.rf-staff-finder'))}},true);
  document.addEventListener('change',e=>{const c=context(e);if(!c)return;const k=e.target.dataset.rfsfFilter;if(['faculty','status','role','classCode'].includes(k)){c.state[k]=e.target.value;c.state.limit=12;update(c,e.target.closest('.rf-staff-finder'));}else if(e.target.hasAttribute('data-rfsf-day')&&dateValid(e.target.value)){c.state.day=e.target.value;updateProfile(c,rootOf(e.target),'[data-rfsf-day]')}},true);
  document.addEventListener('click',e=>{
-  const b=e.target.closest?.('[data-rfsf-pick],[data-rfsf-back],[data-rfsf-tab],[data-rfsf-mode],[data-rfsf-more],[data-rfsf-clear],[data-rfsf-action],[data-rfstu-issue],[data-rfsf-range],[data-rfsf-today]'),c=b&&context(e);if(!c)return;
+  const b=e.target.closest?.('[data-rfsf-pick],[data-rfsf-back],[data-rfsf-tab],[data-rfsf-mode],[data-rfsf-more],[data-rfsf-clear],[data-rfsf-action],[data-rfstu-issue],[data-rfstu-pass-close],[data-rfsf-range],[data-rfsf-today]'),c=b&&context(e);if(!c)return;
   e.preventDefault();e.stopImmediatePropagation();const s=c.state,d=b.dataset,root=rootOf(b);
   if(d.rfsfPick){if(c.vm.entries.some(p=>p.id===d.rfsfPick))choose(c,root,d.rfsfPick);return}
   if(b.hasAttribute('data-rfsf-back')){dismiss(c,root);return}
+  if(b.hasAttribute('data-rfstu-pass-close')){
+   const pass=b.closest('.rfstu-pass-modal');
+   if(pass){pass.close();pass.remove();focus('[data-rfstu-issue]',root)}
+   return;
+  }
   if(b.hasAttribute('data-rfstu-issue')){issuePass(c,root);return}
   if(d.rfsfTab&&availableTabs(c.vm).some(([k])=>k===d.rfsfTab)){s.tab=d.rfsfTab;updateProfile(c,root,'[data-rfsf-tab="'+s.tab+'"]');return}
   if(d.rfsfMode&&['list','table'].includes(d.rfsfMode)){s.mode=d.rfsfMode;update(c,b.closest('.rf-staff-finder'));focus('[data-rfsf-mode="'+s.mode+'"]');return}

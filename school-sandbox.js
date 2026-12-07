@@ -2225,7 +2225,12 @@ const schoolR4Render=render;render=function(){schoolR4Render();if(schoolR4Prepar
   else app.querySelector('.rf-student-finder,.rf-class-workspace')?.insertAdjacentHTML('beforebegin',returnControl);
  }
 };
-document.addEventListener('click',e=>{const b=e.target.closest?.('[data-school-service-return],[data-school-case-all]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();if(b.hasAttribute('data-school-case-all')){schoolR4Case='';render();return}const back=schoolR4Return;if(!back||back.stamp!==JSON.stringify([session,leaderMode,delegationMode,delegationId]))return;schoolR4Return=null;if(!session){const q=new URLSearchParams({view:back.page,serviceState:back.state||'{}',theme:dark?'dark':'light'});if(params.get('embedded')==='1')q.set('embedded','1');location.assign('school-sandbox.html?'+q);return}if(delegationMode)schoolP2DelegatedPage=back.page;else if(leaderMode&&schoolLeadershipAssignment(model,session))leaderPage=back.page;else staffPage=back.page;render()},true);
+document.addEventListener('click',e=>{const b=e.target.closest?.('[data-school-service-return],[data-school-case-all]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();if(b.hasAttribute('data-school-case-all')){schoolR4Case='';render();return}const back=schoolR4Return;if(!back||back.stamp!==JSON.stringify([session,leaderMode,delegationMode,delegationId]))return;schoolR4Return=null;if(!session){const q=new URLSearchParams({view:back.page,serviceState:back.state||'{}',theme:dark?'dark':'light'});if(params.get('embedded')==='1')q.set('embedded','1');location.assign('school-sandbox.html?'+q);return}if(delegationMode)schoolP2DelegatedPage=back.page;else if(leaderMode&&schoolLeadershipAssignment(model,session))leaderPage=back.page;else staffPage=back.page;
+ const kind=schoolP3Kind();
+ if(kind&&back.state)schoolR4Restore(back.state,schoolP3State(kind));
+ b.closest('[data-rfstu-modal]')?.close();
+ render();
+},true);
 const schoolRenderReads=window.RollFlowRenderReads.create({context:()=>[model,session,leaderMode,delegationMode,delegationId]});
 schoolIndex=schoolRenderReads.memo(schoolIndex);schoolP2Context=schoolRenderReads.memo(schoolP2Context);schoolP3VM=schoolRenderReads.memo(schoolP3VM);schoolP4VM=schoolRenderReads.memo(schoolP4VM);schoolP5VM=schoolRenderReads.memo(schoolP5VM);
 function schoolRenderNotificationBell(){
