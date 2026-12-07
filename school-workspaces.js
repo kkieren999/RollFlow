@@ -283,15 +283,33 @@ function connect(document,get){
 // Activity sessions have their own roster and receipt. A session never edits a timetabled roll.
 const activityRoles=Object.freeze(['principal','deputy','hod','ylc']);
 const activityTime=value=>typeof value==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+function activityPeriods(rows){
+ const periods=rows.filter(p=>p.label&&activityTime(p.start)&&activityTime(p.end)&&p.start<p.end).map(({label,start,end,key})=>({id:JSON.stringify([label,start,end]),label,start,end,...(key?{key}:{})}));
+ return [...new Map(periods.map(p=>[p.id,p])).values()].sort((a,b)=>a.start.localeCompare(b.start)||a.end.localeCompare(b.end)||a.label.localeCompare(b.label));
+}
+function activitySchedule(schedule,access){
+ if(!Array.isArray(schedule)||!schedule.length||schedule.some(day=>!validDate(day?.date)||day.date<access.today))throw Error('Choose at least one current or future school day.');
+ if(new Set(schedule.map(day=>day.date)).size!==schedule.length)throw Error('Select each school day once.');
+ return schedule.map(({date,allDay,periodIds})=>{
+  const available=access.periodsOn(date);
+  if(!available.length)throw Error('No timetable periods are available on '+date+'. Choose another school day.');
+  const periods=allDay===true?available:Array.isArray(periodIds)?available.filter(p=>periodIds.includes(p.id)):[];
+  if(!periods.length||allDay!==true&&periods.length!==periodIds.length)throw Error('Choose periods or All day for '+date+'.');
+  const end=periods.reduce((latest,p)=>p.end>latest?p.end:latest,'');
+  return {date,start:periods[0].start,end,periods,allDay:allDay===true};
+ }).sort((a,b)=>a.date.localeCompare(b.date));
+}
 function activityCreate(rows,access,input,{id,now=new Date()}){
  if(!access)throw Error('Class Creator requires a leadership responsibility.');
- const title=String(input.title||'').trim(),room=String(input.room||'').trim(),{date,start,end,teachers,students}=input;
- if(!title||title.length>80||room.length>60||!validDate(date)||date<access.today||!activityTime(start)||!activityTime(end)||start>=end)throw Error('Enter a class name, a current or future date, and an end time after the start time.');
+ const title=String(input.title||'').trim(),room=String(input.room||'').trim(),{schedule,teachers,students}=input;
+ if(!title||title.length>80||room.length>60)throw Error('Enter a class name of up to 80 characters and a location of up to 60 characters.');
+ const slots=activitySchedule(schedule,access);
  const validIDs=(ids,allowed)=>Array.isArray(ids)&&ids.length>0&&new Set(ids).size===ids.length&&ids.every(value=>allowed.has(value));
- if(!Array.isArray(teachers)||teachers.length&&!validIDs(teachers,new Set(activityAssignable(access,{date,start,end}).map(p=>p.id))))throw Error('Choose available teachers or leave the session unassigned.');
- if(!validIDs(students,new Set(access.students.map(p=>p.id))))throw Error('Choose at least one student from your authorised roster.');
- if(rows.some(r=>r.id===id))throw Error('This activity session already exists.');
- return [...rows,{id,title,date,start,end,room,teachers:teachers.slice(),students:students.slice(),createdBy:access.actor,createdAt:now.toISOString()}];
+ if(!Array.isArray(teachers)||teachers.length&&!validIDs(teachers,new Set(activityAssignable(access,slots).map(p=>p.id))))throw Error('Choose teachers available for all selected periods, or leave the class unassigned.');
+ for(const {date} of slots)if(!validIDs(students,new Set((access.studentsOn?.(date)||access.students).map(p=>p.id))))throw Error('Choose at least one student from your authorised roster for each selected day.');
+ const additions=slots.map((slot,i)=>({id:i===0?id:id+':'+(i+1),...slot,title,room,teachers:teachers.slice(),students:students.slice(),createdBy:access.actor,createdAt:now.toISOString()}));
+ if(additions.some(row=>rows.some(r=>r.id===row.id)))throw Error('This activity session already exists.');
+ return [...rows,...additions];
 }
 function activitySubmit(rows,{id,actor,today,marks,now=new Date()}){
  const row=rows.find(r=>r.id===id&&r.teachers.includes(actor));
@@ -304,6 +322,12 @@ function activityValidate(rows,students,staff){
  const identities=new Set(),unique=(ids,allowed)=>Array.isArray(ids)&&ids.length>0&&new Set(ids).size===ids.length&&ids.every(id=>allowed.has(id));
  for(const r of rows){
   if(!r||typeof r.id!=='string'||!r.id||identities.has(r.id)||typeof r.title!=='string'||!r.title.trim()||r.title.length>80||typeof r.room!=='string'||r.room.length>60||!validDate(r.date)||!activityTime(r.start)||!activityTime(r.end)||r.start>=r.end||!staff.has(r.createdBy)||!Number.isFinite(Date.parse(r.createdAt))||!unique(r.students,students)||!Array.isArray(r.teachers)||r.teachers.length>0&&!unique(r.teachers,staff))throw Error('Snapshot contains an invalid activity session.');
+  if(r.periods!==undefined){
+   const valid=Array.isArray(r.periods)&&r.periods.length&&r.periods.every(p=>typeof p?.label==='string'&&p.label&&p.id===JSON.stringify([p.label,p.start,p.end])&&(p.key===undefined||typeof p.key==='string'&&p.key));
+   if(!valid||typeof r.allDay!=='boolean')throw Error('Snapshot contains invalid activity periods.');
+   const periods=activityPeriods(r.periods);
+   if(periods.length!==r.periods.length||r.start!==periods[0].start||r.end!==periods.reduce((latest,p)=>p.end>latest?p.end:latest,''))throw Error('Snapshot contains invalid activity periods.');
+  }
   const saved=r.receipt;
   if(saved&&(!r.teachers.includes(saved.actor)||!Number.isFinite(Date.parse(saved.at))||!saved.marks||Object.keys(saved.marks).length!==r.students.length||r.students.some(id=>!['P','A','L'].includes(saved.marks[id]))))throw Error('Snapshot contains an invalid activity roll.');
   identities.add(r.id);
@@ -322,22 +346,26 @@ function activityStudentResults(found,selected,limit){
   return '<label class="rfsf-result rf-activity-student-result"><span class="rfsf-avatar" aria-hidden="true">'+esc(initials)+'</span><span class="rfsf-result-person"><strong>'+esc(p.name)+'</strong><small>'+esc([p.code||p.id,p.preferred,p.year===undefined?'':year(p.year),p.group].filter(Boolean).join(' · '))+'</small></span><input type="checkbox" value="'+esc(p.id)+'" '+(selected.has(p.id)?'checked':'')+'></label>';
  }).join('')+'</div>'+(found.length>limit?button('Show more ('+(found.length-limit)+' remaining)','data-activity-more'):'');
 }
+function activityDayFields(date,min){
+ return '<fieldset class="rf-activity-day" data-activity-day><legend>School day</legend><div class="rf-activity-day-heading"><label class="rf-ui-field">Date<input data-activity-date type="date" value="'+esc(date)+'" min="'+esc(min)+'" required></label><button class="rf-ui-button" type="button" data-activity-remove-day>Remove day</button></div><fieldset class="rf-activity-periods"><legend>Periods</legend><div data-activity-periods></div></fieldset></fieldset>';
+}
+function activityPeriodLabel(row){return row.allDay?'All day':row.periods?.map(p=>p.label).join(', ')||row.start+'–'+row.end}
 function activityCreator(access,rows){
  const scope=new Set(access.students.map(p=>p.id));
  const filters=[...new Set(access.students.flatMap(p=>p.classCodes||[]))].sort((a,b)=>a.localeCompare(b,'en-AU',{numeric:true}));
  const classRows=rows.filter(r=>r.students.every(id=>scope.has(id))).sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start));
  return '<section data-activity-creator><form class="rf-activity-form"><section class="rf-ui-card rf-staff-finder"><header class="rf-activity-head"><h2>Student roster</h2><span data-activity-count="students" role="status"></span></header><div class="rf-activity-student-search">'+activityPicker('Student name, ID or class','Search name, preferred name, student ID or class…','students')+(filters.length?'<label class="rf-ui-field">Class<select data-activity-class-filter data-smart-select="class"><option value="">All classes</option>'+filters.map(code=>'<option>'+esc(code)+'</option>').join('')+'</select></label>':'')+'</div><label class="rf-activity-select" data-activity-bulk hidden><input type="checkbox" data-activity-all> Select all matching students</label><div class="rf-activity-student-results" data-activity-results="students" aria-label="Student search results">'+activityStudentPrompt()+'</div><span class="rfsf-sr" role="status" data-activity-match-count></span><details><summary>Review selected students</summary><ul data-activity-selected="students"></ul></details></section>'+
- '<section class="rf-ui-card"><h2>Class details</h2><label class="rf-ui-field">Class name<input name="title" required maxlength="80"></label><label class="rf-ui-field"><span>Date <span data-activity-day></span></span><input name="date" type="date" value="'+esc(access.today)+'" min="'+esc(access.today)+'" required></label><div class="rf-activity-times"><label class="rf-ui-field">Start time<input name="start" type="time" required></label><label class="rf-ui-field">End time<input name="end" type="time" required></label></div>'+
+ '<section class="rf-ui-card"><h2>Class details</h2><label class="rf-ui-field">Class name<input name="title" required maxlength="80"></label><section class="rf-activity-schedule" aria-label="Days and periods"><div class="rf-activity-days" data-activity-days>'+activityDayFields(access.today,access.today)+'</div><button type="button" class="rf-ui-button" data-activity-add-day>+ Add day</button><p data-activity-schedule-summary role="status"></p></section>'+
  '<section data-activity-staff>'+activityPicker('Assigned teachers','Search by teacher name or staff ID…','teachers')+'<div class="rf-activity-results" data-activity-results="teachers" hidden></div><div class="rf-activity-chips" data-activity-selected="teachers"></div><p data-activity-count="teachers" role="status"></p></section><label class="rf-ui-field">Location (optional)<input name="room" maxlength="60"></label></section>'+
  '<footer class="rf-ui-footer"><p data-activity-error role="alert" hidden></p><button class="rf-ui-button rf-ui-button--primary" type="submit">Create activity session</button></footer></form>'+
- (classRows.length?'<section class="rf-ui-card rf-activity-history"><h2>Scheduled activity sessions</h2>'+UI.table({headers:['Class','Date and time','Teachers','Students','Roll'],label:'Scheduled activity sessions',rowsHtml:classRows.map(r=>{
+ (classRows.length?'<section class="rf-ui-card rf-activity-history"><h2>Scheduled activity sessions</h2>'+UI.table({headers:['Class','Date and periods','Teachers','Students','Roll'],label:'Scheduled activity sessions',rowsHtml:classRows.map(r=>{
    const available=r.teachers.filter(id=>!access.available||access.available(id,r));
    const state=r.receipt?'Submitted':available.length?'Pending':'Needs a teacher';
    const unavailable=r.receipt?[]:r.teachers.filter(id=>!available.includes(id));
    const status='<span class="'+(state==='Needs a teacher'?'rf-activity-needs-teacher':'')+'">'+state+'</span>';
    const assign=r.receipt?'':' <button type="button" class="rf-ui-button" data-activity-assign="'+esc(r.id)+'">'+(available.length?'Change teachers':'Assign teacher')+'</button>';
    const staff=r.teachers.map(id=>access.teacherName(id)+(unavailable.includes(id)?' (unavailable)':'')).join(', ');
-   return [esc(r.title),esc(r.date+' · '+r.start+'–'+r.end),esc(staff||'Unassigned'),r.students.length,status+assign];
+   return [esc(r.title),esc(r.date+' · '+activityPeriodLabel(r)),esc(staff||'Unassigned'),r.students.length,status+assign];
   })})+'</section>':'')+'</section>';
 }
 function mountActivityCreator(host,access,save,{rows=[],assign}={}){
@@ -352,7 +380,12 @@ function mountActivityCreator(host,access,save,{rows=[],assign}={}){
  const result=kind=>form.querySelector('[data-activity-results="'+kind+'"]');
  const box=kind=>form.querySelector('[data-activity-search="'+kind+'"]');
  const selected=kind=>form.querySelector('[data-activity-selected="'+kind+'"]');
- const selectedSlot=()=>({date:form.elements.date.value,start:form.elements.start.value,end:form.elements.end.value});
+ const dayList=form.querySelector('[data-activity-days]');
+ const dayFields=()=>[...dayList.querySelectorAll('[data-activity-day]')];
+ const readSchedule=()=>dayFields().map(day=>({date:day.querySelector('[data-activity-date]').value,
+  allDay:day.querySelector('[data-activity-all-day]')?.checked===true,
+  periodIds:[...day.querySelectorAll('[data-activity-period]:checked')].map(input=>input.value)}));
+ const selectedSlots=()=>{try{return activitySchedule(readSchedule(),access)}catch{return []}};
  const filter=form.querySelector('[data-activity-class-filter]'),bulkLabel=form.querySelector('[data-activity-bulk]');
  const matchCount=form.querySelector('[data-activity-match-count]');
  let studentLimit=24;
@@ -372,7 +405,7 @@ function mountActivityCreator(host,access,save,{rows=[],assign}={}){
  };
  const render=kind=>{
   if(kind==='teachers'){
-   const available=activityAssignable(access,selectedSlot()),ids=new Set(available.map(p=>p.id));
+   const available=activityAssignable(access,selectedSlots()),ids=new Set(available.map(p=>p.id));
    for(const id of chosen.teachers)if(!ids.has(id))chosen.teachers.delete(id);
    result(kind).innerHTML=activityTeacherOptions(available,box(kind).value,chosen.teachers);sync(kind);return;
   }
@@ -400,31 +433,57 @@ function mountActivityCreator(host,access,save,{rows=[],assign}={}){
   result('students').querySelectorAll('input')[firstNew]?.focus({preventScroll:true});
  });
  bulk.addEventListener('change',()=>{for(const p of studentMatches()){if(bulk.checked)chosen.students.add(p.id);else chosen.students.delete(p.id)}render('students')});
- const showDay=()=>{
-  const value=form.elements.date.value;
-  form.querySelector('[data-activity-day]').textContent=validDate(value)?'· '+new Intl.DateTimeFormat('en-AU',{weekday:'long',timeZone:'Australia/Brisbane'}).format(new Date(value+'T12:00:00+10:00')):'';
+ const updateSchedule=()=>{
+  const fields=dayFields(),slots=selectedSlots();
+  for(const day of fields){
+   day.querySelector('[data-activity-remove-day]').hidden=fields.length===1;
+   for(const period of day.querySelectorAll('[data-activity-period]'))period.disabled=day.querySelector('[data-activity-all-day]').checked;
+  }
+  form.querySelector('[data-activity-schedule-summary]').textContent=slots.length===1?'1 activity roll':slots.length>1?slots.length+' activity rolls · one per day':'';
+  render('teachers');
  };
- for(const field of ['date','start','end'])form.elements[field].addEventListener('change',()=>{showDay();render('teachers')});
+ const renderPeriods=day=>{
+  const date=day.querySelector('[data-activity-date]').value,periods=validDate(date)&&date>=access.today?access.periodsOn(date):[];
+  const controls=day.querySelector('[data-activity-periods]');
+  controls.innerHTML=periods.length?'<label><input type="checkbox" data-activity-all-day> All day</label>'+periods.map(p=>
+   '<label><input type="checkbox" data-activity-period value="'+esc(p.id)+'"><span>'+esc(p.label)+'<small>'+esc(p.start+'–'+p.end)+'</small></span></label>').join(''):
+   '<p>'+(date?'No timetable periods on this date.':'Choose a school date.')+'</p>';
+ };
+ dayList.addEventListener('change',e=>{
+  if(e.target.matches('[data-activity-date]'))renderPeriods(e.target.closest('[data-activity-day]'));
+  updateSchedule();
+ });
+ const add=form.querySelector('[data-activity-add-day]');
+ add.addEventListener('click',()=>{
+  dayList.insertAdjacentHTML('beforeend',activityDayFields('',access.today));
+  const day=dayList.lastElementChild;
+  renderPeriods(day);updateSchedule();day.querySelector('[data-activity-date]').focus();
+ });
+ dayList.addEventListener('click',e=>{
+  const remove=e.target.closest('[data-activity-remove-day]');
+  if(!remove||dayFields().length===1)return;
+  remove.closest('[data-activity-day]').remove();updateSchedule();add.focus();
+ });
  form.addEventListener('submit',async e=>{
   e.preventDefault();e.stopPropagation();errors.hidden=true;
   const submit=form.querySelector('[type=submit]');if(submit.disabled)return;
   submit.disabled=true;
-  try{await save({...Object.fromEntries(new FormData(form)),teachers:[...chosen.teachers],students:[...chosen.students]})}
+  try{await save({...Object.fromEntries(new FormData(form)),schedule:readSchedule(),teachers:[...chosen.teachers],students:[...chosen.students]})}
   catch(err){errors.textContent=err.message;errors.hidden=false}
   finally{submit.disabled=false}
  });
- render('students');sync('teachers');showDay();
+ render('students');dayFields().forEach(renderPeriods);updateSchedule();
 }
 function activityCard(row,actor,staffName,{imported=false,week=false}={}){
  const staff=row.teachers.filter(id=>id!==actor).map(staffName),css=imported?'rfw-lesson '+(week?'':'rf-imported-day-row'):'day-lesson simple-row rf-timetable-card';
- return '<article class="'+css+' rf-activity-session" data-activity-session="'+esc(row.id)+'"><div class="'+(imported?'rf-imported-day-time':'lesson-time')+'"><strong>'+esc(row.start+'–'+row.end)+'</strong><small>Activity session</small></div><div class="lesson-details"><h3>'+esc(row.title)+'</h3><p>'+esc([row.room,row.students.length+' students',staff.length?'Also assigned: '+staff.join(', '):''].filter(Boolean).join(' · '))+'</p></div><div class="lesson-actions">'+(row.receipt?'<span>Submitted</span>':'')+'<button type="button" class="rf-ui-button" data-open-activity="'+esc(row.id)+'">'+(row.receipt?'View roll':'Open roll')+'</button></div></article>';
+ return '<article class="'+css+' rf-activity-session" data-activity-session="'+esc(row.id)+'"><div class="'+(imported?'rf-imported-day-time':'lesson-time')+'"><strong>'+esc(activityPeriodLabel(row))+'</strong><small>Activity session</small></div><div class="lesson-details"><h3>'+esc(row.title)+'</h3><p>'+esc([row.room,row.students.length+' students',staff.length?'Also assigned: '+staff.join(', '):''].filter(Boolean).join(' · '))+'</p></div><div class="lesson-actions">'+(row.receipt?'<span>Submitted</span>':'')+'<button type="button" class="rf-ui-button" data-open-activity="'+esc(row.id)+'">'+(row.receipt?'View roll':'Open roll')+'</button></div></article>';
 }
 function openActivityRoll(container,{row,today,studentName,staffName,save,returned}){
  if(container.querySelector('.rf-activity-roll'))return;
  const dialog=container.ownerDocument.createElement('dialog'),locked=row.receipt||row.date>today;
  dialog.className='rf-ui-dialog rf-activity-roll';dialog.setAttribute('aria-labelledby','rf-activity-roll-title');
  const marks=Object.assign(Object.create(null),row.receipt?.marks||{});
- dialog.innerHTML='<form class="rf-ui-stack"><header class="rf-ui-header rf-attendance-rail-header">'+attendanceBackRail('data-activity-close')+'<div class="rf-ui-header-copy"><h2 id="rf-activity-roll-title">'+esc(row.title)+'</h2><p>'+esc('Activity session · '+row.date+' · '+row.start+'–'+row.end)+'</p></div></header>'+
+ dialog.innerHTML='<form class="rf-ui-stack"><header class="rf-ui-header rf-attendance-rail-header">'+attendanceBackRail('data-activity-close')+'<div class="rf-ui-header-copy"><h2 id="rf-activity-roll-title">'+esc(row.title)+'</h2><p>'+esc('Activity session · '+row.date+' · '+activityPeriodLabel(row))+'</p></div></header>'+
  (row.receipt?'<p>Submitted by '+esc(staffName(row.receipt.actor))+'</p>':locked?'<p>Attendance opens on the scheduled date.</p>':'')+
  '<div>'+row.students.map(id=>'<div class="rf-activity-mark"><strong>'+esc(studentName(id))+'</strong><div role="group" aria-label="Attendance for '+esc(studentName(id))+'">'+Object.entries({P:'Present',A:'Absent',L:'Late'}).map(([k,label])=>'<button type="button" class="rf-ui-button" data-activity-student="'+esc(id)+'" data-activity-mark="'+k+'" aria-pressed="'+(marks[id]===k)+'" '+(locked?'disabled':'')+'>'+label+'</button>').join('')+'</div></div>').join('')+'</div>'+
  (!locked?'<footer class="rf-ui-footer"><p role="alert" data-activity-error></p><button type="submit" class="rf-ui-button rf-ui-button--primary" disabled>Submit roll</button></footer>':'')+'</form>';
@@ -447,10 +506,13 @@ function openActivityRoll(container,{row,today,studentName,staffName,save,return
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
  container.append(dialog);dialog.showModal();
 }
-const activityOverlaps=(left,right)=>activityTime(left.start)&&activityTime(left.end)&&activityTime(right.start)&&activityTime(right.end)&&left.start<right.end&&right.start<left.end;
-function activityNotes(rows,{date,start,end}){
+function activityOverlaps(left,right){
+ if(!activityTime(right.start)||!activityTime(right.end))return false;
+ return (left.periods||[left]).some(p=>p.key&&right.key?p.key===right.key:activityTime(p.start)&&activityTime(p.end)&&p.start<right.end&&right.start<p.end);
+}
+function activityNotes(rows,{date,start,end,key}){
  const notes=new Map();
- for(const r of rows.filter(r=>r.date===date&&activityOverlaps(r,{start,end}))){
+ for(const r of rows.filter(r=>r.date===date&&activityOverlaps(r,{start,end,key}))){
   for(const id of r.students){
    const prefix=({P:'Present at',A:'Absent from',L:'Late to'})[r.receipt?.marks?.[id]]||'Scheduled for';
    if(!notes.has(id))notes.set(id,[]);
@@ -473,7 +535,8 @@ function activityVisible(access,row){
  return row.students.every(id=>scope.has(id));
 }
 function activityAssignable(access,row){
- return access.teachers.filter(p=>!access.available||access.available(p.id,row));
+ const slots=Array.isArray(row)?row:[row];
+ return access.teachers.filter(p=>!access.available||slots.every(slot=>access.available(p.id,slot)));
 }
 function activityAssign(rows,access,id,teachers){
  const row=rows.find(r=>r.id===id);
@@ -490,7 +553,7 @@ function openActivityAssignment(host,access,row,save){
  const dialog=host.ownerDocument.createElement('dialog'),teachers=activityAssignable(access,row),chosen=new Set(teachers.filter(p=>row.teachers.includes(p.id)).map(p=>p.id));
  dialog.className='rf-ui-dialog rf-activity-assignment';
  dialog.setAttribute('aria-labelledby','rf-activity-assign-title');
- dialog.innerHTML='<form class="rf-ui-stack"><header class="rf-ui-header"><div class="rf-ui-header-copy"><h2 id="rf-activity-assign-title">Assign teacher</h2><p>'+esc(row.title+' · '+row.date+' · '+row.start+'–'+row.end)+'</p></div><button class="rf-ui-close" type="button" data-assign-close aria-label="Close">×</button></header>'+
+ dialog.innerHTML='<form class="rf-ui-stack"><header class="rf-ui-header"><div class="rf-ui-header-copy"><h2 id="rf-activity-assign-title">Assign teacher</h2><p>'+esc(row.title+' · '+row.date+' · '+activityPeriodLabel(row))+'</p></div><button class="rf-ui-close" type="button" data-assign-close aria-label="Close">×</button></header>'+
  activityPicker('Find a teacher','Search by teacher name or staff ID…','assignment')+'<p data-assigned-count role="status"></p><div class="rf-activity-results"></div><p role="alert" data-activity-error></p><footer class="rf-ui-footer"><button class="rf-ui-button rf-ui-button--primary" type="submit">Save assignment</button></footer></form>';
  const input=dialog.querySelector('input[type=search]'),result=dialog.querySelector('.rf-activity-results'),submit=dialog.querySelector('[type=submit]'),error=dialog.querySelector('[data-activity-error]');
  const update=()=>{dialog.querySelector('[data-assigned-count]').textContent=chosen.size+' assigned';submit.disabled=!chosen.size};
@@ -551,6 +614,6 @@ function openCombinedRoll(host,{lessons,context,notes,save,returned}){
  host.append(dialog);update();dialog.showModal();
 }
 const combinedRoll=Object.freeze({open:openCombinedRoll,marks:combinedMarks});
-const activity=Object.freeze({roles:activityRoles,create:activityCreate,submit:activitySubmit,validate:activityValidate,notes:activityNotes,badge:activityBadge,refreshBadges:refreshActivityBadges,overlaps:activityOverlaps,assign:activityAssign,creator:activityCreator,mount:mountActivityCreator,card:activityCard,open:openActivityRoll});
+const activity=Object.freeze({roles:activityRoles,periods:activityPeriods,create:activityCreate,submit:activitySubmit,validate:activityValidate,notes:activityNotes,badge:activityBadge,refreshBadges:refreshActivityBadges,overlaps:activityOverlaps,assign:activityAssign,creator:activityCreator,mount:mountActivityCreator,card:activityCard,open:openActivityRoll});
 const api=Object.freeze({validDate,days,search,year,finderProjection,classState,restoreClassFilters,timetableState,classMatches,classListCsv,classRender,classActionDialog,timetableMatches,timetableConflicts,timetableHighlight,lessonIndicator,timetableRender,dayScheduleLayout,attendanceBackRail,activity,combinedRoll,connect});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowSchoolWorkspaces=api;
 })(typeof window!=='undefined'?window:globalThis);

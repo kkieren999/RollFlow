@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright-core');
-const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=require('./admin-dashboard.cjs'),model=require('../school-sandbox.js');
+const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NEXT,NOW}=require('./admin-dashboard.cjs'),model=require('../school-sandbox.js');
 (async()=>{
  const {server,url}=await startPublicServer();let browser,currentPage,stage='launch';const errors=[],dir=process.env.RF_PHASE3_SCREENSHOTS;
  const monitor=p=>{currentPage=p;p.setDefaultTimeout(15000);p.on('pageerror',e=>errors.push(e.message))},capture=async(p,name)=>{if(dir){fs.mkdirSync(dir,{recursive:true});const panel=p.locator('[data-service-results]:visible').first();if(await panel.count())await panel.scrollIntoViewIfNeeded();await p.screenshot({path:path.join(dir,name+'.png'),animations:'disabled'})}};
@@ -24,7 +24,9 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
   const english=sample.lessons.find(l=>l.staff==='DEMO-T001'&&l.date===DAY);
   const math={...english,code:'DEMO-MAT8',room:'DEMO-R2'};
   math.key=JSON.stringify([math.date,math.code,math.period,math.start,math.end,math.staff,math.room]);
-  sample.lessons.push(math);
+  const thirdPeriod={...english,period:'P3',start:'11:30',end:'12:40'};
+  thirdPeriod.key=JSON.stringify([thirdPeriod.date,thirdPeriod.code,thirdPeriod.period,thirdPeriod.start,thirdPeriod.end,thirdPeriod.staff,thirdPeriod.room]);
+  sample.lessons.push(math,thirdPeriod);
   sample.memberships.push({id:'DEMO-S001',code:math.code});
   delete sample.attendance[english.key];
   delete sample.attendanceReceipts[english.key];
@@ -56,12 +58,26 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
   await search.fill('DEMO-ENG7');
   assert.equal(await studentResults.locator('input:checked').count(),2);
   await form.getByLabel('Class name').fill('Science excursion');
-  await form.getByLabel('Start time').fill('09:20');
-  await form.getByLabel('End time').fill('09:45');
+  const days=form.locator('[data-activity-day]');
+  await days.first().getByRole('checkbox',{name:/Period 1/}).check();
+  await days.first().getByRole('checkbox',{name:/Period 3/}).check();
+  await form.getByRole('button',{name:'Add day'}).click();
+  await days.nth(1).getByLabel('Date').fill(NEXT);
+  await days.nth(1).getByRole('checkbox',{name:'All day'}).check();
+  assert.equal(await days.nth(1).getByRole('checkbox',{name:/Period 1/}).isDisabled(),true);
+  await form.getByText('2 activity rolls · one per day',{exact:true}).waitFor();
   await form.getByRole('button',{name:'Create activity session'}).click();
   const queue=creator.getByRole('region',{name:'Scheduled activity sessions'});
-  await queue.getByText('Needs a teacher',{exact:true}).waitFor();
-  await queue.getByRole('button',{name:'Assign teacher',exact:true}).click();
+  const todaySession=queue.getByRole('row').filter({hasText:DAY});
+  await todaySession.getByText('Needs a teacher',{exact:true}).waitFor();
+  assert.match(await todaySession.innerText(),/Period 1, Period 3/);
+  assert.match(await queue.getByRole('row').filter({hasText:NEXT}).innerText(),/All day/);
+  const scheduled=model.decodeSchool(await creator.evaluate(key=>localStorage.getItem(key),KEY)).activitySessions;
+  assert.equal(scheduled.length,2);
+  assert.equal(model.schoolIndex(sample).byDate.get(DAY).some(l=>l.period==='P2'),true);
+  const gap={date:DAY,start:'10:15',end:'11:25'};
+  assert.equal(require('../school-workspaces.js').activity.notes(scheduled,gap).size,0);
+  await todaySession.getByRole('button',{name:'Assign teacher',exact:true}).click();
   const assign=creator.getByRole('dialog',{name:'Assign teacher'});
   await assign.getByRole('searchbox',{name:'Find a teacher'}).fill('Taylor');
   await assign.locator('input[type=checkbox]').check();
@@ -254,6 +270,41 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
   assert.doesNotMatch(await dialog.innerText(),/Private coordination notes/);
   await page.setViewportSize({width:390,height:950});await fit(page,'support dialog mobile');
   await context.close();
+ }
+ stage='training Class Creator timetable periods';
+ {
+  const shared=await browser.newContext({viewport:{width:1440,height:1000}});
+  const enter=async id=>{
+   const page=await shared.newPage();monitor(page);await page.clock.setFixedTime(new Date(NOW));await page.goto(url);
+   await page.locator('#demo-username').fill(id);await page.locator('#demo-password').fill(id);await page.locator('#demo-login-form button[type=submit]').click();
+   return page;
+  };
+  const leader=await enter('principal');
+  await leader.getByRole('button',{name:'Class Creator',exact:true}).click();
+  await leader.setViewportSize({width:390,height:950});
+  await fit(leader,'Class Creator periods on mobile');
+  const form=leader.locator('.rf-activity-form'),days=form.locator('[data-activity-day]');
+  await form.getByRole('searchbox',{name:'Student name, ID or class'}).fill('S7001');
+  await form.locator('[data-activity-results=students]').getByRole('checkbox').check();
+  await form.getByLabel('Class name').fill('Maths enrichment');
+  await days.first().getByRole('checkbox',{name:/Period 1/}).check();
+  await days.first().getByRole('checkbox',{name:/Period 3/}).check();
+  await form.getByRole('button',{name:'Add day'}).click();
+  await days.nth(1).getByLabel('Date').fill(NEXT);
+  await days.nth(1).getByRole('checkbox',{name:'All day'}).check();
+  await form.getByRole('searchbox',{name:'Assigned teachers'}).fill('Alex Morgan');
+  await form.locator('[data-activity-results=teachers]').getByRole('checkbox').check();
+  await form.getByRole('button',{name:'Create activity session'}).click();
+  const history=leader.getByRole('region',{name:'Scheduled activity sessions'});
+  await history.getByText(DAY+' · Period 1, Period 3',{exact:true}).waitFor();
+  await history.getByText(NEXT+' · All day',{exact:true}).waitFor();
+  const teacher=await enter('teacher');
+  await teacher.locator('.nav-primary [data-rf-module=daily-schedule]').click();
+  const session=teacher.locator('[data-activity-session]').filter({hasText:'Maths enrichment'});
+  await session.getByText('Period 1, Period 3',{exact:true}).waitFor();
+  await session.getByRole('button',{name:'Open roll'}).click();
+  await teacher.getByRole('dialog',{name:'Maths enrichment'}).getByRole('button',{name:'Present',exact:true}).waitFor();
+  await shared.close();
  }
  for(const id of ['admin','principal','deputy','hod','ylc','business','office','teacher','swilliams','learning','aide','relief','guidance']){
   stage='training services '+id;const context=await browser.newContext({viewport:{width:1440,height:1000}}),page=await context.newPage();monitor(page);await page.clock.setFixedTime(new Date(NOW));await page.goto(url);await page.locator('#demo-username').fill(id);await page.locator('#demo-password').fill(id);await page.locator('#demo-login-form button[type=submit]').click();
