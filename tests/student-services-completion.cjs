@@ -46,3 +46,37 @@ const revised=UI.saveOfficeDecision(officeVm,renamed,'student',{...types,id:'dec
 assert.deepEqual(revised.decisions[0].revisions[0],decided.decisions[0].revisions[0]);
 assert.equal(revised.decisions[0].revisions[1].label.name,'Dental appointment');
 console.log('PASS office attendance: multi-lesson evidence, separate codes, access, revision conflicts, privacy and historical label snapshots.');
+
+const followupStudent='student';
+const followupVm={...officeVm,officeAttendance:{...officeVm.officeAttendance,decisions:[],followups:[]},
+ exceptionQueue:{firstDay:officeDay,periods:{1:{label:'Period 1',start:'08:45',end:'09:55'},2:{label:'Period 2',start:'10:00',end:'11:00'}},
+  roster:()=>[followupStudent],movements:[]}};
+function withFollowupData(data){
+ return {...followupVm,officeAttendance:{...followupVm.officeAttendance,decisions:data.decisions,followups:data.followups||[]},
+  officialReviews:data.decisions.flatMap(record=>record.revisions.at(-1).evidence.map(row=>({
+   studentId:record.studentId,date:record.date,lessonKey:row.key,explained:record.revisions.at(-1).reason!=='U'})))};
+}
+function followupAction(data,action,fields={}){
+ const vm=withFollowupData(data),item=UI.followupCases(vm,{})[0];
+ return UI.saveAttendanceFollowup(vm,data,followupStudent,{date:officeDay,version:item.version,decisionId:item.record?.id,
+  decisionVersion:item.record?.revisions.at(-1).version||0,action,...fields},{...stamp,id:action});
+}
+const initialFollowup=UI.officeAttendanceDefaults();
+assert.equal(UI.followupCases(withFollowupData(initialFollowup),{})[0].status,'check');
+assert.deepEqual(UI.followupCases({...followupVm,officeAttendance:{writable:false}},{}),[]);
+assert.throws(()=>followupAction(initialFollowup,'sent'),/no longer available/);
+assert.throws(()=>followupAction(initialFollowup,'confirm',{type:'A',note:'Reviewed',evidence:[firstMark]}),/affected portion/);
+const approvedFollowup=followupAction(initialFollowup,'confirm',{type:'M',note:'Reviewed',evidence:[firstMark]});
+assert.equal(approvedFollowup.decisions[0].revisions[0].reason,'U');
+assert.equal(UI.followupCases(withFollowupData(approvedFollowup),{})[0].status,'ready');
+const sentFollowup=followupAction(approvedFollowup,'sent');
+assert.throws(()=>followupAction(sentFollowup,'sent',{version:'confirm'}),/case changed/i);
+assert.equal(UI.followupCases(withFollowupData(sentFollowup),{})[0].status,'waiting');
+const failedFollowup=followupAction(sentFollowup,'failed');
+assert.equal(UI.followupCases(withFollowupData(failedFollowup),{})[0].status,'issue');
+const closedFollowup=followupAction(failedFollowup,'reply',{reason:'I',note:'Family confirmed illness'});
+assert.equal(UI.followupCases(withFollowupData(closedFollowup),{})[0].status,'resolved');
+assert.deepEqual(closedFollowup.decisions[0].revisions.map(revision=>revision.reason),['U','I']);
+assert.deepEqual(closedFollowup.followups.map(event=>event.kind),['confirm','sent','failed','reply']);
+assert.equal(officeVm.attendanceData.records[0].marks.student,'A');
+console.log('PASS same-day follow-up: evidence, school-day scope, readiness checks, stale updates, delivery failures and office revision history.');

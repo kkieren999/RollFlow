@@ -5972,6 +5972,21 @@ async function rfSaveOfficeAttendance(action,target,fields){
    throw Error('Your attendance workspace changed. Reopen the record.');
   const vm=rfP3Projection('attendance'),data=rfOfficeAttendance();
   const stamp={id:rfModuleId(),actor,at:new Date().toISOString()};
+  if(action==='save-attendance-followup'){
+   const review=rfP3State('attendance');
+   if(!vm?.officeAttendance?.writable||review.tab!=='unexplained'||review.followupStudent!==target)
+    throw Error('Open the student case in Attendance Review first.');
+   const next=rfServices.saveAttendanceFollowup(vm,data,target,fields,stamp);
+   if(!rfuWrite(RF_OFFICE_ATTENDANCE_KEY,next))throw Error('The attendance follow-up could not be saved. Try again.');
+   rfuAudit('Attendance follow-up '+fields.action,target+' · '+fields.date);
+   review.followupReply=false;
+   review.followupStatus="";
+   render();
+   (app.querySelector('.rf-followup-detail .rf-absence-primary,.rf-followup-detail [data-followup-reply]')||
+    app.querySelector('[data-followup-student][aria-pressed="true"]'))?.focus();
+   showToast(fields.action==='sent'?'Simulated notification logged':fields.action==='reply'||fields.action==='early-reply'?'Explanation saved':'Attendance follow-up saved');
+   return;
+  }
   const editLabel=action==='save-attendance-label';
   if(editLabel&&!vm?.officeAttendance?.manageLabels)throw Error('Attendance labels are managed by the school administrator.');
   if(!editLabel&&(!vm||rfP3State('attendance').absenceStudent!==target))throw Error('Open the student attendance record first.');
@@ -6033,7 +6048,9 @@ function rfP3Projection(kind){
   // Everyone can read their applicable roll marks. Only office responsibilities
   // receive the full official case records, notes and label catalogue.
   vm.officeAttendance={writable,manageLabels:admin,decisions:writable?visibleDecisions:[],labels:writable?office.labels:[],
-   movements:writable?rfAttendanceMovementRows().filter(record=>ids.has(record.student)):[],lesson:rfOfficeLessonEvidence};
+   movements:writable?rfAttendanceMovementRows().filter(record=>ids.has(record.student)):[],lesson:rfOfficeLessonEvidence,
+   followups:writable?(office.followups||[]).filter(event=>ids.has(event.studentId)):[],
+   activities:(day,student)=>rfActivityRows().filter(row=>row.date===day&&row.students.includes(student)).map(row=>({title:row.title,mark:row.receipt?.marks?.[student]}))};
   vm.officialReviews=visibleDecisions.flatMap(record=>{
    const current=record.revisions.at(-1);
    return current.evidence.filter(lesson=>codes.has(lesson.code)).map(lesson=>({date:record.date,studentId:record.studentId,lessonKey:lesson.key,explained:current.reason!=='U'}));
@@ -6104,7 +6121,7 @@ function rfP3Projection(kind){
  return vm;
 }
 function rfP3Action(action,target,fields){
- if(action==='save-office-decision'||action==='save-attendance-label')return rfSaveOfficeAttendance(action,target,fields);
+ if(['save-office-decision','save-attendance-label','save-attendance-followup'].includes(action))return rfSaveOfficeAttendance(action,target,fields);
  const kind=rfP3Kind(),vm=rfP3Projection(kind);if(!vm)return;
  if(action==='save-absence-explanation'){
   if(kind!=='attendance'||rfP3State(kind).absenceStudent!==target)throw Error('Open the student attendance record first.');
