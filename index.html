@@ -256,8 +256,8 @@
  .roll-heading .period{font-size:10px}
 }
 </style>
-<link rel="stylesheet" href="styles/admin-dashboard.css?v=brand-5-1"><script src="admin-dashboard.js?v=record-search-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=popup-sizes-1"><script src="render-read-cache.js?v=nav-performance-1"></script><script src="workspace-ui.js?v=consistent-search-results-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=staff-updates-1"></script>
-<script src="student-services.js?v=guidance-dashboard-1"></script><link rel="stylesheet" href="styles/student-services.css?v=guidance-dashboard-1"><script src="school-workspaces.js?v=daily-schedule-roll-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=compact-activity-portraits-1"><script src="staff-finder.js?v=consistent-search-results-1"></script><script src="school-sandbox.js?v=daily-schedule-roll-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=activity-session-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=consistent-search-results-1"><script defer src="smart-select.js?v=consistent-search-results-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=popup-sizes-1">
+<link rel="stylesheet" href="styles/admin-dashboard.css?v=brand-5-1"><script src="admin-dashboard.js?v=record-search-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=popup-sizes-1"><script src="render-read-cache.js?v=nav-performance-1"></script><script src="workspace-ui.js?v=relief-tab-workflow-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=staff-updates-1"></script>
+<script src="student-services.js?v=guidance-dashboard-1"></script><link rel="stylesheet" href="styles/student-services.css?v=guidance-dashboard-1"><script src="school-workspaces.js?v=relief-tab-workflow-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=compact-activity-portraits-1"><script src="staff-finder.js?v=consistent-search-results-1"></script><script src="school-sandbox.js?v=daily-schedule-roll-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=activity-session-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=consistent-search-results-1"><script defer src="smart-select.js?v=consistent-search-results-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=popup-sizes-1">
 <style>
 #overlay.rf-teaching-popup:not([open]) {display:none}
 #overlay.rf-teaching-popup {
@@ -1364,7 +1364,16 @@ function rfTrainingDayLayout(agenda,date,teacher=false){
    title:n.title,detail:n.body,control:'<button type="button" class="notice-read" data-action="toggleNotice" data-notice="'+esc(n.id)+'">Mark read</button>'
   })));
  }
- if(canAlerts&&(!teacher||workspace.settings.schoolNotices)){
+ if(canAlerts&&rfReliefWorkspace()){
+  const vm=rfP4Projection('alerts');
+  const unread=[...vm.views.notices.rows,...vm.views.updates.rows].filter(row=>row.actions.some(action=>['ack-notice','ack-room-update'].includes(action.id)));
+  unread.sort((a,b)=>String(b.meta.update.at||'').localeCompare(String(a.meta.update.at||'')));
+  updates.push(...unread.slice(0,3).map(row=>{
+   const update=row.meta.update,action=row.actions.find(item=>['ack-notice','ack-room-update'].includes(item.id));
+   return {category:update.category,title:update.title,detail:update.summary,control:
+    '<button type="button" class="btn small" data-rf-relief-update="'+esc(action.id)+'" data-rf-update-target="'+esc(action.target||row.id)+'" aria-label="'+esc('Mark '+update.title+' as read')+'">Mark as read</button>'};
+  }));
+ }else if(canAlerts&&(!teacher||workspace.settings.schoolNotices)){
   const notices=rfOps.visible(rfP4Notices(),rfuActor,brisbaneToday(),false);
   updates.push(...notices.filter(n=>n.status==='Active'&&!n.acknowledgedAt).slice(0,3).map(n=>({title:n.title,detail:n.body})));
  }
@@ -4512,7 +4521,7 @@ rfuSchedule=function(){
    const rollAttr=canRoll?'data-rf-teaching-roll="'+esc(JSON.stringify([x.classCode,d,x.period]))+'"':'';
    const submitted=canRoll&&rfTeachingReceipt(d,x.classCode,x.period);
    const rollButton=week&&canRoll?'<button type="button" class="rf-week-roll" '+rollAttr+' aria-label="'+esc((submitted?'View':'Open')+' roll for '+x.classCode+' on '+rfUnifiedDate(d))+'"></button>':'';
-   const dayAction=week?'':canRoll?rfUnifiedButton(submitted?'View submitted roll':'Take attendance',rollAttr,true):
+   const dayAction=week?'':canRoll?rfUnifiedButton(submitted?'View submitted roll':relief?'Open roll':'Take attendance',rollAttr,!relief||!submitted):
     rfuClasses('classes').some(k=>k.code===x.classCode)?rfUnifiedButton('Class details','data-rf-unified-open="classes" data-rf-unified-id="'+esc(x.classCode)+'"'):'';
    return {time:rfDutyMinutes(p?.start),html:'<article class="day-lesson simple-row rf-timetable-card '+(current?'lesson-current':'')+'" data-timetable-class="'+esc(x.classCode)+'" data-timetable-date="'+esc(d)+'" data-rf-period="'+esc(rfRoomPeriod(x.period))+'" data-rf-roll-status="'+(x.assignment&&rfuCan('attendance')?(rfTeachingReceipt(d,x.classCode,x.period)?'submitted':d<today||d===today&&p?.start&&Date.now()>=Date.parse(d+'T'+p.start+':00+10:00')+15*60000?'overdue':'pending'):'unavailable')+'"><div class="lesson-time"><strong>'+esc((p?.start||'')+' – '+(p?.end||''))+'</strong><span>'+esc(p?.label||x.period)+'</span></div><div class="lesson-details"><div class="lesson-title"><h3>'+esc(c?.name||x.classCode)+'</h3></div><p>'+esc(x.classCode+' · ')+rfRoomDisplay(x.classCode,d,x.period,x.room,!week&&!relief,true,!week)+' · '+esc(x.assignment||'Classroom support')+' · '+esc(planTeacherName(x.assignment?rfuActor:x.teacher))+'</p></div><div class="lesson-actions">'+(current?'<span class="lesson-live">In progress</span>':'')+dayAction+'</div>'+rollButton+(canRoll&&!submitted?rfCombinedButton(d,x.period,x.classCode):'')+'</article>'}}).filter(Boolean);
   const activities=rfTeacherActivities(d).map(r=>({time:rfDutyMinutes(r.start),html:rfActivityUI.card(r,rfuActor,rfuStaffName,{week})}));
@@ -5292,7 +5301,7 @@ function rfTeachingSaveRoll(id,code,date,period,marks,certified){
 }
 function rfCanCorrectRoll(actor,code,date,period,existing=rfTeachingReceipt(date,code,period)){
  const owners={rollflow_teacher_2026_v1:'teacher',rollflow_teacher_swilliams_2026_v1:'swilliams'};
- return !!existing&&date<=brisbaneToday()&&(existing.receipt.actor||owners[existing.source])===actor&&rfTeachingCanRoll(actor,code,date,period);
+ return !rfReliefRole(actor)&&!!existing&&date<=brisbaneToday()&&(existing.receipt.actor||owners[existing.source])===actor&&rfTeachingCanRoll(actor,code,date,period);
 }
 function rfSaveRollCorrection(actor,code,date,period,existing,marks,reason){
  if(rfuActor!==actor||!rfCanCorrectRoll(actor,code,date,period,existing))return 'You can only edit your own submitted rolls for authorised lessons.';
@@ -5368,7 +5377,7 @@ function rfTeachingOpenRoll(code,date,period){
  dialog.innerHTML='<form class="rf-ui-stack"><header class="rf-ui-header'+(fromSchedule?' rf-attendance-rail-header':'')+'">'+(fromSchedule?window.RollFlowSchoolWorkspaces.attendanceBackRail('data-rf-teaching-close'):'<span class="rf-ui-icon">'+navSvg('clipboard-check')+'</span>')+'<div class="rf-ui-header-copy"><h2 id="rf-teaching-title">Take attendance</h2><p>'+esc(existing?'Submitted class roll':'Class roll · local demonstration')+'</p></div>'+(fromSchedule?'':'<button type="button" class="rf-ui-close" data-rf-teaching-close aria-label="Close">×</button>')+'</header><div class="rf-ui-context"><strong>'+esc(code+' — '+(klass?.name||code))+'</strong><small>'+esc(date+' · Period '+period)+'</small></div><p data-rf-teaching-count role="status"></p><div class="rf-teaching-students">'+roster.map(p=>'<div class="rf-teaching-student"><div><strong>'+esc(p.first+' '+p.last)+'</strong><small>'+esc(p.id)+'</small>'+window.RollFlowStudentServices.attendanceMovementBadge(movementNotes,p.id)+rfActivityUI.badge(activityNotes,p.id)+'</div><div class="rf-teaching-marks" role="group" aria-label="Attendance for '+esc(p.first+' '+p.last)+'">'+[['P','Present'],['A','Absent'],['L','Late']].map(([v,label])=>'<button type="button" class="rf-ui-button" data-rf-teaching-student="'+esc(p.id)+'" data-rf-teaching-mark="'+v+'" aria-label="'+label+'" aria-pressed="'+(marks[p.id]===v)+'" '+(existing&&!Object.hasOwn(existing.marks,p.id)?'disabled':'')+'>'+v+'</button>').join('')+'</div></div>').join('')+'</div>'+(existing?'<p class="rf-ui-muted">Submitted by '+esc(existing.receipt.by||'Staff member')+'</p>':'<label><input type="checkbox" name="certified" required> I have checked each student’s attendance.</label>')+'<p role="alert" data-rf-teaching-error></p><footer class="rf-ui-footer"><button type="button" class="rf-ui-button" data-rf-teaching-close>'+(existing?'Close':'Cancel')+'</button>'+(existing?(canCorrect?'<button type="button" class="rf-ui-button rf-ui-button--primary" data-rf-edit-past-roll>Edit roll</button><button type="button" class="rf-ui-button" data-rf-revert-roll hidden>Cancel changes</button><button type="button" class="rf-ui-button rf-ui-button--primary" popovertarget="rf-shared-roll-reason" hidden disabled>Save changes</button>':''):'<button type="submit" class="rf-ui-button rf-ui-button--primary" disabled>Submit roll</button>')+'</footer>'+
   (canCorrect?window.RollFlowWorkspaceUI.rollCorrectionPrompt('rf-shared-roll-reason'):'')+'</form>';
  if(host){
-  const controls=existing?(canCorrect?'<button type="button" class="btn green" data-rf-edit-past-roll>Edit roll</button><button type="button" class="btn" data-rf-revert-roll hidden>Cancel changes</button><button type="button" class="btn green" popovertarget="rf-shared-roll-reason" hidden disabled>Save changes</button>':''):'<label><input type="checkbox" name="certified" required> I have checked each student’s attendance.</label><button type="submit" class="btn green" disabled>Save</button>';
+  const controls=existing?(canCorrect?'<button type="button" class="btn green" data-rf-edit-past-roll>Edit roll</button><button type="button" class="btn" data-rf-revert-roll hidden>Cancel changes</button><button type="button" class="btn green" popovertarget="rf-shared-roll-reason" hidden disabled>Save changes</button>':''):'<label><input type="checkbox" name="certified" required> I have checked each student’s attendance.</label><button type="submit" class="btn green" disabled>'+(rfReliefWorkspace()?'Submit roll':'Save')+'</button>';
   const slot=rfRoomOccurrence(code,date,period)||rfTeachingSlots(actor,date).find(l=>l.classCode===code&&rfRoomPeriod(l.period)===rfRoomPeriod(period));
   const bell=rfActivityPeriodWindow(period);
   const c={id:code,name:klass?.name||code,ids:roster.map(p=>p.id),period:rfRoomPeriod(period)==='ROLL'?'Home group':'Period '+period,room:rfRoomEffective(code,date,period,slot?.room||''),time:bell.start?bell.start+'–'+bell.end:''};
@@ -5449,13 +5458,14 @@ function rfTeachingOpenRoll(code,date,period){
     render();
    }
    return true;
-  });
+  },rfReliefWorkspace()?(returnPage==='attendance'?'Mark Roll':'My Day'):undefined);
  });
  sync();
  if(host){
-  if(returnPage==='attendance'){
+  if(rfReliefWorkspace()){
    const back=form.querySelector('[data-rf-teaching-close]');
-   back.setAttribute('aria-label','Back to Mark Roll');back.title='Back to Mark Roll';
+   const label=returnPage==='attendance'?'Back to Mark Roll':'Back to My Day';
+   back.setAttribute('aria-label',label);back.title=label;
   }
   const heading=form.querySelector('h1');heading.tabIndex=-1;heading.focus({preventScroll:true});requestAnimationFrame(fitGrid);
  }else{dialog.addEventListener('close',()=>dialog.remove());dialog.showModal()}
@@ -6319,7 +6329,8 @@ function rfP4Navigate(target){
  if(rfuCan(target)){rfuPage=target;render()}
 }
 function rfP4Action(action,target){
- const kind=rfP4Kind(),vm=rfP4Projection(kind),row=vm&&Object.values(vm.views).flatMap(v=>v.rows).find(r=>(r.actions||[]).some(a=>a.id===action&&(a.target||r.id)===target)),direct=vm&&(action==='navigate'&&[...(vm.quickActions||[]),...(vm.metricLinks||[])].some(a=>(a.action||'navigate')===action&&(a.target||'')===target)||action==='dashboard-search'&&vm.directory?.some(a=>a.key===target));if(!vm||!row&&!direct)return;
+ const fromReliefDay=rfReliefWorkspace()&&!rfPersonalPage&&rfuPage==='schedule'&&['ack-notice','ack-room-update'].includes(action);
+ const kind=fromReliefDay?'alerts':rfP4Kind(),vm=rfP4Projection(kind),row=vm&&Object.values(vm.views).flatMap(v=>v.rows).find(r=>(r.actions||[]).some(a=>a.id===action&&(a.target||r.id)===target)),direct=vm&&(action==='navigate'&&[...(vm.quickActions||[]),...(vm.metricLinks||[])].some(a=>(a.action||'navigate')===action&&(a.target||'')===target)||action==='dashboard-search'&&vm.directory?.some(a=>a.key===target));if(!vm||!row&&!direct)return;
  try{
   if(action==='navigate'){rfP4Navigate(target);return}
   if(action==='dashboard-search'){
@@ -6342,9 +6353,15 @@ function rfP4Action(action,target){
   else if(action==='ack-room-update'){if(!rfRoomAcknowledge(target))return}
   else if(action==='ack-notice'){if(!rfuWrite(RF_OPS_NOTICES,rfOps.acknowledge(rfP4Notices(),rfuActor,brisbaneToday(),target)))return}
   else if(action==='withdraw-notice'){if(demoRole!=='admin'||!rfuWrite(RF_OPS_NOTICES,rfOps.withdraw(rfP4Notices(),target)))return}else return;
-  rfuMessage='Acknowledgement or notice change saved.';render();
+  rfuMessage=fromReliefDay?'Update marked as read.':'Acknowledgement or notice change saved.';render();
+  if(fromReliefDay)app.querySelector('[data-rf-relief-update],.rf-day-updates-footer button')?.focus({preventScroll:true});
  }catch(err){rfuMessage=err.message;render()}
 }
+document.addEventListener('click',e=>{
+ const button=e.target.closest('[data-rf-relief-update]');
+ if(!button||!rfReliefWorkspace()||rfPersonalPage||rfuPage!=='schedule')return;
+ rfP4Action(button.dataset.rfReliefUpdate,button.dataset.rfUpdateTarget);
+});
 rfServices.connect(document,kind=>rfP4Stamp===demoRole+':'+rfuActor+':'+rfLegacyAuthoritySignature()&&kind===rfP4Kind()&&rfP4Projection(kind)?{vm:rfP4Projection(kind),state:rfP4States[kind]??=rfServices.state(),action:rfP4Action}:null);
 document.addEventListener('submit',e=>{if(e.target.id!=='rf-operations-notice')return;e.preventDefault();e.stopImmediatePropagation();if(demoRole!=='admin'||rfP4Kind()!=='alerts'||rfPersonalPage)return;try{const d=new FormData(e.target),rows=rfOps.create(rfP4Notices(),{title:d.get('title'),body:d.get('body'),start:d.get('start'),end:d.get('end'),audience:d.getAll('audience')},RFU_IDENTITIES.map(p=>p.id),brisbaneToday());if(rfuWrite(RF_OPS_NOTICES,rows)){adminMessage='Fictional notice published.';render()}}catch(err){adminMessage=err.message;render()}},true);
 const rfP4OldRender=render;
