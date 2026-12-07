@@ -963,6 +963,44 @@ async function test() {
     assert.equal(await past.locator('[data-timetable-class="MAT082M"]').getAttribute('data-rf-roll-status'),'submitted');
     await past.close();
 
+    const officeMovement = await browser.newPage({viewport:{width:1440,height:900}});
+    await officeMovement.clock.setFixedTime(new Date('2026-11-25T04:30:00Z'));
+    await officeMovement.goto(url);
+    const movementNav=officeMovement.locator('.nav-primary [data-rf-module=student-movements]');
+    await logIn(officeMovement,'office','office','.v31-admin');
+    await movementNav.click();
+    for(const [title,mark,time] of [['Late arrival','arrival','12:00'],['Early departure','departure','12:18']]){
+      await officeMovement.getByRole('button',{name:title,exact:true}).click();
+      const movement=officeMovement.getByRole('dialog',{name:title});
+      const student=movement.locator('[name=student]');
+      await student.evaluate(el=>{el.value='S7001';el.dispatchEvent(new Event('change',{bubbles:true}))});
+      await movement.locator('[name=time]').fill(time);
+      await movement.getByLabel('Reason').fill('Confidential fictional office reason');
+      assert.match(await movement.locator('[data-attendance-movement-preview]').innerText(),/Period 3 · MAT072D/);
+      await movement.getByRole('button',{name:'Save '+mark,exact:true}).click();
+      await movement.waitFor({state:'hidden'});
+    }
+    const register=officeMovement.getByRole('region',{name:'Arrivals and departures'});
+    assert.equal(await register.locator('tbody tr').count(),2);
+    assert.match(await register.innerText(),/Period 3 · MAT072D/);
+    await officeMovement.getByRole('tab',{name:'History',exact:true}).click();
+    assert(await officeMovement.getByRole('button',{name:'Late arrival',exact:true}).isVisible());
+    await signOut(officeMovement);
+    await logIn(officeMovement,'admin','admin','.v31-admin');
+    await movementNav.click();
+    assert.equal(await officeMovement.locator('[data-attendance-movement]').count(),0,'Administrator does not inherit attendance officer actions');
+    await signOut(officeMovement);
+    await logIn(officeMovement,'teacher','teacher');
+    await movementNav.click();
+    assert.equal(await officeMovement.locator('[data-attendance-movement]').count(),0,'Teachers cannot record office attendance movements');
+    await openRoute(officeMovement,'data-nav','timetable');
+    await officeMovement.locator('[data-timetable-class="MAT072D"]').getByRole('button',{name:/Open roll/}).click();
+    const notice=officeMovement.locator('[data-mark="S7001"] .rf-roll-movement-note');
+    assert.equal(await notice.innerText(),'Arrived at 12:00 pm · Left at 12:18 pm');
+    assert.doesNotMatch(await officeMovement.locator('.attendance-sheet').innerText(),/Confidential fictional office reason/);
+    assert.match(await officeMovement.locator('[data-photo-mark="S7001"]').getAttribute('aria-label'),/Unmarked/);
+    await officeMovement.close();
+
     assert.deepEqual(pageErrors, [], 'Public demo uncaught browser errors');
     console.log('PASS: swilliams login, separate class ownership, teacher switch and admin login.');
   }

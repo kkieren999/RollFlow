@@ -234,7 +234,7 @@ assert.throws(()=>schoolSetLeadership(leaders,teacher,"admin"),/supported/);
 assert.throws(()=>schoolSetLeadership(leaders,teacher,"hod","Missing subject"),/imported subject/);
 assert.throws(()=>schoolSetLeadership(leaders,teacher,"ylc",""),/year level/);
 assert.throws(()=>schoolSetLeadership(leaders,teacher,"ylc","12"),/year level/);
-assert.equal(Object.keys(LEADERSHIP_ROLES).length,6);
+assert.equal(Object.keys(LEADERSHIP_ROLES).length,7);
 leaders=schoolSetLeadership(leaders,teacher,"principal","",departure);
 const principal=schoolLeadershipSnapshot(leaders,teacher,leaderDay);
 assert.equal(principal.students.length,3);
@@ -558,4 +558,33 @@ console.log('RC2 compact snapshot round-trip and legacy compatibility passed.');
  const invalid={...published,staff:published.staff.map(s=>({...s,staffCode:'DUPLICATE'}))};
  assert.throws(()=>restoreSnapshot(JSON.stringify({profile:invalid.schoolProfile,school:invalid})),/duplicate record identities/);
  console.log('Smart Select: Staff_Code metadata, original account keys and legacy snapshot compatibility passed.');
+}
+
+
+{
+ const {schoolRecordAttendanceMovement}=require('../school-sandbox.js');
+ const {attendanceMovementNotes}=require('../student-services.js');
+ const movementSchool=preparePublication(null,build(SAMPLE),{name:'Fictional arrival school',year:2026});
+ const officer='DEMO-T002',movementTeacher='DEMO-T001',movementDay='2026-12-01';
+ const officerReady={...movementSchool,staff:movementSchool.staff.map(p=>({...p,active:true,changed:true}))};
+ const movementNow=new Date(movementDay+'T05:00:00Z');
+ const assignedOfficer=schoolSetLeadership(officerReady,officer,'attendance-officer','',movementNow);
+ const recordFields={student:'DEMO-S001',kind:'arrival',time:'10:14',reason:'Fictional office reason'};
+ assert.throws(()=>schoolRecordAttendanceMovement(officerReady,officer,'leadership',recordFields,movementNow),/attendance officers only/);
+ assert.throws(()=>schoolRecordAttendanceMovement(assignedOfficer,officer,'teacher',recordFields,movementNow),/attendance officers only/);
+ assert.throws(()=>schoolRecordAttendanceMovement(assignedOfficer,officer,'delegated',recordFields,movementNow),/attendance officers only/);
+ assert.throws(()=>schoolRecordAttendanceMovement(assignedOfficer,null,'admin',recordFields,movementNow),/attendance officers only/);
+ assert.throws(()=>schoolRecordAttendanceMovement(assignedOfficer,movementTeacher,'teacher',recordFields,movementNow),/attendance officers only/);
+ const arrivalSchool=schoolRecordAttendanceMovement(assignedOfficer,officer,'leadership',recordFields,movementNow,'arrival');
+ const movementLesson=arrivalSchool.lessons.find(l=>l.date===movementDay&&l.code==='DEMO-ENG7');
+ assert.equal(arrivalSchool.attendanceMovements[0].reason,recordFields.reason);
+ assert.deepEqual(attendanceMovementNotes(arrivalSchool.attendanceMovements,movementDay,movementLesson.key).get(recordFields.student),['Arrived at 10:14 am']);
+ assert.deepEqual(arrivalSchool.attendance,assignedOfficer.attendance,'An office entry does not alter roll marks');
+ assert.throws(()=>schoolRecordAttendanceMovement(arrivalSchool,officer,'leadership',recordFields,movementNow,'duplicate'),/already recorded/);
+ const departureSchool=schoolRecordAttendanceMovement(arrivalSchool,officer,'leadership',{...recordFields,kind:'departure',time:'08:55'},movementNow,'departure');
+ assert.equal(departureSchool.attendanceMovements.length,2);
+ assert.deepEqual(attendanceMovementNotes(departureSchool.attendanceMovements,movementDay,movementLesson.key).get(recordFields.student),['Arrived at 10:14 am','Left at 8:55 am']);
+ const updatedMovementSchool=preparePublication(departureSchool,build(SAMPLE),movementSchool.schoolProfile);
+ assert.deepEqual(updatedMovementSchool.attendanceMovements,departureSchool.attendanceMovements);
+ console.log('Attendance officer role, arrival and departure roll notes, and reimport preservation passed.');
 }
