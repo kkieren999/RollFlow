@@ -9,6 +9,7 @@ assert.equal(ui.matches(vm,{...s,classCode:'DEMO-ENG7'}).length,2);
 assert.equal(ui.matches(vm,{...s,faculty:'Year 7',role:'DEMO-7A'}).length,2);
 assert.equal(ui.matches(vm,{...s,faculty:'Year 8',classCode:'DEMO-ENG7'}).length,0);
 assert(!ui.render(vm,s).includes('data-rfsf-summary'),'Directory has no summary tile controls');
+assert.equal(ui.matches(vm,{...s,status:'any'}).length,3);
 assert.equal(ui.matches(vm,{...s,query:'not-a-student'}).length,0);
 const p=vm.profile('DEMO-S002',DAY,false);
 assert.equal(p.attendance.fields.find(x=>x.label==='Semester attendance').value,'100.0%');
