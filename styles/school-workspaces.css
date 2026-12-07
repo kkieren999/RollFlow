@@ -225,3 +225,12 @@ body :is(.day-lesson,.rfw-lesson).rf-activity-session{border:1px solid color-mix
 .rf-combined-action{justify-self:start;align-self:start}
 .rf-combined-class{display:block;color:var(--rf-muted);font-size:var(--rf-type-xs)}
 .rf-activity-assignment [data-activity-error]:empty{display:none}
+
+.rf-activity-student-search{display:grid;grid-template-columns:minmax(0,2fr) minmax(115px,1fr);align-items:end;gap:8px}
+.rf-activity-student-results{display:grid;gap:10px;min-width:0}
+.rf-activity-student-results .rfsf-empty{padding:24px 12px}
+.rf-activity-student-results .rfsf-result{cursor:pointer}
+.rf-activity-student-results .rfsf-result:has(:checked){border-color:var(--rf-action);background:var(--rf-success-bg)}
+.rf-activity-student-result input{margin:0;width:auto;accent-color:var(--rf-action)}
+.rf-activity-select[hidden]{display:none}
+@media(max-width:420px){.rf-activity-student-search{grid-template-columns:minmax(0,1fr)}}

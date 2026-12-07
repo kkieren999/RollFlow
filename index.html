@@ -261,7 +261,7 @@
 }
 </style>
 <link rel="stylesheet" href="styles/admin-dashboard.css?v=brand-5-1"><script src="admin-dashboard.js?v=record-search-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=class-finder-1"><script src="render-read-cache.js?v=nav-performance-1"></script><script src="workspace-ui.js?v=roll-success-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=staff-updates-1"></script>
-<script src="student-services.js?v=attendance-exceptions-list-1"></script><link rel="stylesheet" href="styles/student-services.css?v=attendance-exceptions-list-1"><script src="school-workspaces.js?v=activity-coordination-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=activity-coordination-1"><script src="staff-finder.js?v=record-search-1"></script><script src="school-sandbox.js?v=activity-coordination-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=activity-session-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=brand-5-1"><script defer src="smart-select.js?v=record-search-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=roll-success-1">
+<script src="student-services.js?v=attendance-exceptions-list-1"></script><link rel="stylesheet" href="styles/student-services.css?v=attendance-exceptions-list-1"><script src="school-workspaces.js?v=creator-search-first-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=creator-search-first-1"><script src="staff-finder.js?v=record-search-1"></script><script src="school-sandbox.js?v=creator-search-first-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=activity-session-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=brand-5-1"><script defer src="smart-select.js?v=record-search-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=roll-success-1">
 <style>
 #overlay.rf-teaching-popup:not([open]) {display:none}
 #overlay.rf-teaching-popup {
@@ -6359,7 +6359,7 @@ function rfActivityAccess(date=brisbaneToday()){
   if(!byStudent.has(e.studentId))byStudent.set(e.studentId,new Set());
   byStudent.get(e.studentId).add(c.code);byStudent.get(e.studentId).add(c.name);byStudent.get(e.studentId).add(c.year+' '+c.subject);
  }
- const students=rfuStudents('students').filter(p=>(!p.enrolled||p.enrolled<=date)&&(!p.left||date<=p.left)).map(p=>({id:p.id,name:rfuStudentName(p.id),classes:[p.group,...(byStudent.get(p.id)||[])].filter(Boolean)}));
+ const students=rfuStudents('students').filter(p=>(!p.enrolled||p.enrolled<=date)&&(!p.left||date<=p.left)).map(p=>{const classes=[...(byStudent.get(p.id)||[])];return {id:p.id,name:rfuStudentName(p.id),preferred:p.preferred,year:p.year,group:p.group,classCodes:classes.filter(code=>codes.has(code)),classes:[p.group,...classes].filter(Boolean)}});
  const teachers=RFU_IDENTITIES.filter(p=>rfActivityCanTeach(p.id)).map(p=>({id:p.id,name:p.name,code:previewStaff.find(s=>s.username===p.id)?.id||p.id,classes:[p.id]}));
  const records=rfuRecords();return {actor:rfuActor,today:brisbaneToday(),students,teachers,teacherName:rfuStaffName,available:(id,row)=>rfActivityTeacherAvailable(id,row,records)};
 }

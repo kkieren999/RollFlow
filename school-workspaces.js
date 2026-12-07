@@ -312,10 +312,21 @@ function activityValidate(rows,students,staff){
 function activityPicker(label,placeholder,kind){
  return UI.finderSearch({id:'rf-activity-'+kind+'-search',label,placeholder,query:'',queryAttribute:'data-activity-search="'+kind+'"',clearLabel:'Clear '+label.toLowerCase()+' search'});
 }
+function activityStudentPrompt(){
+ return '<div class="rfsf-empty"><span>'+UI.finderIcon('search')+'</span><strong>Find a student to get started</strong><p>Enter a name, student ID or preferred name, or choose a specific filter. The full student list stays hidden.</p></div>';
+}
+function activityStudentResults(found,selected,limit){
+ if(!found.length)return '<div class="rfsf-empty"><span>'+UI.finderIcon('search')+'</span><strong>No matching students found</strong><p>Try another name, student ID or class.</p></div>';
+ return '<div class="rfsf-results-list">'+found.slice(0,limit).map(p=>{
+  const initials=p.name.split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join('').toUpperCase();
+  return '<label class="rfsf-result rf-activity-student-result"><span class="rfsf-avatar" aria-hidden="true">'+esc(initials)+'</span><span class="rfsf-result-person"><strong>'+esc(p.name)+'</strong><small>'+esc([p.code||p.id,p.preferred,p.year===undefined?'':year(p.year),p.group].filter(Boolean).join(' · '))+'</small></span><input type="checkbox" value="'+esc(p.id)+'" '+(selected.has(p.id)?'checked':'')+'></label>';
+ }).join('')+'</div>'+(found.length>limit?button('Show more ('+(found.length-limit)+' remaining)','data-activity-more'):'');
+}
 function activityCreator(access,rows){
  const scope=new Set(access.students.map(p=>p.id));
+ const filters=[...new Set(access.students.flatMap(p=>p.classCodes||[]))].sort((a,b)=>a.localeCompare(b,'en-AU',{numeric:true}));
  const classRows=rows.filter(r=>r.students.every(id=>scope.has(id))).sort((a,b)=>(b.date+b.start).localeCompare(a.date+a.start));
- return '<section data-activity-creator><form class="rf-activity-form"><section class="rf-ui-card"><header class="rf-activity-head"><h2>Student roster</h2><span data-activity-count="students" role="status"></span></header>'+activityPicker('Student name, ID or class','Search by class, student name or ID…','students')+'<label class="rf-activity-select"><input type="checkbox" data-activity-all> Select all matching students</label><div class="rf-activity-results" data-activity-results="students"></div><details><summary>Review selected students</summary><ul data-activity-selected="students"></ul></details></section>'+
+ return '<section data-activity-creator><form class="rf-activity-form"><section class="rf-ui-card rf-staff-finder"><header class="rf-activity-head"><h2>Student roster</h2><span data-activity-count="students" role="status"></span></header><div class="rf-activity-student-search">'+activityPicker('Student name, ID or class','Search name, preferred name, student ID or class…','students')+(filters.length?'<label class="rf-ui-field">Class<select data-activity-class-filter data-smart-select="class"><option value="">All classes</option>'+filters.map(code=>'<option>'+esc(code)+'</option>').join('')+'</select></label>':'')+'</div><label class="rf-activity-select" data-activity-bulk hidden><input type="checkbox" data-activity-all> Select all matching students</label><div class="rf-activity-student-results" data-activity-results="students" aria-label="Student search results">'+activityStudentPrompt()+'</div><span class="rfsf-sr" role="status" data-activity-match-count></span><details><summary>Review selected students</summary><ul data-activity-selected="students"></ul></details></section>'+
  '<section class="rf-ui-card"><h2>Class details</h2><label class="rf-ui-field">Class name<input name="title" required maxlength="80"></label><label class="rf-ui-field"><span>Date <span data-activity-day></span></span><input name="date" type="date" value="'+esc(access.today)+'" min="'+esc(access.today)+'" required></label><div class="rf-activity-times"><label class="rf-ui-field">Start time<input name="start" type="time" required></label><label class="rf-ui-field">End time<input name="end" type="time" required></label></div>'+
  '<section data-activity-staff>'+activityPicker('Assigned teachers','Search by teacher name or staff ID…','teachers')+'<div class="rf-activity-results" data-activity-results="teachers" hidden></div><div class="rf-activity-chips" data-activity-selected="teachers"></div><p data-activity-count="teachers" role="status"></p></section><label class="rf-ui-field">Location (optional)<input name="room" maxlength="60"></label></section>'+
  '<footer class="rf-ui-footer"><p data-activity-error role="alert" hidden></p><button class="rf-ui-button rf-ui-button--primary" type="submit">Create activity session</button></footer></form>'+
@@ -342,13 +353,20 @@ function mountActivityCreator(host,access,save,{rows=[],assign}={}){
  const box=kind=>form.querySelector('[data-activity-search="'+kind+'"]');
  const selected=kind=>form.querySelector('[data-activity-selected="'+kind+'"]');
  const selectedSlot=()=>({date:form.elements.date.value,start:form.elements.start.value,end:form.elements.end.value});
- const matches=kind=>access[kind].filter(p=>search(box(kind).value,[p.name,p.id,p.code,...(p.classes||[])]));
+ const filter=form.querySelector('[data-activity-class-filter]'),bulkLabel=form.querySelector('[data-activity-bulk]');
+ const matchCount=form.querySelector('[data-activity-match-count]');
+ let studentLimit=24;
+ const narrowed=()=>Boolean(box('students').value.trim()||filter?.value);
+ const studentMatches=()=>narrowed()?access.students.filter(p=>
+  (!filter?.value||p.classCodes?.includes(filter.value))&&search(box('students').value,[p.name,p.id,p.code,p.preferred,...(p.classes||[])])
+ ):[];
  const sync=kind=>{
   const ids=chosen[kind],people=access[kind].filter(p=>ids.has(p.id));
   form.querySelector('[data-activity-count="'+kind+'"]').textContent=ids.size+(kind==='students'?' selected':' assigned');
   selected(kind).innerHTML=people.map(p=>kind==='students'?'<li>'+esc(p.name)+' · '+esc(p.id)+'</li>':'<button type="button" class="rf-ui-button" data-activity-remove="'+esc(p.id)+'" aria-label="Remove '+esc(p.name)+'">'+esc(p.name)+' ×</button>').join('');
   if(kind==='students'){
-   const options=matches(kind),count=options.filter(p=>ids.has(p.id)).length;
+   const options=studentMatches(),count=options.filter(p=>ids.has(p.id)).length;
+   bulkLabel.hidden=!options.length;
    bulk.disabled=!options.length;bulk.checked=options.length>0&&count===options.length;bulk.indeterminate=count>0&&count<options.length;
   }
  };
@@ -358,12 +376,13 @@ function mountActivityCreator(host,access,save,{rows=[],assign}={}){
    for(const id of chosen.teachers)if(!ids.has(id))chosen.teachers.delete(id);
    result(kind).innerHTML=activityTeacherOptions(available,box(kind).value,chosen.teachers);sync(kind);return;
   }
-  const found=matches(kind);
-  result(kind).innerHTML=found.slice(0,60).map(p=>'<label class="rf-activity-option"><input type="checkbox" value="'+esc(p.id)+'" '+(chosen[kind].has(p.id)?'checked':'')+'><span>'+esc(p.name)+'<small>'+esc([p.code||p.id,...(p.classes||[]).slice(0,3)].join(' · '))+'</small></span></label>').join('')+(found.length>60?'<p>First 60 of '+found.length+' matches. Narrow the search to see specific names.</p>':!found.length?'<p>No matches.</p>':'');
+  const found=studentMatches();
+  result(kind).innerHTML=narrowed()?activityStudentResults(found,chosen.students,studentLimit):activityStudentPrompt();
+  matchCount.textContent=narrowed()?found.length+' matching '+(found.length===1?'student':'students'):'';
   sync(kind);
  };
  for(const kind of ['students','teachers']){
-  box(kind).addEventListener('input',()=>{if(kind==='teachers')result(kind).hidden=false;render(kind)});
+  box(kind).addEventListener('input',()=>{if(kind==='teachers')result(kind).hidden=false;else studentLimit=24;render(kind)});
   result(kind).addEventListener('change',e=>{if(e.target.checked)chosen[kind].add(e.target.value);else chosen[kind].delete(e.target.value);sync(kind)});
  }
  const staff=form.querySelector('[data-activity-staff]');
@@ -374,7 +393,13 @@ function mountActivityCreator(host,access,save,{rows=[],assign}={}){
   const remove=e.target.closest('[data-activity-remove]');
   if(remove){chosen.teachers.delete(remove.dataset.activityRemove);box('teachers').focus();render('teachers')}
  });
- bulk.addEventListener('change',()=>{for(const p of matches('students')){if(bulk.checked)chosen.students.add(p.id);else chosen.students.delete(p.id)}render('students')});
+ filter?.addEventListener('change',()=>{studentLimit=24;render('students')});
+ result('students').addEventListener('click',e=>{
+  if(!e.target.closest('[data-activity-more]'))return;
+  const firstNew=studentLimit;studentLimit+=24;render('students');
+  result('students').querySelectorAll('input')[firstNew]?.focus({preventScroll:true});
+ });
+ bulk.addEventListener('change',()=>{for(const p of studentMatches()){if(bulk.checked)chosen.students.add(p.id);else chosen.students.delete(p.id)}render('students')});
  const showDay=()=>{
   const value=form.elements.date.value;
   form.querySelector('[data-activity-day]').textContent=validDate(value)?'· '+new Intl.DateTimeFormat('en-AU',{weekday:'long',timeZone:'Australia/Brisbane'}).format(new Date(value+'T12:00:00+10:00')):'';
