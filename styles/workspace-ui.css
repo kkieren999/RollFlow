@@ -251,3 +251,24 @@ body label.rfsf-search-label { font-size: 12px; font-weight: 650; }
 .rf-roll-reason-options .rf-ui-button{min-height:34px}
 .rf-roll-reason textarea{width:100%;box-sizing:border-box}
 .rf-roll-reason [role=alert]:empty{display:none}
+
+.rf-roll-success {
+ position:fixed;inset:0;box-sizing:border-box;width:min(calc(100% - 32px),368px);max-width:none;
+ margin:auto;padding:26px 18px 29px;overflow:hidden;text-align:center;
+ border:1px solid var(--rf-border);border-radius:var(--rf-dialog-radius);
+ background:var(--rf-surface);color:var(--rf-text);box-shadow:var(--rf-dialog-shadow);
+}
+.rf-roll-success::backdrop { background:rgb(23 44 61 / 42%); }
+.rf-roll-success-icon {
+ display:grid;place-items:center;width:48px;height:48px;margin:0 auto 14px;border-radius:50%;
+ background:var(--rf-success-bg);color:var(--rf-success-text);
+}
+.rf-roll-success h2 { margin:0 0 6px;font-size:20px;line-height:1.3;color:var(--rf-text); }
+.rf-roll-success h2:focus { outline:none; }
+.rf-roll-success p { margin:0;font-size:14px;color:var(--rf-muted); }
+.rf-roll-success-progress {
+ position:absolute;inset:auto 0 0;height:3px;background:var(--rf-action);
+ transform-origin:left;animation:rf-roll-success-time 4s linear both;
+}
+@keyframes rf-roll-success-time { from {transform:scaleX(0)} to {transform:scaleX(1)} }
+@media(prefers-reduced-motion:reduce) { .rf-roll-success-progress {animation:none} }

@@ -58,8 +58,12 @@ async function signOut(page){
   assert.match(await page.locator("#notice").innerText(),/Mark each fictional student/);
   assert.equal(await page.locator('#roll select').first().inputValue(),"Present","Failed validation must retain unsaved marks");
   await page.locator('#roll select').last().selectOption("Absent");await page.locator('#roll button').click();
+  const confirmation=page.getByRole('dialog',{name:'Roll marked successfully'});
+  await confirmation.waitFor();
   assert.equal(await page.locator('#roll tbody tr').count(),2);
   assert(!(await page.locator('#roll').innerText()).includes("Riley"));
+  await confirmation.waitFor({state:'detached'});
+  assert.equal(await page.locator('[data-staff-page=schedule]').getAttribute('aria-current'),'page');
   await signOut(page);await page.reload();
   await page.locator('#login select').selectOption("DEMO-T001");await page.locator('#login button:not([type=button])').click();
   await page.locator('.rf-timetable-workspace-p2 [data-rfw-filter=date]').fill("2026-12-01");
@@ -198,7 +202,10 @@ async function signOut(page){
   await staffPage.locator('[data-staff-page="schedule"]').click();
   await staffPage.locator('#roll select').first().selectOption("Present");
   await staffPage.locator('#roll button').click();
-  assert.match(await staffPage.locator("#notice").innerText(),/attendance saved/);
+  const staffPageSuccess=staffPage.getByRole('dialog',{name:'Roll marked successfully'});
+  await staffPageSuccess.waitFor();
+  await staffPageSuccess.waitFor({state:'detached'});
+  assert.equal(await staffPage.locator('[data-staff-page=schedule]').getAttribute('aria-current'),'page');
   await staffPage.close();
   await main.locator('.nav-primary [data-admin-page="attendance"]').click();
   const attendance=main.frameLocator('iframe[title="Imported attendance"]');
@@ -260,7 +267,10 @@ async function signOut(page){
   assert.match(await coverPage.locator("#roll").innerText(),/DEMO-S003/);
   await coverPage.locator('#roll select').selectOption("Present");
   await coverPage.locator('#roll button').click();
-  assert.match(await coverPage.locator("#notice").innerText(),/attendance saved/);
+  const coverPageSuccess=coverPage.getByRole('dialog',{name:'Roll marked successfully'});
+  await coverPageSuccess.waitFor();
+  await coverPageSuccess.waitFor({state:'detached'});
+  assert.equal(await coverPage.locator('[data-staff-page=schedule]').getAttribute('aria-current'),'page');
   await coverPage.close();
   await main.locator('.nav-primary [data-admin-page="attendance"]').click();
   const coveredAttendance=main.frameLocator('iframe[title="Imported attendance"]');

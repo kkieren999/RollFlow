@@ -945,6 +945,22 @@ async function test() {
     await prompt.getByRole('button',{name:'Save correction'}).click();
     await prompt.waitFor({state:'hidden'});
     assert.match(await mark.getAttribute('aria-label'),/Present/);
+    await past.clock.setFixedTime(new Date('2026-12-07T01:30:00Z'));
+    await past.getByRole('button',{name:'Back to Daily Schedule'}).click();
+    await past.locator('input[data-date]').first().fill('2026-12-07');
+    await past.locator('[data-timetable-class="MAT082M"]').locator('[data-open-report]').first().click();
+    const students=await past.locator('.attendance-sheet [data-mark]').evaluateAll(rows=>rows.map(row=>row.dataset.mark));
+    assert(students.length>0);
+    for(const id of students)await past.locator('[data-mark="'+id+'"] .photo-mark').evaluate(button=>button.click());
+    await past.locator('.attendance-sheet [data-action=save]').click();
+    const confirmation=past.getByRole('dialog',{name:'Roll marked successfully'});
+    await confirmation.waitFor();
+    assert.match(await confirmation.innerText(),/Returning to Daily Schedule/);
+    assert.equal(await confirmation.getByRole('button').count(),0);
+    await confirmation.waitFor({state:'detached'});
+    assert.equal(await past.locator('.page-bar h1').innerText(),'Daily Schedule');
+    assert.equal(await past.locator('input[data-date]').first().inputValue(),'2026-12-07');
+    assert.equal(await past.locator('[data-timetable-class="MAT082M"]').getAttribute('data-rf-roll-status'),'submitted');
     await past.close();
 
     assert.deepEqual(pageErrors, [], 'Public demo uncaught browser errors');
