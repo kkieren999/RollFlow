@@ -6172,7 +6172,10 @@ function rfPeopleOpenService(action,target,ctx){
   render();
   return true;
  }
- const st=rfP3State(kind);st.tab=action==='class-seating'?'seating':student?kind==='attendance'?'students':kind==='movements'?'history':Object.keys(vm.views).find(k=>k!=='caseload')||'caseload':kind==='attendance'?'daily':'records';st.query=target;st.date='';st.status='';st.recordFilter=action==='class-seating'?null:{column:student?0:kind==='attendance'?1:2,value:student?ctx.people.find(p=>p.id===target).name+' · '+target:target,label:target,metaKey:student?'studentId':'classCode',metaValue:target};if(action==='class-seating')st.classCode=target;if(kind==='attendance')Object.assign(st,{absenceStudent:student&&vm.absenceRecord?.writable&&vm.attendanceData.students.some(p=>p.id===target)?target:'',absenceSavedRange:null,absenceNotice:''});
+ const st=rfP3State(kind);st.tab=action==='class-seating'?'seating':student?kind==='attendance'?'students':kind==='movements'?'history':Object.keys(vm.views).find(k=>k!=='caseload')||'caseload':kind==='attendance'?'daily':'records';st.query=target;st.date='';st.status='';st.recordFilter=action==='class-seating'?null:{column:student?0:kind==='attendance'?1:2,value:student?ctx.people.find(p=>p.id===target).name+' · '+target:target,label:target,metaKey:student?'studentId':'classCode',metaValue:target};if(action==='class-seating')st.classCode=target;if(kind==='attendance'){
+  const recordStudents=demoRole==='admin'?previewStudents:rfuCan('attendance',['explain'])?rfuStudents('attendance'):[];
+  Object.assign(st,{absenceStudent:student&&recordStudents.some(p=>p.id===target)?target:'',absenceSavedRange:null,absenceNotice:''});
+ }
  if(demoRole==='teacher')state.page=page;else if(demoRole==='admin')adminPage=page;else rfuPage=page;render();return true;
 }
 const rfPeopleOldRender=render;
