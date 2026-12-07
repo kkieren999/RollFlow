@@ -4223,6 +4223,8 @@ function rfCompactNavigation(){
   if(section!==g.section){section=g.section;primary.append(heading(section))}
   const selected=g.routes.includes(active);
   const button=copy(g.routes[0],g.label,selected);
+  const icon=button.querySelector('.nav-icon');
+  if(icon)icon.innerHTML=navSvg(g.icon);
   if(kind!=='admin'&&g.routes[0]==='classroom-management')button.setAttribute('aria-haspopup','dialog');
   button.dataset.rfModule=g.moduleId;primary.append(button);
  }
