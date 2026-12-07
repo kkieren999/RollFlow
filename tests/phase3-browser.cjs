@@ -30,6 +30,35 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
   const attr=id==='admin'?'data-admin-page':['teacher','swilliams'].includes(id)?'data-nav':'data-rfu-page';
   const routes=attr==='data-nav'?[['attendance-overview','attendance'],['movements','movements'],['classroom-management','classroom'],['student-support','support']]:attr==='data-admin-page'?[['attendance','attendance'],['movements','movements'],['student-actions','classroom'],['student-support','support']]:[['attendance','attendance'],['movements','movements'],['classroom-management','classroom'],['referrals','support']];
   for(const [route,kind]of routes){const moduleId=({attendance:'attendance',movements:'student-movements',classroom:'classroom-management',support:'student-support'})[kind],b=page.locator('.nav-primary [data-rf-module="'+moduleId+'"]');if(!await b.count())continue;await b.first().click();
+   if(kind==='classroom'&&attr!=='data-admin-page'){
+    const dialog=page.getByRole('dialog',{name:'Classroom Management'});
+    const search=dialog.getByRole('searchbox',{name:'Search for a student'});
+    await search.waitFor();
+    assert.equal(await search.evaluate(el=>el===document.activeElement),true);
+    assert.equal(await page.locator('[data-service-kind=classroom]').count(),0,'Classroom launch leaves the current workspace in place');
+    if(['teacher','aide'].includes(id)){
+     await search.fill('S');
+     const result=dialog.locator('[data-rf-classroom-select]').first();
+     const studentId=await result.getAttribute('data-rf-classroom-select');
+     await result.click();
+     await dialog.getByRole('heading',{name:'Choose an action'}).waitFor();
+     await dialog.getByRole('button',{name:'Uniform violation'}).click();
+     await dialog.getByRole('button',{name:'Change action'}).click();
+     await dialog.getByRole('heading',{name:'Choose an action'}).waitFor();
+     await dialog.getByRole('button',{name:'Uniform violation'}).click();
+     await dialog.getByLabel('Uniform item').selectOption('Incorrect shirt');
+     await dialog.getByRole('button',{name:'Record uniform violation'}).click();
+     await dialog.getByText('Classroom action saved',{exact:true}).waitFor();
+     const record=await page.evaluate(()=>JSON.parse(localStorage.getItem('rollflow_student_incidents_v1')).at(-1));
+     assert.deepEqual([record.studentId,record.recordedBy,record.type],[studentId,id,'Incorrect shirt']);
+     await dialog.getByRole('button',{name:'Change student'}).click();
+     assert.equal(await search.inputValue(),'');
+    }
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({state:'detached'});
+    assert.equal(await b.first().evaluate(el=>el===document.activeElement),true);
+    continue;
+   }
    if(kind==='attendance'&&attr==='data-nav'){
     const overview=page.locator('[data-rf-teacher-attendance]');
     assert(await overview.isVisible());
