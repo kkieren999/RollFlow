@@ -212,7 +212,7 @@ stage='OneSchool transfer practice and daily attendance isolation';
  await batch.getByText('1 record in this batch.',{exact:true}).waitFor();
  await button('Simulate OneSchool upload').click();await button('Check simulated import result').click();
  await button('Compare with OneSchool').click();
- await page.getByRole('table',{name:'Compare attendance records'}).waitFor();
+ await page.getByRole('region',{name:'Compare attendance records'}).waitFor();
  assert.equal(await button('Close school day').count(),0);
  await button('Verify matches').click();await button('Close school day').click();
  await batch.getByRole('heading',{name:'Day closed'}).waitFor();
