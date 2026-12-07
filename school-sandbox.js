@@ -1910,7 +1910,16 @@ renderWorkspace=function(){
   app.querySelector('#staff-day')?.closest('label')?.remove();
   schoolP2Schedule.date=staffDate||schoolToday();
   const scheduleClassroom=!!schoolServiceProjection(model,'classroom',schoolP3Options());
-  const html=schoolP2.timetableRender({...ctx,schedule:true,title:'Daily Schedule',lessonActions:l=>l.date<=schoolToday()&&l.staffId===session?[{id:'roll',label:l.status==='Draft'?'Continue unfinished roll':l.status==='Submitted'?'View submitted roll':'Take attendance'},...(scheduleClassroom?[{id:'schedule-classroom',label:'Open classroom management'}]:[])]:[]},schoolP2Schedule);
+  const staffUpdates=[];
+  if(!schoolP2Schedule.week){
+   const now=new Date(),options=schoolP3Options();
+   const alerts=schoolOperationAlerts(model,options,now).filter(a=>!a.acknowledgedAt);
+   const notices=schoolOps.visible(schoolServiceArray(model,'notices'),session,schoolToday(now),false).filter(n=>n.status==='Active'&&!n.acknowledgedAt);
+   staffUpdates.push(...alerts.slice(0,3).map(a=>({actionRequired:true,title:a.title,detail:a.detail})),
+    ...notices.slice(0,3).map(n=>({title:n.title,detail:n.body})));
+  }
+  const html=schoolP2.timetableRender({...ctx,schedule:true,title:'Daily Schedule',staffUpdates,
+   staffUpdatesFooter:'<button type="button" class="rfsf-button" data-staff-page="alerts">View all updates</button>', lessonActions:l=>l.date<=schoolToday()&&l.staffId===session?[{id:'roll',label:l.status==='Draft'?'Continue unfinished roll':l.status==='Submitted'?'View submitted roll':'Take attendance'},...(scheduleClassroom?[{id:'schedule-classroom',label:'Open classroom management'}]:[])]:[]},schoolP2Schedule);
   head.insertAdjacentHTML('afterend',html);
  }
 };

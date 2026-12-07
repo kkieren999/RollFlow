@@ -66,12 +66,18 @@ function timetableConflicts(lessons){
 function timetableMatches(ctx,s){const dates=new Set(days(s.date,s.week));return (ctx.lessons||[]).filter(l=>dates.has(l.date)&&(!s.year||String(l.year)===s.year)&&(!s.subject||l.subject===s.subject)&&(!s.code||l.code===s.code)&&(!s.staff||l.staffId===s.staff)&&(!s.room||l.room===s.room)&&(!s.period||l.period===s.period)&&search(s.query,[l.code,l.name,l.subject,l.room,l.staffId,person(ctx,l.staffId)]))}
 function timetableHighlight(value,query){const text=String(value??''),words=norm(query).split(/\s+/).filter(Boolean);if(!words.length)return esc(text);const chunks=text.split(/(\s+)/);return chunks.map(c=>words.some(w=>norm(c).includes(w))?'<mark>'+esc(c)+'</mark>':esc(c)).join('')}
 function lessonIndicator(ctx,l){const now=ctx.now??Date.now(),start=Date.parse(l.date+'T'+l.start+':00+10:00'),end=Date.parse(l.date+'T'+l.end+':00+10:00');return now>=start&&now<end?'In progress':now<start?'Upcoming':''}
+function dayScheduleLayout(agenda,updates=[],footer=''){
+ const items=updates.map(item=>'<article class="rf-day-update"><small'+(item.actionRequired?' class="rf-day-urgent"':'')+'>'+ (item.actionRequired?'Action required':'Notice')+'</small><h3>'+esc(item.title)+'</h3>'+(item.detail?'<p>'+esc(item.detail)+'</p>':'')+(item.control||'')+'</article>').join('');
+ return '<div class="rf-day-layout"><div class="rf-day-agenda">'+agenda+'</div><aside class="rf-day-updates" aria-label="Staff updates"><h2>Staff updates</h2>'+
+  (items||'<p class="rf-day-updates-empty">No updates to review.</p>')+(footer?'<div class="rf-day-updates-footer">'+footer+'</div>':'')+'</aside></div>';
+}
 function timetableRender(ctx,s){
  if(ctx.schedule)s.scheduleView='schedule';
  if(!validDate(s.date))s.date=ctx.today;
  const dates=new Set(days(s.date,s.week)),all=ctx.lessons||[],selected=all.filter(l=>dates.has(l.date)),flags=timetableConflicts(selected),staffIds=[...new Set(all.map(l=>l.staffId).filter(Boolean))],hl=v=>timetableHighlight(v,s.query);
  let rows=timetableMatches(ctx,s).sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start)||a.code.localeCompare(b.code));
  if(ctx.schedule&&s.scheduleView==='outstanding')rows=rows.filter(l=>l.outstanding===true);
+ const compactDay=ctx.schedule&&!s.week;
  const choices=ctx.schedule?[]:[['school','School Timetable'],['year','Year Level'],['staff','Staff'],['classes','Classes'],['rooms','Rooms']];
  const currentView=ctx.schedule?s.scheduleView:s.view,viewButtons=choices.length?'<div class="rfw-controls" role="group" aria-label="'+(ctx.schedule?'Schedule views':'Timetable resource views')+'">'+choices.map(([k,v])=>button(v,'data-rfw-view="'+k+'" aria-pressed="'+(currentView===k)+'"')).join('')+'</div>':'';
  const head='<section class="rfsf-panel"><h2>'+esc(ctx.title||'Master Timetable')+'</h2><p>'+esc(ctx.scopeLabel||'Authorised lesson allocations')+' · '+esc(ctx.school)+'</p>'+viewButtons+'<div class="rfw-controls"><label>School day<input type="date" data-rfw-filter="date" value="'+esc(s.date)+'"></label>'+button('Previous','data-rfw-shift="-1"')+button('Today','data-rfw-today')+button('Next','data-rfw-shift="1"')+button('Day','data-rfw-range="day" aria-pressed="'+(!s.week)+'"')+button('Week','data-rfw-range="week" aria-pressed="'+s.week+'"')+'</div><label>Search timetable<input type="search" data-rfw-query value="'+esc(s.query)+'" maxlength="150"></label><div class="rfw-controls">'+select('Years','year',all.map(l=>l.year),s.year)+select('Subjects','subject',all.map(l=>l.subject),s.subject)+select('Classes','code',all.map(l=>l.code),s.code)+'<label>Staff<select data-rfw-filter="staff"><option value="">All authorised staff</option>'+staffIds.map(id=>'<option value="'+esc(id)+'" '+(s.staff===id?'selected':'')+'>'+esc(person(ctx,id))+'</option>').join('')+'</select></label>'+select('Rooms','room',all.map(l=>l.room),s.room)+select('Periods','period',all.map(l=>l.period),s.period)+button('Clear filters','data-rfw-clear')+'</div><div class="rfw-controls" role="group" aria-label="Display density">'+['compact','comfortable'].map(d=>button(d==='compact'?'Compact':'Comfortable','data-rfw-density="'+d+'" aria-pressed="'+(s.density===d)+'"')).join('')+'</div><p role="status">'+rows.length+' matching lessons</p></section>';
@@ -85,6 +91,17 @@ function timetableRender(ctx,s){
   const detail=l=>{
    const indicator=lessonIndicator(ctx,l),conflicts=[...(flags.get(l.id)||[])],badges=[indicator,l.status,l.relief?'Relief allocation':'',l.roomChanged?'Room changed':'',...conflicts.map(k=>k+' conflict in visible scope')].filter(Boolean);
    const cls=ctx.canClasses&&ctx.classes?.some(c=>c.code===l.code)&&(!ctx.profileClassCodes||ctx.profileClassCodes.includes(l.code)),staff=ctx.canStaff&&ctx.staff?.some(p=>p.id===l.staffId)&&(!ctx.profileStaffIds||ctx.profileStaffIds.includes(l.staffId));
+   if(compactDay){
+    const lessonActions=ctx.lessonActions?.(l)||[],roll=lessonActions.find(action=>action.id==='roll');
+    const status=l.status==='Submitted'?'Submitted':l.outstanding?'Roll overdue':l.status==='Draft'?'Draft saved':indicator;
+    return '<article class="rfw-lesson rf-imported-day-row '+(l.relief?'rf-imported-relief ':'')+(indicator==='In progress'?'rfw-current':'')+'" data-rfw-lesson-card="'+esc(l.id)+'">'+
+     '<div class="rf-imported-day-time"><strong>'+esc(l.start+'–'+l.end)+'</strong><small>'+esc(l.period)+'</small></div>'+
+     '<div><h4>'+hl(l.code+' · '+(l.name||l.subject||''))+'</h4><p>'+hl(l.room||'Room not assigned')+'</p>'+
+      (l.roomChanged?'<small>Moved from '+esc(l.originalRoom||'original room')+'</small>':'')+
+      (l.relief?'<small class="rf-day-change">Cover class <span class="sr-only">Relief allocation</span></small>':'')+'</div>'+
+     '<div class="rf-imported-day-action">'+(status?'<small>'+esc(status)+'</small>':'')+
+      (roll?button(roll.label,'data-rfw-lesson="'+esc(l.id)+'" data-rfw-action="roll"'):'')+'</div></article>';
+   }
    return '<article class="rfw-lesson '+(indicator==='In progress'?'rfw-current':'')+'" data-rfw-lesson-card="'+esc(l.id)+'"><strong>'+esc(l.start+'–'+l.end+' · '+l.period)+'</strong><h4>'+hl(l.code+' · '+(l.name||l.subject||''))+'</h4><p>'+hl(l.room||'Room not assigned')+' · '+hl(person(ctx,l.staffId))+'</p><div class="rfw-indicators">'+badges.map(v=>'<span>'+esc(v)+'</span>').join('')+'</div><details><summary>Lesson details</summary><dl class="rfw-fields"><dt>School day</dt><dd>'+esc(l.date)+'</dd><dt>Original staff</dt><dd>'+esc(person(ctx,l.originalStaffId))+'</dd>'+(l.roomChanged?'<dt>Original room</dt><dd>'+esc(l.originalRoom||'Not recorded')+'</dd>':'')+(Number.isInteger(l.studentCount)?'<dt>Authorised students</dt><dd>'+l.studentCount+'</dd>':'')+'</dl><div class="rfw-controls">'+(cls?button('View class profile','data-rfw-lesson="'+esc(l.id)+'" data-rfw-action="class"'):'')+(staff?button('View staff profile','data-rfw-lesson="'+esc(l.id)+'" data-rfw-action="staff"'):'')+(ctx.lessonActions?.(l)||[]).map(a=>button(a.label,'data-rfw-lesson="'+esc(l.id)+'" data-rfw-action="'+esc(a.id)+'"')).join('')+'</div></details></article>';
   };
   if(ctx.tableView&&!s.week&&(!s.view||s.view==='school')){
@@ -98,7 +115,7 @@ function timetableRender(ctx,s){
   }).join('')+'</div>'+(rows.length>s.limit?button('Show more lessons','data-rfw-more'):'');
   }
  }
- return '<div class="rf-timetable-workspace-p2 rf-staff-finder" data-rfw-kind="timetable" data-rfw-spacing="'+(s.density==='compact'?'compact':'comfortable')+'">'+head+notices+body+'</div>';
+ return '<div class="rf-timetable-workspace-p2 rf-staff-finder" data-rfw-kind="timetable" data-rfw-spacing="'+(s.density==='compact'?'compact':'comfortable')+'">'+head+notices+(compactDay?dayScheduleLayout(body,ctx.staffUpdates,ctx.staffUpdatesFooter):body)+'</div>';
 }
 function connect(document,get){
  const host=el=>el.closest?.('[data-rfw-kind]');const context=el=>{const h=host(el);return h?get(h.dataset.rfwKind):null};
@@ -127,5 +144,5 @@ function connect(document,get){
  },true);
  document.addEventListener('keydown',e=>{const b=e.target.closest?.('[data-rfw-tab]'),c=b&&context(b);if(!c||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const bs=[...b.parentElement.querySelectorAll('[data-rfw-tab]')],i=bs.indexOf(b),j=e.key==='Home'?0:e.key==='End'?bs.length-1:(i+(e.key==='ArrowRight'?1:-1)+bs.length)%bs.length;c.state.tab=bs[j].dataset.rfwTab;refresh(c,'[data-rfw-tab="'+c.state.tab+'"]')},true);
 }
-const api=Object.freeze({validDate,days,search,year,finderProjection,classState,restoreClassFilters,timetableState,classMatches,classListCsv,classRender,timetableMatches,timetableConflicts,timetableHighlight,lessonIndicator,timetableRender,connect});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowSchoolWorkspaces=api;
+const api=Object.freeze({validDate,days,search,year,finderProjection,classState,restoreClassFilters,timetableState,classMatches,classListCsv,classRender,timetableMatches,timetableConflicts,timetableHighlight,lessonIndicator,timetableRender,dayScheduleLayout,connect});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowSchoolWorkspaces=api;
 })(typeof window!=='undefined'?window:globalThis);
