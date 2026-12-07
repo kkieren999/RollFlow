@@ -22,11 +22,12 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
    const start=performance.now(),selector='.nav-primary [data-rf-module="'+module+'"]',trigger=p.locator(selector);
    if(await trigger.getAttribute('aria-haspopup')==='dialog'){
     await trigger.press('Enter');
-    const search=p.getByRole('dialog',{name:'Classroom Management'}).getByRole('searchbox');
+    const dialog=p.getByRole('dialog',{name:'Classroom Management'}),search=dialog.getByRole('searchbox');
     assert.equal(await search.evaluate(el=>el===document.activeElement),true);
     timings.push({label:id+' '+module,milliseconds:+(performance.now()-start).toFixed(1)});
     await audit(p,id+' '+module);
     await p.keyboard.press('Escape');
+    await dialog.waitFor({state:'detached'});
     await p.waitForFunction(sel=>document.activeElement?.matches(sel),selector);
     continue;
    }
