@@ -2259,16 +2259,15 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-school-s
 },true);
 const schoolRenderReads=window.RollFlowRenderReads.create({context:()=>[model,session,leaderMode,delegationMode,delegationId]});
 schoolIndex=schoolRenderReads.memo(schoolIndex);schoolP2Context=schoolRenderReads.memo(schoolP2Context);schoolP3VM=schoolRenderReads.memo(schoolP3VM);schoolP4VM=schoolRenderReads.memo(schoolP4VM);schoolP5VM=schoolRenderReads.memo(schoolP5VM);
-function schoolRenderNotificationBell(){
- document.getElementById('school-notification-bell')?.remove();
- if(!model||params.get('embedded')==='1'||!session&&view==='rehearsal')return;
+function schoolRenderNotificationBadge(){
+ const button=app.querySelector('.workspace-nav :is([data-staff-page="alerts"],[data-leader-page="alerts"],[data-school-p2-page="alerts"])');
+ if(!button||!model||!session)return;
  const counts=schoolNotificationSummary(model,schoolP3Options());if(!counts)return;
- const button=document.createElement('button');button.type='button';button.id='school-notification-bell';button.className='school-notification-bell';
- button.setAttribute('aria-label','Staff updates: '+counts.total+' unacknowledged items in current responsibility');button.title='Staff updates · current responsibility';
- button.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span>'+counts.total+'</span>';
- document.querySelector('.school-header-actions')?.prepend(button);
+ const badge=document.createElement('span');badge.className='school-update-count';badge.setAttribute('aria-hidden','true');badge.textContent=counts.total;
+ button.setAttribute('aria-label','Staff updates: '+counts.total+' unacknowledged items in current responsibility');
+ button.append(' ',badge);
 }
-document.addEventListener('click',e=>{if(!e.target.closest?.('#school-notification-bell,[data-school-day-updates]'))return;e.preventDefault();e.stopImmediatePropagation();try{checkCurrent();if(!session&&view==='rehearsal')fail('Sign in to review your alerts.');const counts=schoolNotificationSummary(model,schoolP3Options());if(!counts)fail('The current responsibility is unavailable.');schoolPersonalPage='';schoolP4States.alerts={...schoolServices.state(),tab:'all'};if(!session){schoolP2AdminNavigate('alerts','');return}if(delegationMode)schoolP2DelegatedPage='alerts';else if(leaderMode&&schoolLeadershipAssignment(model,session))leaderPage='alerts';else staffPage='alerts';render();const heading=app.querySelector('.rf-service-heading h2')||app.querySelector('h1');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}}catch(err){message(err.message,true);showNotice()}},true);
+document.addEventListener('click',e=>{if(!e.target.closest?.('[data-school-day-updates]'))return;e.preventDefault();e.stopImmediatePropagation();try{checkCurrent();if(!session&&view==='rehearsal')fail('Sign in to review your alerts.');const counts=schoolNotificationSummary(model,schoolP3Options());if(!counts)fail('The current responsibility is unavailable.');schoolPersonalPage='';schoolP4States.alerts={...schoolServices.state(),tab:'all'};if(!session){schoolP2AdminNavigate('alerts','');return}if(delegationMode)schoolP2DelegatedPage='alerts';else if(leaderMode&&schoolLeadershipAssignment(model,session))leaderPage='alerts';else staffPage='alerts';render();const heading=app.querySelector('.rf-service-heading h2')||app.querySelector('h1');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}}catch(err){message(err.message,true);showNotice()}},true);
 const schoolPageTitles={
  accounts:'Account Management',alerts:'Staff updates',attendance:'Attendance Overview',audit:'Audit & Activity',
  classes:'Class Management','classroom-management':'Classroom Management',dashboard:'Dashboard',leadership:'Leadership Management',
@@ -2308,7 +2307,7 @@ const schoolUncachedRender=render;render=function(){return schoolRenderReads.run
  schoolBrand.applySchoolAccent(document.documentElement,model?.schoolAccent);
  const result=schoolUncachedRender();
  schoolRenderPageHeading();
- schoolRenderNotificationBell();
+ schoolRenderNotificationBadge();
  return result;
 })};
 window.RollFlowWorkspaceUI.connectNavigationFocus(window,'.workspace-nav button,[data-act=teacher-mode],[data-act=leader-mode],[data-act=enter-delegated],[data-act=exit-delegated]');

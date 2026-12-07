@@ -78,8 +78,7 @@ fieldset{border-color:var(--rf-line)}
 
 /* Imported staff personal tools share the header across teaching and role contexts. */
 .school-import-preview{margin-block:12px;border:1px solid var(--rf-line);border-radius:8px;padding:12px}.school-import-preview>summary{cursor:pointer;font-weight:700;min-height:32px}.school-import-preview[open]>summary{margin-bottom:10px}
-.school-notification-bell{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;min-width:60px;background:transparent;color:inherit;border:1px solid currentColor;padding:8px 10px;white-space:nowrap}
-.school-notification-bell span{font-size:13px;min-width:18px}.school-notification-bell:focus-visible{outline:3px solid #e8b63e;outline-offset:3px}
+.school-update-count{display:inline-block;min-width:1.5em;padding:0 4px;border-radius:999px;background:var(--rf-info-bg);color:var(--rf-info-text);font-variant-numeric:tabular-nums}
 .school-account{position:relative;max-width:100%;z-index:20}
 .school-account summary{display:flex;align-items:center;gap:8px;min-height:44px;max-width:280px;padding:9px 13px;border:1px solid #9bbca9;border-radius:7px;cursor:pointer;overflow-wrap:anywhere;font-weight:600;list-style:none}
 .school-account summary::after{content:'▾';margin-left:auto}
