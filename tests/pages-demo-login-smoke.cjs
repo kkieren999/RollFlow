@@ -243,7 +243,7 @@ async function test() {
     }
     await openRoute(page,'data-nav','classroom-management');
     const classroomDialog=page.getByRole('dialog',{name:'Classroom Management'});
-    await classroomDialog.getByRole('searchbox',{name:'Search for a student'}).waitFor();
+    await classroomDialog.getByRole('searchbox',{name:'Search classes by code, name, subject or teacher'}).waitFor();
     await classroomDialog.getByRole('button',{name:'Cancel',exact:true}).click();
     await openRoute(page,'data-nav','follow-ups');
     await page.locator('#rf-followup-form [name="title"]').fill('Fictional follow-up');
