@@ -488,17 +488,15 @@ button.rf-support-request-row:hover,button.rf-support-request-row:focus-visible{
 
 .rf-support-lesson{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .rf-support-lesson strong,.rf-support-lesson small{display:block}
-.rf-support-lesson-picker [data-support-class-results] .rfsf-result{width:100%;text-align:left}
-.rf-support-lesson-picker [data-support-class-results] .rfsf-empty{margin:0}
 .rf-support-request-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px}
 .rf-support-request-fields:empty{display:none}
-.rf-support-students{gap:6px}
-.rf-support-students input[type=search]{width:100%;min-width:0}
-.rf-support-picks,.rf-support-student-results{display:flex;gap:6px;flex-wrap:wrap}
-.rf-support-picks:empty,.rf-support-student-results:empty{display:none}
+.rf-support-recipient-picker [data-support-matches]{display:grid;gap:10px}
+.rf-support-recipient-picker .rfsf-empty{margin:0}
+.rf-support-search-group h3{margin:0 0 5px;font-size:.875rem}
+.rf-support-search-group .rfsf-result{width:100%;text-align:left}
+.rf-support-picks{display:flex;gap:6px;flex-wrap:wrap}
+.rf-support-picks:empty{display:none}
 .rf-support-picks .rf-ui-button{background:var(--rf-success-bg);color:var(--rf-success-text);padding-inline:9px}
-.rf-support-student-results .rf-ui-button{flex:1 1 42%;display:flex;justify-content:space-between;gap:8px;text-align:left}
-@media(max-width:480px){.rf-support-student-results .rf-ui-button{flex-basis:100%}}
 
 .rf-attendance-movement-actions{display:flex;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
 .rf-attendance-movement-register{padding:10px 14px;border:1px solid var(--rf-border);border-radius:var(--rf-radius-card,12px);background:var(--rf-surface)}
