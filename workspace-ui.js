@@ -45,6 +45,21 @@ root.document?.addEventListener('click',event=>{
  if(button.hasAttribute('data-rf-search-submit'))form?.requestSubmit();
  if(!input.isConnected&&id)root.document.getElementById(id)?.focus({preventScroll:true});
 });
+function rollCorrectionPrompt(id){
+ const reasons=['Student arrived late','Attendance marked in error','Attendance confirmed by the office'];
+ return '<div id="'+esc(id)+'" popover="auto" class="rf-roll-reason" role="group" aria-label="Correction reason">'+
+  '<h3>Reason for the change</h3><div class="rf-roll-reason-options">'+reasons.map(reason=>'<button type="button" class="rf-ui-button" data-rf-roll-reason="'+esc(reason)+'">'+esc(reason)+'</button>').join('')+
+  '</div><label class="rf-ui-field">Correction reason<textarea name="reason" maxlength="500" rows="2" placeholder="Choose a reason or write your own" required></textarea></label>'+
+  '<p role="alert" data-rf-roll-reason-error></p><footer class="rf-ui-footer"><button type="button" class="rf-ui-button" popovertarget="'+esc(id)+'" popovertargetaction="hide">Cancel</button><button type="submit" class="rf-ui-button rf-ui-button--primary">Save correction</button></footer></div>';
+}
+root.document?.addEventListener('click',event=>{
+ const button=event.target.closest?.('[data-rf-roll-reason]');
+ const field=button?.closest('.rf-roll-reason')?.querySelector('textarea');
+ if(!field)return;
+ field.value=button.dataset.rfRollReason;
+ field.focus();
+ field.setSelectionRange(field.value.length,field.value.length);
+});
 function dateRange({day='',week=false}={}){
  return '<section class="rfsf-panel rfsf-dates"><label>School day<input type="date" data-rfsf-day value="'+esc(day)+'"></label><div class="rfsf-segments"><button type="button" data-rfsf-range="day" aria-pressed="'+(!week)+'">Day</button><button type="button" data-rfsf-range="week" aria-pressed="'+Boolean(week)+'">Week</button></div><button type="button" class="rfsf-button" data-rfsf-today>Today</button></section>';
 }
@@ -109,7 +124,7 @@ function connectNavigationFocus(win,selector){
  };
  win.addEventListener('click',onClick,true);return ()=>{win.removeEventListener('click',onClick,true);skip.removeEventListener('click',skipToWorkspace);if(created)skip.remove()};
 }
-const api=Object.freeze({escape:esc,pageHeading,state,panel,table,tabs,finderIcon,finderSearchControl,finderSearch,dateRange,showRollSuccess,enhanceEditor,connectNavigationFocus});
+const api=Object.freeze({escape:esc,pageHeading,state,panel,table,tabs,finderIcon,finderSearchControl,finderSearch,dateRange,showRollSuccess,enhanceEditor,connectNavigationFocus,rollCorrectionPrompt});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.RollFlowWorkspaceUI=api;
 })(typeof window!=='undefined'?window:globalThis);
