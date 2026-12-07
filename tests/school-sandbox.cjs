@@ -438,7 +438,7 @@ console.log("P3.4 operational alert thresholds, scope, acknowledgements, recurre
 const grantTime=new Date("2026-12-01T09:30:00+10:00"),grantDay="2026-12-01";
 let permissions={...alerts,memberships:[...alerts.memberships,{id:outside,code:lesson.code}]};
 const grant=(m,staffId,role,scope,grants,extra={})=>schoolSetDelegation(m,null,{staffId,role,scope,start:grantDay,end:"",grants,...extra},grantTime);
-assert.equal(Object.keys(DELEGATED_ACTIONS).length,5);
+assert.equal(Object.keys(DELEGATED_ACTIONS).length,6);
 assert.throws(()=>schoolSetDelegation(permissions,teacher,{staffId:teacher,role:"principal"},grantTime),/Only the fictional administrator/);
 assert.throws(()=>grant(permissions,third.id,"hod","English",["workforce.absence"]),/not available/);
 assert.throws(()=>grant(permissions,third.id,"business","",["attendance.correct"]),/not available/);
@@ -588,3 +588,25 @@ console.log('RC2 compact snapshot round-trip and legacy compatibility passed.');
  assert.deepEqual(updatedMovementSchool.attendanceMovements,departureSchool.attendanceMovements);
  console.log('Attendance officer role, arrival and departure roll notes, and reimport preservation passed.');
 }
+
+const {schoolRecordAbsenceExplanation}=require('../school-sandbox.js');
+const explanationFields={scope:'day',from:firstLesson.date,reason:'Medical appointment',note:'Fictional note',periods:[firstLesson.key]};
+const explanationActor={mode:'admin',actor:null},explainedStudent='DEMO-S002',recordedAt=new Date('2026-12-04T04:00:00Z');
+const explained=schoolRecordAbsenceExplanation(published,explanationActor,explainedStudent,explanationFields,recordedAt);
+assert.equal(explained.attendance,published.attendance);
+assert.equal(explained.attendance[firstLesson.key][explainedStudent],'Absent');
+assert.deepEqual(explained.absenceExplanations,[{studentId:explainedStudent,lessonKey:firstLesson.key,reason:'Medical appointment',note:'Fictional note',actor:null,at:recordedAt.toISOString()}]);
+assert.throws(()=>schoolRecordAbsenceExplanation(explained,explanationActor,explainedStudent,explanationFields,recordedAt),/selected absences have changed/);
+assert.throws(()=>schoolRecordAbsenceExplanation(published,explanationActor,'DEMO-S001',explanationFields,recordedAt),/selected absences have changed/);
+assert.throws(()=>schoolRecordAbsenceExplanation(published,explanationActor,explainedStudent,{...explanationFields,scope:'pm'},recordedAt),/selected absences have changed/);
+assert.throws(()=>schoolRecordAbsenceExplanation(published,explanationActor,explainedStudent,{...explanationFields,scope:'range',to:'2026-11-30'},recordedAt),/end date/);
+const officeSchool={...published,staff:published.staff.map(p=>({...p,active:true,changed:true}))};
+const delegated=schoolSetDelegation(officeSchool,null,{staffId:'DEMO-T001',role:'office',scope:'',start:'2026-12-01',grants:['attendance.explain']},recordedAt);
+const officeCtx={mode:'delegated',actor:'DEMO-T001',delegationId:delegated.delegations[0].id};
+assert.equal(schoolRecordAbsenceExplanation(delegated,officeCtx,explainedStudent,explanationFields,recordedAt).absenceExplanations[0].actor,officeCtx.actor);
+assert.throws(()=>schoolRecordAbsenceExplanation(delegated,{...officeCtx,mode:'teacher'},explainedStudent,explanationFields,recordedAt),/cannot record/);
+assert.throws(()=>schoolRecordAbsenceExplanation(delegated,{...officeCtx,delegationId:'other'},explainedStudent,explanationFields,recordedAt),/unavailable/);
+assert.deepEqual(restoreSnapshot(JSON.stringify({profile,school:explained})).school.absenceExplanations,explained.absenceExplanations);
+assert.deepEqual(preparePublication(explained,m,profile).absenceExplanations,explained.absenceExplanations);
+assert.equal(preparePublication(explained,m,{...profile,name:'Another school'}).archivedOperations.at(-1).kind,'absence-explanation');
+console.log('Absence explanation scope, original marks, duplicate protection, snapshot and republication passed.');

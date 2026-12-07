@@ -63,7 +63,7 @@ const M=require('../school-sandbox.js'),{fixture,KEY,DAY,NOW}=require('./admin-d
   }
   await p.getByRole('tab',{name:'Activity History',exact:true}).click();assert(!await p.locator('#rfsf-tabpanel').innerText().then(t=>t.includes('confidential note')));
   for(const [tab,action]of [['Attendance','student-attendance'],['Movements','student-movements'],['Support & Actions','student-support']])if(await p.getByRole('tab',{name:tab,exact:true}).count()){
-   await p.getByRole('tab',{name:tab,exact:true}).click();const b=p.locator('[data-rfsf-action='+action+']');if(await b.count()){await b.click();const search=p.locator(label==='teacher'&&action==='student-attendance'?'#rf-overview-query':'[data-service-filter=query]');await search.waitFor();assert.equal(await search.inputValue(),id);if(label==='teacher'&&action==='student-attendance')assert.match(await p.locator('.page-bar h1').innerText(),/Attendance/);await p.locator('[data-people-return]').click();assert.equal(await p.locator('[data-rfsf-profile]').getAttribute('data-rfsf-profile'),id)}
+   await p.getByRole('tab',{name:tab,exact:true}).click();const b=p.locator('[data-rfsf-action='+action+']');if(await b.count()){await b.click();const record=p.locator('.rf-absence-record');if(action==='student-attendance'&&label==='office'){await record.waitFor();assert.match(await record.innerText(),new RegExp(id));assert.equal(await record.getByRole('button',{name:'Record explanation'}).count(),1)}else{const search=p.locator(label==='teacher'&&action==='student-attendance'?'#rf-overview-query':'[data-service-filter=query]');await search.waitFor();assert.equal(await search.inputValue(),id);}if(label==='teacher'&&action==='student-attendance')assert.match(await p.locator('.page-bar h1').innerText(),/Attendance/);await p.locator('[data-people-return]').click();assert.equal(await p.locator('[data-rfsf-profile]').getAttribute('data-rfsf-profile'),id)}
   }
   await p.locator('[data-rfsf-back]').click();assert.equal(await p.locator('[data-rfsf-query]').inputValue(),id);await fit(p);
  };
@@ -85,6 +85,37 @@ const M=require('../school-sandbox.js'),{fixture,KEY,DAY,NOW}=require('./admin-d
   }
   stage='admin imported deep link';{
    const c=await browser.newContext(),p=await c.newPage();monitor(p);await p.clock.setFixedTime(new Date(NOW));await p.goto(url+'school-sandbox.html?view=classes');await p.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key:KEY,raw:M.encodeSchool(fixture())});await p.goto(url+'school-sandbox.html?view=classes&query=DEMO-ENG7&record=DEMO-ENG7');await p.getByRole('tab',{name:'Seating Plan',exact:true}).click();await p.locator('[data-rfw-action=class-seating]').click();await p.locator('[data-service-seat-class]').waitFor();assert.equal(await p.locator('[data-service-seat-class]').inputValue(),'DEMO-ENG7');await p.getByRole('link',{name:'Back to class profile',exact:true}).click();assert.equal(await p.locator('[data-rfw-profile]').getAttribute('data-rfw-profile'),'DEMO-ENG7');await c.close();
+  }
+  stage='imported absence explanation';{
+   const c=await browser.newContext({viewport:{width:390,height:844}}),p=await c.newPage();monitor(p);
+   await p.clock.setFixedTime(new Date('2026-12-07T05:00:00Z'));
+   const school=fixture(),lesson=school.lessons.find(l=>l.staff==='DEMO-T001');
+   school.attendance[lesson.key]['DEMO-S002']='Absent';
+   const recordUrl=url+'school-sandbox.html?view=attendance&back=students&query=DEMO-S002&tab=students';
+   await p.goto(recordUrl);
+   await p.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key:KEY,raw:M.encodeSchool(school)});
+   await p.reload();
+   const record=p.locator('.rf-absence-record'),editor=p.getByRole('dialog',{name:'Record absence explanation'});
+   await record.getByRole('button',{name:'Record explanation'}).click();
+   assert.equal(await editor.locator('[data-absence-count]').innerText(),'0 periods selected');
+   await editor.getByRole('radio',{name:'Date range'}).check();
+   await editor.getByLabel('End date').fill('2026-12-03');
+   assert.equal(await editor.locator('[data-absence-count]').innerText(),'1 period selected');
+   await editor.getByLabel('Reason').selectOption('Medical appointment');
+   await editor.getByLabel('Note (optional)').fill('Family called.');
+   await editor.getByRole('button',{name:'Save explanation'}).click();
+   await editor.waitFor({state:'hidden'});
+   assert.match(await record.innerText(),/Explanation saved for 1 period/);
+   const row=record.getByRole('row').filter({hasText:'Explained · Medical appointment'});
+   assert.match(await row.innerText(),/Absent/);
+   await row.locator('summary').click();
+   assert.match(await row.innerText(),/Recorded by Administrator/);
+   assert.match(await row.innerText(),/Family called/);
+   const stored=JSON.parse(await p.evaluate(key=>localStorage.getItem(key),KEY));
+   assert.deepEqual(stored.attendance,school.attendance);
+   await p.reload();
+   assert.match(await record.innerText(),/Explained · Medical appointment/);
+   await fit(p);await c.close();
   }
   assert.deepEqual(errors,[]);console.log('PASS people completion browser: scoped profiles, operational links/return, preserved filters, classroom/seating context, CSV, admin deep links and responsive layouts.');
  }catch(e){if(activePage&&!activePage.isClosed())await photo(activePage,'failure').catch(()=>{});console.error('People completion failed at',stage);throw e}finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}
