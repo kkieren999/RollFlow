@@ -255,3 +255,185 @@
   background: var(--rf-hover);
   border-color: var(--rf-focus);
 }
+
+.rf-staff-updates-bar {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.rf-staff-updates-bar .rf-service-heading {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.rf-staff-updates-bar .rf-service-heading h2 {
+  margin-inline-end: auto;
+  color: var(--rf-ink, var(--rf-text, #243a48));
+  font-size: 24px;
+}
+
+.rf-staff-updates-bar .rf-service-tabs {
+  gap: 4px 14px;
+  margin: 0;
+  border-bottom: 1px solid var(--rf-line, var(--rf-border, #d7e1e7));
+}
+
+.rf-staff-updates-bar .rf-service-tabs button {
+  padding: 7px 4px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font-weight: 600;
+}
+
+.rf-staff-updates-bar .rf-service-tabs button[aria-selected="true"] {
+  border-bottom-color: currentColor;
+}
+
+.rf-update-count {
+  display: inline-block;
+  padding: 0 5px;
+  margin-inline-start: 3px;
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  font-size: 11px;
+}
+
+.rf-staff-updates-feed {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.rf-update-group + .rf-update-group {
+  margin-top: 16px;
+}
+
+.rf-update-group h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+
+.rf-update-list {
+  border: 1px solid var(--rf-line, var(--rf-border, #d7e1e7));
+  border-radius: 10px;
+  background: var(--rf-surface, #fff);
+  overflow: hidden;
+}
+
+.rf-update-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 13px;
+  border-inline-start: 3px solid transparent;
+}
+
+.rf-update-row + .rf-update-row {
+  border-top: 1px solid var(--rf-line, var(--rf-border, #d7e1e7));
+}
+
+.rf-update-row.rf-update-priority {
+  border-inline-start-color: #cb8438;
+}
+
+.rf-update-row h4 {
+  margin: 2px 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.rf-update-row p {
+  margin: 0;
+  color: var(--rf-muted, #526a7a);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.rf-update-row small, .rf-update-dialog-head small {
+  color: var(--rf-muted, #526a7a);
+  font-size: 12px;
+}
+
+.rf-staff-updates-feed button, .rf-staff-updates-refresh, .rf-staff-update-dialog button {
+  padding: 7px 12px;
+  border: 1px solid var(--rf-line, var(--rf-border, #d7e1e7));
+  border-radius: 7px;
+  background: var(--rf-surface, #fff);
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+}
+
+.rf-staff-update-dialog[open] {
+  display: grid;
+  gap: 12px;
+  width: min(480px, calc(100% - 20px));
+  max-height: 90dvh;
+  padding: clamp(15px, 4vw, 23px);
+  margin: auto;
+  overflow: auto;
+  border: 1px solid var(--rf-line, var(--rf-border, #d7e1e7));
+  border-radius: 12px;
+  background: var(--rf-surface, #fff);
+  color: var(--rf-ink, var(--rf-text, #243a48));
+  box-shadow: 0 18px 56px rgb(17 35 50 / 24%);
+}
+
+.rf-staff-update-dialog::backdrop { background: rgb(17 35 50 / 48%); }
+
+.rf-update-dialog-head, .rf-update-dialog-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 8px;
+}
+
+.rf-update-dialog-head h2 {
+  margin: 0;
+  font-size: 21px;
+  overflow-wrap: anywhere;
+}
+
+.rf-update-dialog-head button {
+  border: 0;
+  font-size: 19px;
+}
+
+.rf-update-meta {
+  margin: 0;
+  color: var(--rf-muted, #526a7a);
+  font-size: 13px;
+}
+
+.rf-update-detail {
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--rf-soft, var(--rf-context, #edf4f7));
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.rf-update-dialog-footer {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--rf-line, var(--rf-border, #d7e1e7));
+}
+
+.rf-update-dialog-footer [data-service-action] {
+  background: var(--rf-action, var(--rf-accent, #183b76));
+  color: var(--rf-action-text, var(--rf-accent-text, #fff));
+}
+
+@media (max-width: 420px) {
+  .rf-update-row { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .rf-update-row button { justify-self: start; }
+}
