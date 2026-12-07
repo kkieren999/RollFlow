@@ -61,10 +61,10 @@
  .rf-compact-shell .rf-sidebar-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
  .rf-compact-shell.rf-sidebar-collapsed>.permanent-sidebar{width:88px!important;flex:0 0 88px!important;min-width:88px}
  .rf-compact-shell.rf-sidebar-collapsed .permanent-sidebar .brand{gap:0}
- :is(#app.rf-sidebar-collapsed,#app .rf-sidebar-collapsed) .permanent-sidebar :is(.brand-word,.nav-text,.nav-group-label,.side-foot){display:none!important}
+ .rf-compact-shell .permanent-sidebar .nav-group-label{white-space:nowrap}
+ :is(#app.rf-sidebar-collapsed,#app .rf-sidebar-collapsed) .permanent-sidebar :is(.brand-word,.nav-text){display:none!important}
+ .rf-compact-shell.rf-sidebar-collapsed .permanent-sidebar :is(.nav-group-label,.side-foot){visibility:hidden}
  .rf-sidebar-collapsed .permanent-sidebar .brand-icon-new{display:flex!important}
- .rf-sidebar-collapsed .nav-item{justify-content:center;padding:12px 0}
- .rf-sidebar-collapsed .nav-item.active{padding-left:0}
 }
 
 /* Size the wordmark against the space the brand receives, including sibling controls. */
