@@ -215,7 +215,7 @@ async function imported(browser,url,watch){
     await page.locator('[data-movement-issue]').click();
     const movement=page.locator('#movement select[name=student]');await pick(movement,'DEMO-S001','DEMO-S001');
     await page.locator('#movement select[name=destination]').selectOption('Library');
-    await page.getByRole('button',{name:'Issue pass'}).click();assert((await snapshot(page)).movements.some(r=>r.studentId==='DEMO-S001'&&r.staffId==='DEMO-T003'));
+    await page.getByRole('dialog',{name:'Issue a pass'}).getByRole('button',{name:'Issue pass',exact:true}).click();assert((await snapshot(page)).movements.some(r=>r.studentId==='DEMO-S001'&&r.staffId==='DEMO-T003'));
     await page.goto(url+'school-sandbox.html?view=student-actions');await page.locator('.case-detail summary').first().click();
     const owner=page.locator('select[data-smart-select=staff][name=owner]').first();await search(owner,'DEMO-T2');assert.equal(await rows(owner).count(),1);await rows(owner).click();
     assert.equal(await owner.inputValue(),'DEMO-T002');await page.getByRole('button',{name:'Assign case owner'}).click();

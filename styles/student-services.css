@@ -193,3 +193,65 @@
 .rf-movement-workspace tr.rf-movement-own-pass td:last-child {
   border-inline-end: 1px solid var(--rf-own-pass-outline);
 }
+
+.rf-movement-editor .rf-move-wiz .rf-wiz-panel,
+.rf-movement-editor [data-movement-issue-editor] > .panel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+}
+
+.rf-movement-editor .rf-move-wiz .rf-wiz-actions {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+.rf-movement-editor .rf-move-wiz .rf-wiz-actions button {
+  padding: 8px 12px;
+}
+
+.rf-movement-editor .rf-move-wiz .rf-wiz-student {
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  background: var(--rf-context);
+  border-color: var(--rf-border);
+}
+
+.rf-movement-editor .rf-move-wiz :is(h2,.rf-wiz-person strong,.rf-wiz-person span) {
+  color: var(--rf-text);
+}
+
+.rf-movement-editor .rf-move-wiz .rf-wiz-person small {
+  color: var(--rf-muted);
+}
+
+.rf-movement-editor .rf-movement-message {
+  margin: 0;
+  color: var(--rf-danger-text);
+}
+
+.rf-movement-editor .rf-movement-message:empty {
+  display: none;
+}
+
+.rf-movement-editor:not([open]) {
+  display: none;
+}
+
+.rf-movement-editor .rf-ui-icon {
+  font-size: 22px;
+}
+
+.rf-movement-editor .rf-move-wiz :is(.rf-wiz-actions button,.rf-wiz-change,.rf-wiz-search) {
+  background: var(--rf-surface);
+  border-color: var(--rf-border);
+  color: var(--rf-text);
+}
+
+.rf-movement-editor .rf-move-wiz :is(.rf-wiz-actions button,.rf-wiz-change):hover {
+  background: var(--rf-hover);
+  border-color: var(--rf-focus);
+}

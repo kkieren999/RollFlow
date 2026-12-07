@@ -88,3 +88,71 @@ fieldset{border-color:var(--rf-line)}
 html[data-density=compact] section.panel{padding:14px}html[data-density=compact] td,html[data-density=compact] th{padding:7px 10px}
 html[data-reduce-motion=true] *,html[data-reduce-motion=true] *::before,html[data-reduce-motion=true] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 @media(max-width:650px){.school-profile{grid-template-columns:minmax(0,1fr);gap:5px}.school-profile dd{margin-bottom:9px}.school-account summary{max-width:calc(100vw - 28px)}}
+
+/* Issue pass uses the shared card layout with the imported workspace palette. */
+.rf-movement-editor[open] {
+  --rf-danger-text: var(--rf-danger);
+  display: grid;
+  width: min(480px, calc(100% - 16px));
+  max-height: 90dvh;
+  margin: auto;
+  padding: clamp(16px, 4vw, 24px);
+  overflow: auto;
+  border: 1px solid var(--rf-line);
+  border-radius: 12px;
+  background: var(--rf-surface);
+  color: var(--rf-ink);
+  box-shadow: 0 18px 56px rgb(17 35 50 / 24%);
+}
+.rf-movement-editor::backdrop { background: rgb(17 35 50 / 48%); }
+.rf-movement-editor[open], .rf-movement-editor .rf-ui-stack { display: grid; gap: 16px; }
+.rf-movement-editor .rf-ui-header {
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+}
+.rf-movement-editor .rf-ui-header h2 { margin: 0; font-size: 22px; }
+.rf-movement-editor .rf-ui-header-copy { flex: 1; }
+.rf-movement-editor .rf-ui-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--rf-soft);
+  color: var(--rf-accent);
+}
+.rf-movement-editor .rf-ui-close {
+  min-width: 36px;
+  min-height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--rf-muted);
+  font-size: 22px;
+}
+.rf-movement-editor .rf-ui-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rf-line);
+}
+.rf-movement-editor .rf-ui-button {
+  min-height: 40px;
+  margin: 0;
+  padding: 8px 14px;
+  border: 1px solid var(--rf-line);
+  background: var(--rf-surface);
+  color: var(--rf-ink);
+}
+.rf-movement-editor .rf-ui-button--primary {
+  flex: 1 1 150px;
+  border-color: var(--rf-accent);
+  background: var(--rf-accent);
+  color: var(--rf-accent-text);
+}

@@ -261,11 +261,9 @@ function connect(document,get){
   if(d.rfsfRange){s.week=d.rfsfRange==='week';updateProfile(c,root,'[data-rfsf-range="'+d.rfsfRange+'"]');return}
   if(b.hasAttribute('data-rfsf-today')){s.day=c.vm.today;updateProfile(c,root,'[data-rfsf-day]');return}
   if(d.rfsfAction){
-   c.action(d.rfsfAction,d.rfsfTarget||'',s.selected);
-   if(d.rfsfAction==='teaching-tools'){
-    const drawer=document.getElementById('overlay');
-    if(drawer&&root.isConnected)root.querySelector('[data-rfstu-modal]')?.append(drawer);
-   }
+   const selected=s.selected;
+   if(d.rfsfAction==='teaching-tools')dismiss(c,root);
+   c.action(d.rfsfAction,d.rfsfTarget||'',selected);
   }
  },true);
  document.addEventListener('keydown',e=>{

@@ -96,7 +96,7 @@ async function run(){
   await search(demo).fill('not-a-rollflow-record');assert.equal(await dashboard(demo).getByRole('option').count(),0);assert.match(await dashboard(demo).locator('.rf-smart-status').innerText(),/No matching/);
   await search(demo).press('Escape');
   await pick(demo,'STF003','Sarah Williams');assert.match(await demo.locator('main.main').innerText(),/Sarah Williams/);
-  await goDashboard(demo,'demo');await pick(demo,'S18001','Olivia Bennett','click');assert.match(await demo.locator('main.main').innerText(),/Olivia Bennett/);
+  await goDashboard(demo,'demo');await pick(demo,'S18001','Olivia Bennett','click');assert.match(await demo.locator('main.main').innerText(),/Olivia Bennett/);await demo.getByRole('button',{name:'Close student record'}).click();
   await goDashboard(demo,'demo');await pick(demo,'ENG071A','ENG071A');assert.match(await demo.locator('main.main').innerText(),/ENG071A/);
   await goDashboard(demo,'demo');await metric(demo,'rolls').click();assert.equal(await demo.locator('#rfa-attendance-filter input[name=day]').inputValue(),DAY);
   await goDashboard(demo,'demo');await dashboard(demo).locator('[data-rf-dash-date]').fill('2026-12-12');assert.match(await dashboard(demo).locator('.rf-dash-day-note').innerText(),/No scheduled lessons/);

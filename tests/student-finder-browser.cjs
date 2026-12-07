@@ -55,13 +55,13 @@ async function run(){
   stage='imported teacher issue pass';await p.goto(url+'school-sandbox.html?view=rehearsal');
   await p.locator('#login select').selectOption('DEMO-T001');await p.locator('#login button:not([type=button])').click();
   await p.locator('[data-staff-page=students]').click();await query(p).fill('Casey');await query(p).press('Enter');
-  await root(p).getByRole('button',{name:'Issue pass',exact:true}).click();
+  await root(p).locator('[data-rfstu-issue]').click();
   const pass=p.getByRole('dialog',{name:'Issue pass',exact:true});
   assert(await pass.evaluate(el=>el.matches(':modal')),'Issue pass opens a second modal');
   assert.match(await pass.innerText(),/Fictional Casey Example/);
   await pass.getByRole('button',{name:'Cancel',exact:true}).click();
   assert.equal(await p.evaluate(k=>localStorage.getItem(k),KEY),raw,'Closing does not issue a pass');
-  await root(p).getByRole('button',{name:'Issue pass',exact:true}).click();
+  await root(p).locator('[data-rfstu-issue]').click();
   const destination=await pass.locator('[name=destination] option').nth(1).getAttribute('value');
   await pass.locator('[name=destination]').selectOption(destination);
   await pass.getByRole('button',{name:'Issue pass',exact:true}).click();
