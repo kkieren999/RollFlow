@@ -30,7 +30,7 @@ async function assertSearchFirstControls(page,stage){
  assert.deepEqual(errors,[],stage+' search-first controls');
 }
 const users=['admin','principal','deputy','hod','ylc','business','office','teacher','swilliams','learning','aide','relief','guidance'];
-const counts={admin:18,principal:12,deputy:12,hod:10,ylc:10,business:6,office:9,teacher:8,swilliams:8,learning:8,aide:7,relief:7,guidance:4};
+const counts={admin:18,principal:13,deputy:13,hod:11,ylc:11,business:6,office:9,teacher:8,swilliams:8,learning:8,aide:7,relief:7,guidance:4};
 async function run(){
  const {server,url}=await startPublicServer();
  let browser;

@@ -610,3 +610,20 @@ assert.deepEqual(restoreSnapshot(JSON.stringify({profile,school:explained})).sch
 assert.deepEqual(preparePublication(explained,m,profile).absenceExplanations,explained.absenceExplanations);
 assert.equal(preparePublication(explained,m,{...profile,name:'Another school'}).archivedOperations.at(-1).kind,'absence-explanation');
 console.log('Absence explanation scope, original marks, duplicate protection, snapshot and republication passed.');
+
+{
+ const {schoolCreateActivity,schoolSubmitActivity}=require('../school-sandbox.js');
+ const now=new Date('2026-12-01T02:00:00Z');
+ const school=schoolSetLeadership({ ...published,staff:published.staff.map(p=>({...p,active:true,changed:true})) },'DEMO-T001','hod','English',now);
+ const input={title:'Lab workshop',date:'2026-12-01',start:'12:15',end:'12:45',room:'Science lab',teachers:['DEMO-T001','DEMO-T002'],students:['DEMO-S002']};
+ assert.throws(()=>schoolCreateActivity(school,'DEMO-T002',input,'activity:1',now),/leadership/);
+ assert.throws(()=>schoolCreateActivity(school,'DEMO-T001',{...input,students:['DEMO-S003']},'activity:1',now),/authorised roster/);
+ const created=schoolCreateActivity(school,'DEMO-T001',input,'activity:1',now);
+ const marked=schoolSubmitActivity(created,'DEMO-T002','activity:1',{'DEMO-S002':'P'},now);
+ assert.equal(marked.attendance,school.attendance);
+ assert.deepEqual(marked.activitySessions[0].receipt,{actor:'DEMO-T002',at:now.toISOString(),marks:{'DEMO-S002':'P'}});
+ assert.throws(()=>schoolSubmitActivity(marked,'DEMO-T001','activity:1',{'DEMO-S002':'A'},now),/already submitted/);
+ assert.deepEqual(restoreSnapshot(JSON.stringify({profile,school:marked})).school.activitySessions,marked.activitySessions);
+ assert.deepEqual(preparePublication(marked,m,profile).activitySessions,marked.activitySessions);
+ console.log('Activity sessions enforce leadership scope, share one receipt and survive snapshot restore.');
+}
