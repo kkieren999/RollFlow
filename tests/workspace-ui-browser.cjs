@@ -102,16 +102,21 @@ const {contrast}=require('../rollflow-brand.js');
    chevron:[chevron.left-button.left,chevron.top-button.top,chevron.width,chevron.height]
   };
  });
+ const menuGeometry=()=>page.locator('.nav-primary .nav-item').evaluateAll(items=>items.map(item=>{
+  const row=item.getBoundingClientRect(),icon=item.querySelector('.nav-icon svg').getBoundingClientRect();
+  return {row:[row.left,row.top,row.height],icon:[icon.left,icon.top,icon.width,icon.height]};
+ }));
  for(const width of [1440,1101]){
   await page.setViewportSize({width,height:1000});
   assert(await aligned(),'Expanded toggle aligns with the logo at '+width);
   assert(await word.evaluate(el=>getComputedStyle(el).display==='none'||el.getBoundingClientRect().right<=el.parentElement.getBoundingClientRect().right+1),
    'The visible wordmark fits inside the brand button at '+width);
   if(dir)await page.screenshot({path:path.join(dir,'expanded-navigation-'+width+'.png'),animations:'disabled'});
-  const expandedGeometry=await headerGeometry();
+  const expandedGeometry=await headerGeometry(),expandedMenu=await menuGeometry();
   await toggle.click();
   assert(await aligned(),'Collapsed toggle aligns with the logo at '+width);
   assert.deepEqual(await headerGeometry(),expandedGeometry,'Logo and toggle dimensions and alignment match at '+width);
+  assert.deepEqual(await menuGeometry(),expandedMenu,'Menu rows and icons stay aligned at '+width);
   await toggle.click();
  }
  await page.setViewportSize({width:1440,height:1000});
