@@ -627,3 +627,39 @@ console.log('Absence explanation scope, original marks, duplicate protection, sn
  assert.deepEqual(preparePublication(marked,m,profile).activitySessions,marked.activitySessions);
  console.log('Activity sessions enforce leadership scope, share one receipt and survive snapshot restore.');
 }
+
+{
+ const {schoolCreateActivity,schoolAssignActivity,schoolSubmitActivity,schoolSaveCombined,schoolCombinedGroups}=require('../school-sandbox.js');
+ const {activity}=require('../school-workspaces.js');
+ const now=new Date('2026-12-01T02:00:00Z');
+ const school=schoolSetLeadership({...published,attendance:{},attendanceReceipts:{},staff:published.staff.map(p=>({...p,active:true,changed:true}))},'DEMO-T001','principal','',now);
+ const input={title:'Maths workshop',date:'2026-12-01',start:'09:05',end:'09:30',room:'',teachers:[],students:['DEMO-S001','DEMO-S002']};
+ const unassigned=schoolCreateActivity(school,'DEMO-T001',input,'activity:1',now);
+ assert.deepEqual(restoreSnapshot(JSON.stringify({profile,school:unassigned})).school.activitySessions[0].teachers,[]);
+ const assigned=schoolAssignActivity(unassigned,'DEMO-T001','activity:1',['DEMO-T002'],now);
+ const absent=schoolRecordAbsence(assigned,'DEMO-T002',input.date,now);
+ assert.throws(()=>schoolAssignActivity(absent,'DEMO-T001','activity:1',['DEMO-T002'],now),/available teacher/);
+ assert.throws(()=>schoolSubmitActivity(absent,'DEMO-T002','activity:1',{'DEMO-S001':'P','DEMO-S002':'A'},now),/unavailable/);
+ const reassigned=schoolAssignActivity(absent,'DEMO-T001','activity:1',['DEMO-T001'],now);
+ const marked=schoolSubmitActivity(reassigned,'DEMO-T001','activity:1',{'DEMO-S001':'P','DEMO-S002':'A'},now);
+ const lesson=school.lessons.find(l=>l.code==='DEMO-ENG7');
+ assert.match(activity.badge(activity.notes(unassigned.activitySessions,lesson),'DEMO-S001'),/Scheduled for Maths workshop/);
+ assert.match(activity.badge(activity.notes(marked.activitySessions,lesson),'DEMO-S001'),/Present at Maths workshop/);
+ assert.match(activity.badge(activity.notes(marked.activitySessions,lesson),'DEMO-S002'),/Absent from Maths workshop/);
+ assert.equal(activity.notes(marked.activitySessions,{...lesson,start:'09:30',end:'11:00'}).size,0);
+ assert.equal(marked.attendance,school.attendance);
+
+ const other={...school.lessons.find(l=>l.code==='DEMO-MAT8'),staff:lesson.staff};
+ other.key=JSON.stringify([other.date,other.code,other.period,other.start,other.end,other.staff,other.room]);
+ const doubled={...school,lessons:[lesson,other],memberships:[...school.memberships,{id:'DEMO-S001',code:other.code}]};
+ const keys=[lesson.key,other.key];
+ assert.deepEqual([...schoolCombinedGroups(doubled,lesson.staff,lesson.date).values()][0].map(l=>l.key),keys);
+ const marks={'DEMO-S001':'P','DEMO-S002':'A','DEMO-S003':'L'};
+ assert.throws(()=>schoolSaveCombined(doubled,lesson.staff,lesson.key,keys,{'DEMO-S001':'P'},now),/Mark every student/);
+ const submitted=schoolSaveCombined(doubled,lesson.staff,lesson.key,keys,marks,now);
+ assert.deepEqual(doubled.attendance,{});
+ assert.deepEqual(submitted.attendance[lesson.key],{'DEMO-S001':'Present','DEMO-S002':'Absent'});
+ assert.deepEqual(submitted.attendance[other.key],{'DEMO-S001':'Present','DEMO-S003':'Late'});
+ assert.throws(()=>schoolSaveCombined(submitted,lesson.staff,lesson.key,keys,marks,now),/changed/);
+ console.log('Activity roll coverage, overlap-only context and atomic combined-roll saves passed.');
+}

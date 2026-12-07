@@ -214,3 +214,14 @@ body :is(.day-lesson,.rfw-lesson).rf-activity-session{border:1px solid color-mix
 .rf-activity-mark [aria-pressed=true]{border-color:var(--rf-action);background:var(--rf-success-bg);color:var(--rf-success-text)}
 .rf-activity-mark [aria-pressed=true]:disabled{opacity:1}
 @media(max-width:720px){.rf-activity-form{grid-template-columns:minmax(0,1fr)}}
+
+[data-activity-context-student]{display:block}
+[data-activity-context-student]:empty{display:none}
+.rf-activity-roll-note{display:block;width:fit-content;margin-top:3px;padding:3px 6px;border-radius:var(--rf-control-radius);background:var(--rf-info-bg);color:var(--rf-info-text);font-size:var(--rf-type-xs);line-height:1.4;white-space:normal;text-align:start}
+.rf-activity-roll-note[data-activity-mark-status=P]{background:var(--rf-success-bg);color:var(--rf-success-text)}
+.rf-activity-roll-note[data-activity-mark-status=A]{background:var(--rf-warning-bg);color:var(--rf-warning-text)}
+.rf-activity-needs-teacher{display:inline-block;margin:0 4px 4px 0;padding:3px 7px;border-radius:5px;background:var(--rf-warning-bg);color:var(--rf-warning-text);font-weight:650}
+.rf-activity-history td:last-child{white-space:normal}
+.rf-combined-action{justify-self:start;align-self:start}
+.rf-combined-class{display:block;color:var(--rf-muted);font-size:var(--rf-type-xs)}
+.rf-activity-assignment [data-activity-error]:empty{display:none}
