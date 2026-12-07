@@ -212,6 +212,7 @@ async function imported(browser,url,watch){
     await page.locator('#support [name=note]').fill('Fictional Smart Select referral');await page.getByRole('button',{name:'Save support record'}).click();
     assert((await snapshot(page)).support.some(r=>r.studentId==='DEMO-S002'&&r.staffId==='DEMO-T003'));
     await page.locator('[data-staff-page="movements"]').click();
+    await page.locator('[data-movement-issue]').click();
     const movement=page.locator('#movement select[name=student]');await pick(movement,'DEMO-S001','DEMO-S001');
     await page.locator('#movement select[name=destination]').selectOption('Library');
     await page.getByRole('button',{name:'Issue pass'}).click();assert((await snapshot(page)).movements.some(r=>r.studentId==='DEMO-S001'&&r.staffId==='DEMO-T003'));
