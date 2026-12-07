@@ -3032,6 +3032,24 @@ function rfAttendanceSources(classCodes=null){
    if(Object.keys(marks).length){demo.marks[key]=marks;demo.submitted[key]={by:'Fictional demo',at:date+'T06:00:00Z'}}
   }
  }
+ // Sample exceptions for the 7 December training timetable.
+ const exampleDay='2026-12-07';
+ if(start<=exampleDay&&exampleDay<=today){
+  const examples=[
+   {code:'ENG071A',period:'1',absent:['S7006'],missing:[]},
+   {code:'MAT072D',period:'2',absent:['S7018','S7002'],missing:['S7021']}
+  ];
+  for(const {code,period,absent,missing} of examples){
+   if(!active.has(code)||occupied.has(exampleDay+'|'+code)||!rfRoomOccurrence(code,exampleDay,period))continue;
+   const receiptTime=exampleDay+'T11:25:00+10:00';
+   if(Date.now()<Date.parse(receiptTime))continue;
+   const key=rfRollKey(exampleDay,code,period);
+   const marks=Object.fromEntries(rfTeachingRoster(code,exampleDay).filter(p=>!missing.includes(p.id)).map(p=>[p.id,absent.includes(p.id)?'A':'P']));
+   if(!Object.keys(marks).length)continue;
+   demo.marks[key]=marks;
+   demo.submitted[key]={by:'Fictional demo',at:receiptTime};
+  }
+ }
  all.push(demo);return all;
 }
 const rfAttendanceSourceIndex=new WeakMap();
