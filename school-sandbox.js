@@ -1870,7 +1870,7 @@ function schoolP2Navigate(action,target){
  else if(action==='student'&&ctx.canStudents&&ctx.people.some(p=>p.id===target)){studentFinderState.selected=target;studentFinderState.tab='overview';if(!session){schoolP2AdminNavigate('students',target);return}else if(delegationMode)schoolP2DelegatedPage='students';else if(leaderMode&&schoolLeadershipAssignment(model,session))leaderPage='students';else staffPage='students'}
  else if(action==='schedule-classroom'&&session&&!(leaderMode&&schoolLeadershipAssignment(model,session))&&!delegationMode){schoolR3Return={page:'schedule',stamp:JSON.stringify([session,leaderMode,delegationMode,delegationId])};const l=ctx.lessons.find(l=>l.id===target&&l.staffId===session);if(!l)return;schoolPeopleOpenService('classroom-records',l.code,ctx);return}
  else if(schoolPeopleOpenService(action,target,ctx))return;
- else if(action==='roll'&&session&&!(leaderMode&&schoolLeadershipAssignment(model,session))&&!delegationMode){const l=schoolStaffScope(model,session).lessons.find(l=>l.key===target&&canMarkLesson(l));if(!l)return;schoolR3Return={page:'schedule',stamp:JSON.stringify([session,leaderMode,delegationMode,delegationId])};lessonKey=l.key;staffDate=l.date;schoolP2Schedule.date=l.date;staffPage='attendance';schoolP3State('attendance').tab='workflows';correctingKey=''}else return;
+ else if(action==='roll'&&session&&!(leaderMode&&schoolLeadershipAssignment(model,session))&&!delegationMode){const l=schoolStaffScope(model,session).lessons.find(l=>l.key===target&&canMarkLesson(l));if(!l)return;schoolR3Return={page:'schedule',date:schoolP2Schedule.date,stamp:JSON.stringify([session,leaderMode,delegationMode,delegationId])};lessonKey=l.key;staffDate=l.date;schoolP2Schedule.date=l.date;staffPage='attendance';schoolP3State('attendance').tab='workflows';correctingKey=''}else return;
  render();
 }
 window.RollFlowStaffFinder.connect(document,()=>session&&schoolP2Page()==='staff'&&schoolP2Context()?.canStaff&&staffFinderVM?{vm:staffFinderVM,state:staffFinderState,render,action:schoolP2Navigate}:null);
@@ -2143,8 +2143,45 @@ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-people-r
 // Share indexes/projections during one render; never between events or writes.
 function schoolR3Restore(raw,state){try{const x=JSON.parse(raw||'{}');for(const key of ['date','query','year','subject','staff','room','period','code','view','density','scheduleView'])if(typeof x[key]==='string'&&x[key].length<=150&&(key!=='date'||schoolP2.validDate(x[key])))state[key]=x[key];if(typeof x.week==='boolean')state.week=x.week}catch{}}
 if(params.get('scheduleState')){schoolR3Restore(params.get('scheduleState'),schoolP2Master);if(params.get('fromTimetable'))schoolR3Return={page:params.get('fromTimetable'),stamp:JSON.stringify([session,leaderMode,delegationMode,delegationId])}}
-const schoolR3Render=render;render=function(){schoolR3Render();const back=schoolR3Return,stamp=JSON.stringify([session,leaderMode,delegationMode,delegationId]);if(back&&back.stamp!==stamp){schoolR3Return=null;return}if(back&&['classes','staff','classroom-management','attendance'].includes(schoolP2Page()))app.querySelector('.rf-class-workspace,.rf-staff-finder,.rf-service-workspace')?.insertAdjacentHTML('beforebegin','<div class="rfw-return"><button type="button" class="rfsf-button" data-school-r3-return data-school-r3-source="'+esc(back.page)+'">Back to '+(back.page==='schedule'?'Daily Schedule':'Master Timetable')+'</button></div>')};
-document.addEventListener('click',e=>{if(!e.target.closest?.('[data-school-r3-return]'))return;e.preventDefault();e.stopImmediatePropagation();const back=schoolR3Return,ctx=schoolP2Context();if(!back||back.stamp!==JSON.stringify([session,leaderMode,delegationMode,delegationId])||!ctx?.canClasses)return;if(!session){schoolP2AdminNavigate('master','');return}if(delegationMode)schoolP2DelegatedPage=back.page;else if(leaderMode&&schoolLeadershipAssignment(model,session))leaderPage=back.page;else staffPage=back.page;render()},true);
+const schoolR3Render=render;
+render=function(){
+ schoolR3Render();
+ const back=schoolR3Return,stamp=JSON.stringify([session,leaderMode,delegationMode,delegationId]);
+ if(!back)return;
+ if(back.stamp!==stamp){schoolR3Return=null;return}
+ const page=schoolP2Page();
+ if(!['classes','staff','classroom-management','attendance'].includes(page))return;
+ const heading=back.page==='schedule'&&page==='attendance'?app.querySelector('#roll')?.closest('.panel')?.querySelector('h2'):null;
+ if(heading){
+  const header=document.createElement('header');
+  header.className='rf-attendance-rail-header rf-imported-roll-header';
+  header.innerHTML=schoolP2.attendanceBackRail('data-school-r3-return data-school-r3-source="schedule"');
+  const copy=document.createElement('div');
+  copy.className='rf-attendance-rail-copy';
+  const context=heading.nextElementSibling;
+  heading.before(header);
+  header.append(copy);
+  copy.append(heading);
+  if(context?.matches('p.muted'))copy.append(context);
+  return;
+ }
+ app.querySelector('.rf-class-workspace,.rf-staff-finder,.rf-service-workspace')?.insertAdjacentHTML('beforebegin','<div class="rfw-return"><button type="button" class="rfsf-button" data-school-r3-return data-school-r3-source="'+esc(back.page)+'">Back to '+(back.page==='schedule'?'Daily Schedule':'Master Timetable')+'</button></div>');
+};
+document.addEventListener('click',e=>{
+ if(!e.target.closest?.('[data-school-r3-return]'))return;
+ e.preventDefault();e.stopImmediatePropagation();
+ const back=schoolR3Return,ctx=schoolP2Context();
+ if(!back||back.stamp!==JSON.stringify([session,leaderMode,delegationMode,delegationId])||!ctx?.canClasses)return;
+ if(!session){schoolP2AdminNavigate('master','');return}
+ if(delegationMode)schoolP2DelegatedPage=back.page;
+ else if(leaderMode&&schoolLeadershipAssignment(model,session))leaderPage=back.page;
+ else {
+  staffPage=back.page;
+  if(back.page==='schedule'&&back.date){staffDate=back.date;schoolP2Schedule.date=back.date}
+ }
+ schoolR3Return=null;
+ render();
+},true);
 function schoolR4Restore(raw,st){try{const x=JSON.parse(raw||'{}');for(const k of ['tab','query','date','status','from','to','year','subject','classFilter','student','destination','issuer','owner','priority'])if(typeof x[k]==='string'&&x[k].length<=150&&(!['date','from','to'].includes(k)||!x[k]||schoolServices.validDate(x[k])))st[k]=x[k];if(Number.isInteger(x.threshold)&&x.threshold>=1&&x.threshold<=100)st.threshold=x.threshold}catch{}}
 if(params.get('serviceState')){schoolP3Stamp=JSON.stringify([session,schoolP3Options().mode,delegationId,model?.schoolProfile]);const source=params.get('fromService')||view,kind=({'attendance':'attendance','movements':'movements','support':'support','classroom-management':'classroom'})[source];if(kind){schoolR4Restore(params.get('serviceState'),schoolP3State(kind));if(params.get('fromService'))schoolR4Return={page:source,stamp:JSON.stringify([session,leaderMode,delegationMode,delegationId]),state:JSON.stringify(schoolP3State(kind))}}}
 const schoolR4Render=render;render=function(){schoolR4Render();if(schoolR4Prepare){const f=app.querySelector('#support'),ctx=schoolP2Context();if(f&&schoolP3Options().mode==='teacher'&&ctx?.people.some(p=>p.id===schoolR4Prepare.studentId)){f.elements.student.value=schoolR4Prepare.studentId;f.elements.kind.value=schoolR4Prepare.kind;f.querySelector('#referral-fields').hidden=false;f.querySelector('[name=priority]')?.closest('label')?.toggleAttribute('hidden',schoolR4Prepare.kind!=='Referral');f.elements.note.value='';schoolR4Prepare=null}}
