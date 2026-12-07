@@ -6,7 +6,16 @@ for(const [name,get,set]of [['assigned-students',()=>rfuAssignedStudents,f=>rfuA
 const rfProbeRender=render;render=function(){const start=performance.now();try{return rfProbeRender()}finally{rfProbeStats.renders.push(performance.now()-start)}};\n`;
 const importedProbe=`\nconst schoolProbeStats={renders:[],calls:{}};window.__rfNavProbe={reset(){schoolProbeStats.renders=[];schoolProbeStats.calls={}},read(){return schoolProbeStats}};
 const schoolProbeRender=render;render=function(){const start=performance.now();try{return schoolProbeRender()}finally{schoolProbeStats.renders.push(performance.now()-start)}};\n`;
-function rootFor(baseline){const root=fs.mkdtempSync(path.join(os.tmpdir(),'rollflow-nav-'));for(const f of assets){const dest=path.join(root,f);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.copyFileSync(path.join(__dirname,'..',f),dest)}if(baseline)for(const f of assets.filter(f=>f!=='render-read-cache.js'))fs.writeFileSync(path.join(root,f),execFileSync('git',['show',BASE+':'+f]));
+function rootFor(baseline){
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'rollflow-nav-'));
+ const readBaseline=file=>execFileSync('git',['show',BASE+':'+file],{maxBuffer:10*1024*1024});
+ const manifest=baseline?JSON.parse(readBaseline('tests/public-assets.json')):assets;
+ for(const file of manifest){
+  const dest=path.join(root,file);
+  fs.mkdirSync(path.dirname(dest),{recursive:true});
+  if(baseline)fs.writeFileSync(dest,readBaseline(file));
+  else fs.copyFileSync(path.join(__dirname,'..',file),dest);
+ }
  const index=path.join(root,'index.html'),html=fs.readFileSync(index,'utf8');assert(html.includes('var rfPeriodReady=true;'));fs.writeFileSync(index,html.replace('var rfPeriodReady=true;',probe+'var rfPeriodReady=true;'));
  const file=path.join(root,'school-sandbox.js'),js=fs.readFileSync(file,'utf8'),marker="window.RollFlowWorkspaceUI.connectNavigationFocus(window";assert(js.includes(marker));fs.writeFileSync(file,js.replace(marker,importedProbe+marker));return root}
 const median=a=>[...a].sort((a,b)=>a-b)[Math.floor(a.length/2)]||0;
