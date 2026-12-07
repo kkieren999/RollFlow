@@ -81,35 +81,40 @@ const {contrast}=require('../rollflow-brand.js');
  await brand.evaluate(el=>el.style.removeProperty('width'));
  assert(await word.isVisible(),'The full name returns when space is available');
  const toggle=page.locator('.rf-sidebar-toggle');
- const aligned=collapsed=>toggle.evaluate((el,isCollapsed)=>{
+ const aligned=()=>toggle.evaluate(el=>{
   const box=el.getBoundingClientRect(),brand=el.parentElement.getBoundingClientRect();
   const logo=el.parentElement.querySelector('.brand-icon-new').getBoundingClientRect();
-  const icon=el.querySelector('svg').getBoundingClientRect();
+  const icon=el.querySelector('svg').getBoundingClientRect(),style=getComputedStyle(el);
   const centerX=r=>r.left+r.width/2,centerY=r=>r.top+r.height/2;
   const near=(a,b)=>Math.abs(a-b)<1;
   return near(box.width,40)&&near(box.height,40)&&near(centerX(box),centerX(icon))&&near(centerY(box),centerY(icon))&&
-   (isCollapsed?near(centerX(box),centerX(brand))&&near(centerX(box),centerX(logo))&&box.top>=logo.bottom:
-    near(centerY(box),centerY(logo))&&box.left>=logo.right&&box.right<=brand.right);
- },collapsed);
+   near(centerY(box),centerY(logo))&&box.left>=logo.right&&box.right<=brand.right&&
+   style.borderTopWidth==='0px'&&style.backgroundColor==='rgba(0, 0, 0, 0)';
+ });
  for(const width of [1440,1101]){
   await page.setViewportSize({width,height:1000});
-  assert(await aligned(false),'Expanded toggle aligns with the logo at '+width);
+  assert(await aligned(),'Expanded toggle aligns with the logo at '+width);
   assert(await word.evaluate(el=>getComputedStyle(el).display==='none'||el.getBoundingClientRect().right<=el.parentElement.getBoundingClientRect().right+1),
    'The visible wordmark fits inside the brand button at '+width);
   if(dir)await page.screenshot({path:path.join(dir,'expanded-navigation-'+width+'.png'),animations:'disabled'});
  }
  await page.setViewportSize({width:1440,height:1000});
  const before=await page.locator('.nav-primary button').evaluateAll(bs=>bs.map(b=>b.getAttribute('data-nav')||b.getAttribute('data-rfu-page')));
+ const expandedHeight=await toggle.evaluate(el=>el.parentElement.getBoundingClientRect().height);
+ assert.equal(await toggle.locator('path').getAttribute('d'),'m15 18-6-6 6-6');
  await page.getByRole('button',{name:'Collapse navigation',exact:true}).click();
- assert.equal(await page.locator('.permanent-sidebar').evaluate(el=>Math.round(el.getBoundingClientRect().width)),72);
- assert(await aligned(true),'Collapsed toggle is centred below the logo');
+ assert.equal(await page.locator('.permanent-sidebar').evaluate(el=>Math.round(el.getBoundingClientRect().width)),88);
+ assert(await aligned(),'Collapsed chevron stays beside the logo');
+ assert.equal(await toggle.evaluate(el=>el.parentElement.getBoundingClientRect().height),expandedHeight);
+ assert.equal(await toggle.locator('path').getAttribute('d'),'m9 18 6-6-6-6');
+ assert.equal(await toggle.getAttribute('aria-expanded'),'false');
  assert(await page.locator('.nav-primary .nav-text').evaluateAll(xs=>xs.every(x=>getComputedStyle(x).display==='none')),'Collapsed navigation hides text');
  assert.deepEqual(await page.locator('.nav-primary button').evaluateAll(bs=>bs.map(b=>b.getAttribute('data-nav')||b.getAttribute('data-rfu-page'))),before);
  assert(await page.locator('.nav-primary button').evaluateAll(bs=>bs.every(b=>b.getAttribute('aria-label')||b.title)));
  await page.reload();await page.getByRole('button',{name:'Expand navigation',exact:true}).waitFor();
  if(dir)await page.screenshot({path:path.join(dir,'collapsed-navigation.png'),animations:'disabled'});
- await page.getByRole('button',{name:'Expand navigation',exact:true}).click();
- assert(await page.locator('.permanent-sidebar').evaluate(el=>el.getBoundingClientRect().width>72));
+ await page.getByRole('button',{name:'Expand navigation',exact:true}).press('Enter');
+ assert(await page.locator('.permanent-sidebar').evaluate(el=>el.getBoundingClientRect().width>88));
  await page.setViewportSize({width:390,height:844});assert.equal(await page.locator('.rf-sidebar-toggle').isVisible(),false);await page.getByRole('button',{name:'Open navigation menu',exact:true}).click();
  assert(await page.locator('.nav-primary').isVisible());
  assert.deepEqual(errors,[]);console.log('Shared component responsive themes, table focus, sidebar persistence and mobile navigation passed.');

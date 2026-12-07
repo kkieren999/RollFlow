@@ -50,29 +50,19 @@
   min-height:0;
   margin:0;
   padding:0;
-  border:1px solid color-mix(in srgb,currentColor 35%,transparent);
-  border-radius:8px;
-  background:color-mix(in srgb,currentColor 7%,transparent);
+  border:0;
+  background:transparent;
   color:inherit;
   cursor:pointer;
  }
  .rf-compact-shell .rf-sidebar-toggle svg{display:block;width:20px;height:20px}
- .rf-compact-shell .rf-sidebar-toggle:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+ .rf-compact-shell .rf-sidebar-toggle:hover{color:var(--rf-focus,#e8b63e)}
  .rf-compact-shell .rf-sidebar-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
- .rf-compact-shell.rf-sidebar-collapsed>.permanent-sidebar{width:72px!important;flex:0 0 72px!important;min-width:72px}
- .rf-compact-shell.rf-sidebar-collapsed .permanent-sidebar .brand{
-  grid-template-columns:40px;
-  grid-template-rows:auto 40px;
-  justify-content:center;
-  justify-items:center;
-  height:auto;
-  min-height:0;
-  flex:0 0 auto;
-  padding:8px;
- }
+ .rf-compact-shell.rf-sidebar-collapsed>.permanent-sidebar{width:88px!important;flex:0 0 88px!important;min-width:88px}
+ .rf-compact-shell.rf-sidebar-collapsed .permanent-sidebar .brand{gap:0;padding-inline:8px}
  .rf-compact-shell.rf-sidebar-collapsed .permanent-sidebar .brand-home{justify-content:center}
  :is(#app.rf-sidebar-collapsed,#app .rf-sidebar-collapsed) .permanent-sidebar :is(.brand-word,.nav-text,.nav-group-label,.side-foot){display:none!important}
- .rf-sidebar-collapsed .permanent-sidebar .brand-icon-new{display:flex!important}
+ .rf-sidebar-collapsed .permanent-sidebar .brand-icon-new{display:flex!important;width:30px;height:30px}
  .rf-sidebar-collapsed .nav-item{justify-content:center;padding:12px 0}
  .rf-sidebar-collapsed .nav-item.active{padding-left:0}
 }
