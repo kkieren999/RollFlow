@@ -68,7 +68,7 @@ root.document?.addEventListener('click',event=>{
 function dateRange({day='',week=false}={}){
  return '<section class="rfsf-panel rfsf-dates"><label>School day<input type="date" data-rfsf-day value="'+esc(day)+'"></label><div class="rfsf-segments"><button type="button" data-rfsf-range="day" aria-pressed="'+(!week)+'">Day</button><button type="button" data-rfsf-range="week" aria-pressed="'+Boolean(week)+'">Week</button></div><button type="button" class="rfsf-button" data-rfsf-today>Today</button></section>';
 }
-function showRollSuccess(returnToSchedule){
+function showRollSuccess(returnToSchedule,destination='Daily Schedule'){
  const doc=root.document;
  if(doc.querySelector('.rf-roll-success[open]'))return;
  const dialog=doc.createElement('dialog');
@@ -78,7 +78,7 @@ function showRollSuccess(returnToSchedule){
  dialog.innerHTML='<span class="rf-roll-success-icon" aria-hidden="true">'+
   '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></span>'+
   '<h2 id="rf-roll-success-title" tabindex="-1" autofocus>Roll marked successfully</h2>'+
-  '<p id="rf-roll-success-detail">Returning to Daily Schedule…</p><span class="rf-roll-success-progress" aria-hidden="true"></span>';
+  '<p id="rf-roll-success-detail">Returning to '+esc(destination)+'…</p><span class="rf-roll-success-progress" aria-hidden="true"></span>';
  dialog.addEventListener('cancel',event=>event.preventDefault());
  doc.body.append(dialog);
  dialog.showModal();

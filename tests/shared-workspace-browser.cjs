@@ -138,8 +138,22 @@ async function run(){
      await injectTarget(route);
      assert.equal(await page.locator('.page-bar h1').innerText(),'My Day');
     }
+    await page.evaluate(([code,date,period])=>{
+     const room=(id,changeCode,changeDate,changePeriod)=>({id,code:changeCode,date:changeDate,period:changePeriod,previous:'B12',room:'C04',status:'Active',at:date+'T01:00:00Z',readBy:[],recipients:['relief']});
+     localStorage.setItem('rollflow_room_changes_v1',JSON.stringify([
+      room('shift-room',code,date,period),room('other-room','OTHER',date,period),room('past-room',code,'2026-11-24',period)
+     ]));
+    },assignment);
+    await schedule.click();
+    const updates=main.getByRole('complementary',{name:'Staff updates'});
+    assert.match(await updates.innerText(),new RegExp(assignment[0]+' moved to C04'));
+    assert.doesNotMatch(await updates.innerText(),/OTHER moved|Other staff notice|Expired relief notice/);
+    await updates.getByRole('button',{name:'Mark '+assignment[0]+' moved to C04 as read',exact:true}).click();
+    assert.doesNotMatch(await updates.innerText(),/moved to C04/);
+    await updates.getByRole('button',{name:'Mark Current relief notice as read',exact:true}).click();
+    assert.doesNotMatch(await updates.innerText(),/Current relief notice/);
     await page.locator('.nav-primary [data-rfu-page="alerts"]').click();
-    assert.match(await main.innerText(),/Current relief notice/);
+    assert.match(await main.innerText(),/Acknowledged[\s\S]*Current relief notice/);
     assert.match(await main.innerText(),/Current school notice/);
     assert.doesNotMatch(await main.innerText(),/Other staff notice|Expired relief notice/);
     await markRoll.click();
@@ -158,12 +172,16 @@ async function run(){
     await main.getByRole('heading',{name:'Take Attendance',exact:true}).waitFor();
     for(const student of await main.locator('[data-rf-teaching-cycle]').all())await student.click();
     await main.locator('[name=certified]').check();
-    await main.getByRole('button',{name:'Save',exact:true}).click();
+    await main.getByRole('button',{name:'Submit roll',exact:true}).click();
     await page.waitForFunction(args=>{
      const key=args[1]+'|'+args[0]+'|'+args[2];
      return JSON.parse(localStorage.getItem('rollflow_teaching_rolls_v1')||'{}').submitted?.[key]?.actor==='relief';
     },assignment);
-    await page.keyboard.press('Escape');
+    await page.getByText('Returning to Mark Roll…',{exact:true}).waitFor();
+    await main.getByRole('button',{name:'View submitted roll',exact:true}).click();
+    assert.equal(await main.locator('[data-rf-edit-past-roll]').count(),0,'submitted relief rolls are read-only');
+    assert.equal(await main.locator('[data-rf-teaching-cycle]:not(:disabled)').count(),0);
+    await main.getByRole('button',{name:'Back to Mark Roll',exact:true}).click();
     await page.evaluate(({recordsKey,date})=>{
      const rows=JSON.parse(localStorage.getItem(recordsKey));
      localStorage.setItem(recordsKey,JSON.stringify(rows.map(r=>r.date===date&&r.owner==='relief'?{...r,status:'Cancelled'}:r)));

@@ -176,7 +176,7 @@ function attendanceBackRail(action){
  return '<button type="button" class="rf-attendance-back-rail" '+action+' aria-label="Back to Daily Schedule" title="Back to Daily Schedule"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>';
 }
 function dayScheduleLayout(agenda,updates=[],footer=''){
- const items=updates.map(item=>'<article class="rf-day-update"><small'+(item.actionRequired?' class="rf-day-urgent"':'')+'>'+ (item.actionRequired?'Action required':'Notice')+'</small><h3>'+esc(item.title)+'</h3>'+(item.detail?'<p>'+esc(item.detail)+'</p>':'')+(item.control||'')+'</article>').join('');
+ const items=updates.map(item=>'<article class="rf-day-update"><small'+(item.actionRequired?' class="rf-day-urgent"':'')+'>'+ esc(item.actionRequired?'Action required':item.category||'Notice')+'</small><h3>'+esc(item.title)+'</h3>'+(item.detail?'<p>'+esc(item.detail)+'</p>':'')+(item.control||'')+'</article>').join('');
  return '<div class="rf-day-layout"><div class="rf-day-agenda">'+agenda+'</div><aside class="rf-day-updates" aria-label="Staff updates"><h2>Staff updates</h2>'+
   (items||'<p class="rf-day-updates-empty">No updates to review.</p>')+(footer?'<div class="rf-day-updates-footer">'+footer+'</div>':'')+'</aside></div>';
 }
