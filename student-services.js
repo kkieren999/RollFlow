@@ -3,6 +3,7 @@
 (function(root){
 'use strict';
 const UI=typeof module!=='undefined'&&module.exports?require('./workspace-ui.js'):root.RollFlowWorkspaceUI,esc=UI.escape;
+const transferUI=typeof module!=='undefined'&&module.exports?require('./attendance-transfer.js'):root.RollFlowAttendanceTransfer;
 const labels={attendance:'Attendance',movements:'Student Movements',classroom:'Classroom Management',support:'Student Support'};
 const state=()=>({tab:'overview',query:'',date:'',status:'',limit:100,classCode:'',seatOrder:[],columns:5,seatSelected:'',seatStamp:'',from:'',to:'',year:'',subject:'',classFilter:'',student:'',destination:'',issuer:'',owner:'',priority:'',category:'',threshold:90});
 const norm=v=>String(v??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
@@ -223,15 +224,7 @@ function absenceHistory(vm,s){
  return '<section class="rf-absence-record"><header><div><h2>'+esc(student.name)+'</h2><p>Student attendance · '+esc(student.id)+'</p></div><div class="rf-absence-actions"><button type="button" data-absence-back>Back to students</button>'+(vm.officeAttendance?.writable?'<button type="button" class="rf-absence-primary" data-office-decision="">Record office decision</button>':'')+(vm.absenceRecord.writable?'<button type="button" data-absence-open>Record explanation</button>':'')+'</div></header>'+(s.absenceNotice?'<p class="rf-absence-notice" role="status">'+esc(s.absenceNotice)+'</p>':'')+officeAttendanceHistory(vm,student.id)+(rows.length?UI.table({headers:['Date','Period','Class','Roll mark','Explanation'],label:'Student attendance record',rowsHtml:rows.slice(0,s.limit).map(r=>[esc(date(r.date)),esc(r.period||'Historical roll'),esc(r.code),esc(absenceMark(r)),explanation(r)])}):'<p>No attendance periods in this view.</p>')+(rows.length>s.limit?'<button type="button" data-service-more>Show more records</button>':'')+(s.absenceSavedRange?'<button type="button" data-absence-all>Show all recorded dates</button>':'')+'</section>';
 }
 // OneSchool assigns separate codes for duration and reason. Local labels are optional.
-const officialAbsenceTypes=Object.freeze({
- A:'Entire day',M:'Morning',P:'Afternoon',L:'Late arrival (no penalty)',E:'Early departure (no penalty)'
-});
-const officialAbsenceReasons=Object.freeze({
- A:'School activity',B:'Attendance not required',C:'Excursion',D:'Sorry Business',F:'Off campus activity',
- G:'Family reasons',H:'Holiday',I:'Illness and medical appointments',J:'Unauthorised',N:'Natural disaster',
- O:'Other',P:'Short suspension',Q:'Long suspension',R:'Suspension pending exclusion',S:'Representative sport',
- U:'Unexplained',W:'Work experience',Z:'Exemption'
-});
+const officialAbsenceTypes=transferUI.types,officialAbsenceReasons=transferUI.reasons;
 const officeAttendanceDefaults=()=>({decisions:[],labels:[
  {id:'dentist',name:'Dental appointment',visibility:'office',reason:'I',active:true,version:1},
  {id:'camp',name:'School camp',visibility:'roll',reason:'C',active:true,version:1},
@@ -428,6 +421,100 @@ function followupDetail(vm,s,item){
   '<section><h3>Office decision and contact</h3><p data-followup-notice role="status" hidden></p>'+(revision?'<p>'+esc(revision.type+' · '+officialAbsenceTypes[revision.type]+' / '+revision.reason+' · '+officialAbsenceReasons[revision.reason])+'</p>':'')+
   (item.status==='resolved'&&item.records.length?'<ul>'+item.records.map(record=>{const saved=currentDecision(record);return '<li>'+esc(saved.reason+' · '+officialAbsenceReasons[saved.reason]+(saved.note?' · '+saved.note:''))+'</li>'}).join('')+'</ul>':'')+controls+'</section>'+
   '<section><h3>Contact and review history</h3>'+(item.events.length?'<ul class="rf-followup-evidence">'+[...item.events].reverse().map(event=>'<li><strong>'+esc(eventNames[event.kind])+'</strong><span>'+esc([movementTime(event.at),vm.absenceRecord.name(event.actor),event.recipient,event.note].filter(Boolean).join(' · '))+'</span></li>').join('')+'</ul>':'<p>No office actions logged for this case.</p>')+'</section></section>';
+}
+
+function transferDay(vm,s){
+ const first=vm.exceptionQueue.firstDay||vm.today;
+ return validDate(s.transferDay)&&s.transferDay>=first&&s.transferDay<=vm.today?s.transferDay:vm.today;
+}
+function attendanceTransferInput(vm,day,mode){
+ if(!vm.officeAttendance?.writable||!vm.exceptionQueue||!validDate(day)||day>vm.today||
+  vm.exceptionQueue.firstDay&&day<vm.exceptionQueue.firstDay)throw Error('Choose a school day in your attendance workspace.');
+ if(mode==='practice')return transferUI.practice(day);
+ if(mode!=='day')throw Error('Choose a transfer workspace.');
+ const {attendanceData}=vm,lessons=attendanceData.records.filter(record=>record.date===day&&record.period);
+ const students=new Map(attendanceData.students.map(student=>[student.id,student]));
+ const decisions=vm.officeAttendance.decisions.filter(record=>record.date===day&&students.has(record.studentId));
+ const holds=[];
+ for(const lesson of lessons){
+  const roster=vm.exceptionQueue.roster(lesson);
+  if(!roster.length)continue;
+  const pending=lesson.status!=='Submitted';
+  const conflicts=new Set(lesson.conflicts||[]);
+  const incomplete=roster.some(id=>!['P','L','A'].includes(lesson.marks[id])||conflicts.has(id));
+  if(pending||incomplete)holds.push({id:lesson.id,label:lesson.code+(lesson.period?' · '+exceptionPeriod(vm,lesson.period):''),
+   detail:pending?'Roll has not been submitted':'Missing or conflicting attendance marks',route:pending?'missing':'exceptions'});
+ }
+ for(const item of followupCases(vm,{exceptionDay:day}))if(item.candidates.length)holds.push({
+  id:'absence:'+item.studentId,label:item.student.name,detail:'An absence still needs an office decision',studentId:item.studentId,route:'unexplained'
+ });
+ const rows=decisions.map(record=>{
+  const student=students.get(record.studentId),current=currentDecision(record);
+  return {id:record.id,studentId:record.studentId,name:student.name,day,revision:current.version,eq:record.studentId,
+   expectedEq:record.studentId,type:current.type,reason:current.reason,time:current.time,movementKind:current.movementKind,
+   evidence:current.evidence.map(item=>item.code+(item.period?' · '+exceptionPeriod(vm,item.period):'')).join(', ')};
+ });
+ return {day,mode,rows,holds,schoolDay:lessons.length>0||rows.length>0};
+}
+function attendanceTransferView(vm,s){
+ const day=transferDay(vm,s),mode=s.transferMode==='practice'?'practice':'day';
+ const state=vm.officeAttendance.transfers[mode+'|'+day]||transferUI.empty(),input=attendanceTransferInput(vm,day,mode);
+ return {...transferUI.view(input,state),state,day,mode,schoolDay:input.schoolDay};
+}
+function transferControls(vm,s){
+ return '<div class="rf-service-controls" aria-label="Transfer day"><label>School day<input type="date" data-transfer-day value="'+esc(transferDay(vm,s))+'" min="'+esc(vm.exceptionQueue.firstDay||vm.today)+'" max="'+esc(vm.today)+'"></label>'+
+  '<button type="button" data-transfer-mode="'+(s.transferMode==='practice'?'day':'practice')+'">'+(s.transferMode==='practice'?'Back to daily attendance':'Open practice batch')+'</button></div>';
+}
+function transferResult(vm,s){
+ const vmDay=attendanceTransferView(vm,s),{day,mode,rows,active,holds,closed,state,token,schoolDay}=vmDay;
+ const selected=rows.find(row=>row.id===s.transferRecord);
+ const counts=status=>rows.filter(row=>row.status===status).length;
+ const verified=state.verification?.signature===vmDay.signature&&rows.every(row=>row.status==='verified');
+ const readyToCompare=schoolDay&&!active&&!holds.length&&rows.every(row=>['accepted','verified'].includes(row.status));
+ const {statuses,types,reasons}=transferUI;
+ const form=(content,actions)=>'<form data-transfer-form data-transfer-token="'+esc(token)+'">'+content+'<p role="alert" data-transfer-error hidden></p><div class="rf-absence-actions">'+actions+'</div></form>';
+ const button=(id,label,primary=false)=>'<button type="submit" name="operation" value="'+id+'" '+(primary?'class="rf-absence-primary"':'')+'>'+label+'</button>';
+ const tag=status=>'<span data-transfer-status="'+status+'">'+statuses[status]+'</span>';
+ const formatDay=value=>absenceDateLabel.format(new Date(value+'T12:00:00+10:00'));
+ const fields=row=>[row.day,row.eq,row.type+' · '+types[row.type],row.reason+' · '+reasons[row.reason],row.time].filter(Boolean).join(' / ');
+ const comparison=s.transferCompare&&readyToCompare&&!closed?'<section class="rf-transfer-surface"><h3>Compare with simulated OneSchool</h3>'+
+  (rows.length?UI.table({headers:['Student','Office record','Simulated destination'],label:'Compare attendance records',rowsHtml:rows.map(row=>[
+   esc(row.name),esc(fields(row)),row.destination?esc(fields(row.destination)):'No destination record'
+  ])}):'<p>No absence records expected for this school day.</p>')+
+  (verified?'<p>Comparison verified.</p>':form('',button('verify','Verify matches',true)))+'</section>':'';
+ let batchActions='';
+ if(closed){
+  batchActions='<h3>Day closed</h3><p>'+esc(vm.absenceRecord.name(state.closure.actor)+' · '+movementTime(state.closure.at))+'</p>';
+ }else if(active){
+  batchActions='<h3>Batch '+active.number+(active.stage==='prepared'?' · Prepared':' · Awaiting result')+'</h3>'+
+   '<p>'+active.rows.length+' '+(active.rows.length===1?'record':'records')+' in this batch.</p><ul class="rf-transfer-list">'+active.rows.map(row=>'<li>'+esc(row.name+' · '+fields(row))+'</li>').join('')+'</ul>'+
+   form('',active.stage==='prepared'?button('upload','Simulate OneSchool upload',true)+button('discard','Discard prepared batch'):button('result','Check simulated import result',true));
+ }else{
+  const available=(counts('retry')?button('retry','Prepare retry batch',true):'')+(counts('ready')?button('prepare','Prepare transfer batch',!counts('retry')):'');
+  batchActions='<h3>'+ (verified&&readyToCompare?'Verification complete':'Next action')+'</h3>'+
+   (available?form('',available):'')+
+   (counts('failed')?'<p>Review rejected records before retrying.</p><button type="button" data-transfer-open-failed>Open rejected record</button>':'')+
+   (readyToCompare?(!s.transferCompare?'<button type="button" data-transfer-compare>Compare with OneSchool</button>':'')+(verified?form('',button('close','Close school day',true)):''):'')+
+   (!schoolDay?'<p>No attendance rolls or office decisions found for this date.</p>':'');
+ }
+ const issues=holds.length?'<details class="rf-transfer-surface"'+(!rows.length||mode==='practice'?' open':'')+'><summary>'+holds.length+' '+(holds.length===1?'item needs review':'items need review')+'</summary><ul class="rf-transfer-list">'+
+  holds.map(item=>'<li><strong>'+esc(item.label)+'</strong> · '+esc(item.detail)+(item.route?'<button type="button" data-transfer-route="'+item.route+'" data-transfer-student="'+esc(item.studentId||'')+'">'+(item.route==='unexplained'?'Open absence review':item.route==='missing'?'Open missing rolls':'Open exceptions')+'</button>':'')+'</li>').join('')+'</ul></details>':'';
+ const rowDetails=selected?'<h3>'+esc(selected.name)+'</h3><dl><dt>Student ID</dt><dd>'+esc(selected.eq)+'</dd><dt>Absence type</dt><dd>'+esc(selected.type+' · '+types[selected.type])+'</dd><dt>Reason</dt><dd>'+esc(selected.reason+' · '+reasons[selected.reason])+'</dd>'+
+  (selected.time?'<dt>Time</dt><dd>'+esc(attendanceMovementTime(selected.time))+'</dd>':'')+'</dl>'+(selected.evidence?'<p>'+esc(selected.evidence)+'</p>':'')+
+  (selected.status==='held'&&mode==='practice'?form('',button('review','Review submitted roll',true)):'')+
+  (selected.status==='failed'?'<p role="status">The simulated import rejected the student ID because it did not match the destination register.</p>'+
+   form('<label class="rf-ui-field">Verified student match<select name="match"><option value="">Choose the matching student</option><option value="'+esc(selected.expectedEq)+'">'+esc(selected.name+' · '+selected.expectedEq)+'</option></select></label>',button('fix','Save verified match',true)):''):
+  '<p>Select a record to see its details.</p>';
+ const history=state.batches.length||state.events.length?'<details class="rf-transfer-surface"><summary>Batch history</summary>'+
+  state.batches.map(batch=>'<details><summary>Batch '+batch.number+' · '+esc(batch.stage==='checked'?'Result checked':batch.stage==='uploaded'?'Uploaded':batch.stage==='discarded'?'Discarded':'Prepared')+'</summary><ul>'+
+   batch.rows.map(row=>'<li>'+esc(row.name+' · '+fields(row)+(row.result?' · '+(row.result==='failed'?'Rejected: student ID mismatch':'Accepted') : ''))+'</li>').join('')+'</ul></details>').join('')+
+  '<ul class="rf-transfer-list">'+[...state.events].reverse().map(event=>'<li>'+esc(movementTime(event.at)+' · '+vm.absenceRecord.name(event.actor)+' · '+event.text)+'</li>').join('')+'</ul></details>':'';
+ return '<section class="rf-transfer"><header class="rf-transfer-heading"><div><h2>OneSchool transfer</h2><p>'+esc(formatDay(day))+' · '+(mode==='practice'?'Practice batch':'Daily attendance')+'</p></div><span>Simulation</span></header>'+
+  (mode==='practice'?'<p>Practice records are separate from daily attendance.</p>':'')+
+  '<div class="rf-transfer-grid"><section class="rf-transfer-surface" aria-label="Transfer records"><h3>Office absence records</h3>'+
+  (rows.length?'<div class="rf-transfer-records">'+rows.map(row=>'<button type="button" data-transfer-record="'+esc(row.id)+'" aria-pressed="'+(selected===row)+'"><strong>'+esc(row.name)+'</strong>'+tag(row.status)+'<small>'+esc(types[row.type]+' · '+reasons[row.reason])+'</small></button>').join('')+'</div>':'<p>No office absence decisions for this date.</p>')+'</section>'+
+  '<section class="rf-transfer-surface" aria-label="Selected transfer record">'+rowDetails+'</section></div>'+issues+
+  '<section class="rf-transfer-surface" aria-label="Batch actions">'+batchActions+'</section>'+comparison+history+'</section>';
 }
 
 function officeRollNotes(records,date,key,notes=new Map()){
@@ -650,7 +737,7 @@ function comparisonChart(rows){
 function matching(view,s){return (view.rows||[]).filter(r=>rowMatches(r,s))}
 const csvCell=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
 function csv(headers,rows){return '\uFEFF'+[headers,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n'}
-function tabs(vm){return [['overview','Overview'],...(vm.officeAttendance?.writable&&vm.exceptionQueue?[['unexplained','Unexplained absences']]:[]),...(vm.exceptionQueue?[['exceptions','Exceptions']]:[]),['workflows',vm.workflowLabel||'Current workflows'],...Object.entries(vm.views||{}).map(([id,v])=>[id,v.label]),...(vm.seating?[['seating','Seating plans']]:[])]}
+function tabs(vm){return [['overview','Overview'],...(vm.officeAttendance?.writable&&vm.exceptionQueue?[['unexplained','Unexplained absences'],['oneschool-transfer','OneSchool transfer']]:[]),...(vm.exceptionQueue?[['exceptions','Exceptions']]:[]),['workflows',vm.workflowLabel||'Current workflows'],...Object.entries(vm.views||{}).map(([id,v])=>[id,v.label]),...(vm.seating?[['seating','Seating plans']]:[])]}
 const movementTabs=[['active','Live'],['history','History'],['destinations','Destinations']];
 function serviceTabs(vm){
  if(vm.movementWorkspace)return movementTabs.filter(([id])=>vm.views[id]);
@@ -934,6 +1021,7 @@ function controls(vm,s){
 }
 function result(vm,s){
  if(vm.staffUpdates)return staffUpdateFeed(vm,s);
+ if(s.tab==='oneschool-transfer'&&vm.officeAttendance?.writable&&vm.exceptionQueue)return transferResult(vm,s);
  if(s.tab==='unexplained'&&vm.officeAttendance?.writable&&vm.exceptionQueue)return followupResult(vm,s);
  if(s.tab==='exceptions'&&vm.exceptionQueue)return exceptionResult(vm,s);
  if(vm.movementWorkspace)return movementResult(vm,s);
@@ -947,11 +1035,11 @@ function result(vm,s){
 function chrome(vm,s,hasPageHeading){
  if(vm.staffUpdates)return staffUpdateChrome(vm,s,hasPageHeading);
  if(vm.movementWorkspace)return movementChrome(vm,s,hasPageHeading);
- if(!['exceptions','unexplained'].includes(s.tab)||!vm.exceptionQueue)vm=serviceReview(vm,s);
+ if(!['exceptions','unexplained','oneschool-transfer'].includes(s.tab)||!vm.exceptionQueue)vm=serviceReview(vm,s);
  const list=tabs(vm);if(!list.some(([id])=>id===s.tab))s.tab='overview';
  const directory=s.tab==='overview'&&!vm.summaryInWorkflow&&vm.directory?.length?'<div class="rf-service-controls rf-service-directory"><label>Search authorised records<select data-service-directory><option value="">Find a student, staff member, class or room…</option>'+vm.directory.map(x=>'<option value="'+esc(x.key)+'">'+esc(x.label+' · '+x.detail)+'</option>').join('')+'</select></label></div>':'';
  const quick=s.tab==='overview'&&!vm.summaryInWorkflow&&vm.quickActions?.length?'<div class="rf-service-quick" aria-label="Quick access">'+vm.quickActions.map((a,i)=>'<button type="button" data-service-quick="'+i+'">'+esc(a.label)+'</button>').join('')+'</div>':'';
- return '<section class="rf-service-bar"><div class="rf-service-heading"><h2>'+esc(vm.title||labels[vm.kind]||vm.kind)+'</h2><span>'+esc(vm.contextLabel||'Current responsibility')+'</span>'+(vm.officeAttendance?.manageLabels?'<button type="button" class="rf-ui-button" data-office-labels>Attendance labels</button>':'')+'</div><div class="rf-service-tabs" role="tablist" aria-label="'+esc(vm.title||labels[vm.kind]||vm.kind)+' sections">'+list.map(([id,label])=>'<button type="button" role="tab" data-service-tab="'+id+'" id="rf-service-tab-'+id+'" aria-controls="'+(["overview","workflows"].includes(id)?"rf-service-workflow-panel":"rf-service-panel")+'" aria-selected="'+(id===s.tab)+'" tabindex="'+(id===s.tab?0:-1)+'">'+esc(label)+'</button>').join('')+'</div>'+directory+(s.tab==='overview'&&!vm.summaryInWorkflow?'<div class="rf-service-metrics">'+(vm.metrics||[]).map(([label,n],i)=>vm.metricLinks?.[i]?'<button type="button" data-service-metric="'+i+'"><span>'+esc(label)+'</span><strong>'+esc(n)+'</strong></button>':'<div><span>'+esc(label)+'</span><strong>'+esc(n)+'</strong></div>').join('')+'</div>'+quick:'')+(s.tab==='unexplained'&&vm.officeAttendance?.writable&&vm.exceptionQueue?exceptionControls(vm,s)+'<div class="rf-service-controls">'+UI.finderSearch({id:'rf-followup-search',label:'Search students',placeholder:'Search students…',query:s.query,queryAttribute:'data-service-filter="query"'})+'</div>':s.tab==='exceptions'&&vm.exceptionQueue?exceptionControls(vm,s):s.tab==='students'&&hasAbsenceRecord(vm,s)?'':reviewControls(vm,s)+(vm.reviewNote?'<p>'+esc(vm.reviewNote)+'</p>':'')+controls(vm,s))+'</section><section id="rf-service-panel" role="tabpanel" aria-labelledby="rf-service-tab-'+s.tab+'" class="rf-service-results" data-service-results '+(['overview','workflows'].includes(s.tab)?'hidden':'')+'>'+result(vm,s)+'</section>';
+ return '<section class="rf-service-bar"><div class="rf-service-heading"><h2>'+esc(vm.title||labels[vm.kind]||vm.kind)+'</h2><span>'+esc(vm.contextLabel||'Current responsibility')+'</span>'+(vm.officeAttendance?.manageLabels?'<button type="button" class="rf-ui-button" data-office-labels>Attendance labels</button>':'')+'</div><div class="rf-service-tabs" role="tablist" aria-label="'+esc(vm.title||labels[vm.kind]||vm.kind)+' sections">'+list.map(([id,label])=>'<button type="button" role="tab" data-service-tab="'+id+'" id="rf-service-tab-'+id+'" aria-controls="'+(["overview","workflows"].includes(id)?"rf-service-workflow-panel":"rf-service-panel")+'" aria-selected="'+(id===s.tab)+'" tabindex="'+(id===s.tab?0:-1)+'">'+esc(label)+'</button>').join('')+'</div>'+directory+(s.tab==='overview'&&!vm.summaryInWorkflow?'<div class="rf-service-metrics">'+(vm.metrics||[]).map(([label,n],i)=>vm.metricLinks?.[i]?'<button type="button" data-service-metric="'+i+'"><span>'+esc(label)+'</span><strong>'+esc(n)+'</strong></button>':'<div><span>'+esc(label)+'</span><strong>'+esc(n)+'</strong></div>').join('')+'</div>'+quick:'')+(s.tab==='oneschool-transfer'&&vm.officeAttendance?.writable&&vm.exceptionQueue?transferControls(vm,s):s.tab==='unexplained'&&vm.officeAttendance?.writable&&vm.exceptionQueue?exceptionControls(vm,s)+'<div class="rf-service-controls">'+UI.finderSearch({id:'rf-followup-search',label:'Search students',placeholder:'Search students…',query:s.query,queryAttribute:'data-service-filter="query"'})+'</div>':s.tab==='exceptions'&&vm.exceptionQueue?exceptionControls(vm,s):s.tab==='students'&&hasAbsenceRecord(vm,s)?'':reviewControls(vm,s)+(vm.reviewNote?'<p>'+esc(vm.reviewNote)+'</p>':'')+controls(vm,s))+'</section><section id="rf-service-panel" role="tabpanel" aria-labelledby="rf-service-tab-'+s.tab+'" class="rf-service-results" data-service-results '+(['overview','workflows'].includes(s.tab)?'hidden':'')+'>'+result(vm,s)+'</section>';
 }
 function enhance(root,vm,s){
  if(!root||!vm||root.querySelector(':scope > .rf-service-workspace'))return;
@@ -1014,6 +1102,41 @@ function connect(document,get){
  const pendingUpdates=new WeakMap();
  function update(c,focus){let task=pendingUpdates.get(c.host);if(task){task.c=c;if(focus)task.focus=focus;return}task={c,focus};pendingUpdates.set(c.host,task);queueMicrotask(()=>{try{if(task.c.host.isConnected)updateNow(task.c,task.focus)}finally{pendingUpdates.delete(c.host)}})}
  function selectTab(c,id){if(!serviceTabs(serviceReview(c.vm,c.state)).some(([key])=>key===id))return;const s=c.state;if(c.vm.movementWorkspace){if(s.tab!==id)s.query='';s.movementIssueOpen=false}else{s.status='';if(id==='destinations')s.query=''}s.tab=id;s.limit=100;if(id==='seating'&&s.classFilter)s.classCode=s.classFilter;update(c,'[data-service-tab="'+id+'"]')}
+ document.addEventListener('click',e=>{
+  const button=e.target.closest?.('[data-transfer-mode],[data-transfer-record],[data-transfer-open-failed],[data-transfer-compare],[data-transfer-route]'),c=button&&context(button);
+  if(!c?.vm.officeAttendance?.writable||c.state.tab!=='oneschool-transfer')return;
+  e.preventDefault();
+  const {dataset:d}=button,s=c.state;
+  if(d.transferMode)Object.assign(s,{transferMode:d.transferMode,transferRecord:d.transferMode==='practice'?'DEMO-7299':'',transferCompare:false});
+  if(d.transferRecord)s.transferRecord=d.transferRecord;
+  if(button.hasAttribute('data-transfer-open-failed'))s.transferRecord=attendanceTransferView(c.vm,s).rows.find(row=>row.status==='failed')?.id;
+  if(button.hasAttribute('data-transfer-compare'))s.transferCompare=true;
+  if(d.transferRoute)Object.assign(s,{tab:d.transferRoute,exceptionDay:transferDay(c.vm,s),date:d.transferRoute==='missing'?transferDay(c.vm,s):'',followupStudent:d.transferStudent,followupReply:false,followupStatus:'',query:''});
+  update(c,d.transferRoute?'[data-service-tab="'+s.tab+'"]':d.transferMode?'[data-transfer-mode]':d.transferRecord?'[data-transfer-record][aria-pressed=true]':
+   button.hasAttribute('data-transfer-open-failed')?'[data-transfer-form] select':'[data-transfer-form] button[value=verify], [data-transfer-form] button[value=close]');
+ },true);
+ document.addEventListener('change',e=>{
+  if(!e.target.matches?.('[data-transfer-day]'))return;
+  const c=context(e.target);
+  if(!c?.vm.officeAttendance?.writable||c.state.tab!=='oneschool-transfer')return;
+  const day=e.target.value;
+  if(!validDate(day)||day>c.vm.today||day<(c.vm.exceptionQueue.firstDay||c.vm.today))return;
+  Object.assign(c.state,{transferDay:day,transferRecord:'',transferCompare:false});
+  update(c,'[data-transfer-day]');
+ },true);
+ document.addEventListener('submit',async e=>{
+  if(!e.target.matches?.('[data-transfer-form]'))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  const form=e.target,c=context(form),error=form.querySelector('[data-transfer-error]'),button=e.submitter;
+  if(!c?.vm.officeAttendance?.writable||c.state.tab!=='oneschool-transfer'||!button)return;
+  const review=attendanceTransferView(c.vm,c.state),fields=new FormData(form);
+  button.disabled=true;
+  try{
+   await c.action('save-attendance-transfer','',{operation:button.value,day:review.day,mode:review.mode,token:form.dataset.transferToken,
+    record:c.state.transferRecord,match:fields.get('match')});
+  }catch(err){error.textContent=err.message;error.hidden=false}
+  finally{button.disabled=false}
+ },true);
  document.addEventListener('click',async e=>{
   const button=e.target.closest?.('[data-followup-status],[data-followup-student],[data-followup-reply],[data-followup-sample],[data-followup-copy]'),c=button&&context(button);
   if(!c?.vm.officeAttendance?.writable||c.state.tab!=='unexplained')return;
@@ -1575,5 +1698,5 @@ function mountGuidanceDashboard(host,{get,save,icon}){
  paint();
 }
 
-const api=Object.freeze({guidanceActive,guidanceDashboardView,mountGuidanceDashboard,followupCases,saveAttendanceFollowup,officeAttendanceDefaults,saveOfficeDecision,saveAttendanceLabel,officeRollNotes,attendanceMovementRecord,attendanceMovementNotes,attendanceMovementBadge,mountAttendanceMovements,attendanceMovementTimeValid,supportData,supportWorkspace,supportMutation,mountSupport,reportReview,reportPeriod,state,matching,csv,chrome,result,seating,enhance,connect,attendanceReview,attendanceExceptions,serviceReview,absenceReasons,recordAbsenceExplanation,elapsed,validDate,movementTime,movementLiveRows});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowStudentServices=api;
+const api=Object.freeze({guidanceActive,guidanceDashboardView,mountGuidanceDashboard,attendanceTransferInput,followupCases,saveAttendanceFollowup,officeAttendanceDefaults,saveOfficeDecision,saveAttendanceLabel,officeRollNotes,attendanceMovementRecord,attendanceMovementNotes,attendanceMovementBadge,mountAttendanceMovements,attendanceMovementTimeValid,supportData,supportWorkspace,supportMutation,mountSupport,reportReview,reportPeriod,state,matching,csv,chrome,result,seating,enhance,connect,attendanceReview,attendanceExceptions,serviceReview,absenceReasons,recordAbsenceExplanation,elapsed,validDate,movementTime,movementLiveRows});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowStudentServices=api;
 })(typeof window!=='undefined'?window:globalThis);

@@ -17,6 +17,7 @@ on:
       - 'workspace-ui.js'
       - 'render-read-cache.js'
       - 'school-workspaces.js'
+      - 'attendance-transfer.js'
       - 'student-services.js'
       - 'operations-workspaces.js'
       - 'system-workspaces.js'
@@ -74,6 +75,7 @@ jobs:
           node --check workspace-ui.js
           node --check render-read-cache.js
           node --check school-workspaces.js
+          node --check attendance-transfer.js
           node --check student-services.js
           node --check operations-workspaces.js
           node --check system-workspaces.js
