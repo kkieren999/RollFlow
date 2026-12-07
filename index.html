@@ -257,7 +257,7 @@
 }
 </style>
 <link rel="stylesheet" href="styles/admin-dashboard.css?v=brand-5-1"><script src="admin-dashboard.js?v=record-search-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=popup-sizes-1"><script src="render-read-cache.js?v=nav-performance-1"></script><script src="workspace-ui.js?v=consistent-search-results-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=staff-updates-1"></script>
-<script src="student-services.js?v=support-assessment-date-1"></script><link rel="stylesheet" href="styles/student-services.css?v=support-assessment-date-1"><script src="school-workspaces.js?v=daily-schedule-roll-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=compact-activity-portraits-1"><script src="staff-finder.js?v=consistent-search-results-1"></script><script src="school-sandbox.js?v=daily-schedule-roll-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=activity-session-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=consistent-search-results-1"><script defer src="smart-select.js?v=consistent-search-results-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=popup-sizes-1">
+<script src="student-services.js?v=office-attendance-1"></script><link rel="stylesheet" href="styles/student-services.css?v=office-attendance-1"><script src="school-workspaces.js?v=daily-schedule-roll-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=compact-activity-portraits-1"><script src="staff-finder.js?v=consistent-search-results-1"></script><script src="school-sandbox.js?v=daily-schedule-roll-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=activity-session-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=consistent-search-results-1"><script defer src="smart-select.js?v=consistent-search-results-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=popup-sizes-1">
 <style>
 #overlay.rf-teaching-popup:not([open]) {display:none}
 #overlay.rf-teaching-popup {
@@ -5889,7 +5889,8 @@ function rfMountAttendanceMovements(main){
  });
 }
 function rfRollMovementNotes(date,code,period){
- return window.RollFlowStudentServices.attendanceMovementNotes(rfAttendanceMovementRows(),date,rfRollKey(date,code,period));
+ const key=rfRollKey(date,code,period),notes=rfServices.attendanceMovementNotes(rfAttendanceMovementRows(),date,key);
+ return rfServices.officeRollNotes(rfOfficeAttendance().decisions,date,key,notes);
 }
 function rfTrainingExceptionQueue(admin,classes,students,firstDay){
  const grants=admin?[]:rfuGrants(rfuActor,'attendance').filter(g=>['office','attendance-officer','principal','deputy','hod','ylc'].includes(g.role));
@@ -5912,6 +5913,37 @@ function rfTrainingExceptionQueue(admin,classes,students,firstDay){
   return e.start<=lesson.date&&(!e.end||e.end>=lesson.date)&&(!p.enrolled||p.enrolled<=lesson.date)&&(!p.left||p.left>=lesson.date);
  }).map(e=>e.studentId);
  return {periods,roster,firstDay,movements:rfAttendanceMovementRows()};
+}
+
+const RF_OFFICE_ATTENDANCE_KEY='rollflow_training_office_attendance_v1';
+function rfOfficeAttendance(){return rfuRead(RF_OFFICE_ATTENDANCE_KEY,rfServices.officeAttendanceDefaults())}
+function rfOfficeLessonEvidence(student,row){
+ const roll=rfTeachingReceipt(row.date,row.code,row.period);
+ if(!roll||roll.marks[student]!==row.mark)return {};
+ const {receipt}=roll;
+ const original=receipt.corrections?.flatMap(item=>item.changes).find(change=>change.id===student)?.before;
+ return {originalMark:original||row.mark,by:receipt.actor?rfuStaffName(receipt.actor):receipt.by,submittedAt:receipt.at};
+}
+async function rfSaveOfficeAttendance(action,target,fields){
+ const actor=rfuActor,authority=demoRole+':'+rfLegacyAuthoritySignature();
+ const save=()=>{
+  if(actor!==rfuActor||authority!==demoRole+':'+rfLegacyAuthoritySignature()||
+   rfPersonalPage||rfP3Kind()!=='attendance'||demoRole==='admin'&&rfHasConnectedFictionalSchool())
+   throw Error('Your attendance workspace changed. Reopen the record.');
+  const vm=rfP3Projection('attendance'),data=rfOfficeAttendance();
+  const stamp={id:rfModuleId(),actor,at:new Date().toISOString()};
+  const editLabel=action==='save-attendance-label';
+  if(editLabel&&!vm?.officeAttendance?.manageLabels)throw Error('Attendance labels are managed by the school administrator.');
+  if(!editLabel&&(!vm||rfP3State('attendance').absenceStudent!==target))throw Error('Open the student attendance record first.');
+  const next=editLabel?rfServices.saveAttendanceLabel(data,fields,stamp):rfServices.saveOfficeDecision(vm,data,target,fields,stamp);
+  if(!rfuWrite(RF_OFFICE_ATTENDANCE_KEY,next))throw Error('The change could not be saved. Try again.');
+  rfuAudit(editLabel?'Attendance label updated':'Office absence decision saved',fields.id||stamp.id);
+  if(!editLabel)Object.assign(rfP3State('attendance'),{absenceNotice:'Office decision saved.',officeDay:fields.date});
+  render();
+  app.querySelector(editLabel?'[data-office-labels]':'[data-office-decision=""]')?.focus();
+  if(editLabel)showToast('Attendance label saved');
+ };
+ return navigator.locks?navigator.locks.request(RF_OFFICE_ATTENDANCE_KEY,save):save();
 }
 
 const RF_ABSENCE_EXPLANATIONS_KEY='rollflow_training_absence_explanations_v1';
@@ -5956,6 +5988,15 @@ function rfP3Projection(kind){
    datesByMember.get(key).push(e);
   }
   const writable=admin||rfuCan('attendance',['explain']);
+  const office=rfOfficeAttendance(),visibleDecisions=office.decisions.filter(record=>ids.has(record.studentId));
+  // Everyone can read their applicable roll marks. Only office responsibilities
+  // receive the full official case records, notes and label catalogue.
+  vm.officeAttendance={writable,manageLabels:admin,decisions:writable?visibleDecisions:[],labels:writable?office.labels:[],
+   movements:writable?rfAttendanceMovementRows().filter(record=>ids.has(record.student)):[],lesson:rfOfficeLessonEvidence};
+  vm.officialReviews=visibleDecisions.flatMap(record=>{
+   const current=record.revisions.at(-1);
+   return current.evidence.filter(lesson=>codes.has(lesson.code)).map(lesson=>({date:record.date,studentId:record.studentId,lessonKey:lesson.key,explained:current.reason!=='U'}));
+  });
   vm.absenceRecord={writable,canWrite:()=>writable,explanations:rfAbsenceExplanations(),start:r=>periodMap.get(rfRoomPeriod(r.period))?.start||'',
    enrolled:(id,r)=>(datesByMember.get(JSON.stringify([id,r.code]))||[]).some(e=>e.start<=r.date&&(!e.end||e.end>=r.date)),
    name:rfuStaffName};
@@ -6022,6 +6063,7 @@ function rfP3Projection(kind){
  return vm;
 }
 function rfP3Action(action,target,fields){
+ if(action==='save-office-decision'||action==='save-attendance-label')return rfSaveOfficeAttendance(action,target,fields);
  const kind=rfP3Kind(),vm=rfP3Projection(kind);if(!vm)return;
  if(action==='save-absence-explanation'){
   if(kind!=='attendance'||rfP3State(kind).absenceStudent!==target)throw Error('Open the student attendance record first.');

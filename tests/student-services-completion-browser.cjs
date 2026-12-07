@@ -51,5 +51,66 @@ for(const role of ['teacher','hod','aide','admin']){stage='training '+role;const
  assert.equal(await legacyRows.last().locator('[data-service-action]').count(),0);
  await tab(page,'history').click();assert.doesNotMatch(await page.locator('[data-service-results]').innerText(),/Fictional other room/);
  }await context.close()}
+stage='training office absence decisions and school labels';
+{
+ const officeKey='rollflow_training_office_attendance_v1',rollKey='rollflow_teaching_rolls_v1';
+ const day='2026-12-07',lesson=day+'|ENG071A|1',student='S7006';
+ const context=await browser.newContext({viewport:{width:1440,height:1000}}),page=await context.newPage();monitor(page);
+ await page.clock.setFixedTime(new Date(day+'T14:00:00+10:00'));
+ await page.goto(url);
+ const loginTraining=async role=>{
+  await page.evaluate(()=>sessionStorage.removeItem('rollflow_demo_session_v1'));await page.reload();
+  await page.locator('#demo-username').fill(role);await page.locator('#demo-password').fill(role);
+  await page.locator('#demo-login-form button[type=submit]').click();
+  await page.locator('.nav-primary [data-rf-module=attendance]').first().click();
+ };
+ await page.evaluate(({rollKey,lesson,student,day})=>{
+  localStorage.setItem(rollKey,JSON.stringify({marks:{[lesson]:{[student]:'A'}},submitted:{[lesson]:{by:'Alex Morgan',actor:'teacher',at:day+'T09:00:00+10:00',period:'1'}}}));
+  localStorage.setItem('rollflow_attendance_movements_v1',JSON.stringify([{id:'sign-in',student,date:day,kind:'arrival',time:'09:23',lessons:[{id:lesson}]}]));
+ },{rollKey,lesson,student,day});
+ await loginTraining('admin');await page.locator('[data-office-labels]').click();
+ const dialog=page.locator('.rf-office-attendance-dialog');
+ await dialog.locator('[name=name]').fill('Orthodontist');
+ await dialog.locator('[name=reason]').selectOption('I');
+ await dialog.getByRole('button',{name:'Save label'}).click();await dialog.waitFor({state:'detached'});
+ const data=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),officeKey);
+ const label=(await data()).labels.find(item=>item.name==='Orthodontist');
+ await loginTraining('office');assert.equal(await page.locator('[data-office-labels]').count(),0);
+ const openRecord=async()=>{await tab(page,'students').click();await filter(page,'student').selectOption(student);await page.locator('[data-service-action=absence-record][data-service-target='+student+']').click()};
+ await openRecord();
+ await page.getByRole('button',{name:'Record office decision'}).click();
+ await page.setViewportSize({width:390,height:850});await fit(page);
+ await dialog.locator('[name=labelId]').selectOption(label.id);
+ assert.equal(await dialog.locator('[name=reason]').inputValue(),'I');
+ await dialog.locator('[name=type]').selectOption('L');
+ await dialog.locator('[name=movementId]').selectOption('sign-in');
+ await dialog.locator('[name=evidence][value="'+lesson+'"]').check();
+ await dialog.getByRole('button',{name:'Save decision'}).click();await dialog.waitFor({state:'detached'});
+ assert.match(await page.locator('.rf-office-history').innerText(),/Orthodontist.*9:23 am/s);
+ assert.match(await page.locator('.rf-office-history').innerText(),/Absent.*Alex Morgan/s);
+ assert.equal(await page.evaluate(({rollKey,lesson,student})=>JSON.parse(localStorage.getItem(rollKey)).marks[lesson][student],{rollKey,lesson,student}),'A');
+ const initial=(await data()).decisions[0].revisions[0];
+ assert.equal(initial.movementId,'sign-in');assert.equal(initial.type,'L');assert.equal(initial.reason,'I');
+ assert.equal(initial.label.name,'Orthodontist');assert.equal(initial.evidence[0].originalMark,'A');
+ await page.setViewportSize({width:1440,height:1000});
+ await loginTraining('admin');await page.locator('[data-office-labels]').click();
+ await dialog.locator('[name=id]').selectOption(label.id);
+ await dialog.locator('[name=name]').fill('Dental specialist');await dialog.locator('[name=active]').selectOption('false');
+ await dialog.getByRole('button',{name:'Save label'}).click();await dialog.waitFor({state:'detached'});
+ await loginTraining('office');await openRecord();
+ await page.getByRole('button',{name:'Record office decision'}).click();
+ assert.equal(await dialog.locator('[name=labelId] option[value="'+label.id+'"]').count(),0);
+ await dialog.getByRole('button',{name:'Cancel'}).click();
+ await page.getByRole('button',{name:'Revise decision'}).click();
+ await dialog.locator('[name=note]').fill('Parent confirmed the time');
+ await dialog.getByRole('button',{name:'Save revision'}).click();await dialog.waitFor({state:'detached'});
+ const revisions=(await data()).decisions[0].revisions;
+ assert.deepEqual(revisions[0],initial);assert.equal(revisions[1].label.name,'Orthodontist');
+ assert.match(await page.locator('.rf-office-history').innerText(),/Parent confirmed the time/);
+ assert.equal(await page.getByText('Previous revisions',{exact:true}).count(),1);
+ const notes=await page.evaluate(({day,lesson})=>Object.fromEntries(rfRollMovementNotes(day,...lesson.split('|').slice(1))),{day,lesson});
+ assert.deepEqual(notes[student],['Arrived at 9:23 am']);
+ await context.close();
+}
 assert.deepEqual(errors,[]);console.log('PASS R4 browser: combined attendance filters/thresholds/trends/drill-down, immutable profile returns, movement exceptions/return authority, referral preparation without private-note copying, exact case work, primary cohort privacy, administrator URL round trip and training role review.');
 }catch(e){console.error('R4 failed at',stage);if(lastPage&&!lastPage.isClosed()){await lastPage.screenshot({path:path.join(out,'failure.png'),animations:'disabled'});fs.writeFileSync(path.join(out,'failure.txt'),await lastPage.locator('body').innerText())}throw e}finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e.stack);process.exitCode=1});
