@@ -9,7 +9,7 @@ const M=require('../school-sandbox.js'),{fixture,KEY,DAY,NOW}=require('./admin-d
   await p.locator('[data-rfw-browse=all]').click();if(!await p.locator('[data-rfw-class]').count())return;
   const code=await p.locator('[data-rfw-class]').first().getAttribute('data-rfw-class');
   await p.locator('[data-rfw-query]').fill(code);await p.locator('[data-rfw-class]').first().click();
-  if(label==='teacher'){await p.getByRole('tab',{name:'Attendance',exact:true}).click();await p.locator('[data-rfw-action=class-attendance]').click();assert.match(await p.locator('.page-bar h1').innerText(),/Attendance/);assert.equal(await p.locator('[data-service-filter=query]').inputValue(),code);await p.locator('[data-people-return]').click()}
+  if(label==='teacher'){await p.getByRole('tab',{name:'Attendance',exact:true}).click();await p.locator('[data-rfw-action=class-attendance]').click();assert.match(await p.locator('.page-bar h1').innerText(),/Attendance/);assert.equal(await p.locator('[data-rf-overview-class][aria-pressed=true]').getAttribute('data-rf-overview-class'),code);await p.locator('[data-people-return]').click()}
   if(await p.getByRole('tab',{name:'Enrolments',exact:true}).count()){await p.getByRole('tab',{name:'Enrolments',exact:true}).click();assert(!await p.locator('#rfw-panel').innerText().then(s=>s.includes('confidential note')))}
   if(await p.getByRole('tab',{name:'Classroom Management',exact:true}).count()){
    await p.getByRole('tab',{name:'Classroom Management',exact:true}).click();await p.locator('[data-rfw-action=classroom-records]').click();
