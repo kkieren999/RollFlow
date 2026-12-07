@@ -36,6 +36,12 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
     assert.equal(await page.locator('[data-service-kind=attendance]').count(),0);
     assert(await overview.locator('[data-rf-overview-class][aria-pressed=true]').isVisible());
     assert(await overview.locator('.rf-overview-table').isVisible());
+    assert.equal(await overview.locator('.rf-attendance-charts').count(),0,'Class overview shows the student register without charts');
+    await overview.locator('[data-rf-overview-student]').first().click();
+    const studentDetails=page.getByRole('dialog',{name:'Class Percentage of Attendance'});
+    await studentDetails.getByRole('heading',{name:'Attendance breakdown',exact:true}).waitFor();
+    assert(await studentDetails.getByRole('heading',{name:'Attendance over time',exact:true}).isVisible());
+    await studentDetails.getByLabel('Close',{exact:true}).click();
     continue;
    }
    const root=page.locator('[data-service-kind='+kind+']');await root.waitFor();let view=kind==='attendance'?'missing':kind==='movements'?'active':kind==='classroom'?'class-lists':'referrals';if(!await tab(page,kind,view).count())view=await root.locator('[data-service-tab]:not([data-service-tab=overview]):not([data-service-tab=workflows])').first().getAttribute('data-service-tab');if(id==='aide'&&kind==='support')assert.equal(await tab(page,kind,'referrals').count(),0,'Unassigned referral view stays hidden');await tab(page,kind,view).click();await root.locator('[data-service-results]').waitFor();await tab(page,kind,view).press('Home');assert.equal(await tab(page,kind,kind==='movements'?'active':'overview').getAttribute('aria-selected'),'true');
