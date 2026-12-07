@@ -486,3 +486,17 @@ button.rf-support-request-row:hover,button.rf-support-request-row:focus-visible{
 .rf-support-timeline{margin:0;padding-inline-start:22px}
 .rf-support-timeline li + li{margin-top:8px}
 @media(max-width:580px){button.rf-support-request-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}button.rf-support-request-row>span:nth-child(2){grid-column:1;grid-row:2;color:var(--rf-muted);font-size:12px}button.rf-support-request-row>span:last-child{display:none}.rf-support-inbox-filters label{width:100%}}
+
+.rf-support-lesson{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.rf-support-lesson strong,.rf-support-lesson small{display:block}
+.rf-support-lesson-picker{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
+.rf-support-request-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px}
+.rf-support-request-fields:empty{display:none}
+.rf-support-lesson-picker[hidden]{display:none}
+.rf-support-students{gap:6px}
+.rf-support-students input[type=search]{width:100%;min-width:0}
+.rf-support-picks,.rf-support-student-results{display:flex;gap:6px;flex-wrap:wrap}
+.rf-support-picks:empty,.rf-support-student-results:empty{display:none}
+.rf-support-picks .rf-ui-button{background:var(--rf-success-bg);color:var(--rf-success-text);padding-inline:9px}
+.rf-support-student-results .rf-ui-button{flex:1 1 42%;display:flex;justify-content:space-between;gap:8px;text-align:left}
+@media(max-width:480px){.rf-support-lesson-picker{grid-template-columns:1fr}.rf-support-student-results .rf-ui-button{flex-basis:100%}}

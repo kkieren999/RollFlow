@@ -1995,8 +1995,14 @@ function schoolP3Reset(){schoolP3States={};schoolP3Correction='';schoolR4Case=''
 function schoolSupportAccess(){
  const {actor,mode}=schoolP3Options(),index=schoolIndex(model),today=schoolToday();
  const leadership=mode==='leadership'?schoolLeadershipScope(model,actor,index):null;
- const ids=mode==='teacher'?schoolStaffScope(model,actor,index).students:leadership?.sections.has('support')?leadership.students:new Set();
- return {actor,teacher:mode==='teacher',canSubmit:ids.size>0,scope:leadership?.students??null,
+ const teaching=mode==='teacher'?schoolStaffScope(model,actor,index):null;
+ const ids=teaching?.students??(leadership?.sections.has('support')?leadership.students:new Set());
+ const lessonsOn=date=>(teaching?.lessons||[]).filter(lesson=>lesson.date===date).flatMap(lesson=>{
+  const students=new Set((index.byClass.get(lesson.code)||[]).filter(p=>ids.has(p.id)).map(p=>p.id));
+  const period=lesson.period;
+  return students.size?[{id:lesson.key,code:lesson.code,subject:index.classes.get(lesson.code)?.subject,period:/^P?\d+$/i.test(period)?'Period '+period.replace(/^P/i,''):period,start:lesson.start,end:lesson.end,students}]:[];
+ });
+ return {actor,teacher:mode==='teacher',canSubmit:ids.size>0,scope:leadership?.students??null,lessonsOn,
   students:model.students.filter(p=>ids.has(p.id)).map(p=>({id:p.id,name:p.first+' '+p.last})),
   manage:mode==='admin'||mode==='leadership'&&['principal','deputy'].includes(leadership?.assignment.role),today,
   staff:model.staff.filter(p=>p.active).map(p=>({id:p.id,name:p.first+' '+p.last})),
