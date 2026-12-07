@@ -189,6 +189,8 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NEXT,N
   addClass('DEMO-SCI7','Science',['DEMO-S001','DEMO-S002'],'DEMO-T001');
   addClass('DEMO-ART7','Visual Art',['DEMO-S001'],'DEMO-T001');
   addClass('DEMO-HIS7','History',['DEMO-S001','DEMO-S002'],'DEMO-T002');
+  sample.supportInbox=require('../student-services.js').supportData();
+  sample.supportInbox.types.find(t=>t.id==='assessment').recipients=['DEMO-T002'];
   ({c,p}=await start(sample,'settings'));
   const editor=p.locator('[data-rf-support-inbox]');
   await editor.getByRole('button',{name:'Manage request types'}).click();
@@ -207,9 +209,10 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NEXT,N
   await p.clock.setFixedTime(new Date(DAY+'T09:40:00+10:00'));
   assert(await p.locator('.rf-support-inbox-navigation [data-support-new]').isVisible());
   assert.equal(await p.locator('.rf-support-inbox-head [data-support-new]').count(),0);
-  await p.locator('[data-support-new]').click();await dialog.locator('[name=type]').selectOption(type.id);
+  await p.locator('[data-support-new]').click();
+  await dialog.locator('[name=type]').selectOption('assessment');
   assert(await dialog.locator('[name=subject]').evaluate(el=>el.required));
-  const picker=dialog.locator('[data-support-class-picker]');
+  const picker=dialog.locator('[data-support-links]'),due=dialog.getByLabel('Assessment date');
   await picker.waitFor({state:'hidden'});
   const search=dialog.getByRole('searchbox',{name:'Search by student name'});
   await dialog.getByText('Find a student to get started',{exact:true}).waitFor();
@@ -221,31 +224,51 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NEXT,N
    assert.equal(await dialog.locator('[data-support-matches] button').count(),0);
   }
   await dialog.getByRole('button',{name:'Clear student search'}).click();
-  assert.equal(await dialog.locator('[data-support-add]').count(),0);
-  const enrolled=fixture().students.filter(student=>['DEMO-S001','DEMO-S002'].includes(student.id));
-  for(const {id,first,last} of enrolled){
+  const enrolled=sample.students.filter(student=>['DEMO-S001','DEMO-S002'].includes(student.id));
+  const addStudent=async({id,first,last})=>{
    await search.fill(first+' '+last);
    await dialog.locator('.rfsf-results-list .rfsf-result[data-support-add="'+id+'"]').click();
-   if(id==='DEMO-S001'){
-    assert(await picker.isVisible());
-    assert.equal(await picker.getByRole('button',{name:/DEMO-ENG7/}).getAttribute('aria-pressed'),'true');
-    await picker.getByRole('button',{name:/DEMO-ART7/}).click();
-    assert.equal(await picker.getByRole('button',{name:/DEMO-ART7/}).getAttribute('aria-pressed'),'true');
-    assert.equal(await picker.getByRole('button',{name:/DEMO-HIS7/}).count(),0);
-   }
-  }
+  };
+  await addStudent(enrolled[0]);
+  await picker.getByText('Choose an assessment date to see classes.',{exact:true}).waitFor();
+  assert(await due.evaluate(el=>Boolean(el.compareDocumentPosition(document.querySelector('[data-support-links]'))&Node.DOCUMENT_POSITION_FOLLOWING)));
+  await due.fill(date);
+  await picker.getByRole('button',{name:/DEMO-ART7/}).click();
+  assert.equal(await picker.getByRole('button',{name:/DEMO-ART7/}).getAttribute('aria-pressed'),'true');
+  assert.equal(await picker.getByRole('button',{name:/DEMO-ENG7/}).count(),0);
+  await addStudent(enrolled[1]);
   assert.equal(await picker.getByRole('button',{name:/DEMO-ART7/}).count(),0);
   assert.equal(await picker.getByRole('button',{name:/^No class/}).getAttribute('aria-pressed'),'true');
   assert.equal(await dialog.locator('[name=students]').count(),2);
+  await picker.getByRole('button',{name:/DEMO-HIS7/}).click();
+  await due.fill(DAY);
+  assert.equal(await picker.getByRole('button',{name:/DEMO-HIS7/}).count(),0);
+  assert.equal(await picker.getByRole('button',{name:/DEMO-ENG7/}).count(),2);
+  assert.equal(await picker.getByRole('button',{name:/^No class/}).getAttribute('aria-pressed'),'true');
+  await due.fill(date);
   await picker.getByRole('button',{name:/DEMO-SCI7/}).click();
-  assert.equal(await picker.getByRole('button',{name:/DEMO-SCI7/}).getAttribute('aria-pressed'),'true');
   await dialog.locator('[name=subject]').fill('Senior subject selection');
   await dialog.locator('[name=note]').fill('Please check course options.');
   await dialog.getByRole('button',{name:'Submit 2 requests'}).click();
-  const requests=await p.evaluate(key=>JSON.parse(localStorage.getItem(key)).supportInbox.requests,KEY);
+  const readRequests=()=>p.evaluate(key=>JSON.parse(localStorage.getItem(key)).supportInbox.requests,KEY);
+  const requests=await readRequests();
   assert.equal(new Set(requests.map(r=>r.id)).size,2);
   assert.deepEqual(requests.map(r=>r.student),['DEMO-S001','DEMO-S002']);
   assert(requests.every(r=>r.lesson.code==='DEMO-SCI7'&&r.lesson.date===date&&r.lesson.period==='Period 2'));
+  await p.locator('[data-support-new]').click();
+  await dialog.locator('[name=type]').selectOption(type.id);
+  await addStudent(enrolled[0]);
+  const subjects=picker.locator('[name=courseSubject]');
+  await subjects.selectOption('Visual Art');
+  await addStudent(enrolled[1]);
+  assert.deepEqual(await subjects.locator('option').allTextContents(),['No subject','English','History','Science']);
+  assert.equal(await subjects.inputValue(),'');
+  await subjects.selectOption('History');
+  await dialog.locator('[name=subject]').fill('Subject pathway');
+  await dialog.locator('[name=note]').fill('General request for the two students.');
+  await dialog.getByRole('button',{name:'Submit 2 requests'}).click();
+  const general=(await readRequests()).slice(0,2);
+  assert(general.every(r=>r.courseSubject==='History'&&!r.lesson&&!r.due));
   assert.match(await p.locator('[data-support-rows]').innerText(),/Senior subject selection/);
   await p.reload();await login(p,'DEMO-T001');await p.locator('[data-staff-page=support]').click();
   assert.match(await p.locator('[data-support-rows]').innerText(),/Senior subject selection/);
@@ -278,10 +301,10 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NEXT,N
   const student=dialog.getByRole('button',{name:'Add Olivia Bennett',exact:true});
   assert.doesNotMatch(await student.innerText(),/<span|\+/);
   await student.click();
-  await dialog.getByRole('button',{name:/^No class/}).click();
   await dialog.locator('[name=type]').selectOption('assessment');
   await dialog.locator('[name=subject]').fill('Year 9 Mathematics exam');
   await dialog.locator('[name=due]').fill('2026-12-04');
+  await dialog.getByRole('button',{name:/^No class/}).click();
   await dialog.locator('[name=note]').fill('Review a quieter assessment room.');
   await dialog.getByRole('button',{name:'Submit request'}).click();
   assert.match(await page.locator('[data-support-rows]').innerText(),/Received/);
