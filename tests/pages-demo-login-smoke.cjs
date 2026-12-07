@@ -449,11 +449,13 @@ async function test() {
       height: el.offsetHeight,
       width: el.offsetWidth,
       headerHeight: el.parentElement.clientHeight,
-      borderWidth: getComputedStyle(el).borderInlineEndWidth
+      borderWidth: getComputedStyle(el).borderInlineEndWidth,
+      leftInset: el.getBoundingClientRect().left - el.parentElement.getBoundingClientRect().left
     }));
     assert(backCss.height >= 44 && backCss.width >= 44 && backCss.borderWidth !== '0px',
       'The back rail provides a large, separated tap target');
     assert.equal(backCss.height,backCss.headerHeight,'The back rail spans the header height');
+    assert(Math.abs(backCss.leftInset)<1,'The overdue roll rail sits flush with the left edge of the header');
     assert(await backButton.evaluate(el => el.closest('.rf-example1-hero') !== null),
       'Back to Daily Schedule must sit inside the green header');
     await backButton.click();
