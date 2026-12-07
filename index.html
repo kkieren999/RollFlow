@@ -262,7 +262,7 @@
 }
 </style>
 <link rel="stylesheet" href="styles/admin-dashboard.css?v=command-centre-1"><script src="admin-dashboard.js?v=command-centre-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=student-directory-2"><script src="render-read-cache.js?v=nav-performance-1"></script><script src="workspace-ui.js?v=phase6-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=phase4-1"></script>
-<script src="student-services.js?v=services-r4-1"></script><link rel="stylesheet" href="styles/student-services.css?v=services-r4-1"><script src="school-workspaces.js?v=attendance-rail-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=attendance-rail-2"><script src="staff-finder.js?v=student-directory-2"></script><script src="school-sandbox.js?v=services-r4-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=phase5-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=search-first-2"><script defer src="smart-select.js?v=search-first-2"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=responsive-brand-1">
+<script src="student-services.js?v=attendance-overview-1"></script><link rel="stylesheet" href="styles/student-services.css?v=attendance-overview-1"><script src="school-workspaces.js?v=attendance-rail-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=attendance-rail-2"><script src="staff-finder.js?v=student-directory-2"></script><script src="school-sandbox.js?v=services-r4-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=phase5-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=search-first-2"><script defer src="smart-select.js?v=search-first-2"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=responsive-brand-1">
 </head>
 <body><div id="app"></div>
 <script>
@@ -5529,6 +5529,8 @@ function rfP3Projection(kind){
  const name=id=>rfuStudentName(id),classroom=kind==='classroom',permission=kind==='attendance'?'attendance':kind==='movements'?'movements':'classroom-management';
  if(kind==='attendance'){
   if(!admin&&!rfuCan('attendance')&&!rfuCan('approvals'))return null;
+  vm.attendanceOwnClasses=demoRole==='teacher'&&!rfuTeacherExtra;
+  vm.attendanceOverview=!(demoRole==='staff'&&rfuPage==='approvals');
   const classes=admin?planning.classes.filter(c=>c.active):rfuClasses('attendance'),students=admin?previewStudents:rfuStudents('attendance'),codes=new Set(classes.map(c=>c.code)),ids=new Set(students.map(p=>p.id)),sem=rfStudentSemester(today),sources=rfAttendanceSources(codes),d=rfAdminAttendanceAggregate(sources,students,classes,planning.enrolments,sem.start,today,rfP3Kind()==='attendance'),seen=new Set(),rolls=[];
   const rollSlots=new Map();let rollDisabled;
  const canOpenRoll=(code,date,period)=>{if((rollDisabled??=rfuConfig(rfuActor).disabled.includes('attendance'))||date>today)return false;if(!rollSlots.has(date))rollSlots.set(date,rfTeachingSlots(rfuActor,date));return rollSlots.get(date).some(s=>s.classCode===code&&rfRoomPeriod(s.period)===rfRoomPeriod(period))};

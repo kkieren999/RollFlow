@@ -124,7 +124,88 @@ function controls(vm,s){
  const statuses=[...new Set(view.rows.map(r=>r.status).filter(Boolean))].sort();
  return '<div class="rf-service-controls"><label>Search '+esc(view.label.toLowerCase())+'<input type="search" data-service-filter="query" maxlength="150" value="'+esc(s.query)+'"></label>'+(!vm.attendanceData&&view.rows.some(r=>r.date)?'<label>Date<input type="date" data-service-filter="date" value="'+esc(s.date)+'"></label>':'')+(statuses.length?'<label>Status<select data-service-filter="status"><option value="">All statuses</option>'+statuses.map(v=>'<option '+(s.status===v?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>':'')+'<button type="button" data-service-clear>Clear filters</button></div>';
 }
+const attendanceWorkspace=vm=>vm.kind==='attendance'&&!!vm.attendanceData&&vm.attendanceOverview!==false;
+const attendanceTabs=[['daily','Rolls'],['students','Students'],['trends','Trends']];
+const attendanceMore=[['classes','Class attendance'],['drafts','Drafts to review'],['corrections','Correction history'],['workflows','Attendance tools']];
+const attendanceDay=(vm,s)=>s.date||vm.today;
+const attendanceDateLabel=new Intl.DateTimeFormat('en-AU',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'Australia/Brisbane'});
+const attendanceShortDate=new Intl.DateTimeFormat('en-AU',{day:'numeric',month:'short',timeZone:'Australia/Brisbane'});
+const schoolDate=date=>new Date(date+'T12:00:00+10:00');
+function attendanceSelection(s,vm){
+ if(s.tab==='daily')return {...s,date:attendanceDay(vm,s),from:'',to:''};
+ return {...s,date:'',student:s.tab==='students'?'':s.student};
+}
+function attendanceOptions(s,key,label,placeholder,options){
+ return '<label>'+esc(label)+'<select data-service-filter="'+key+'"><option value="">'+esc(placeholder)+'</option>'+options.map(([value,name])=>'<option value="'+esc(value)+'" '+(String(s[key])===String(value)?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select></label>';
+}
+function attendanceChrome(vm,s){
+ if(s.tab==='missing'){s.tab='daily';s.status='Not submitted'}
+ if(s.tab==='below')s.tab='trends';
+ if(![...attendanceTabs,...attendanceMore].some(([key])=>key===s.tab))s.tab='daily';
+ const daily=s.tab==='daily',students=s.tab==='students',tools=s.tab==='workflows';
+ const views=attendanceReview(vm,attendanceSelection(s,vm)).views;
+ const scope=vm.attendanceData,years=[...new Set(scope.students.map(p=>String(p.year??'')).filter(Boolean))].sort((a,b)=>Number(a)-Number(b)),subjects=[...new Set(scope.classes.map(c=>c.subject).filter(Boolean))].sort();
+ const classSelect=attendanceOptions(s,'classFilter','Class',vm.attendanceOwnClasses?'All my classes':'All authorised classes',scope.classes.map(c=>[c.code,c.code+(c.subject?' · '+c.subject:'')]).sort((a,b)=>a[0].localeCompare(b[0])));
+ const date=attendanceDay(vm,s),rolls=views.daily.rows;
+ const submitted=rolls.filter(r=>r.status==='Submitted').length,outstanding=rolls.filter(r=>r.status==='Not submitted').length,drafts=vm.views.drafts?.rows.length||0;
+ const menu=attendanceMore.filter(([key])=>key==='workflows'||vm.views[key]||views[key]);
+ const extraView=menu.find(([key])=>key===s.tab)?.[1];
+ const filters='<details class="rf-attendance-filters" '+(s.attendanceFilters?'open':'')+'><summary>Filters'+(s.year||s.subject?' •':'')+'</summary><div class="rf-attendance-controls">'+attendanceOptions(s,'year','Year','All years',years.map(y=>[y,y==='0'?'Prep':'Year '+y]))+attendanceOptions(s,'subject','Subject','All subjects',subjects.map(x=>[x,x]))+'<button type="button" data-service-clear>Clear filters</button></div></details>';
+ const dates='<div class="rf-attendance-day"><button type="button" data-attendance-day="-1" aria-label="Previous school day">‹</button><label><span>'+esc(date===vm.today?'Today':attendanceDateLabel.format(schoolDate(date)))+'</span><input type="date" aria-label="School day" data-service-filter="date" value="'+esc(date)+'"></label><button type="button" data-attendance-day="1" aria-label="Next school day">›</button></div>';
+ const range='<label>From<input type="date" data-service-filter="from" value="'+esc(s.from)+'"></label><label>To<input type="date" data-service-filter="to" value="'+esc(s.to)+'"></label>';
+ const search='<label>Search students<input type="search" data-service-filter="query" value="'+esc(s.query)+'" placeholder="Name or student ID"></label>';
+ const controls=tools?'':'<div class="rf-attendance-controls">'+(daily?dates:range)+classSelect+(daily?'<label>Roll status<select data-service-filter="status"><option value="">All rolls</option><option value="Not submitted" '+(s.status==='Not submitted'?'selected':'')+'>Needs marking</option><option value="Submitted" '+(s.status==='Submitted'?'selected':'')+'>Submitted</option></select></label>':students?search:s.tab==='trends'?'<label>Threshold (%)<input type="number" min="1" max="100" data-service-filter="threshold" value="'+esc(Number(s.threshold)||90)+'"></label>':'')+filters+'</div>';
+ return '<section class="rf-service-bar rf-attendance-header">'+(vm.attendanceShowHeading?'<h1>Attendance Overview</h1>':'')+'<div class="rf-attendance-navigation"><div class="rf-service-tabs" role="tablist" aria-label="Attendance views">'+attendanceTabs.map(([key,label])=>'<button type="button" role="tab" id="rf-service-tab-'+key+'" aria-controls="rf-service-panel" data-service-tab="'+key+'" aria-selected="'+(key===s.tab)+'" tabindex="'+(key===s.tab||key==='daily'&&!attendanceTabs.some(([id])=>id===s.tab)?0:-1)+'">'+label+'</button>').join('')+'</div><details class="rf-attendance-more"><summary aria-label="More attendance views">···</summary><div>'+menu.map(([key,label])=>'<button type="button" id="rf-service-tab-'+key+'" data-service-tab="'+key+'" '+(s.tab===key?'aria-current="page"':'')+'>'+label+'</button>').join('')+'</div></details></div>'+(extraView?'<h2 class="rf-attendance-view-title">'+extraView+'</h2>':'')+controls+
+  (daily?'<p class="rf-attendance-summary" role="status"><strong>'+outstanding+' need marking</strong><span>'+submitted+' of '+rolls.length+' rolls submitted</span>'+(drafts?'<button type="button" data-attendance-drafts>'+drafts+' '+(drafts===1?'draft':'drafts')+' to review</button>':'')+'</p>':'')+
+  (!daily&&s.from&&s.to&&s.from>s.to?'<p role="alert">From must be on or before To.</p>':'')+'</section><section id="rf-service-panel" role="tabpanel" aria-labelledby="rf-service-tab-'+s.tab+'" class="rf-service-results rf-attendance-results" data-service-results '+(tools?'hidden':'')+'>'+attendanceResult(vm,s,views)+'</section>';
+}
+function attendanceResult(vm,s,views=attendanceReview(vm,attendanceSelection(s,vm)).views){
+ const status=(value)=>value==='Not submitted'?'Needs marking':value==='Pending'||value==='Future'?'Upcoming':value;
+ const actions=r=>r.actions.filter(a=>a.id!=='open-roll'||r.status!=='Future').map(a=>'<button type="button" data-service-action="'+esc(a.id)+'" data-service-target="'+esc(a.target||r.id)+'">'+esc(a.id==='open-roll'?(r.status==='Submitted'?'View roll':'Mark roll'):a.id==='correct'?'Correct roll':a.label)+'</button>').join(' ');
+ if(s.tab==='daily'){
+  const rank={'Not submitted':0,Submitted:1,Pending:2,Future:2};
+  const rows=views.daily.rows.filter(r=>!s.status||r.status===s.status).sort((a,b)=>(rank[a.status]??3)-(rank[b.status]??3)||String(a.cells[2]).localeCompare(String(b.cells[2]),'en-AU',{numeric:true})||String(a.cells[1]).localeCompare(String(b.cells[1])));
+  if(!rows.length)return '<p class="rf-attendance-empty">'+(s.status?'No rolls match this status.':'No rolls scheduled for this selection.')+'</p>';
+  return UI.table({headers:['Period','Class','Status','Action'],label:'Class rolls',rowsHtml:rows.slice(0,s.limit).map(r=>[esc(/^\d+$/.test(r.cells[2])?'Period '+r.cells[2]:r.cells[2]==='ROLL'?'Home group':r.cells[2]),'<strong>'+esc(r.cells[1])+'</strong>','<span class="rf-attendance-status" data-attendance-status="'+esc(r.status)+'">'+esc(status(r.status))+'</span>',actions(r)])})+attendanceMoreRows(rows,s);
+ }
+ if(s.tab==='students')return attendanceStudents(vm,s,views);
+ if(s.tab==='trends'){
+  const below=views.below.rows,trend=views.trends.rows;
+  const drill=(row,type,label)=>'<button type="button" data-service-action="'+type+'" data-service-target="'+esc(row.id)+'">'+label+'</button>';
+  const daily=UI.table({headers:[...views.trends.headers,'Action'],label:'Daily attendance figures',rowsHtml:trend.map(r=>[...r.cells.map(esc),drill(r,'review-day','View rolls')])});
+  const classes=UI.table({headers:[...views.classes.headers,'Action'],label:'Attendance by class',rowsHtml:views.classes.rows.map(r=>[...r.cells.map(esc),drill(r,'review-class','View rolls')])});
+  const students=UI.table({headers:['Student','Attendance'],label:'Students below threshold',rowsHtml:below.map(r=>['<button type="button" data-attendance-student="'+esc(r.id)+'">'+esc(r.cells[0])+'</button>',esc(r.cells[4])])});
+  return trendChart(trend)+'<p>Rates use submitted marks. Late counts as present.</p>'+
+   (below.length?'<details><summary>'+below.length+' students below '+esc(Number(s.threshold)||90)+'%</summary>'+students+'</details>':'<p>0 students below '+esc(Number(s.threshold)||90)+'%</p>')+
+   '<details><summary>Daily figures</summary>'+daily+'</details><details><summary>Attendance by class</summary>'+classes+'</details>';
+ }
+ const view=views[s.tab];
+ if(!view)return '';
+ const rows=matching(view,attendanceSelection(s,vm));
+ return UI.table({headers:[...view.headers,...(view.actions?['Action']:[])],label:view.label,rowsHtml:rows.slice(0,s.limit).map(r=>[...r.cells.map(esc),...(view.actions?[actions(r)]:[])])})+attendanceMoreRows(rows,s);
+}
+function attendanceMoreRows(rows,s){
+ return rows.length>s.limit?'<button type="button" data-service-more>Show more records</button>':'';
+}
+function attendanceStudents(vm,s,views){
+ const data=vm.attendanceData,summary=new Map(views.students.rows.map(r=>[r.id,r]));
+ const classIds=new Set(data.classes.filter(c=>(!s.classFilter||c.code===s.classFilter)&&(!s.subject||c.subject===s.subject)).flatMap(c=>c.studentIds||[]));
+ const eligible=data.students.filter(p=>(!s.year||String(p.year)===s.year)&&(!(s.classFilter||s.subject)||classIds.has(p.id)));
+ const list=eligible.filter(p=>norm(p.name+' '+p.id).includes(norm(s.query).trim())&&(!s.recordFilter?.metaValue||p.id===s.recordFilter.metaValue)).sort((a,b)=>a.name.localeCompare(b.name));
+ const selected=list.find(p=>p.id===(s.attendanceStudent||s.recordFilter?.metaValue));
+ let detail='<p class="rf-attendance-empty">Select a student to see their attendance history.</p>';
+ if(selected){
+  const marks={P:'Present',L:'Late',A:'Absent'};
+  const history=data.records.filter(r=>r.status==='Submitted'&&Object.hasOwn(marks,r.marks?.[selected.id])&&(!s.classFilter||r.code===s.classFilter)&&(!s.subject||data.classes.some(c=>c.code===r.code&&c.subject===s.subject))&&(!s.from||r.date>=s.from)&&(!s.to||r.date<=s.to)).sort((a,b)=>b.date.localeCompare(a.date));
+  detail='<h3>'+esc(selected.name)+'</h3>'+(vm.profileStudentIds?.includes(selected.id)?'<button type="button" data-service-profile="'+esc(selected.id)+'">Student profile</button>':'')+(history.length?UI.table({headers:['Date','Class','Period','Mark'],label:'Student attendance history',rowsHtml:history.slice(0,s.limit).map(r=>[esc(validDate(r.date)?attendanceShortDate.format(schoolDate(r.date)):r.date),esc(r.code),esc(r.period),marks[r.marks[selected.id]]])})+attendanceMoreRows(history,s):'<p>No submitted marks in this selection.</p>');
+ }
+ return '<div class="rf-attendance-students"><div>'+UI.table({headers:['Student','Attendance','Absent','Late'],label:'Student attendance',rowsHtml:list.slice(0,s.limit).map(p=>{
+  const totals=summary.get(p.id)?.cells||[];
+  return ['<button type="button" data-attendance-student="'+esc(p.id)+'" aria-pressed="'+(p.id===selected?.id)+'">'+esc(p.name)+'</button>',esc(totals[4]||'—'),esc(totals[3]??'—'),esc(totals[2]??'—')];
+ })})+(!list.length?'<p>No matching students.</p>':'')+attendanceMoreRows(list,s)+'</div><section class="rf-attendance-history" aria-label="Attendance history">'+detail+'</section></div>';
+}
 function result(vm,s){
+ if(attendanceWorkspace(vm))return attendanceResult(vm,s);
  vm=serviceReview(vm,s);
  if(s.tab==='seating')return seating(vm,s);
  const v=vm.views?.[s.tab];if(!v)return '';
@@ -132,6 +213,7 @@ function result(vm,s){
  return (vm.reportData?'<div class="rf-report-caption"><h2>'+esc(vm.title)+' · '+esc(v.label)+'</h2><p>'+esc(vm.contextLabel)+'</p><p>'+esc(vm.reviewNote)+'</p><p>Filters: '+esc(['year','subject','classFilter','student','query','status'].filter(k=>s[k]).map(k=>k+': '+s[k]).join(' · ')||'All authorised records')+'</p></div>':'')+(catalogue?'<p>Current configured destinations. Pass-history filters do not change this list.</p>':'')+(s.tab==='trends'?trendChart(vm.trendRows):'')+(vm.reportData&&s.tab==='comparison'?comparisonChart(rows):'')+'<p role="status">Showing '+Math.min(rows.length,s.limit)+' of '+rows.length+' matching records.'+(v.download?' CSV includes all matching records; print includes displayed records.':'')+'</p>'+UI.table({headers:[...v.headers,...(v.actions?['Action']:[])],rowsHtml:body,label:v.label})+(rows.length>s.limit?'<button type="button" data-service-more>Show more records</button>':'')+(v.download&&rows.length?'<button type="button" data-service-download>'+esc(v.downloadLabel||'Download authorised class list CSV')+'</button><button type="button" data-service-print>Print displayed records</button>':'');
 }
 function chrome(vm,s){
+ if(attendanceWorkspace(vm))return attendanceChrome(vm,s);
  vm=serviceReview(vm,s);
  const list=tabs(vm);if(!list.some(([id])=>id===s.tab))s.tab='overview';
  const directory=s.tab==='overview'&&!vm.summaryInWorkflow&&vm.directory?.length?'<div class="rf-service-controls rf-service-directory"><label>Search authorised records<select data-service-directory><option value="">Find a student, staff member, class or room…</option>'+vm.directory.map(x=>'<option value="'+esc(x.key)+'">'+esc(x.label+' · '+x.detail)+'</option>').join('')+'</select></label></div>':'';
@@ -153,21 +235,29 @@ function connect(document,get){
  // loses focus. Batch the structural update so blur cannot remove the same bar twice.
  const pendingUpdates=new WeakMap();
  function update(c,focus){let task=pendingUpdates.get(c.host);if(task){task.c=c;if(focus)task.focus=focus;return}task={c,focus};pendingUpdates.set(c.host,task);queueMicrotask(()=>{try{if(task.c.host.isConnected)updateNow(task.c,task.focus)}finally{pendingUpdates.delete(c.host)}})}
- function selectTab(c,id){if(!tabs(serviceReview(c.vm,c.state)).some(([key])=>key===id))return;const s=c.state;s.tab=id;s.status='';s.limit=100;if(id==='destinations')s.query='';if(id==='seating'&&s.classFilter)s.classCode=s.classFilter;update(c,'[data-service-tab="'+id+'"]')}
+ function selectTab(c,id){const candidates=attendanceWorkspace(c.vm)?[...attendanceTabs,...attendanceMore]:tabs(serviceReview(c.vm,c.state));if(!candidates.some(([key])=>key===id))return;const s=c.state;if(attendanceWorkspace(c.vm)&&s.tab!==id){s.query='';s.attendanceFilters=false}s.tab=id;s.status='';s.limit=100;if(id==='destinations')s.query='';if(id==='seating'&&s.classFilter)s.classCode=s.classFilter;update(c,attendanceWorkspace(c.vm)&&attendanceMore.some(([key])=>key===id)?'.rf-attendance-more summary':'[data-service-tab="'+id+'"]')}
+ document.addEventListener('toggle',e=>{if(e.target.isConnected&&e.target.matches?.('.rf-attendance-filters')){const c=context(e.target);if(c)c.state.attendanceFilters=e.target.open}},true);
  document.addEventListener('input',e=>{if(!e.target.matches?.('[data-service-filter=query]'))return;const c=context(e.target);if(!c)return;e.stopImmediatePropagation();c.state.query=e.target.value.slice(0,150);c.state.limit=100;c.host.querySelector('[data-service-results]').innerHTML=result(c.vm,c.state)},true);
  document.addEventListener('change',e=>{const c=context(e.target);if(!c)return;const k=e.target.dataset.serviceFilter;if(e.target.hasAttribute('data-service-directory')){e.stopImmediatePropagation();const item=c.vm.directory?.find(x=>x.key===e.target.value);if(item)c.action('dashboard-search',item.key);return}if(k&&['date','status','from','to','threshold',...filterKeys].includes(k)){if(['date','from','to'].includes(k)&&e.target.value&&!validDate(e.target.value))return;if(k==='threshold'&&(!Number.isInteger(Number(e.target.value))||Number(e.target.value)<1||Number(e.target.value)>100))return;e.stopImmediatePropagation();c.state[k]=k==='threshold'?Number(e.target.value):e.target.value;c.state.limit=100;update(c,'[data-service-filter="'+k+'"]')}else if(e.target.hasAttribute('data-service-seat-class')){e.stopImmediatePropagation();c.state.classCode=e.target.value;c.state.seatStamp='';update(c,'[data-service-seat-class]')}else if(e.target.hasAttribute('data-service-columns')){e.stopImmediatePropagation();c.state.columns=Number(e.target.value);update(c,'[data-service-columns]')}},true);
  document.addEventListener('click',e=>{
-  const b=e.target.closest?.('[data-report-period],[data-service-tab],[data-service-clear],[data-service-more],[data-service-action],[data-service-seat],[data-service-seat-save],[data-service-seat-reset],[data-service-download],[data-service-metric],[data-service-quick],[data-service-profile],[data-service-print]'),c=b&&context(b);if(!c)return;e.preventDefault();e.stopImmediatePropagation();const d=b.dataset,s=c.state;
+  const b=e.target.closest?.('[data-report-period],[data-service-tab],[data-service-clear],[data-service-more],[data-service-action],[data-service-seat],[data-service-seat-save],[data-service-seat-reset],[data-service-download],[data-service-metric],[data-service-quick],[data-service-profile],[data-service-print],[data-attendance-day],[data-attendance-student],[data-attendance-drafts]'),c=b&&context(b);if(!c)return;e.preventDefault();e.stopImmediatePropagation();const d=b.dataset,s=c.state;
+  if(d.attendanceDay!==undefined){
+   const shift=Number(d.attendanceDay);let next=shiftDay(attendanceDay(c.vm,s),shift);
+   while([0,6].includes(new Date(next+'T12:00:00Z').getUTCDay()))next=shiftDay(next,shift);
+   s.date=next;s.limit=100;update(c,'[data-attendance-day="'+shift+'"]');return;
+  }
+  if(d.attendanceStudent!==undefined){s.attendanceStudent=d.attendanceStudent;if(s.tab!=='students'){s.tab='students';s.query='';s.limit=100;s.attendanceFilters=false}update(c,'[data-attendance-student="'+CSS.escape(d.attendanceStudent)+'"]');return;}
+  if(d.attendanceDrafts!==undefined){selectTab(c,'drafts');return;}
   if(d.reportPeriod){if(!c.vm.reportData)return;const dates=[...(c.vm.reportData.attendance?.records||[]),...(c.vm.reportData.events||[])].map(r=>r.date).filter(validDate).sort();s.to=d.reportPeriod==='all'?(dates.at(-1)||c.vm.today):c.vm.today;s.from=d.reportPeriod==='all'?(dates[0]||s.to):shiftDay(s.to,-Number(d.reportPeriod)+1);s.date='';s.reportDrill=null;update(c);return}
   if(d.serviceMetric!==undefined){const vm=serviceReview(c.vm,s),link=vm.metricLinks?.[Number(d.serviceMetric)];if(link?.action)c.action(link.action,link.target||'');else if(link){s.tab=link.tab;s.status=link.status||'';s.query=link.query||'';if(link.date!==undefined)s.date=link.date;update(c,'[data-service-tab="'+s.tab+'"]')}return}
   if(d.serviceQuick!==undefined){const a=c.vm.quickActions?.[Number(d.serviceQuick)];if(a)c.action(a.action||'navigate',a.target||'');return}
   if(d.serviceProfile){if(c.vm.profileStudentIds?.includes(d.serviceProfile))c.action('student-profile',d.serviceProfile);return}
   if(b.hasAttribute('data-service-print')){if(serviceReview(c.vm,s).views?.[s.tab]?.download)window.print();return}
   if(d.serviceTab)selectTab(c,d.serviceTab)
-  else if(b.hasAttribute('data-service-clear')){Object.assign(s,{role:'',actor:'',eventAction:'',recordType:'',reportDrill:null,query:'',date:'',status:'',recordFilter:null,limit:100,from:'',to:'',year:'',subject:'',classFilter:'',student:'',destination:'',issuer:'',owner:'',priority:'',category:''});update(c,'[data-service-filter=query]')}
+  else if(b.hasAttribute('data-service-clear')){Object.assign(s,{role:'',actor:'',eventAction:'',recordType:'',reportDrill:null,query:'',date:'',status:'',recordFilter:null,limit:100,from:'',to:'',year:'',subject:'',classFilter:'',student:'',destination:'',issuer:'',owner:'',priority:'',category:'',attendanceFilters:false});update(c,attendanceWorkspace(c.vm)?'.rf-attendance-filters summary':'[data-service-filter=query]')}
   else if(b.hasAttribute('data-service-more')){s.limit+=100;update(c)}
   else if(d.serviceAction==='report-drill'){const vm=serviceReview(c.vm,s),row=Object.values(vm.views).flatMap(v=>v.rows).find(r=>r.actions?.some(a=>a.id==='report-drill'&&a.target===d.serviceTarget));if(row){try{s.reportDrill=JSON.parse(d.serviceTarget);s.tab='detail';s.query='';s.status='';update(c)}catch{}}return}
-  else if(d.serviceAction&&['review-student','review-class','review-day'].includes(d.serviceAction)){const vm=attendanceReview(c.vm,s),row=Object.values(vm.views).flatMap(v=>v.rows).find(r=>(r.actions||[]).some(a=>a.id===d.serviceAction&&a.target===d.serviceTarget));if(row){s[d.serviceAction==='review-day'?'date':d.serviceAction==='review-class'?'classFilter':'student']=d.serviceTarget;s.tab='daily';s.status='';s.query='';update(c,'[data-service-tab=daily]')}return}
+  else if(d.serviceAction&&['review-student','review-class','review-day'].includes(d.serviceAction)){const vm=attendanceReview(c.vm,attendanceWorkspace(c.vm)?attendanceSelection(s,c.vm):s),row=Object.values(vm.views).flatMap(v=>v.rows).find(r=>(r.actions||[]).some(a=>a.id===d.serviceAction&&a.target===d.serviceTarget));if(row){s[d.serviceAction==='review-day'?'date':d.serviceAction==='review-class'?'classFilter':'student']=d.serviceTarget;s.tab='daily';s.status='';s.query='';update(c,'[data-service-tab=daily]')}return}
   else if(d.serviceAction){const row=Object.values(c.vm.views||{}).flatMap(v=>v.rows).find(r=>(r.actions||[]).some(a=>a.id===d.serviceAction&&(a.target||r.id)===d.serviceTarget));if(row)c.action(d.serviceAction,d.serviceTarget)}
   else if(b.hasAttribute('data-service-download')){const v=serviceReview(c.vm,s).views?.[s.tab];if(!v?.download)return;const blob=new Blob([csv(v.headers,matching(v,s).map(r=>r.cells))],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=v.filename||'rollflow-authorised-class-list.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
   else {const cls=c.vm.seating?.classes.find(x=>x.code===s.classCode);if(!cls?.canEdit)return;
@@ -176,7 +266,7 @@ function connect(document,get){
    else if(b.hasAttribute('data-service-seat-save'))c.action('save-seats',cls.code,{order:s.seatOrder.slice(),columns:s.columns});
   }
  },true);
- document.addEventListener('keydown',e=>{const b=e.target.closest?.('[data-service-tab]'),c=b&&context(b);if(!c||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const list=tabs(serviceReview(c.vm,c.state)),i=list.findIndex(([id])=>id===b.dataset.serviceTab),j=e.key==='Home'?0:e.key==='End'?list.length-1:(i+(e.key==='ArrowRight'?1:-1)+list.length)%list.length;selectTab(c,list[j][0])},true);
+ document.addEventListener('keydown',e=>{const b=e.target.closest?.('[role=tab][data-service-tab]'),c=b&&context(b);if(!c||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const list=attendanceWorkspace(c.vm)?attendanceTabs:tabs(serviceReview(c.vm,c.state)),i=list.findIndex(([id])=>id===b.dataset.serviceTab),j=e.key==='Home'?0:e.key==='End'?list.length-1:(i+(e.key==='ArrowRight'?1:-1)+list.length)%list.length;selectTab(c,list[j][0])},true);
 }
 const api=Object.freeze({reportReview,reportPeriod,state,matching,csv,chrome,result,seating,enhance,connect,attendanceReview,serviceReview,elapsed,validDate,movementTime});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowStudentServices=api;
 })(typeof window!=='undefined'?window:globalThis);
