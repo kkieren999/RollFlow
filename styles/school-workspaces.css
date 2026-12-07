@@ -21,3 +21,54 @@ body[data-theme="Dark"] .rf-modern-page[data-rf-modern="timetable"] .rf-timetabl
 body[data-theme="Dark"] .rf-modern-page[data-rf-modern="timetable"] .rf-timetable-workspace[data-rf-layout] .day-lesson.schedule-cover{background:#382f4c}
 .rf-modern-page[data-rf-modern="timetable"] .rf-timetable-workspace .day-lesson :is(.lesson-time span,.lesson-details p,.lesson-status){color:var(--rf-muted,#586c79)}
 .rfw-roster-person{display:flex;align-items:center;gap:12px}.rfw-roster-portrait{width:42px;height:54px;object-fit:contain;border:1px solid var(--rf-border,#d6e1dc);border-radius:6px;flex:none}
+
+/* Personal Day view only. Weekly and school timetable grids use their existing styles. */
+.rf-day-layout {
+ display:grid;
+ grid-template-columns:minmax(0,1fr) minmax(185px,26%);
+ align-items:start;
+ gap:14px;
+ min-width:0;
+ container-type:inline-size;
+}
+.rf-day-agenda,.rf-day-updates {min-width:0}
+.rf-day-updates {border:1px solid var(--rf-border,#dce5ee);border-radius:12px;background:var(--rf-surface,#fff);color:var(--rf-text,#183247);overflow:hidden}
+.rf-day-updates h2 {margin:0;padding:12px 14px;border-bottom:1px solid var(--rf-border,#dce5ee);font-size:15px}
+.rf-day-update,.rf-day-updates-empty,.rf-day-updates-footer {margin:0;padding:10px 14px;overflow-wrap:anywhere}
+.rf-day-update+.rf-day-update,.rf-day-updates-footer {border-top:1px solid var(--rf-border,#dce5ee)}
+.rf-day-update h3 {margin:2px 0 0;font-size:14px}
+.rf-day-update p {margin:3px 0 0}
+.rf-day-update :is(small,p),.rf-day-updates-empty {color:var(--rf-muted,#52647a)}
+.rf-day-update .rf-day-urgent {color:var(--rf-danger-text,var(--rf-text,#183247));font-weight:700}
+.rf-day-layout .rf-day-change {color:var(--rf-text,#183247);font-weight:650}
+.rf-day-layout .day-lessons {gap:0;padding:0}
+.rf-day-layout .day-lessons > .day-lesson {margin:0;border:0;border-radius:0;border-bottom:1px solid var(--rf-border,#dce5ee);box-shadow:none}
+.rf-day-layout .day-lessons > .day-lesson:last-child {border-bottom:0}
+.rf-day-layout .day-lessons > .lesson-current {border-inline-start:4px solid var(--school-primary,#16834e)}
+.rf-day-layout .rfw-day {padding:0;overflow:hidden}
+.rf-day-layout .rfw-day > h3 {margin:0;padding:11px 14px;border-bottom:1px solid var(--rf-border,#dce5ee)}
+.rf-day-layout .rf-imported-day-row {
+ display:grid;
+ grid-template-columns:87px minmax(0,1fr) auto;
+ align-items:center;
+ gap:10px;
+ padding:11px 14px;
+ margin:0;
+ border:0;
+ border-bottom:1px solid var(--rf-border,#dce5ee);
+ border-radius:0;
+ background:var(--rf-surface,#fff);
+}
+.rf-imported-day-row:last-child {border-bottom:0}
+.rf-day-layout .rf-imported-day-row.rfw-current {border-inline-start:4px solid var(--school-primary,#16834e)}
+.rf-imported-day-row :is(h4,p) {margin:0;overflow-wrap:anywhere}
+.rf-imported-day-row small {display:block;color:var(--rf-muted,#52647a)}
+.rf-imported-day-time {font-variant-numeric:tabular-nums}
+.rf-imported-day-action {display:grid;justify-items:end;gap:4px}
+@container (max-width:660px) {
+ .rf-day-layout > .rf-day-agenda,.rf-day-layout > .rf-day-updates {grid-column:1/-1}
+}
+@container (max-width:450px) {
+ .rf-day-layout .rf-imported-day-row {grid-template-columns:74px minmax(0,1fr);gap:5px 8px;padding:9px 10px}
+ .rf-imported-day-action {grid-column:2;justify-items:start}
+}
