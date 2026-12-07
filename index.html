@@ -261,8 +261,8 @@
  .roll-heading .period{font-size:10px}
 }
 </style>
-<link rel="stylesheet" href="styles/admin-dashboard.css?v=command-centre-1"><script src="admin-dashboard.js?v=command-centre-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=student-sections-1"><script src="render-read-cache.js?v=nav-performance-1"></script><script src="workspace-ui.js?v=movement-live-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=phase4-1"></script>
-<script src="student-services.js?v=movement-live-1"></script><link rel="stylesheet" href="styles/student-services.css?v=movement-live-1"><script src="school-workspaces.js?v=attendance-rail-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=attendance-rail-2"><script src="staff-finder.js?v=student-sections-1"></script><script src="school-sandbox.js?v=movement-live-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=phase5-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=search-first-2"><script defer src="smart-select.js?v=search-first-2"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=responsive-brand-1">
+<link rel="stylesheet" href="styles/admin-dashboard.css?v=command-centre-1"><script src="admin-dashboard.js?v=command-centre-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=student-card-1"><script src="render-read-cache.js?v=nav-performance-1"></script><script src="workspace-ui.js?v=movement-live-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=phase4-1"></script>
+<script src="student-services.js?v=movement-live-1"></script><link rel="stylesheet" href="styles/student-services.css?v=movement-live-1"><script src="school-workspaces.js?v=attendance-rail-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=attendance-rail-2"><script src="staff-finder.js?v=student-card-1"></script><script src="school-sandbox.js?v=movement-live-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=phase5-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=search-first-2"><script defer src="smart-select.js?v=search-first-2"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=responsive-brand-1">
 </head>
 <body><div id="app"></div>
 <script>
@@ -1452,10 +1452,10 @@ studentSearchPage=function(){return shell(`<section class="sheet"><div class="sh
 document.addEventListener('change',event=>{if(event.target.dataset.studentFilter){studentFilters[event.target.dataset.studentFilter]=event.target.value;render()}});
 document.addEventListener('click',event=>{if(event.target.closest('[data-student-clear]')){Object.keys(studentFilters).forEach(key=>studentFilters[key]='');state.studentQuery='';render()}});
 const sampleChartStyle=document.createElement('style');sampleChartStyle.textContent=`.student-filter-grid{padding:20px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.student-filter-grid label{display:grid;gap:7px}.student-filter-grid input,.student-filter-grid select{width:100%;min-width:0;padding:9px;border:1px solid #b8c6cf;border-radius:5px}.movement-chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px}.movement-bars{padding:16px;max-height:330px;overflow:auto}.movement-bar-row{display:grid;grid-template-columns:110px 1fr 30px;align-items:center;gap:10px;margin:12px 0;font-size:12px}.movement-bar-track{height:12px;border-radius:4px;background:#e9eef1}.movement-bar-track div{height:100%;border-radius:4px;background:#329756}@media(max-width:700px){.student-filter-grid{grid-template-columns:1fr 1fr}.movement-chart-grid{grid-template-columns:1fr}}@media(max-width:420px){.student-filter-grid{grid-template-columns:1fr}}`;document.head.appendChild(sampleChartStyle);
-recordMovement=function(studentId,destination){
+recordMovement=function(studentId,destination,date=state.date){
  if(!getPerson(studentId)||!destination)return false;
  if(state.movements.some(m=>m.studentId===studentId&&!m.returnedAt)){showToast('This student already has an active pass. Mark them returned first.');return false}
- if(state.date!==brisbaneToday()){showToast('Select today’s date to issue a live movement pass.');return false}
+ if(date!==brisbaneToday()){showToast('Select today’s date to issue a live movement pass.');return false}
  const now=new Date(),time=brisbaneClock(now),slot=rfDayMovementPeriod({time}),entry={id:'M'+Date.now()+'-'+Math.random().toString(36).slice(2,6),studentId,destination,time,date:brisbaneToday(),departedISO:now.toISOString(),issuedBy:rfuActor,session:slot==='other'?'':slot,returnedAt:null,classId:state.page==='roll'&&getClass().ids.includes(studentId)?state.classId:''};
  state.movements.push(entry);if(!persist()){state.movements.pop();return false}return true;
 };
@@ -5452,6 +5452,16 @@ function rfP2Directory(kind){
  const vm=rfP2.finderProjection(kind,{...ctx,people:kind==='staff'?ctx.staff:ctx.people});
  if(kind==='students'&&demoRole==='teacher'){
   const profile=vm.profile;vm.profile=(id,day,week)=>{const result=profile(id,day,week);if(result&&getPerson(id))result.headerActions=[{action:'teaching-tools',label:'Student teaching tools',icon:'person',id}];return result};
+  vm.issuePass=id=>{
+   const canIssue=()=>demoRole==='teacher'&&state.page==='search'&&rfuCan('students')&&rfuCan('movements',['create'])&&rfuStudents('movements').some(p=>p.id===id)&&getPerson(id);
+   if(!canIssue())return null;
+   return {destinations:rfMovementDestinations,issue:destination=>{
+    if(!canIssue()||!rfMovementDestinations.includes(destination))return 'Choose an available destination for an authorised student.';
+    if(state.movements.some(m=>m.studentId===id&&!m.returnedAt))return 'This student already has an open pass.';
+    return recordMovement(id,destination,brisbaneToday())?'':'Could not save the pass in this browser.';
+   }};
+  };
+
  }
  if(kind==='staff'){rfStaffVM=vm;return window.RollFlowStaffFinder.render(vm,rfStaffState)}
  rfStudentVM=vm;return window.RollFlowStudentFinder.render(vm,rfStudentState);

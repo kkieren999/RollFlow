@@ -1871,6 +1871,20 @@ function schoolP2Directory(kind){
  const ctx=schoolP2Context();if(!ctx||kind==='staff'&&!ctx.canStaff||kind==='students'&&!ctx.canStudents)return panel('<h2>Access unavailable</h2>');
  const vm=schoolP2.finderProjection(kind,{...ctx,people:kind==='staff'?ctx.staff:ctx.people});
  if(kind==='staff'){staffFinderVM=vm;return window.RollFlowStaffFinder.render(vm,staffFinderState)}
+ vm.issuePass=id=>{
+  const actor=session;
+  const available=()=>{
+   if(!actor||session!==actor||schoolP2Page()!=='students'||schoolP3Options().mode!=='teacher')return [];
+   const index=schoolIndex(model);
+   return schoolStaffScope(model,actor,index).lessons.filter(l=>l.date===schoolToday()&&schoolLessonOwner(model,l,index)===actor&&index.byClass.get(l.code)?.some(p=>p.id===id));
+  };
+  const lessons=available();if(!lessons.length)return null;
+  return {destinations:schoolDestinations(model),lessons:lessons.map(l=>[l.key,l.period+' · '+l.code]),issue:(destination,key)=>{
+   if(!available().some(l=>l.key===key))return 'Select one of your allocated lessons for this student today.';
+   persist(schoolIssueMovement(model,actor,key,id,destination));
+   return '';
+  }};
+ };
  studentFinderVM=vm;return window.RollFlowStudentFinder.render(vm,studentFinderState);
 }
 function schoolP2ClassContent(){const ctx=schoolP2Context();return ctx?.canClasses?schoolP2.classRender(ctx,schoolP2Classes):panel('<h2>Access unavailable</h2>')}
