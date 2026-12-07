@@ -46,6 +46,7 @@ pastStore.submitted[pastKey]={actor:'hod',at:'2026-11-19T01:00:00Z',period:'1'};
 const past=rfTeachingReceipt(pastDay,'M8','1');
 check('Only the submitting teacher can edit their past roll',rfCanCorrectRoll('hod','M8',pastDay,'1',past)&&!rfCanCorrectRoll('teacher','M8',pastDay,'1',past));
 check('Today’s submissions support corrections',rfCanCorrectRoll('hod','M8','2026-11-26','1'));
+check('Relief cannot correct a submitted roll',!rfCanCorrectRoll('relief','E9','2026-11-26','2',{receipt:{actor:'relief'}}));
 check('A correction requires a reason',!!rfSaveRollCorrection('hod','M8',pastDay,'1',past,{s1:'L'},''));
 check('A valid correction preserves the original submission',rfSaveRollCorrection('hod','M8',pastDay,'1',past,{s1:'L'},'Late arrival confirmed')===''&&pastStore.marks[pastKey].s1==='L'&&pastStore.submitted[pastKey].at==='2026-11-19T01:00:00Z');
 check('A stale editor cannot overwrite changed history',!!rfSaveRollCorrection('hod','M8',pastDay,'1',past,{s1:'A'},'Stale change'));
