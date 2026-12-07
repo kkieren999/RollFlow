@@ -139,12 +139,22 @@ body[data-theme="Dark"] .rf-modern-page[data-rf-modern="timetable"] .rf-timetabl
 }
 .rf-attendance-rail-header > .rf-attendance-back-rail:hover {background:color-mix(in srgb,currentColor 23%,transparent)}
 .rf-attendance-rail-header > .rf-attendance-back-rail:focus-visible {outline:2px solid currentColor;outline-offset:-4px}
-.roll-view .rf-example1-hero.rf-attendance-rail-header {padding:0}
+/* Keep the rail first even when the overdue flag adds a leading border. */
+.roll-view .rf-example1-hero.rf-attendance-rail-header,
+.roll-view .rf-example1-hero.rf-attendance-rail-header.roll-overdue {padding:0;border-inline-start:0}
+.roll-view .rf-example1-hero.rf-attendance-rail-header.roll-overdue > .rf-example1-hero-main {
+ box-shadow:inset 4px 0 #f5ba57;
+}
+.rf-ui-header.rf-attendance-rail-header {display:grid;padding:0;gap:0}
 .rf-attendance-rail-header > :is(.rf-example1-hero-main,.rf-ui-header-copy,.rf-attendance-rail-copy) {min-width:0;padding:12px 16px}
 .rf-imported-roll-header {
  margin-bottom:12px;
+ padding:0;
  overflow:hidden;
+ background:var(--rf-surface,#fff);
+ color:var(--rf-text,#183247);
  border:1px solid var(--rf-border,#dce5ee);
+ border-inline-start:0;
  border-radius:9px;
 }
 .rf-imported-roll-header h2,.rf-imported-roll-header p {margin:0}

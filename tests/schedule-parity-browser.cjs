@@ -75,6 +75,8 @@ for(const role of ['teacher','principal','hod','business','admin']){
  await weeklyRoll.click();
  assert(await p.locator('#roll').count(),'Clicking an imported Week card opens its roll');
  const back=p.locator('.rf-imported-roll-header').getByRole('button',{name:'Back to Daily Schedule'});
+ assert(await back.evaluate(el=>Math.abs(el.getBoundingClientRect().left-el.parentElement.getBoundingClientRect().left)<1),
+  'Imported roll rail sits flush with the left edge of the header');
  await back.click();
  assert.equal(await p.locator('[data-rfw-filter=date]').inputValue(),selectedWeekDate);
  assert.equal(await p.getByRole('button',{name:'Week',exact:true}).getAttribute('aria-pressed'),'true','Return keeps the selected Week view');}
