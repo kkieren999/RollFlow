@@ -510,3 +510,17 @@ button.rf-support-request-row:hover,button.rf-support-request-row:focus-visible{
 .rf-attendance-movement-editor [role=alert]:empty{display:none}
 .rf-roll-movement-note{display:block;color:var(--rf-text);font-size:11px;font-weight:600;white-space:normal;line-height:1.2}
 .minimal-photo-card:has(.rf-roll-movement-note) .tile-name{height:auto;min-height:30px;white-space:normal}
+.rf-exception-queue { display:grid; grid-template-columns:minmax(0,1fr); gap:1rem; }
+.rf-exception-queue section { min-width:0; }
+.rf-exception-queue > p { margin:0; }
+.rf-exception-queue h2 { margin:0 0 .7rem; font-size:1.05rem; }
+.rf-exception-queue h2 span { margin-inline-start:.35rem; font-size:.85em; color:var(--muted,#475569); }
+.rf-exception-queue td { vertical-align:top; }
+.rf-exception-queue td:first-child, .rf-exception-queue th { white-space:nowrap; }
+.rf-exception-queue small, .rf-exception-dialog small { display:block; color:var(--muted,#475569); }
+.rf-exception-mark + .rf-exception-mark { margin-top:.65rem; }
+.rf-exception-mark[data-mark="A"] strong { color:var(--rf-danger,#9f1239); }
+.rf-exception-mark button { margin-top:.3rem; white-space:nowrap; }
+.rf-exception-dialog { width:min(42rem,calc(100% - 2rem)); }
+.rf-exception-roll-table { max-height:60vh; overflow:auto; }
+.rf-exception-roll-table tr:has([data-exception-highlight]) { background:var(--rf-surface-subtle,#f1f5f9); }

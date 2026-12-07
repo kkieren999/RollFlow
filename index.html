@@ -261,7 +261,7 @@
 }
 </style>
 <link rel="stylesheet" href="styles/admin-dashboard.css?v=brand-5-1"><script src="admin-dashboard.js?v=record-search-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=class-finder-1"><script src="render-read-cache.js?v=nav-performance-1"></script><script src="workspace-ui.js?v=roll-success-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=staff-updates-1"></script>
-<script src="student-services.js?v=attendance-movements-1"></script><link rel="stylesheet" href="styles/student-services.css?v=attendance-movements-1"><script src="school-workspaces.js?v=record-search-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=class-actions-1"><script src="staff-finder.js?v=record-search-1"></script><script src="school-sandbox.js?v=attendance-movements-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=teacher-schedule-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=brand-5-1"><script defer src="smart-select.js?v=record-search-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=roll-success-1">
+<script src="student-services.js?v=attendance-exceptions-1"></script><link rel="stylesheet" href="styles/student-services.css?v=attendance-exceptions-1"><script src="school-workspaces.js?v=record-search-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=class-actions-1"><script src="staff-finder.js?v=record-search-1"></script><script src="school-sandbox.js?v=attendance-exceptions-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=teacher-schedule-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=brand-5-1"><script defer src="smart-select.js?v=record-search-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=roll-success-1">
 <style>
 #overlay.rf-teaching-popup:not([open]) {display:none}
 #overlay.rf-teaching-popup {
@@ -481,7 +481,7 @@ const RFU_ROLES={
  hod:{label:'Head of Department',grants:{'classroom-management':'faculty:create',dashboard:'faculty:view',master:'school:view',classes:'faculty:view',students:'faculty:view',staff:'faculty:view',attendance:'faculty:view',department:'faculty:view',reports:'faculty:view',calendar:'school:view',supervision:'assigned:view',followups:'faculty:manage',referrals:'faculty:create',approvals:'faculty:review'}},
  ylc:{label:'Year Level Coordinator',grants:{'classroom-management':'year:create',dashboard:'year:view',master:'school:view',classes:'year:view',students:'year:view',attendance:'year:view',movements:'year:view',yearlevel:'year:view',reports:'year:view',calendar:'school:view',followups:'year:manage',referrals:'year:create',supervision:'assigned:view'}},
  business:{label:'Business Manager',grants:{dashboard:'school:view',staff:'school:view',master:'school:view',workforce:'school:manage',availability:'school:manage',relief:'school:manage',supervision:'school:manage',calendar:'school:manage',reports:'operations:view'}},
- office:{label:'Administration Officer',grants:{dashboard:'school:view',staff:'school:view',master:'school:view',classes:'school:view',students:'school:view',movements:'school:view',workforce:'school:manage',availability:'school:view',relief:'school:manage',supervision:'school:view',calendar:'school:view',approvals:'school:create'}},
+ office:{label:'Administration Officer',grants:{dashboard:'school:view',attendance:'school:view',staff:'school:view',master:'school:view',classes:'school:view',students:'school:view',movements:'school:view',workforce:'school:manage',availability:'school:view',relief:'school:manage',supervision:'school:view',calendar:'school:view',approvals:'school:create'}},
  teacher:{label:'Teacher',grants:{'classroom-management':'assigned:create',dashboard:'assigned:view',schedule:'assigned:view',classes:'school:view',students:'school:view',attendance:'assigned:view',movements:'assigned:create',observations:'assigned:create',followups:'assigned:manage',supervision:'assigned:view',calendar:'school:view',referrals:'assigned:create'}},
  learning:{label:'Learning Support Teacher',grants:{'classroom-management':'assigned:create',dashboard:'assigned:view',schedule:'assigned:view',classes:'assigned:view',students:'assigned:view',observations:'assigned:create',tasks:'assigned:manage',referrals:'assigned:review',followups:'assigned:manage',supervision:'assigned:view',calendar:'school:view',approvals:'assigned:create'}},
  aide:{label:'Teacher Aide',grants:{'classroom-management':'assigned:create',dashboard:'assigned:view',schedule:'assigned:view',classes:'assigned:view',students:'assigned:view',observations:'assigned:create',tasks:'assigned:complete',supervision:'assigned:view',calendar:'school:view',approvals:'assigned:create'}},
@@ -3727,7 +3727,7 @@ function rfAdminAttendanceAggregate(sources,students,classes,enrolments,start,en
  for(const src of rfRollSourceViews(sources))for(const [key,receipt] of Object.entries(src.submitted||{})){if(!receipt)continue;const [date,code]=key.split('|');if(date<start||date>end||!classMap.has(code))continue;let marks=records.get(key);if(!marks){marks=new Map();records.set(key,marks)}for(const [id,mark] of Object.entries(src.marks?.[key]||{})){if(!['P','L','A'].includes(mark)||!(members.get(JSON.stringify([code,id]))||[]).some(e=>e.start<=date&&(!e.end||e.end>=date)))continue;const prior=marks.get(id);marks.set(id,prior&&prior!==mark?'conflict':mark)}}
  const make=()=>({P:0,L:0,A:0,conflict:0,total:0,monthly:{}}),byStudent=new Map(students.map(p=>[p.id,{...make(),student:p}])),byClass=new Map(classes.map(c=>[c.code,{...make(),klass:c}]));
  for(const [key,marks] of records){const [date,code]=key.split('|');for(const [id,mark] of marks)for(const row of [byStudent.get(id),byClass.get(code)]){row[mark]++;const month=date.slice(0,7);if(!row.monthly[month])row.monthly[month]={P:0,L:0,A:0,conflict:0};row.monthly[month][mark]++;if(mark!=='conflict')row.total++}}
- return {students:[...byStudent.values()],classes:[...byClass.values()],...(includeRecords?{records:[...records].map(([id,marks])=>({id,date:id.split('|')[0],code:id.split('|')[1],period:id.split('|')[2]||'',marks:Object.fromEntries([...marks].filter(([,mark])=>['P','L','A'].includes(mark)))}))}:{})};
+ return {students:[...byStudent.values()],classes:[...byClass.values()],...(includeRecords?{records:[...records].map(([id,marks])=>({id,date:id.split('|')[0],code:id.split('|')[1],period:id.split('|')[2]||'',conflicts:[...marks].filter(([,mark])=>mark==='conflict').map(([id])=>id),marks:Object.fromEntries([...marks].filter(([,mark])=>['P','L','A'].includes(mark)))}))}:{})};
 }
 function rfAdminRate(rows){const n=rows.reduce((a,r)=>a+r.total,0);return n?(100*rows.reduce((a,r)=>a+r.P+r.L,0)/n).toFixed(1)+'%':'—'}
 function rfAdminAttendanceData(year='',code='',day=''){
@@ -5824,6 +5824,28 @@ function rfMountAttendanceMovements(main){
 function rfRollMovementNotes(date,code,period){
  return window.RollFlowStudentServices.attendanceMovementNotes(rfAttendanceMovementRows(),date,rfRollKey(date,code,period));
 }
+function rfTrainingExceptionQueue(admin,classes,students,firstDay){
+ const grants=admin?[]:rfuGrants(rfuActor,'attendance').filter(g=>['office','principal','deputy','hod','ylc'].includes(g.role));
+ if(!admin&&!grants.length)return null;
+ const year=rfuConfig().year,matches=new Map(classes.map(c=>[c.code,grants.filter(g=>rfuClassAllowed(c,g,rfuActor))]));
+ const people=new Map(students.map(p=>[p.id,p])),enrolments=new Map();
+ const clock=minute=>String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
+ const periods=Object.fromEntries(planning.periods.map(p=>{
+  const code=rfRoomPeriod(p.code),window=RF_TRAINING_PERIOD_WINDOWS[code];
+  return [code,{start:window?clock(window[0]):p.start,end:window?clock(window[1]):p.end,label:p.label}];
+ }));
+ for(const e of planning.enrolments){
+  const student=people.get(e.studentId),access=matches.get(e.classCode);
+  if(!student||!access||!admin&&!access.some(g=>g.scope!=='year'||String(student.year)===year))continue;
+  if(!enrolments.has(e.classCode))enrolments.set(e.classCode,[]);
+  enrolments.get(e.classCode).push(e);
+ }
+ const roster=lesson=>(enrolments.get(lesson.code)||[]).filter(e=>{
+  const p=people.get(e.studentId);
+  return e.start<=lesson.date&&(!e.end||e.end>=lesson.date)&&(!p.enrolled||p.enrolled<=lesson.date)&&(!p.left||p.left>=lesson.date);
+ }).map(e=>e.studentId);
+ return {periods,roster,firstDay,movements:rfAttendanceMovementRows()};
+}
 function rfP3Projection(kind){
  const admin=demoRole==='admin'&&!rfAdminTeachingPage(adminPage),today=brisbaneToday(),view=(label,headers,rows,actions=false)=>({label,headers,rows,actions}),row=(id,date,status,cells,actions=[])=>({id,date,status,cells,search:[...cells,id],actions}),action=(target,label='Open workflow')=>({id:'workflow',target,label});
  const vm={kind,today,contextLabel:'Training school · '+(admin?'administrator':rfuRoleText()),views:{},metrics:[]};
@@ -5844,6 +5866,7 @@ function rfP3Projection(kind){
   const corrections=demoRole==='teacher'?(workspace.audit||[]).filter(r=>r.type==='Student attendance corrected'&&r.by===workspace.profile.name&&[...codes].some(code=>r.details.includes('|'+code+'|')||r.details.includes('|'+code+' · '))).map((r,i)=>row(String(i),r.at.slice(0,10),'Corrected',[r.at,r.by,r.details])):[];
   vm.views={daily:view('Class rolls',['Date','Class','Period','Status','Present','Late','Absent'],rolls,true),classes:view('Class attendance',['Class','Present','Late','Absent','Attendance'],d.classes.map(r=>row(r.klass.code,'','Submitted',[r.klass.code,r.P,r.L,r.A,pct(r)]))),students:view('Student attendance',['Student','Present','Late','Absent','Attendance'],d.students.map(r=>row(r.student.id,'','Submitted',[name(r.student.id)+' · '+r.student.id,r.P,r.L,r.A,pct(r)]))),missing:view('Missing rolls',['Date','Class','Period','Status','Present','Late','Absent'],rolls.filter(r=>r.status==='Not submitted'),true),drafts:view('Assistance drafts',['Date','Draft','Class','Review status'],drafts,true),corrections:view('Correction history',['Recorded','Actor','Correction'],corrections)};
   if(d.records){
+  vm.exceptionQueue=rfTrainingExceptionQueue(admin,classes,students,sem.start);
   const rollMap=new Map(rolls.map(r=>[r.id,r])),recordMap=new Map(d.records.map(r=>[r.id,{...r,status:'Submitted',actions:rollMap.get(r.id)?.actions||[]}])) ;for(const r of rolls)if(!recordMap.has(r.id))recordMap.set(r.id,{id:r.id,date:r.date,code:r.cells[1],period:r.cells[2],status:r.status,marks:{},actions:r.actions});
   // Expand the supported recurring training schedule once, using indexed active
   // classes/periods rather than scanning the class directory for every lesson.

@@ -45,6 +45,29 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
  }
  stage='attendance draft resume and submit';school={...fixture(),attendance:{},attendanceReceipts:{}};({c,p}=await start(school));await login(p,'DEMO-T001');await p.locator('[data-staff-page=attendance]').click();await p.locator('#roll select').first().selectOption('Present');await p.locator('[data-school-draft]').click();assert.match(await p.locator('#notice').innerText(),/draft saved/);assert.equal(await p.evaluate(key=>Object.keys(JSON.parse(localStorage.getItem(key)).attendance).length,KEY),0);
  await tab(p,'attendance','drafts').click();await p.locator('[data-service-action=open-roll]').click();assert.equal(await p.locator('#roll select').first().inputValue(),'Present');await p.locator('#roll select').last().selectOption('Late');await p.locator('#roll button:not([type=button])').click();const success=p.getByRole('dialog',{name:'Roll marked successfully'});await success.waitFor();assert.equal(await p.evaluate(key=>JSON.parse(localStorage.getItem(key)).attendanceDrafts.length,KEY),0);await success.waitFor({state:'detached'});assert.equal(await p.locator('[data-staff-page=schedule]').getAttribute('aria-current'),'page');await c.close();
+ stage='attendance exceptions and scoped roll review';
+ {
+  const sample=fixture(),second=sample.lessons.find(l=>l.date===DAY&&l.code===own.code&&l.period!==own.period);
+  sample.attendance[second.key]={'DEMO-S001':'Absent'};
+  ({c,p}=await start(sample,'attendance'));
+  await tab(p,'attendance','exceptions').click();
+  const results=p.locator('[data-service-results]');
+  const timeline=results.getByRole('region',{name:'Attendance by period'});await timeline.waitFor();
+  assert.deepEqual(await timeline.getByRole('columnheader').allTextContents(),['Student','P1','P2']);
+  const absentRoll=timeline.getByRole('button',{name:/Open roll.*P2/});
+  await absentRoll.click();
+  const dialog=p.getByRole('dialog',{name:/DEMO-ENG7.*P2/});
+  await dialog.waitFor();assert.match(await dialog.innerText(),/DEMO-S001[\s\S]*Unexplained absent/);assert.match(await dialog.innerText(),/DEMO-S002[\s\S]*Missing mark/);
+  assert.equal(await dialog.locator('select,input').count(),0);
+  await p.keyboard.press('Escape');await dialog.waitFor({state:'detached'});
+  assert.equal(await absentRoll.evaluate(el=>el===document.activeElement),true);
+  await results.getByRole('region',{name:'Submitted rolls with missing marks'}).getByRole('button',{name:/Open roll.*P2/}).click();
+  await dialog.waitFor();await dialog.getByRole('button',{name:'Close roll'}).click();
+  await p.setViewportSize({width:390,height:900});await fit(p,'exceptions mobile');
+  await p.getByLabel('School day',{exact:true}).filter({visible:true}).fill('2026-11-30');
+  await results.getByText('No students flagged for this school day.').waitFor();
+  await c.close();
+ }
  stage='administrator correction and history';({c,p}=await start(fixture(),'attendance'));await tab(p,'attendance','daily').click();await p.locator('[data-service-action=correct]').first().click();await p.locator('[data-school-correction] [name="mark:DEMO-S001"]').selectOption('Absent');await p.locator('[data-school-correction] [name=reason]').fill('Fictional administrator review');await p.locator('[data-school-correction] button:not([type=button])').click();assert.match(await p.locator('#notice').innerText(),/correction saved/);await tab(p,'attendance','corrections').click();assert.match(await p.locator('[data-service-results]').innerText(),/Fictional administrator review/);await c.close();
  stage='primary leadership privacy';school=model.schoolSetLeadership(saved,'DEMO-T003','ylc','7',new Date(NOW));({c,p}=await start(school));await login(p,'DEMO-T003');await p.locator('[data-leader-page=classroom-management]').click();await tab(p,'classroom','records').click();assert(!await p.locator('[data-service-results]').innerText().then(t=>t.includes('Fictional classroom check')));assert.match(await p.locator('[data-service-results]').innerText(),/Note restricted/);assert.equal(await p.locator('[data-school-classroom-form]').count(),0);
  await p.locator('[data-leader-page=attendance]').click();await tab(p,'attendance','daily').click();assert.equal(await p.locator('[data-service-action=correct]').count(),0,'Primary title does not grant correction');
@@ -149,6 +172,13 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
   const attr=id==='admin'?'data-admin-page':['teacher','swilliams'].includes(id)?'data-nav':'data-rfu-page';
   const routes=attr==='data-nav'?[['attendance-overview','attendance'],['movements','movements'],['classroom-management','classroom'],['student-support','support']]:attr==='data-admin-page'?[['attendance','attendance'],['movements','movements'],['student-actions','classroom'],['student-support','support']]:[['attendance','attendance'],['movements','movements'],['classroom-management','classroom'],['referrals','support']];
   for(const [route,kind]of routes){const moduleId=({attendance:'attendance',movements:'student-movements',classroom:'classroom-management',support:'student-support'})[kind],b=page.locator('.nav-primary [data-rf-module="'+moduleId+'"]');if(!await b.count())continue;await b.first().click();
+   if(kind==='attendance'){
+    const exceptions=tab(page,kind,'exceptions');
+    if(['admin','principal','deputy','hod','ylc','office'].includes(id)){
+     await exceptions.click();
+     await page.getByRole('heading',{name:/Submitted rolls with missing marks/}).waitFor();
+    }else assert.equal(await exceptions.count(),0);
+   }
    if(kind==='classroom'&&attr!=='data-admin-page'){
     const dialog=page.getByRole('dialog',{name:'Classroom Management'});
     const search=dialog.getByRole('searchbox',{name:'Search for a student'});
