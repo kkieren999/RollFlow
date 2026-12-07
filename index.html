@@ -4519,7 +4519,10 @@ rfuSchedule=function(){
   const duties=(rollsOnly?[]:[...rfuRecords().filter(r=>r.date===d&&r.owner===rfuActor&&r.module==='workforce'&&(!relief||r.status==='Allocated')),...rfAssignedSupervisions(d)]).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));
   return '<section class="sheet day-schedule timetable-day"><div class="day-panel-heading"><h2>'+esc(rollsOnly?'Assigned rolls':d===today&&!week?'Today’s schedule':rfUnifiedDate(d))+'</h2>'+(week?'<p>'+slots.length+' assigned lessons · '+duties.length+' duties</p>':'')+'</div><div class="day-lessons">' +([...lessons,...activities,...duties.map(r=>({time:rfDutyMinutes(r.time),html:r.module==='supervision'?rfSupervisionCard(r):'<article class="day-lesson simple-row"><div class="lesson-time"><strong>'+esc(r.time||'Unscheduled')+'</strong><span>Duty</span></div><div class="lesson-details"><h3>'+esc(r.title)+'</h3><p>'+esc(r.detail||'')+'</p></div><div class="lesson-actions">'+rfUnifiedBadge(r.status)+'</div></article>'}))].sort((a,b)=>a.time-b.time).map(x=>x.html).join('')||rfUnifiedEmpty(rollsOnly?'No assigned rolls for this shift.':relief?'No assigned lessons or duties for this shift.':'No assigned lessons or duties for this day.'))+'</div></section>';
  }).join('');
- if(relief)return rfUnifiedRoot('<p class="quiet">'+esc(rfUnifiedDate(date))+'</p>'+(rollsOnly?cards:rfTrainingDayLayout('<div class="rf-unified-schedule">'+cards+'</div>',date)));
+ if(relief){
+  const agenda='<div class="rf-unified-schedule">'+cards+'</div>';
+  return rfUnifiedRoot('<p class="quiet">'+esc(rfUnifiedDate(date))+'</p>'+(rollsOnly?agenda:rfTrainingDayLayout(agenda,date)));
+ }
  return rfUnifiedRoot(rfUnifiedDateControls(date,true)+rfDailyRollOptions(date)+(week?'<div class="rf-unified-week-scroll" tabindex="0" aria-label="Weekly schedule; scroll horizontally to see all five weekdays"><div class="rf-unified-schedule week">'+cards+'</div></div>':rfTrainingDayLayout('<div class="rf-unified-schedule">'+cards+'</div>',date)));
 };
 rfuAttendance=function(module){
