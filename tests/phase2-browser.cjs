@@ -16,8 +16,29 @@ const dir=process.env.RF_PHASE2_SCREENSHOTS;
    if(!await route(key).count())continue;await route(key).click();
    if(kind==='classes'){
     assert.equal(await p.locator('[data-rfw-class]').count(),0,'Class finder starts search-first for '+id);
-    const filter=p.locator('[data-rfw-filter=year]'),value=await filter.locator('option').evaluateAll(xs=>xs.find(x=>x.value)?.value||'');
-    if(value){await filter.selectOption(value);assert(await p.locator('[data-rfw-class]').count()>0);await p.locator('[data-rfw-class]').first().click();await p.getByRole('tab',{name:'Timetable',exact:true}).click();await p.locator('#rfw-panel').waitFor();if(['admin','teacher','hod','aide'].includes(id))await capture(p,'legacy-'+id+'-class');await p.getByRole('button',{name:'Close class record'}).click();}
+    const search=p.locator('[data-rfw-query]');
+    if(id==='teacher'){
+     const actions=p.getByRole('dialog',{name:'Class actions',exact:true});
+     await search.fill('MAF102A');
+     await p.locator('[data-rfw-class="MAF102A"]').click();
+     await actions.getByRole('combobox',{name:'Lesson',exact:true}).selectOption({index:0});
+     await actions.getByRole('button',{name:/^(Mark|View) roll$/}).click();
+     const roll=p.getByRole('dialog',{name:'Take attendance',exact:true});
+     assert.match(await roll.locator('.rf-ui-context').innerText(),/MAF102A/);
+     await roll.locator('header [data-rf-teaching-close]').click();
+     await search.fill('ENG071A');
+     await p.locator('[data-rfw-class="ENG071A"]').click();
+     const pin=actions.getByRole('button',{name:'Pin to Supervisions',exact:true});
+     await pin.click();
+     await actions.getByRole('button',{name:'Unpin from Supervisions',exact:true}).click();
+     await actions.getByRole('button',{name:'Change room',exact:true}).click();
+     const room=p.getByRole('dialog',{name:'Change room',exact:true});
+     assert.match(await room.locator('.rf-ui-context').innerText(),/ENG071A/);
+     assert.equal(JSON.parse(await room.locator('[name=lesson]').inputValue())[0],'ENG071A');
+     await room.getByRole('button',{name:'Close',exact:true}).click();
+    }
+    for(const term of ['Mathematics','English','Care']){await search.fill(term);if(await p.locator('[data-rfw-class]').count())break}
+    if(await p.locator('[data-rfw-class]').count()){await p.locator('[data-rfw-open-record]').first().click();await p.getByRole('tab',{name:'Timetable',exact:true}).click();await p.locator('#rfw-panel').waitFor();if(['admin','teacher','hod','aide'].includes(id))await capture(p,'legacy-'+id+'-class');await p.getByRole('button',{name:'Close class record'}).click();}
    }else{
     assert.equal(await p.locator('[data-rfsf-pick]').count(),0,kind+' finder starts search-first for '+id);
     if(kind==='staff')await p.locator('[data-rfsf-summary=active]').click();
@@ -57,7 +78,7 @@ const dir=process.env.RF_PHASE2_SCREENSHOTS;
   stage='imported '+role;let school=fixture();if(role!=='teacher')school=model.schoolSetLeadership(school,'DEMO-T001',role,role==='hod'?'English':role==='ylc'?'7':'',new Date(NOW));
   const c=await browser.newContext({viewport:{width:1440,height:1000}}),p=await c.newPage();monitor(p);await p.clock.setFixedTime(new Date(NOW));await p.goto(url+'school-sandbox.html?view=rehearsal');await p.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key:KEY,raw:model.encodeSchool(school)});await p.reload();await p.locator('#login select').selectOption('DEMO-T001');await p.locator('#login button:not([type=button])').click();
   const attr=role==='teacher'?'data-staff-page':'data-leader-page',route=x=>p.locator('['+attr+'="'+x+'"]');
-  await route('classes').click();await p.locator('[data-rfw-filter=subject]').selectOption(role==='business'?'Mathematics':'English');await p.locator('[data-rfw-class]').first().click();await p.getByRole('tab',{name:'Timetable',exact:true}).click();assert(!await p.locator('#rfw-panel').innerText().then(t=>t.includes('confidential note')));
+  await route('classes').click();await p.locator('[data-rfw-query]').fill(role==='business'?'Mathematics':'English');await p.locator('[data-rfw-open-record]').first().click();await p.getByRole('tab',{name:'Timetable',exact:true}).click();assert(!await p.locator('#rfw-panel').innerText().then(t=>t.includes('confidential note')));
   if(['teacher','hod','business'].includes(role))await capture(p,'imported-'+role+'-class');
   if(role==='business')assert.equal(await p.getByRole('tab',{name:'Students',exact:true}).count(),0);
   await p.getByRole('button',{name:'Close class record'}).click();
@@ -73,7 +94,7 @@ const dir=process.env.RF_PHASE2_SCREENSHOTS;
  }
  stage='delegated isolation';{
  let school=model.schoolSetLeadership(fixture(),'DEMO-T001','hod','English',new Date(NOW));school=model.schoolSetDelegation(school,null,{staffId:'DEMO-T001',role:'business',scope:'',start:DAY,end:DAY,grants:[]},new Date(NOW));
- const c=await browser.newContext(),p=await c.newPage();monitor(p);await p.clock.setFixedTime(new Date(NOW));await p.goto(url+'school-sandbox.html?view=rehearsal');await p.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key:KEY,raw:model.encodeSchool(school)});await p.reload();await p.locator('#login select').selectOption('DEMO-T001');await p.locator('#login button:not([type=button])').click();await p.locator('[data-act=enter-delegated]').click();await p.locator('[data-school-p2-page=classes]').click();assert.equal(await p.locator('[data-school-p2-page=students]').count(),0);await p.locator('[data-rfw-filter=subject]').selectOption('Mathematics');await p.locator('[data-rfw-class]').first().click();assert.equal(await p.getByRole('tab',{name:'Students',exact:true}).count(),0);await c.close();
+ const c=await browser.newContext(),p=await c.newPage();monitor(p);await p.clock.setFixedTime(new Date(NOW));await p.goto(url+'school-sandbox.html?view=rehearsal');await p.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key:KEY,raw:model.encodeSchool(school)});await p.reload();await p.locator('#login select').selectOption('DEMO-T001');await p.locator('#login button:not([type=button])').click();await p.locator('[data-act=enter-delegated]').click();await p.locator('[data-school-p2-page=classes]').click();assert.equal(await p.locator('[data-school-p2-page=students]').count(),0);await p.locator('[data-rfw-query]').fill('Mathematics');await p.locator('[data-rfw-open-record]').first().click();assert.equal(await p.getByRole('tab',{name:'Students',exact:true}).count(),0);await c.close();
  }
  assert.deepEqual(errors,[]);console.log('PASS Phase 2 browser review: 13 legacy identities, seven imported contexts, delegated isolation, scoped profiles/rosters, timetable week/filter/date controls, responsive themes and read-only snapshots.');
  }catch(e){console.error('Failed Phase 2 stage:',stage);throw e}finally{if(browser)await browser.close();await new Promise(r=>server.close(r))}

@@ -164,17 +164,20 @@ body[data-theme="Dark"] .rf-modern-page[data-rf-modern="timetable"] .rf-timetabl
  .rf-attendance-rail-header > :is(.rf-example1-hero-main,.rf-ui-header-copy,.rf-attendance-rail-copy) {padding:9px 10px}
 }
 
-.rf-class-filters summary {min-height:32px;cursor:pointer;color:var(--sf-ink);font-weight:650}
-.rf-class-filters .rfsf-filters {margin-top:8px}
 .rf-class-workspace .rfsf-intro:not(:has(h2,button)) {display:none}
 .rf-class-results {display:grid;gap:12px;min-width:0}
+.rf-class-results:empty {display:none}
+.rf-class-result {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:stretch}
+.rf-class-result .rf-class-record-button {min-width:44px}
+.rf-class-action-options {display:grid;gap:8px}
+.rf-class-action-options .rf-ui-button {text-align:left}
+.rf-class-actions .rf-ui-footer button {width:100%}
+.rf-class-action-status {margin:0}
+.rf-class-action-status:empty {display:none}
 .rf-class-workspace .rf-class-record {width:min(680px,calc(100% - 24px))}
 .rf-class-record .rfstu-section-nav {grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr))}
 .rf-class-record .rfstu-section-nav .rfsf-button {justify-content:flex-start}
 .rf-class-record #rfw-panel {padding:14px}
-@media (max-width:480px) {
- .rf-class-workspace .rfstu-search-row {grid-template-columns:1fr}
-}
 @media print {
  body:has(.rf-class-record[open]) :is(.content-shell,.content-shell>main,#app) {height:auto;overflow:visible}
  .rf-class-workspace .rf-class-record[open] {position:static;width:100%;max-height:none;overflow:visible;padding:0;border:0;box-shadow:none}
