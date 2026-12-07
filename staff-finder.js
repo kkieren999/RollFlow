@@ -200,7 +200,12 @@ function connect(document,get){
   for(const pick of root.querySelectorAll('[data-rfsf-pick]'))pick.setAttribute('aria-pressed',String(pick.dataset.rfsfPick===student.id));
   if(selector)focus(selector,root);
  };
- const choose=(c,root,id)=>{
+ const choose=(c,root,id,trigger)=>{
+  const preferred=c.vm.preferredStudentAction?.(id);
+  if(preferred){
+   trigger.focus({preventScroll:true});
+   if(c.action(preferred,id,id)===true)return;
+  }
   c.state.selected=id;c.state.tab='overview';c.state.day=c.vm.today;c.state.week=false;
   updateProfile(c,root,'[data-rfsf-back]');
  };
@@ -251,7 +256,7 @@ function connect(document,get){
  document.addEventListener('click',e=>{
   const b=e.target.closest?.('[data-rfsf-pick],[data-rfsf-back],[data-rfsf-tab],button[data-rfsf-mode],[data-rfsf-more],[data-rfsf-clear],[data-rfsf-action],[data-rfstu-issue],[data-rfstu-pass-close],[data-rfsf-range],[data-rfsf-today]'),c=b&&context(e);if(!c)return;
   e.preventDefault();e.stopImmediatePropagation();const s=c.state,d=b.dataset,root=rootOf(b);
-  if(d.rfsfPick){if(c.vm.entries.some(p=>p.id===d.rfsfPick))choose(c,root,d.rfsfPick);return}
+  if(d.rfsfPick){if(c.vm.entries.some(p=>p.id===d.rfsfPick))choose(c,root,d.rfsfPick,b);return}
   if(b.hasAttribute('data-rfsf-back')){dismiss(c,root);return}
   if(b.hasAttribute('data-rfstu-pass-close')){
    const pass=b.closest('.rfstu-pass-modal');
@@ -272,7 +277,7 @@ function connect(document,get){
   }
  },true);
  document.addEventListener('keydown',e=>{
-  if(e.target.matches?.('[data-rfsf-query]')&&e.key==='Enter'){const c=context(e),rows=c?matches(c.vm,c.state):[];if(rows.length===1){e.preventDefault();choose(c,rootOf(e.target),rows[0].id);return}}
+  if(e.target.matches?.('[data-rfsf-query]')&&e.key==='Enter'){const c=context(e),rows=c?matches(c.vm,c.state):[];if(rows.length===1){e.preventDefault();choose(c,rootOf(e.target),rows[0].id,e.target);return}}
   const b=e.target.closest?.('[data-rfsf-tab]'),c=b&&context(e);if(!c||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
   e.preventDefault();const tabs=availableTabs(c.vm);const i=tabs.findIndex(([k])=>k===b.dataset.rfsfTab),j=e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(['ArrowDown','ArrowRight'].includes(e.key)?1:-1)+tabs.length)%tabs.length;c.state.tab=tabs[j][0];updateProfile(c,rootOf(b),'[data-rfsf-tab="'+c.state.tab+'"]');
  },true);

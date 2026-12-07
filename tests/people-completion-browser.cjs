@@ -37,6 +37,23 @@ const M=require('../school-sandbox.js'),{fixture,KEY,DAY,NOW}=require('./admin-d
  const reviewStudent=async(p,label)=>{
   await p.locator('.rf-student-finder [data-rfsf-filter=status]').selectOption('any');if(!await p.locator('[data-rfsf-pick]').count())return;
   const id=await p.locator('[data-rfsf-pick]').first().getAttribute('data-rfsf-pick');await p.locator('[data-rfsf-query]').fill(id);await p.locator('[data-rfsf-pick]').first().click();
+  const teachingTools=p.getByRole('dialog',{name:'Student teaching tools'});
+  if(label==='teacher'&&await teachingTools.count()){
+   await teachingTools.getByRole('button',{name:'Student details'}).click();
+   assert(!await p.locator('#review-dialog').innerText().then(t=>t.includes('confidential note')));
+   await p.keyboard.press('Escape');
+   await teachingTools.getByRole('button',{name:'Class Percentage of Attendance'}).click();
+   assert.match(await p.locator('#review-dialog').innerText(),/Attendance breakdown/);
+   await p.keyboard.press('Escape');
+   await p.setViewportSize({width:390,height:844});await fit(p);
+   assert(await teachingTools.locator('.drawer').evaluate(el=>{
+    const box=el.getBoundingClientRect();
+    return box.left>=0&&box.right<=innerWidth&&box.top>=0&&box.bottom<=innerHeight;
+   }),'Teaching tools fit a narrow screen');
+   await p.keyboard.press('Escape');assert.equal(await p.locator('[data-rfsf-query]').inputValue(),id);
+   await p.setViewportSize({width:1440,height:1000});
+   return;
+  }
   await p.getByRole('tab',{name:'Activity History',exact:true}).click();assert(!await p.locator('#rfsf-tabpanel').innerText().then(t=>t.includes('confidential note')));
   for(const [tab,action]of [['Attendance','student-attendance'],['Movements','student-movements'],['Support & Actions','student-support']])if(await p.getByRole('tab',{name:tab,exact:true}).count()){
    await p.getByRole('tab',{name:tab,exact:true}).click();const b=p.locator('[data-rfsf-action='+action+']');if(await b.count()){await b.click();const search=p.locator(label==='teacher'&&action==='student-attendance'?'#rf-overview-query':'[data-service-filter=query]');await search.waitFor();assert.equal(await search.inputValue(),id);if(label==='teacher'&&action==='student-attendance')assert.match(await p.locator('.page-bar h1').innerText(),/Attendance/);await p.locator('[data-people-return]').click();assert.equal(await p.locator('[data-rfsf-profile]').getAttribute('data-rfsf-profile'),id)}

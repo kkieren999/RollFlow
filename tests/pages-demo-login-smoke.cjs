@@ -152,7 +152,14 @@ async function test() {
     // Student timetable uses the selected weekday, including recurring Sarah classes.
     await openRoute(page,'data-nav','search');
     await page.locator('#studentQuery').fill('S7001');
-    await page.locator('[data-rfsf-pick="S7001"]').first().click();await page.locator('[data-rfsf-action="teaching-tools"]').click();
+    await page.locator('[data-rfsf-pick="S7001"]').first().click();
+    await page.getByRole('dialog',{name:'Student teaching tools'}).waitFor();
+    const toolsCard=page.getByRole('dialog',{name:'Student teaching tools'});
+    assert.equal(await page.locator('[data-rfstu-modal]').count(),0,'Teacher opens teaching tools directly');
+    assert(await toolsCard.evaluate(el=>{
+      const box=el.querySelector('.drawer').getBoundingClientRect();
+      return el.matches(':modal')&&Math.abs(box.left+box.width/2-innerWidth/2)<2&&Math.abs(box.top+box.height/2-innerHeight/2)<2;
+    }),'Teaching tools card is centred in the modal');
     await page.locator('[data-action="showTimetable"]').click();
     assert.equal(await page.locator('[data-rf-student-day]').count(),5);
     for(const day of ['Monday','Tuesday','Wednesday','Thursday','Friday']){
@@ -160,17 +167,24 @@ async function test() {
       assert.equal(await page.locator('[data-rf-student-day][aria-pressed="true"]').getAttribute('data-rf-student-day'),day);
       assert.equal(await page.locator('#rf-student-day-lessons').getAttribute('aria-label'),day+' lessons');
     }
-    await page.locator('#modal [data-action="closeModal"]').first().click();
-    await page.locator('#overlay [data-action="closeDrawer"]').first().click();
+    await page.keyboard.press('Escape');
+    await page.locator('#modal').waitFor({state:'detached'});
+    assert(await toolsCard.isVisible(),'Escape closes the timetable before the teaching tools card');
+    await page.keyboard.press('Escape');
+    await toolsCard.waitFor({state:'detached'});
+    assert.equal(await page.locator('#studentQuery').inputValue(),'S7001');
+    assert(await page.locator('[data-rfsf-pick="S7001"]').first().evaluate(el=>el===document.activeElement),'Closing the card restores focus to the result');
 
     // Student action controls and cross-role local referral flow.
     await openRoute(page,'data-nav','search');
     await page.locator('#studentQuery').fill('S7001');
-    await page.locator('[data-rfsf-pick="S7001"]').first().click();await page.locator('[data-rfsf-action="teaching-tools"]').click();
+    await page.locator('[data-rfsf-pick="S7001"]').first().click();
+    await page.getByRole('dialog',{name:'Student teaching tools'}).waitFor();
     await page.locator('[data-rf-student-action="details"]').click();
     assert.equal(await page.locator('.rf-student-profile-grid dt').count(),28);
     assert.match(await page.locator('.rf-student-profile-grid').innerText(),/PIN #\s+Restricted/);
-    await page.locator('#review-dialog [data-review-close]').first().click();
+    await page.keyboard.press('Escape');
+    await page.locator('#review-dialog').waitFor({state:'detached'});
     await page.locator('[data-rf-student-action="attendance"]').click();
     assert.match(await page.locator('#review-dialog').innerText(),/Last 8 months/);
     assert.match(await page.locator('#review-dialog').innerText(),/Attendance breakdown/);
@@ -181,6 +195,11 @@ async function test() {
     assert(await page.locator('#rf-student-incident-form [name="time"]').isVisible());
     assert.equal(await page.locator('#rf-student-incident-form [name="type"],#rf-student-incident-form [name="response"]').count(),0,'Quick late arrival uses scheduled class and arrival time');
     await page.locator('#review-dialog [data-review-close]').first().click();
+    await page.locator('#overlay [data-action="createPass"]').click();
+    const toolsPassDialog=page.getByRole('dialog',{name:'Issue movement pass'});
+    assert(await toolsPassDialog.locator('select option').count()>0,'The pass form lists available destinations');
+    await toolsPassDialog.getByRole('button',{name:'Cancel',exact:true}).click();
+    await toolsPassDialog.waitFor({state:'detached'});
     await page.locator('#overlay [data-action="closeDrawer"]').click();
     await openRoute(page,'data-nav','student-support');
     await page.locator('#rf-support-search').fill('S7001');
@@ -206,7 +225,8 @@ async function test() {
     await logIn(page,'swilliams','swilliams');
     await openRoute(page,'data-nav','search');
     await page.locator('#studentQuery').fill('S7001');
-    await page.locator('[data-rfsf-pick="S7001"]').first().click();await page.locator('[data-rfsf-action="teaching-tools"]').click();
+    await page.locator('[data-rfsf-pick="S7001"]').first().click();
+    await page.getByRole('dialog',{name:'Student teaching tools'}).waitFor();
     await page.locator('[data-rf-classroom-picker]').click();
     assert.equal(await page.locator('#review-dialog [data-rf-student-action="uniform"]').count(),0);
     await page.getByRole('button',{name:'Classroom follow-up',exact:false}).click();

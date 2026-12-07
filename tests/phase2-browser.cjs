@@ -23,10 +23,19 @@ const dir=process.env.RF_PHASE2_SCREENSHOTS;
     if(kind==='staff')await p.locator('[data-rfsf-summary=active]').click();
     else await p.locator('.rf-student-finder [data-rfsf-filter=status]').selectOption('any');
     if(await p.locator('[data-rfsf-pick]').count()){
-     await p.locator('[data-rfsf-pick]').first().click();await p.getByRole('tab',{name:'Timetable',exact:true}).click();await p.getByRole('tab',{name:'Timetable',exact:true}).press('Home');
-     assert.equal(await p.getByRole('tab',{name:'Overview',exact:true}).getAttribute('aria-selected'),'true');
-     if(id!=='admin')assert.equal(await p.getByRole('tab',{name:'Account',exact:true}).count(),0,'Read-only directory cannot expose account management');
-     if(kind==='students')await p.getByRole('button',{name:'Close student record'}).click();
+     await p.locator('[data-rfsf-pick]').first().click();
+     const teachingTools=p.getByRole('dialog',{name:'Student teaching tools'});
+     if(kind==='students'&&attr==='data-nav'&&await teachingTools.count()){
+      await teachingTools.getByRole('button',{name:'Student timetable'}).click();
+      await p.getByRole('dialog',{name:'Student timetable'}).waitFor();
+      await p.keyboard.press('Escape');
+      await teachingTools.getByRole('button',{name:'Close',exact:true}).click();
+     }else{
+      await p.getByRole('tab',{name:'Timetable',exact:true}).click();await p.getByRole('tab',{name:'Timetable',exact:true}).press('Home');
+      assert.equal(await p.getByRole('tab',{name:'Overview',exact:true}).getAttribute('aria-selected'),'true');
+      if(id!=='admin')assert.equal(await p.getByRole('tab',{name:'Account',exact:true}).count(),0,'Read-only directory cannot expose account management');
+      if(kind==='students')await p.getByRole('button',{name:'Close student record'}).click();
+     }
     }
    }
    await fit(p,id+' '+kind);
