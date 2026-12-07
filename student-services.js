@@ -556,12 +556,18 @@ function mountSupport(root,get,save,{settings=false,initialStudent='',initialOpe
  const button=(label,attrs='',primary=false)=>'<button type="button" class="rf-ui-button'+(primary?' rf-ui-button--primary':'')+'" '+attrs+'>'+esc(label)+'</button>';
  const option=(value,label,selected=false)=>'<option value="'+esc(value)+'"'+(selected?' selected':'')+'>'+esc(label)+'</option>';
  const header=(title,action='')=>'<header class="rf-support-inbox-head"><'+(settings?'h2':'h1')+'>'+title+'</'+(settings?'h2':'h1')+'>'+action+'</header>';
+ const portalHeading=settings?null:root.closest('.content-shell')?.querySelector(':scope > .rf-workspace-heading');
+ const portalActions=portalHeading?.querySelector('.page-right');
+ const actions=(vm.canSubmit?button('New request','data-support-new',true):'')+(vm.manage?button('Request types','data-support-configure'):'');
+ if(portalActions){
+  portalHeading.querySelector('h1').textContent='Student Support';
+  portalActions.insertAdjacentHTML('beforeend',actions);
+ }
  pane.innerHTML=settings?header('Support request types',button('Manage request types','data-support-configure',true)):
-  header('Student Support',(vm.canSubmit?button('New request','data-support-new',true):'')+(vm.manage?button('Request types','data-support-configure'):''))+
+  (portalActions?'':header('Student Support',actions))+
   '<div class="rf-support-inbox-filters"><div role="group" aria-label="Request list">'+(vm.canSubmit?button('My requests','data-support-list="mine"'):'')+(vm.hasQueue?button('Team queue','data-support-list="team"'):'')+
   (vm.canSubmit||vm.hasQueue?button('Closed','data-support-list="closed"'):'')+'</div><label>Find a request<input type="search" data-support-query placeholder="Student or request type"></label></div><div data-support-rows></div>';
  root.prepend(pane);
- if(!settings)root.closest('.content-shell')?.querySelector(':scope > .page-bar')?.remove();
  const dialog=document.createElement('dialog');
  dialog.className='rf-ui-dialog rf-support-request-dialog';dialog.setAttribute('aria-labelledby','rf-support-dialog-title');
  pane.append(dialog);
@@ -613,7 +619,7 @@ function mountSupport(root,get,save,{settings=false,initialStudent='',initialOpe
    '<label><input type="checkbox" name="requireContext" '+(t?.requireContext?'checked':'')+'> Require request context</label><label><input type="checkbox" name="requireDate" '+(t?.requireDate?'checked':'')+(t?.assessment?' disabled':'')+'> Require a date</label>'+
    (t?.active?button('Archive type','data-support-archive'):'')+footer(t&&!t.active?'Save and restore type':'Save request type')+'</form>');
  }
- pane.addEventListener('click',event=>{
+ function handleClick(event){
   const b=event.target.closest('button');if(!b)return;const next=get();if(!next)return;
   if(b.matches('[data-support-close]'))dialog.close();
   if(b.matches('[data-support-new]')&&next.canSubmit)newRequest(next);
@@ -624,7 +630,9 @@ function mountSupport(root,get,save,{settings=false,initialStudent='',initialOpe
    try{save('configure',{id:dialog.querySelector('[name=id]').value,archive:true});settingsForm(get());paint()}
    catch(error){dialog.querySelector('[data-support-message]').textContent=error.message}
   }
- });
+ }
+ pane.addEventListener('click',handleClick);
+ portalActions?.addEventListener('click',handleClick);
  pane.addEventListener('input',event=>{if(event.target.matches('[data-support-query]')){query=event.target.value;paint()}});
  pane.addEventListener('change',event=>{
   const next=get();if(!next)return;

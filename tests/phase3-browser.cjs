@@ -61,6 +61,13 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
   const signOut=async()=>{await page.locator('.rf-compact-account summary').click();await page.getByRole('button',{name:'Sign out',exact:true}).click()};
   const openSupport=()=>page.locator('.nav-primary [data-rf-module=student-support]').first().click();
   await signIn('teacher');await openSupport();
+  const supportNav=page.getByRole('navigation',{name:'Student Support sections'});
+  const heading=page.locator('.content-shell > .rf-workspace-heading');
+  assert.deepEqual(await supportNav.getByRole('button').allTextContents(),['Student Support','Learning Observations','Student Referrals','My Follow-ups']);
+  assert.equal(await heading.getByRole('heading',{level:1}).innerText(),'Student Support');
+  assert(await supportNav.evaluate(nav=>nav.nextElementSibling?.matches('.rf-workspace-heading')),'Support navigation sits immediately above the shared page heading');
+  assert(await heading.getByRole('button',{name:'New request',exact:true}).isVisible());
+
   assert.equal(await page.locator('[data-support-configure]').count(),0);
   await page.locator('[data-support-new]').click();
   const dialog=page.locator('.rf-support-request-dialog');
