@@ -203,6 +203,7 @@ async function imported(browser,url,watch){
     await page.goto(url+'school-sandbox.html?view=rehearsal');const sign=page.locator('#login select[name=staff_id]');await pick(sign,'DEMO-T3','DEMO-T003');
     await page.getByRole('button',{name:'Open fictional staff dashboard'}).click();
     await page.locator('[data-staff-page="support"]').click();
+    await page.locator('.rf-support-existing > summary').click();
     const student=page.locator('#support select[name=student]');await search(student,'');
     assert((await rows(student).allTextContents()).every(t=>!t.includes('DEMO-S003')),'Other class student not exposed');
     await search(student,'DEMO-S003');assert.equal(await rows(student).count(),0);
@@ -216,7 +217,7 @@ async function imported(browser,url,watch){
     const movement=page.locator('#movement select[name=student]');await pick(movement,'DEMO-S001','DEMO-S001');
     await page.locator('#movement select[name=destination]').selectOption('Library');
     await page.getByRole('dialog',{name:'Issue a pass'}).getByRole('button',{name:'Issue pass',exact:true}).click();assert((await snapshot(page)).movements.some(r=>r.studentId==='DEMO-S001'&&r.staffId==='DEMO-T003'));
-    await page.goto(url+'school-sandbox.html?view=student-actions');await page.locator('.case-detail summary').first().click();
+    await page.goto(url+'school-sandbox.html?view=student-actions');await page.getByText('Existing records & tools',{exact:true}).click();await page.locator('.case-detail summary').first().click();
     const owner=page.locator('select[data-smart-select=staff][name=owner]').first();await search(owner,'DEMO-T2');assert.equal(await rows(owner).count(),1);await rows(owner).click();
     assert.equal(await owner.inputValue(),'DEMO-T002');await page.getByRole('button',{name:'Assign case owner'}).click();
     assert((await snapshot(page)).support.some(r=>r.ownerId==='DEMO-T002'));

@@ -202,6 +202,7 @@ async function test() {
     await toolsPassDialog.waitFor({state:'detached'});
     await page.locator('#overlay [data-action="closeDrawer"]').click();
     await openRoute(page,'data-nav','student-support');
+    await page.getByText('Existing records & tools',{exact:true}).click();
     await page.locator('#rf-support-search').fill('S7001');
     await page.locator('[data-rf-support-select="S7001"]').click();
     await page.locator('[data-rf-support-action="support"][data-rf-support-type="Behaviour support"]').click();
@@ -238,7 +239,7 @@ async function test() {
     // Newly approved classroom modules and local teacher tools.
     for(const route of ['attendance-overview','student-support','follow-ups']){
       await openRoute(page,'data-nav',''+route+'');
-      assert(await page.locator('.rf-module-root').isVisible(),'Module failed to render: '+route);
+      assert(await page.locator(route==='student-support'?'[data-rf-support-inbox]':'.rf-module-root').isVisible(),'Module failed to render: '+route);
     }
     await openRoute(page,'data-nav','classroom-management');
     const classroomDialog=page.getByRole('dialog',{name:'Classroom Management'});

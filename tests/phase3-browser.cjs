@@ -15,7 +15,7 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
  await tab(p,'classroom','seating').click();await p.waitForFunction(()=>document.activeElement?.getAttribute('data-service-tab')==='seating');await p.getByRole('region',{name:'Seating plan; scroll horizontally to review all seats',exact:true}).focus();assert.equal(await p.evaluate(()=>document.activeElement.getAttribute('role')),'region');const seats=p.locator('[data-service-seat]'),before=await seats.evaluateAll(xs=>xs.map(x=>x.dataset.serviceSeat));await seats.nth(0).click();await seats.nth(1).click();await p.locator('[data-service-columns]').selectOption('4');await p.locator('[data-service-seat-save]').click();const saved=await p.evaluate(key=>JSON.parse(localStorage.getItem(key)),KEY);assert.deepEqual(saved.seatingPlans[0].order,[before[1],before[0]]);assert.equal(saved.seatingPlans[0].columns,4);
  for(const width of [1440,820,390]){await p.setViewportSize({width,height:1000});await fit(p,'seating '+width);await capture(p,'imported-seating-'+width)}
  await p.setViewportSize({width:1440,height:1000});await tab(p,'classroom','class-lists').click();assert.match(await p.locator('[data-service-results]').innerText(),/DEMO-S001/);assert(!await p.locator('[data-service-results]').innerText().then(t=>t.includes('DEMO-S003')));
- stage='imported teacher task';await p.locator('[data-staff-page=support]').click();await p.locator('#support [name=student]').selectOption('DEMO-S001');await p.locator('#support [name=kind]').selectOption('Follow-up');await p.locator('#support [name=due]').fill(DAY);await p.locator('#support [name=note]').fill('Fictional task due today');await p.locator('#support button:not([type=button])').click();await tab(p,'support','tasks').click();assert.match(await p.locator('[data-service-results]').innerText(),/Fictional task due today/);await p.locator('[data-service-results] [data-service-action=complete-support]').click();assert.match(await p.locator('#notice').innerText(),/completed/);
+ stage='imported teacher task';await p.locator('[data-staff-page=support]').click();await p.locator('.rf-support-existing > summary').click();await p.locator('#support [name=student]').selectOption('DEMO-S001');await p.locator('#support [name=kind]').selectOption('Follow-up');await p.locator('#support [name=due]').fill(DAY);await p.locator('#support [name=note]').fill('Fictional task due today');await p.locator('#support button:not([type=button])').click();await tab(p,'support','tasks').click();assert.match(await p.locator('[data-service-results]').innerText(),/Fictional task due today/);await p.locator('[data-service-results] [data-service-action=complete-support]').click();assert.match(await p.locator('#notice').innerText(),/completed/);
  stage='imported teacher movements';await p.locator('[data-staff-page=movements]').click();await tab(p,'movements','active').click();assert.match(await p.locator('[data-service-results]').innerText(),/Toilet/);await p.locator('[data-service-action=return-pass]').click();assert.match(await p.locator('#notice').innerText(),/Pass returned/);
  await c.close();
  stage='attendance draft resume and submit';school={...fixture(),attendance:{},attendanceReceipts:{}};({c,p}=await start(school));await login(p,'DEMO-T001');await p.locator('[data-staff-page=attendance]').click();await p.locator('#roll select').first().selectOption('Present');await p.locator('[data-school-draft]').click();assert.match(await p.locator('#notice').innerText(),/draft saved/);assert.equal(await p.evaluate(key=>Object.keys(JSON.parse(localStorage.getItem(key)).attendance).length,KEY),0);
@@ -25,6 +25,71 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
  await p.locator('[data-leader-page=attendance]').click();await tab(p,'attendance','daily').click();assert.equal(await p.locator('[data-service-action=correct]').count(),0,'Primary title does not grant correction');
  for(const width of [1440,820,390]){await p.setViewportSize({width,height:1000});for(const dark of [false,true]){await p.evaluate(d=>document.documentElement.dataset.theme=d?'dark':'light',dark);await fit(p,'leadership '+width);await capture(p,'imported-leadership-'+width+'-'+(dark?'dark':'light'))}}await c.close();
  stage='delegated correction isolation';school=model.schoolSetDelegation(fixture(),null,{staffId:'DEMO-T003',role:'ylc',scope:'7',start:DAY,end:DAY,grants:['attendance.correct']},new Date(NOW));({c,p}=await start(school));await login(p,'DEMO-T003');await p.locator('[data-act=enter-delegated]').click();await p.locator('[data-school-p2-page=attendance]').click();await tab(p,'attendance','daily').click();await p.locator('[data-service-action=correct]').first().click();await p.locator('[data-school-correction] [name="mark:DEMO-S002"]').selectOption('Absent');await p.locator('[data-school-correction] [name=reason]').fill('Fictional scoped review');await p.locator('[data-school-correction] button:not([type=button])').click();assert.match(await p.locator('#notice').innerText(),/correction saved/);const after=await p.evaluate(key=>JSON.parse(localStorage.getItem(key)),KEY);assert.equal(after.attendance[own.key]['DEMO-S001'],'Present');assert.equal(after.attendance[own.key]['DEMO-S002'],'Absent');await c.close();
+ stage='imported support request configuration';
+ {
+  ({c,p}=await start(fixture(),'settings'));
+  const editor=p.locator('[data-rf-support-inbox]');
+  await editor.getByRole('button',{name:'Manage request types'}).click();
+  const dialog=p.locator('.rf-support-request-dialog');
+  await dialog.locator('[name=name]').fill('Careers and pathways');
+  await dialog.locator('[name=team]').fill('Careers team');
+  await dialog.locator('[name=recipients]').selectOption('DEMO-T002');
+  await dialog.locator('[name=requireContext]').check();
+  await dialog.getByRole('button',{name:'Save request type'}).click();
+  assert.equal(await dialog.locator('[data-support-form]:visible').count(),0);
+  const type=await p.evaluate(key=>JSON.parse(localStorage.getItem(key)).supportInbox.types.find(t=>t.name==='Careers and pathways'),KEY);
+  assert.equal(type.team,'Careers team');
+  assert.deepEqual(type.recipients,['DEMO-T002']);
+  await p.goto(url+'school-sandbox.html?view=rehearsal');
+  await login(p,'DEMO-T001');await p.locator('[data-staff-page=support]').click();
+  await p.locator('[data-support-new]').click();await dialog.locator('[name=type]').selectOption(type.id);
+  assert(await dialog.locator('[name=subject]').evaluate(el=>el.required));
+  await dialog.locator('[name=student]').selectOption('DEMO-S001');
+  await dialog.locator('[name=subject]').fill('Senior subject selection');
+  await dialog.locator('[name=note]').fill('Please check course options.');
+  await dialog.getByRole('button',{name:'Submit request'}).click();
+  assert.match(await p.locator('[data-support-rows]').innerText(),/Senior subject selection/);
+  await p.reload();await login(p,'DEMO-T001');await p.locator('[data-staff-page=support]').click();
+  assert.match(await p.locator('[data-support-rows]').innerText(),/Senior subject selection/);
+  await c.close();
+ }
+ stage='training support request handoff';
+ {
+  const context=await browser.newContext({viewport:{width:1440,height:950}}),page=await context.newPage();monitor(page);
+  await page.clock.setFixedTime(new Date(NOW));await page.goto(url);
+  const signIn=async who=>{await page.locator('#demo-username').fill(who);await page.locator('#demo-password').fill(who);await page.locator('#demo-login-form button[type=submit]').click();};
+  const signOut=async()=>{await page.locator('.rf-compact-account summary').click();await page.getByRole('button',{name:'Sign out',exact:true}).click()};
+  const openSupport=()=>page.locator('.nav-primary [data-rf-module=student-support]').first().click();
+  await signIn('teacher');await openSupport();
+  assert.equal(await page.locator('[data-support-configure]').count(),0);
+  await page.locator('[data-support-new]').click();
+  const dialog=page.locator('.rf-support-request-dialog');
+  const student=await dialog.locator('[name=student] option').nth(1).getAttribute('value');
+  await dialog.locator('[name=student]').selectOption(student);
+  await dialog.locator('[name=type]').selectOption('assessment');
+  await dialog.locator('[name=subject]').fill('Year 9 Mathematics exam');
+  await dialog.locator('[name=due]').fill('2026-12-04');
+  await dialog.locator('[name=note]').fill('Review a quieter assessment room.');
+  await dialog.getByRole('button',{name:'Submit request'}).click();
+  assert.match(await page.locator('[data-support-rows]').innerText(),/Received/);
+  await signOut();await signIn('guidance');await openSupport();
+  assert.equal(await page.locator('[data-support-case]').count(),0,'Another support team cannot see the request');
+  await signOut();await signIn('learning');await openSupport();
+  assert.equal(await page.locator('[data-support-list=team]').getAttribute('aria-pressed'),'true');
+  for(const status of ['In review','Approved','Arrangements ready']){
+   await page.locator('[data-support-case]').click();
+   await dialog.locator('[name=status]').selectOption(status);
+   await dialog.locator('[name=shared]').fill(status==='Arrangements ready'?'Room B14 has been booked.':'We are reviewing the arrangements.');
+   await dialog.locator('[name=privateNote]').fill('Private coordination notes.');
+   await dialog.getByRole('button',{name:'Save update'}).click();
+  }
+  await signOut();await signIn('teacher');await openSupport();
+  await page.locator('[data-support-case]').click();
+  assert.match(await dialog.innerText(),/Room B14 has been booked/);
+  assert.doesNotMatch(await dialog.innerText(),/Private coordination notes/);
+  await page.setViewportSize({width:390,height:950});await fit(page,'support dialog mobile');
+  await context.close();
+ }
  for(const id of ['admin','principal','deputy','hod','ylc','business','office','teacher','swilliams','learning','aide','relief','guidance']){
   stage='training services '+id;const context=await browser.newContext({viewport:{width:1440,height:1000}}),page=await context.newPage();monitor(page);await page.clock.setFixedTime(new Date(NOW));await page.goto(url);await page.locator('#demo-username').fill(id);await page.locator('#demo-password').fill(id);await page.locator('#demo-login-form button[type=submit]').click();
   const attr=id==='admin'?'data-admin-page':['teacher','swilliams'].includes(id)?'data-nav':'data-rfu-page';
@@ -73,7 +138,7 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
     await studentDetails.getByLabel('Close',{exact:true}).click();
     continue;
    }
-   const root=page.locator('[data-service-kind='+kind+']');await root.waitFor();let view=kind==='attendance'?'missing':kind==='movements'?'active':kind==='classroom'?'class-lists':'referrals';if(!await tab(page,kind,view).count())view=await root.locator('[data-service-tab]:not([data-service-tab=overview]):not([data-service-tab=workflows])').first().getAttribute('data-service-tab');if(id==='aide'&&kind==='support')assert.equal(await tab(page,kind,'referrals').count(),0,'Unassigned referral view stays hidden');await tab(page,kind,view).click();await root.locator('[data-service-results]').waitFor();await tab(page,kind,view).press('Home');assert.equal(await tab(page,kind,kind==='movements'?'active':'overview').getAttribute('aria-selected'),'true');
+   if(kind==='support')await page.locator('.rf-support-existing > summary').click();const root=page.locator('[data-service-kind='+kind+']');await root.waitFor();let view=kind==='attendance'?'missing':kind==='movements'?'active':kind==='classroom'?'class-lists':'referrals';if(!await tab(page,kind,view).count())view=await root.locator('[data-service-tab]:not([data-service-tab=overview]):not([data-service-tab=workflows])').first().getAttribute('data-service-tab');if(id==='aide'&&kind==='support')assert.equal(await tab(page,kind,'referrals').count(),0,'Unassigned referral view stays hidden');await tab(page,kind,view).click();await root.locator('[data-service-results]').waitFor();await tab(page,kind,view).press('Home');assert.equal(await tab(page,kind,kind==='movements'?'active':'overview').getAttribute('aria-selected'),'true');
    if(['teacher','hod','admin','guidance'].includes(id)){await tab(page,kind,view).click();for(const width of [1440,390]){await page.setViewportSize({width,height:1000});await fit(page,id+' '+kind);await capture(page,'training-'+id+'-'+kind+'-'+width)}await page.setViewportSize({width:1440,height:1000})}
   }
   await context.close();

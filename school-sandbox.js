@@ -649,6 +649,15 @@ function preparePublication(previous,draft,profile){
   next.alertSettings=schoolAlertSettings(previous);
   next.staff=next.staff.map(s=>{const old=oldIndex.staff.get(s.id);return old&&old.first===s.first&&old.last===s.last?{...s,active:old.active,changed:old.changed}:s});
  }
+ if(previous.supportInbox){
+  const inbox=schoolServicesUI.supportData(previous.supportInbox);
+  if(sameSchool)next.supportInbox={types:inbox.types.map(t=>({...t,recipients:t.recipients.filter(sameStaff)})),requests:[]};
+  for(const record of inbox.requests){
+   if(sameSchool&&sameStudent(record.student)&&sameStaff(record.createdBy))
+    next.supportInbox.requests.push({...record,recipients:record.recipients.filter(sameStaff)});
+   else next.archivedOperations.push({kind:'support-request',schoolProfile:oldProfile||null,record});
+  }
+ }
  // Preserve only compatible additional role assignments; retain history even when archived.
  const updatedIndex={...index,staff:new Map(next.staff.map(s=>[s.id,s]))};
  for(const a of previous.delegations||[]){if(sameSchool&&sameStaff(a.staffId)&&schoolDelegationValid(next,a,updatedIndex))next.delegations.push(a);else next.archivedOperations.push({kind:"delegation",schoolProfile:oldProfile||null,record:a})}
@@ -1983,6 +1992,31 @@ renderWorkspace=function(){
 const schoolServices=window.RollFlowStudentServices;
 let schoolP3States={},schoolP3Stamp='',schoolP3Correction='',schoolR4Case='',schoolR4Prepare=null,schoolR4Return=null;
 function schoolP3Reset(){schoolP3States={};schoolP3Correction='';schoolR4Case='';schoolR4Prepare=null;schoolR4Return=null}
+function schoolSupportAccess(){
+ const {actor,mode}=schoolP3Options(),index=schoolIndex(model),today=schoolToday();
+ const leadership=mode==='leadership'?schoolLeadershipScope(model,actor,index):null;
+ const ids=mode==='teacher'?schoolStaffScope(model,actor,index).students:leadership?.sections.has('support')?leadership.students:new Set();
+ return {actor,teacher:mode==='teacher',canSubmit:ids.size>0,scope:leadership?.students??null,
+  students:model.students.filter(p=>ids.has(p.id)).map(p=>({id:p.id,name:p.first+' '+p.last})),
+  manage:mode==='admin'||mode==='leadership'&&['principal','deputy'].includes(leadership?.assignment.role),today,
+  staff:model.staff.filter(p=>p.active).map(p=>({id:p.id,name:p.first+' '+p.last})),
+  studentName:id=>{const p=index.students.get(id);return p?p.first+' '+p.last:'Archived student'}
+ };
+}
+function schoolMountSupport(root,settings=false){
+ const stamp=JSON.stringify([session,schoolP3Options().mode,delegationId]);
+ const getAccess=()=>model&&!schoolPersonalPage&&JSON.stringify([session,schoolP3Options().mode,delegationId])===stamp
+  &&(settings?schoolP5Kind()==='settings':schoolP3Kind()==='support')&&schoolP3Options().mode!=='delegated'?schoolSupportAccess():null;
+ const read=()=>schoolServices.supportData(model.supportInbox);
+ const get=()=>{const access=getAccess();return access?schoolServices.supportWorkspace(read(),access):null};
+ const save=(action,fields)=>{
+  checkCurrent();
+  const access=getAccess();if(!access)fail('Student Support is unavailable in this workspace.');
+  const inbox=schoolServices.supportMutation(read(),{...access,id:crypto.randomUUID(),now:new Date().toISOString()},action,fields);
+  persist({...model,supportInbox:inbox});
+ };
+ schoolServices.mountSupport(root,get,save,{settings});
+}
 function schoolP3Options(){return {actor:session||null,mode:!session?'admin':delegationMode?'delegated':leaderMode&&schoolLeadershipAssignment(model,session)?'leadership':'teacher',delegationId}}
 function schoolP3Kind(){const page=schoolP2Page();return ({attendance:'attendance',movements:'movements',support:'support','student-actions':'support','classroom-management':'classroom'})[page]||''}
 function schoolP3VM(kind=schoolP3Kind()){return model&&kind?schoolServiceProjection(model,kind,schoolP3Options()):null}
@@ -2080,7 +2114,10 @@ renderWorkspace=function(){
   if(draft)for(const select of roll.querySelectorAll('select'))if(!select.value&&draft.marks[select.name])select.value=draft.marks[select.name];
   roll.insertAdjacentHTML('beforeend','<button type="button" class="secondary" data-school-draft>Save attendance draft</button>'+(draft?'<p>Saved draft · official attendance has not been submitted.</p>':''));
  }
- schoolServices.enhance(root,vm,schoolP3State(kind));
+ const serviceState=schoolP3State(kind);
+ schoolServices.enhance(root,vm,serviceState);
+ if(kind==='support'&&!delegationMode){schoolServices.supportLegacyTools(root,serviceState,serviceState.tab!=='overview');schoolMountSupport(root)}
+
 };
 
 let schoolP4States={},schoolP4Stamp='';
@@ -2183,6 +2220,7 @@ renderWorkspace=function(){
  else if(kind==='settings'||kind==='audit')app.innerHTML=(app.querySelector('#notice')?.outerHTML||'')+(kind==='settings'?schoolP5Settings():schoolP5Guide(kind));
  else if(['timetable','roles','leadership'].includes(kind))app.insertAdjacentHTML('beforeend',schoolP5Guide(kind));
  schoolServices.enhance(app,vm,schoolP5State(kind));
+ if(kind==='settings')schoolMountSupport(app,true);
 };
 
 let schoolPeopleReturn=null;
