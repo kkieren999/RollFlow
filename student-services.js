@@ -174,7 +174,7 @@ function movementChrome(vm,s){
  if(!movementTabs.some(([id])=>id===s.tab))s.tab='active';
  const showIssue=vm.movementWorkspace.canIssue;
  return '<section class="rf-service-bar rf-movement-chrome"><div class="rf-brand-panel"><header class="rf-movements-hero rf-brand-hero"><h1>↔ Student Movements</h1>'+
-  (showIssue?'<button type="button" class="rf-movement-issue" data-movement-issue aria-controls="rf-service-workflow-panel" aria-expanded="'+Boolean(s.movementIssueOpen)+'">'+(s.movementIssueOpen?'Close pass form':'+ Issue pass')+'</button>':'')+
+  (showIssue?'<button type="button" class="rf-movement-issue" data-movement-issue aria-haspopup="dialog" aria-controls="rf-service-workflow-panel" aria-expanded="'+Boolean(s.movementIssueOpen)+'">+ Issue pass</button>':'')+
   '</header></div>'+movementTabMarkup(s)+'</section><section id="rf-service-panel" class="rf-service-results rf-movement-results" role="tabpanel" aria-labelledby="rf-service-tab-'+s.tab+'">'+
   movementControls(vm,s)+'<div data-service-results>'+movementResult(vm,s)+'</div></section>';
 }
@@ -185,7 +185,39 @@ function movementEditors(workflow,wrapper,s){
  workflow.replaceChildren(...(issue?[issue]:[]));
  workflow.removeAttribute('role');
  workflow.removeAttribute('aria-labelledby');
- workflow.classList.add('rf-movement-editor');
+ workflow.classList.add('rf-movement-editor','rf-ui-dialog','rf-ui-stack');
+ workflow.setAttribute('aria-labelledby','rf-movement-issue-title');
+ workflow.insertAdjacentHTML('afterbegin','<header class="rf-ui-header"><span class="rf-ui-icon" aria-hidden="true">↔</span><div class="rf-ui-header-copy"><h2 id="rf-movement-issue-title" tabindex="-1">Issue a pass</h2></div><button type="button" class="rf-ui-close" aria-label="Close" data-movement-close>×</button></header>');
+ if(issue){
+  const form=issue.querySelector('form');
+  const submit=issue.querySelector('button[type=submit],#movement button:not([type]),#movementIssueButton');
+  if(form){
+   issue.querySelector('h2')?.remove();
+   form.classList.add('rf-ui-stack');
+   for(const label of form.querySelectorAll('label'))label.classList.add('rf-ui-field');
+  }
+  const host=form||workflow;
+  host.insertAdjacentHTML('beforeend','<p class="rf-movement-message" role="alert" data-movement-message></p><footer class="rf-ui-footer"><button type="button" class="rf-ui-button" data-movement-close>Cancel</button></footer>');
+  if(submit){
+   submit.classList.remove('btn','green');
+   submit.classList.add('rf-ui-button','rf-ui-button--primary');
+   host.querySelector('.rf-ui-footer').append(submit);
+  }
+ }
+ function dismiss(){
+  s.movementIssueOpen=false;
+  workflow.close();
+  const trigger=wrapper.querySelector('[data-movement-issue]');
+  trigger?.setAttribute('aria-expanded','false');
+  trigger?.focus({preventScroll:true});
+ }
+ workflow.addEventListener('click',event=>{
+  if(event.target.closest('[data-movement-close]'))dismiss();
+ });
+ workflow.addEventListener('cancel',event=>{
+  event.preventDefault();
+  dismiss();
+ });
  if(day){
   const review=workflow.ownerDocument.createElement('details');
   review.className='rf-service-results rf-movement-day';
@@ -201,8 +233,11 @@ function movementEditors(workflow,wrapper,s){
 }
 function showMovementEditors(wrapper,flow,s){
  const results=wrapper.querySelector('#rf-service-panel');
- results.before(flow);
- flow.hidden=!s.movementIssueOpen;
+ if(!flow.isConnected)wrapper.append(flow);
+ if(s.movementIssueOpen&&!flow.open){
+  flow.showModal();
+  (flow.querySelector('#movementStudentSearch')||flow.querySelector('#rf-movement-issue-title')).focus({preventScroll:true});
+ }
  for(const [selector,tab] of [['[data-movement-day]','history'],['[data-movement-destination-editor]','destinations']]){
   const editor=wrapper.querySelector(selector);
   if(editor){editor.hidden=s.tab!==tab;results.append(editor)}
@@ -240,16 +275,18 @@ function chrome(vm,s){
 function enhance(root,vm,s){
  if(!root||!vm||root.querySelector(':scope > .rf-service-workspace'))return;
  const wrapper=document.createElement('div');wrapper.className='rf-service-workspace';wrapper.dataset.serviceKind=vm.kind;
- const workflow=document.createElement('div');workflow.dataset.serviceWorkflow='';workflow.id='rf-service-workflow-panel';workflow.setAttribute('role','tabpanel');workflow.setAttribute('aria-labelledby','rf-service-tab-'+s.tab);const notices=[];while(root.firstChild){const node=root.firstChild;if(node.nodeType===1&&(node.id==='notice'||node.matches('p.v31-message,p[role=alert],p[role=status]'))){notices.push(node);root.removeChild(node)}else workflow.append(node)}
+ const workflow=document.createElement(vm.movementWorkspace?'dialog':'div');workflow.dataset.serviceWorkflow='';workflow.id='rf-service-workflow-panel';workflow.setAttribute('role','tabpanel');workflow.setAttribute('aria-labelledby','rf-service-tab-'+s.tab);const notices=[];while(root.firstChild){const node=root.firstChild;if(node.nodeType===1&&(node.id==='notice'||node.matches('p.v31-message,p[role=alert],p[role=status]'))){notices.push(node);root.removeChild(node)}else workflow.append(node)}
  for(const panel of workflow.querySelectorAll(':scope > .panel,:scope > .v31-panel')){const heading=panel.firstElementChild;if(panel.children.length===1&&heading?.matches('h1,h2')&&!heading.id&&!panel.id&&panel.textContent.trim()===heading.textContent.trim())panel.remove()}
  UI.enhanceEditor(workflow,{kind:vm.kind});
+ if(vm.movementWorkspace&&!vm.movementWorkspace.canIssue)s.movementIssueOpen=false;
  wrapper.innerHTML=chrome(vm,s);
  if(vm.movementWorkspace){
   wrapper.firstElementChild.after(...notices);
   root.closest('.content-shell')?.querySelector(':scope > .page-bar')?.remove();
-  wrapper.classList.add('rf-movement-workspace');movementEditors(workflow,wrapper,s);showMovementEditors(wrapper,workflow,s)}
+  wrapper.classList.add('rf-movement-workspace');movementEditors(workflow,wrapper,s);wrapper.append(workflow)}
  else{for(const node of notices)wrapper.prepend(node);workflow.hidden=!['overview','workflows'].includes(s.tab);wrapper.append(workflow)}
  root.append(wrapper);
+ if(vm.movementWorkspace)showMovementEditors(wrapper,workflow,s);
 }
 function connect(document,get){
  const host=el=>el.closest?.('[data-service-kind]'),context=el=>{const h=host(el);const c=h&&get(h.dataset.serviceKind);return c?{...c,host:h}:null};
@@ -287,9 +324,10 @@ function connect(document,get){
   const b=e.target.closest?.('[data-movement-issue],[data-movement-exceptions],[data-report-period],[data-service-tab],[data-service-clear],[data-service-more],[data-service-action],[data-service-seat],[data-service-seat-save],[data-service-seat-reset],[data-service-download],[data-service-metric],[data-service-quick],[data-service-profile],[data-service-print]'),c=b&&context(b);if(!c)return;e.preventDefault();e.stopImmediatePropagation();const d=b.dataset,s=c.state;
   if(b.hasAttribute('data-movement-issue')){
    if(!c.vm.movementWorkspace?.canIssue)return;
-   s.movementIssueOpen=!s.movementIssueOpen;
-   if(s.movementIssueOpen){s.tab='active';s.query='';if(c.vm.movementWorkspace.legacyDay)c.action('prepare-movement','')}
-   update(c,s.movementIssueOpen?'[data-service-workflow] :is(input:not([type=hidden]),select,button)':'[data-movement-issue]');return;
+   if(c.vm.movementWorkspace.legacyDay)c.action('prepare-movement','');
+   s.movementIssueOpen=true;
+   b.setAttribute('aria-expanded','true');
+   showMovementEditors(c.host,c.host.querySelector('[data-service-workflow]'),s);return;
   }
   if(b.hasAttribute('data-movement-exceptions')){
    Object.assign(s,{tab:'history',movementExceptions:true,movementFiltersOpen:true,movementIssueOpen:false,query:'',student:'',status:'',from:'',to:'',classFilter:'',destination:'',issuer:'',recordFilter:null,limit:100});

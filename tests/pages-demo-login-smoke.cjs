@@ -493,6 +493,18 @@ async function test() {
     assert.match(await page.locator('[data-service-results]').innerText(),/No students currently out/);
     assert(!(await page.locator('#movementStudentSearch').isVisible()));
     assert.equal(await page.locator('.rf-movement-stat').count(),0);
+    const passDialog = page.getByRole('dialog',{name:'Issue a pass'});
+    await openIssue();
+    assert(await passDialog.isVisible());
+    assert(await page.locator('.rf-movement-results').isVisible());
+    assert(await page.locator('#movementStudentSearch').evaluate(el=>el===document.activeElement));
+    await page.keyboard.press('Escape');
+    await passDialog.waitFor({state:'hidden'});
+    await page.waitForFunction(()=>document.activeElement?.hasAttribute('data-movement-issue'));
+    await openIssue();
+    await passDialog.getByRole('button',{name:'Cancel',exact:true}).click();
+    await passDialog.waitFor({state:'hidden'});
+
 
     const dateParts = Object.fromEntries(new Intl.DateTimeFormat('en-AU', {
       timeZone: 'Australia/Brisbane', year: 'numeric', month: '2-digit',
@@ -523,15 +535,18 @@ async function test() {
     async function choosePass(destination) {
       await openIssue();
       const change=page.locator('[data-rf-move-clear]');if(await change.count())await change.click();
-      assert.match(await page.locator('.rf-wiz-steps [aria-current="step"]').innerText(), /Select student/);
+      assert(await passDialog.getByRole('heading',{name:'Find a student'}).isVisible());
       await page.locator('#movementStudentSearch').fill('S7001');
       await page.locator('[data-movement-choice="S7001"]').click();
       await page.locator('[data-rf-move-dest="'+destination+'"]').click();
       assert.equal(await page.locator('#movementDestination').inputValue(),destination);
     }
     await choosePass('Library');
+    assert(await passDialog.getByRole('heading',{name:'Confirm movement pass'}).isVisible());
+    assert.equal(await movementTab('history').getAttribute('aria-selected'),'true');
     assert(await page.locator('#movementIssueButton').isEnabled());
     await page.locator('#movementIssueButton').click();
+    await passDialog.waitFor({state:'hidden'});
     assert.equal(await movementTab('active').getAttribute('aria-selected'),'true');
     assert.match(await page.locator('.rf-movement-toolbar').innerText(),/1 student currently out/);
     assert.match(await movementRows().innerText(),/Library/);
@@ -795,6 +810,9 @@ async function test() {
     await page.locator('#movementIssueButton').click();
     assert.equal(await savedPasses(), beforeInvalid,
       'A stale/forged removed destination should not create a pass');
+    assert.match(await passDialog.getByRole('alert').innerText(),/available destination/);
+    await passDialog.getByRole('button',{name:'Cancel',exact:true}).click();
+    await passDialog.waitFor({state:'hidden'});
 
     // Exercise visible teacher/admin navigation across representative desktop and iPad sizes.
     async function assertWorkspaceFits(label, selector) {
