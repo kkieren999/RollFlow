@@ -91,21 +91,35 @@ const {contrast}=require('../rollflow-brand.js');
    near(centerY(box),centerY(logo))&&box.left>=logo.right&&box.right<=brand.right&&
    style.borderTopWidth==='0px'&&style.backgroundColor==='rgba(0, 0, 0, 0)';
  });
+ const headerGeometry=()=>toggle.evaluate(el=>{
+  const row=el.parentElement.getBoundingClientRect();
+  const logo=el.parentElement.querySelector('.brand-icon-new').getBoundingClientRect();
+  const button=el.getBoundingClientRect(),chevron=el.querySelector('svg').getBoundingClientRect();
+  return {
+   rowHeight:row.height,
+   logo:[logo.left-row.left,logo.top-row.top,logo.width,logo.height],
+   button:[button.top-row.top,button.width,button.height],
+   chevron:[chevron.left-button.left,chevron.top-button.top,chevron.width,chevron.height]
+  };
+ });
  for(const width of [1440,1101]){
   await page.setViewportSize({width,height:1000});
   assert(await aligned(),'Expanded toggle aligns with the logo at '+width);
   assert(await word.evaluate(el=>getComputedStyle(el).display==='none'||el.getBoundingClientRect().right<=el.parentElement.getBoundingClientRect().right+1),
    'The visible wordmark fits inside the brand button at '+width);
   if(dir)await page.screenshot({path:path.join(dir,'expanded-navigation-'+width+'.png'),animations:'disabled'});
+  const expandedGeometry=await headerGeometry();
+  await toggle.click();
+  assert(await aligned(),'Collapsed toggle aligns with the logo at '+width);
+  assert.deepEqual(await headerGeometry(),expandedGeometry,'Logo and toggle dimensions and alignment match at '+width);
+  await toggle.click();
  }
  await page.setViewportSize({width:1440,height:1000});
  const before=await page.locator('.nav-primary button').evaluateAll(bs=>bs.map(b=>b.getAttribute('data-nav')||b.getAttribute('data-rfu-page')));
- const expandedHeight=await toggle.evaluate(el=>el.parentElement.getBoundingClientRect().height);
  assert.equal(await toggle.locator('path').getAttribute('d'),'m15 18-6-6 6-6');
  await page.getByRole('button',{name:'Collapse navigation',exact:true}).click();
  assert.equal(await page.locator('.permanent-sidebar').evaluate(el=>Math.round(el.getBoundingClientRect().width)),88);
  assert(await aligned(),'Collapsed chevron stays beside the logo');
- assert.equal(await toggle.evaluate(el=>el.parentElement.getBoundingClientRect().height),expandedHeight);
  assert.equal(await toggle.locator('path').getAttribute('d'),'m9 18 6-6-6-6');
  assert.equal(await toggle.getAttribute('aria-expanded'),'false');
  assert(await page.locator('.nav-primary .nav-text').evaluateAll(xs=>xs.every(x=>getComputedStyle(x).display==='none')),'Collapsed navigation hides text');

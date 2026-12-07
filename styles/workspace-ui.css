@@ -37,9 +37,10 @@
   grid-template-columns:minmax(0,1fr) 40px;
   align-items:center;
   gap:8px;
-  padding-inline:10px;
+  padding-inline:8px;
  }
- .rf-compact-shell .permanent-sidebar .brand-home{width:100%;min-width:0}
+ .rf-compact-shell .permanent-sidebar .brand-home{width:100%;min-width:0;justify-content:flex-start}
+ .rf-compact-shell .permanent-sidebar .brand-icon-new{width:30px;height:30px}
  .rf-compact-shell .rf-sidebar-toggle{
   display:grid;
   place-items:center;
@@ -59,10 +60,9 @@
  .rf-compact-shell .rf-sidebar-toggle:hover{color:var(--rf-focus,#e8b63e)}
  .rf-compact-shell .rf-sidebar-toggle:focus-visible{outline:2px solid currentColor;outline-offset:2px}
  .rf-compact-shell.rf-sidebar-collapsed>.permanent-sidebar{width:88px!important;flex:0 0 88px!important;min-width:88px}
- .rf-compact-shell.rf-sidebar-collapsed .permanent-sidebar .brand{gap:0;padding-inline:8px}
- .rf-compact-shell.rf-sidebar-collapsed .permanent-sidebar .brand-home{justify-content:center}
+ .rf-compact-shell.rf-sidebar-collapsed .permanent-sidebar .brand{gap:0}
  :is(#app.rf-sidebar-collapsed,#app .rf-sidebar-collapsed) .permanent-sidebar :is(.brand-word,.nav-text,.nav-group-label,.side-foot){display:none!important}
- .rf-sidebar-collapsed .permanent-sidebar .brand-icon-new{display:flex!important;width:30px;height:30px}
+ .rf-sidebar-collapsed .permanent-sidebar .brand-icon-new{display:flex!important}
  .rf-sidebar-collapsed .nav-item{justify-content:center;padding:12px 0}
  .rf-sidebar-collapsed .nav-item.active{padding-left:0}
 }
