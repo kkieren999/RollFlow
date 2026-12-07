@@ -15,7 +15,27 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
  browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  for(const id of ['admin','principal','deputy','hod','ylc','business','office','teacher','swilliams','learning','aide','relief','guidance']){
   stage='training '+id;const c=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'}),p=await c.newPage();watch(p);await p.clock.setFixedTime(new Date(NOW));await legacyLogin(p,id);if(['teacher','swilliams','aide'].includes(id)){await p.locator('.nav-primary [data-rf-module=daily-schedule][aria-current=page]').waitFor();assert.equal(await p.locator('.nav-primary [data-rf-module=dashboard]').count(),0);await p.locator('.brand-home').press('Enter');await p.locator('.nav-primary [data-rf-module=daily-schedule][aria-current=page]').waitFor();assert.equal(await p.locator('[data-rf-r3-view]').count(),0);}
-  const modules=await p.locator('.nav-primary button[data-rf-module]').evaluateAll(bs=>bs.map(b=>b.dataset.rfModule));assert.equal(new Set(modules).size,modules.length);for(const module of modules){stage='training '+id+' '+module;const start=performance.now();await keyboardRoute(p,'.nav-primary [data-rf-module="'+module+'"]');if(await p.locator('iframe').count())await p.frameLocator('iframe').locator('#app').waitFor();timings.push({label:id+' '+module,milliseconds:+(performance.now()-start).toFixed(1)});await audit(p,id+' '+module)}
+  const modules=await p.locator('.nav-primary button[data-rf-module]').evaluateAll(bs=>bs.map(b=>b.dataset.rfModule));
+  assert.equal(new Set(modules).size,modules.length);
+  for(const module of modules){
+   stage='training '+id+' '+module;
+   const start=performance.now(),selector='.nav-primary [data-rf-module="'+module+'"]',trigger=p.locator(selector);
+   if(await trigger.getAttribute('aria-haspopup')==='dialog'){
+    await trigger.press('Enter');
+    const dialog=p.getByRole('dialog',{name:'Classroom Management'}),search=dialog.getByRole('searchbox');
+    assert.equal(await search.evaluate(el=>el===document.activeElement),true);
+    timings.push({label:id+' '+module,milliseconds:+(performance.now()-start).toFixed(1)});
+    await audit(p,id+' '+module);
+    await p.keyboard.press('Escape');
+    await dialog.waitFor({state:'detached'});
+    await p.waitForFunction(sel=>document.activeElement?.matches(sel),selector);
+    continue;
+   }
+   await keyboardRoute(p,selector);
+   if(await p.locator('iframe').count())await p.frameLocator('iframe').locator('#app').waitFor();
+   timings.push({label:id+' '+module,milliseconds:+(performance.now()-start).toFixed(1)});
+   await audit(p,id+' '+module);
+  }
   if(['teacher','swilliams','aide'].includes(id)){assert.equal(await p.locator('.nav-primary [data-rf-module=dashboard]').count(),0);await keyboardRoute(p,'.nav-primary [data-rf-module=daily-schedule]');if(id!=='aide')assert(await p.locator('.page-bar [data-date]').count(),'Schedule keeps its date input')}
   const representative=['teacher','swilliams','aide'].includes(id)?'daily-schedule':modules.includes('student-support')?'student-support':modules.includes('reports-analytics')?'reports-analytics':'dashboard';
   for(const theme of ['Light','Dark']){await p.setViewportSize({width:1440,height:1000});await legacyTheme(p,id,theme);await keyboardRoute(p,'.nav-primary [data-rf-module="'+representative+'"]');for(const width of [1440,820,390]){await p.setViewportSize({width,height:1000});await audit(p,id+' '+width+' '+theme);if(['admin','teacher','aide','business','guidance'].includes(id))await screenshot(p,'training-'+id+'-'+width+'-'+theme)}}
