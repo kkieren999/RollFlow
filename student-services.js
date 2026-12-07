@@ -124,9 +124,9 @@ const csvCell=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '
 function csv(headers,rows){return '\uFEFF'+[headers,...rows].map(row=>row.map(csvCell).join(',')).join('\r\n')+'\r\n'}
 function tabs(vm){return [['overview','Overview'],['workflows',vm.workflowLabel||'Current workflows'],...Object.entries(vm.views||{}).map(([id,v])=>[id,v.label]),...(vm.seating?[['seating','Seating plans']]:[])]}
 const movementTabs=[['active','Live'],['history','History'],['destinations','Destinations']];
-function serviceTabs(vm){return vm.movementWorkspace?movementTabs:tabs(vm)}
-function movementTabMarkup(s){
- return '<div class="rf-service-tabs rf-movement-tabs" role="tablist" aria-label="Student Movements sections">'+movementTabs.map(([id,label])=>'<button type="button" role="tab" data-service-tab="'+id+'" id="rf-service-tab-'+id+'" aria-controls="rf-service-panel" aria-selected="'+(id===s.tab)+'" tabindex="'+(id===s.tab?0:-1)+'">'+label+'</button>').join('')+'</div>';
+function serviceTabs(vm){return vm.movementWorkspace?movementTabs.filter(([id])=>vm.views[id]):tabs(vm)}
+function movementTabMarkup(tabs,s){
+ return '<div class="rf-service-tabs rf-movement-tabs" role="tablist" aria-label="Student Movements sections">'+tabs.map(([id,label])=>'<button type="button" role="tab" data-service-tab="'+id+'" id="rf-service-tab-'+id+'" aria-controls="rf-service-panel" aria-selected="'+(id===s.tab)+'" tabindex="'+(id===s.tab?0:-1)+'">'+label+'</button>').join('')+'</div>';
 }
 function movementControls(vm,s){
  const search=label=>'<label>'+label+'<input type="search" data-service-filter="query" maxlength="150" value="'+esc(s.query)+'"></label>';
@@ -147,7 +147,7 @@ function movementControls(vm,s){
 }
 function movementResult(vm,s){
  const v=vm.views[s.tab];
- if(s.tab==='destinations'&&vm.movementWorkspace.manageDestinations)return '';
+ if(!v||s.tab==='destinations'&&vm.movementWorkspace.manageDestinations)return '';
  const filters=s.tab==='active'||s.tab==='destinations'?{query:s.query}:{...s};
  const rows=matching(v,filters).filter(r=>s.tab!=='history'||!s.movementExceptions||r.meta.flagged);
  if(s.tab==='active'&&!rows.length)return UI.state({title:v.rows.length?'No students match your search':'No students currently out'});
@@ -171,11 +171,12 @@ function movementResult(vm,s){
 }
 function movementChrome(vm,s){
  if(s.tab==='exceptions'){s.tab='history';s.movementExceptions=true}
- if(!movementTabs.some(([id])=>id===s.tab))s.tab='active';
+ const availableTabs=serviceTabs(vm);
+ if(!availableTabs.some(([id])=>id===s.tab))s.tab='active';
  const showIssue=vm.movementWorkspace.canIssue;
  return '<section class="rf-service-bar rf-movement-chrome"><div class="rf-brand-panel"><header class="rf-movements-hero rf-brand-hero"><h1>↔ Student Movements</h1>'+
   (showIssue?'<button type="button" class="rf-movement-issue" data-movement-issue aria-haspopup="dialog" aria-controls="rf-service-workflow-panel" aria-expanded="'+Boolean(s.movementIssueOpen)+'">+ Issue pass</button>':'')+
-  '</header></div>'+movementTabMarkup(s)+'</section><section id="rf-service-panel" class="rf-service-results rf-movement-results" role="tabpanel" aria-labelledby="rf-service-tab-'+s.tab+'">'+
+  '</header></div>'+movementTabMarkup(availableTabs,s)+'</section><section id="rf-service-panel" class="rf-service-results rf-movement-results" role="tabpanel" aria-labelledby="rf-service-tab-'+s.tab+'">'+
   movementControls(vm,s)+'<div data-service-results>'+movementResult(vm,s)+'</div></section>';
 }
 function movementEditors(workflow,wrapper,s){

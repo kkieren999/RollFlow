@@ -488,7 +488,7 @@ async function test() {
     };
     assert.equal(await page.locator('.rf-movements-hero h1').innerText(),'↔ Student Movements');
     assert.equal(await page.getByRole('heading',{name:/Student Movements/}).count(),1);
-    assert.deepEqual(await page.locator('[data-service-kind=movements] [role=tab]').allTextContents(),['Live','History','Destinations']);
+    assert.deepEqual(await page.locator('[data-service-kind=movements] [role=tab]').allTextContents(),['Live','History']);
     assert.equal(await movementTab('active').getAttribute('aria-selected'),'true');
     assert.match(await page.locator('[data-service-results]').innerText(),/No students currently out/);
     assert(!(await page.locator('#movementStudentSearch').isVisible()));
