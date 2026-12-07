@@ -30,6 +30,7 @@ async function assertSearchFirstControls(page,stage){
  assert.deepEqual(errors,[],stage+' search-first controls');
 }
 const users=['admin','principal','deputy','hod','ylc','business','office','teacher','swilliams','learning','aide','relief','guidance'];
+const schoolDay='2026-12-01';
 const counts={admin:18,principal:13,deputy:13,hod:11,ylc:11,business:6,office:9,teacher:8,swilliams:8,learning:8,aide:7,relief:3,guidance:4};
 async function run(){
  const {server,url}=await startPublicServer();
@@ -40,17 +41,16 @@ async function run(){
    const context=await browser.newContext({viewport:{width:1440,height:1000}}),page=await context.newPage();
    const errors=[];page.on('pageerror',e=>errors.push(String(e)));
    let stage='login';try{
-   await context.addInitScript(relief=>{
+   await page.clock.setFixedTime(new Date(schoolDay+'T11:20:00+10:00'));
+   await context.addInitScript(({relief,today})=>{
     if(relief)return;
     if(localStorage.getItem('rollflow_calendar_v1')===null){
-     const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Brisbane',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
      localStorage.setItem('rollflow_calendar_v1',JSON.stringify([
       {id:'qa-operational',title:'QA pupil-free day',date:today,end:today,category:'Pupil-free day',impact:'non-teaching'},
       {id:'qa-general',title:'QA community celebration',date:today,category:'School event'}
      ]));
     }
-   },id==='relief');
-   if(id==='relief')await page.clock.setFixedTime(new Date('2026-12-01T11:20:00+10:00'));
+   },{relief:id==='relief',today:schoolDay});
    await page.goto(url);
    assert.match(await page.locator('.demo-auth-footer').innerText(),/Do not enter real school credentials or records/);
    await page.locator('#demo-username').fill(id);await page.locator('#demo-password').fill(id);await page.locator('#demo-login-form button[type="submit"]').click();
@@ -102,7 +102,7 @@ async function run(){
    }
    if(id==='relief'){
     stage='relief shift scope';
-    const date='2026-12-01',recordsKey='rollflow_unified_records_v1';
+    const date=schoolDay,recordsKey='rollflow_unified_records_v1';
     const main=page.locator('.content-shell>main');
     const schedule=page.locator('.nav-primary [data-rfu-page="schedule"]');
     const markRoll=page.locator('.nav-primary [data-rfu-page="attendance"]');
