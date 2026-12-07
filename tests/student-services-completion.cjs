@@ -18,4 +18,7 @@ assert.match(UI.movementTime('2026-11-30T23:20:00Z'),/1 Dec 2026.*09:20/,'Moveme
 
 assert.equal(project(base,'support').views.referrals.rows[0].cells.at(-1),'Unassigned','An unallocated case must not be labelled as owned by the administrator');
 
-assert.match(UI.result(movements,{...UI.state(),tab:'destinations',student:'DEMO-S001',destination:'Toilet',issuer:'DEMO-T001'}),/Library/,'Pass filters cannot hide configured destinations');
+const teacherMovementState={...UI.state(),tab:'destinations'};
+assert.doesNotMatch(UI.chrome(movements,teacherMovementState),/data-service-tab="destinations"/);
+assert.equal(teacherMovementState.tab,'active','Teacher entry to a hidden tab falls back to Live');
+assert(project(base,'movements',{mode:'admin'}).views.destinations.rows.some(row=>row.id==='Library'));

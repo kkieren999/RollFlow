@@ -1024,7 +1024,7 @@ function schoolServiceProjection(model,kind,{actor=null,mode='admin',delegationI
   vm.views={
    active:view('Currently out',['Student','Destination','Left at','Time out'],schoolServicesUI.movementLiveRows(rows,today),true),
    history:view('Movement history',movementHeaders,history,true),
-   destinations:view('Destinations',['Destination'],schoolDestinations(model).map(d=>row(d,'','Available',[d]))),
+   ...(mode!=='teacher'?{destinations:view('Destinations',['Destination'],schoolDestinations(model).map(d=>row(d,'','Available',[d])))}:{}),
    exceptions:view('Exceptions',movementHeaders,history.filter(r=>r.status==='Out'&&r.meta.flagged),true)
   };
  }else if(kind==='classroom'){

@@ -66,7 +66,7 @@ async function run(){
   const destination=await pass.locator('[name=destination] option').nth(1).getAttribute('value');
   await pass.locator('[name=destination]').selectOption(destination);
   await pass.getByRole('button',{name:'Issue pass',exact:true}).click();
-  await root(p).getByRole('status').filter({hasText:'Pass issued.'}).waitFor();
+  await root(p).getByRole('status').filter({hasText:'Pass issued.'}).waitFor({timeout:4000}).catch(async error=>{throw Error(await pass.innerText({timeout:1000}).catch(()=> 'Pass form closed')+'\n'+error.message)});
   const updated=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY);
   assert(updated.movements.some(row=>row.studentId==='DEMO-S002'&&row.destination===destination&&!row.returnedAt));
 
