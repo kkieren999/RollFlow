@@ -99,9 +99,6 @@ body[data-theme=Dark] .rf-staff-finder .rfsf-primary{color:#18323d}
 .rfstu-directory,.rfstu-record {display:grid;gap:10px;min-width:0}
 .rfstu-directory .rfsf-intro {padding:14px}
 .rfstu-directory .rfsf-find {padding:12px;gap:10px}
-.rfstu-directory .rfsf-summary {gap:5px}
-.rfstu-directory .rfsf-summary-chip {gap:5px;min-height:34px;padding:4px 7px;font-size:12px}
-.rfstu-directory .rfsf-summary-chip strong {font-size:13px}
 .rfstu-search-row {display:grid;grid-template-columns:minmax(0,1.7fr) minmax(95px,1fr);gap:8px;align-items:end}
 .rfstu-search-row > label {display:grid;gap:6px;margin:0;font-size:12px;font-weight:650}
 .rfstu-search-row > label select {width:100%;max-width:none;min-height:40px}
