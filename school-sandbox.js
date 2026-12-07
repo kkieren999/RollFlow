@@ -2169,12 +2169,18 @@ function schoolSupportAccess(){
  const leadership=mode==='leadership'?schoolLeadershipScope(model,actor,index):null;
  const teaching=mode==='teacher'?schoolStaffScope(model,actor,index):null;
  const ids=teaching?.students??(leadership?.sections.has('support')?leadership.students:new Set());
- const lessonsOn=date=>(teaching?.lessons||[]).filter(lesson=>lesson.date===date).flatMap(lesson=>{
-  const students=new Set((index.byClass.get(lesson.code)||[]).filter(p=>ids.has(p.id)).map(p=>p.id));
-  const period=lesson.period,klass=index.classes.get(lesson.code),teacher=index.staff.get(schoolLessonOwner(model,lesson,index));
-  return students.size?[{id:lesson.key,code:lesson.code,name:klass?.name,subject:klass?.subject,teacher:teacher?teacher.first+' '+teacher.last:'',period:/^P?\d+$/i.test(period)?'Period '+period.replace(/^P/i,''):period,start:lesson.start,end:lesson.end,students}]:[];
- });
- return {actor,teacher:mode==='teacher',canSubmit:ids.size>0,scope:leadership?.students??null,lessonsOn,
+ const lessonsOn=(date,selected)=>{
+  if(!selected.length||selected.some(id=>!ids.has(id)))return [];
+  const enrolments=selected.map(id=>new Set((index.byStudent.get(id)||[]).map(c=>c.code)));
+  return (index.byDate.get(date)||[]).flatMap(lesson=>{
+   if(!enrolments.every(codes=>codes.has(lesson.code)))return [];
+   const period=lesson.period;
+   return [{id:lesson.key,code:lesson.code,subject:index.classes.get(lesson.code)?.subject,
+    period:/^P?\d+$/i.test(period)?'Period '+period.replace(/^P/i,''):period,start:lesson.start,end:lesson.end}];
+  });
+ };
+ const subjectsFor=id=>ids.has(id)?(index.byStudent.get(id)||[]).map(c=>c.subject).filter(Boolean):[];
+ return {actor,teacher:mode==='teacher',canSubmit:ids.size>0,scope:leadership?.students??null,lessonsOn,subjectsFor,
   students:model.students.filter(p=>ids.has(p.id)).map(p=>({id:p.id,name:p.first+' '+p.last})),
   manage:mode==='admin'||mode==='leadership'&&['principal','deputy'].includes(leadership?.assignment.role),today,
   staff:model.staff.filter(p=>p.active).map(p=>({id:p.id,name:p.first+' '+p.last})),
