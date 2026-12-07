@@ -56,7 +56,7 @@ function connectNavigationFocus(win,selector){
  const skipToWorkspace=e=>{e.preventDefault();const target=[...doc.querySelectorAll('.content-shell main.main,.content-shell .main,main #app,main,#app')].find(el=>el.getClientRects().length&&!el.closest('[inert]'));if(!target)return;target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'})};
  skip.addEventListener('click',skipToWorkspace);
  const onClick=e=>{const trigger=e.target.closest?.(selector);if(e.detail!==0||!trigger||trigger.disabled||trigger.getAttribute('aria-haspopup')==='dialog')return;
-  win.requestAnimationFrame(()=>win.requestAnimationFrame(()=>{const doc=win.document,heading=['.rf-workspace-heading h1','#app [data-service-kind] .rf-service-heading h2','#app .rf-staff-finder h2','#app h1'].map(s=>doc.querySelector(s)).find(el=>el&&el.getClientRects().length);if(!heading)return;heading.tabIndex=-1;heading.focus({preventScroll:true})}));
+  win.requestAnimationFrame(()=>win.requestAnimationFrame(()=>{const doc=win.document,heading=['#app .rf-support-inbox-head h1','.rf-workspace-heading h1','#app [data-service-kind] .rf-service-heading h2','#app .rf-staff-finder h2','#app h1'].map(s=>doc.querySelector(s)).find(el=>el&&el.getClientRects().length);if(!heading)return;heading.tabIndex=-1;heading.focus({preventScroll:true})}));
  };
  win.addEventListener('click',onClick,true);return ()=>{win.removeEventListener('click',onClick,true);skip.removeEventListener('click',skipToWorkspace);if(created)skip.remove()};
 }
