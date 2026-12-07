@@ -66,6 +66,9 @@ function timetableConflicts(lessons){
 function timetableMatches(ctx,s){const dates=new Set(days(s.date,s.week));return (ctx.lessons||[]).filter(l=>dates.has(l.date)&&(!s.year||String(l.year)===s.year)&&(!s.subject||l.subject===s.subject)&&(!s.code||l.code===s.code)&&(!s.staff||l.staffId===s.staff)&&(!s.room||l.room===s.room)&&(!s.period||l.period===s.period)&&search(s.query,[l.code,l.name,l.subject,l.room,l.staffId,person(ctx,l.staffId)]))}
 function timetableHighlight(value,query){const text=String(value??''),words=norm(query).split(/\s+/).filter(Boolean);if(!words.length)return esc(text);const chunks=text.split(/(\s+)/);return chunks.map(c=>words.some(w=>norm(c).includes(w))?'<mark>'+esc(c)+'</mark>':esc(c)).join('')}
 function lessonIndicator(ctx,l){const now=ctx.now??Date.now(),start=Date.parse(l.date+'T'+l.start+':00+10:00'),end=Date.parse(l.date+'T'+l.end+':00+10:00');return now>=start&&now<end?'In progress':now<start?'Upcoming':''}
+function attendanceBackRail(action){
+ return '<button type="button" class="rf-attendance-back-rail" '+action+' aria-label="Back to Daily Schedule" title="Back to Daily Schedule"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>';
+}
 function dayScheduleLayout(agenda,updates=[],footer=''){
  const items=updates.map(item=>'<article class="rf-day-update"><small'+(item.actionRequired?' class="rf-day-urgent"':'')+'>'+ (item.actionRequired?'Action required':'Notice')+'</small><h3>'+esc(item.title)+'</h3>'+(item.detail?'<p>'+esc(item.detail)+'</p>':'')+(item.control||'')+'</article>').join('');
  return '<div class="rf-day-layout"><div class="rf-day-agenda">'+agenda+'</div><aside class="rf-day-updates" aria-label="Staff updates"><h2>Staff updates</h2>'+
@@ -151,5 +154,5 @@ function connect(document,get){
  },true);
  document.addEventListener('keydown',e=>{const b=e.target.closest?.('[data-rfw-tab]'),c=b&&context(b);if(!c||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const bs=[...b.parentElement.querySelectorAll('[data-rfw-tab]')],i=bs.indexOf(b),j=e.key==='Home'?0:e.key==='End'?bs.length-1:(i+(e.key==='ArrowRight'?1:-1)+bs.length)%bs.length;c.state.tab=bs[j].dataset.rfwTab;refresh(c,'[data-rfw-tab="'+c.state.tab+'"]')},true);
 }
-const api=Object.freeze({validDate,days,search,year,finderProjection,classState,restoreClassFilters,timetableState,classMatches,classListCsv,classRender,timetableMatches,timetableConflicts,timetableHighlight,lessonIndicator,timetableRender,dayScheduleLayout,connect});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowSchoolWorkspaces=api;
+const api=Object.freeze({validDate,days,search,year,finderProjection,classState,restoreClassFilters,timetableState,classMatches,classListCsv,classRender,timetableMatches,timetableConflicts,timetableHighlight,lessonIndicator,timetableRender,dayScheduleLayout,attendanceBackRail,connect});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowSchoolWorkspaces=api;
 })(typeof window!=='undefined'?window:globalThis);

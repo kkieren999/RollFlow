@@ -446,11 +446,14 @@ async function test() {
     const backButton = page.getByRole('button', { name: 'Back to Daily Schedule' });
     assert(await backButton.isVisible(), 'Back to Daily Schedule must be obvious');
     const backCss = await backButton.evaluate(el => ({
-      height: el.getBoundingClientRect().height,
-      borderWidth: getComputedStyle(el).borderTopWidth
+      height: el.offsetHeight,
+      width: el.offsetWidth,
+      headerHeight: el.parentElement.clientHeight,
+      borderWidth: getComputedStyle(el).borderInlineEndWidth
     }));
-    assert(backCss.height >= 30 && backCss.borderWidth !== '0px',
-      'Back button should be a genuine visible control, not a tiny text link');
+    assert(backCss.height >= 44 && backCss.width >= 44 && backCss.borderWidth !== '0px',
+      'The back rail provides a large, separated tap target');
+    assert.equal(backCss.height,backCss.headerHeight,'The back rail spans the header height');
     assert(await backButton.evaluate(el => el.closest('.rf-example1-hero') !== null),
       'Back to Daily Schedule must sit inside the green header');
     await backButton.click();
