@@ -496,9 +496,21 @@ async function test() {
     // single-day seed for the 2026 fictional weekly timetable.
     await openRoute(page,'data-nav','finder');
     const finderSearch = page.locator('[data-rfw-results]');
-    assert(await finderSearch.count(), 'Shared Class Management should render');
-    await page.locator('#finderQuery').fill('MAT072D');await page.locator('[data-rfw-class="MAT072D"]').click();await page.getByRole('tab',{name:'Timetable',exact:true}).click();
-    assert(await page.locator('#rfw-panel tbody tr').count()>1,'Class profile must show multiple dated weekly lessons');
+    assert(await finderSearch.count(), 'Shared Class Finder should render');
+    assert.equal(await page.locator('.page-bar h1').innerText(),'Class Finder');
+    await page.getByRole('searchbox',{name:'Search classes by code, name, subject or teacher'}).fill('MAT072D');
+    await page.getByRole('button',{name:'Table',exact:true}).click();
+    const classResult=page.locator('[data-rfw-class="MAT072D"]');
+    assert(await classResult.locator('..').evaluate(el=>Boolean(el.closest('table'))));
+    await classResult.press('Enter');
+    const classRecord=page.getByRole('dialog',{name:/^MAT072D/});
+    await classRecord.getByRole('tab',{name:'Timetable',exact:true}).click();
+    assert(await classRecord.locator('#rfw-panel tbody tr').count()>1,'Class profile must show multiple dated weekly lessons');
+    await page.keyboard.press('Escape');
+    await classRecord.waitFor({state:'detached'});
+    assert.equal(await page.locator('#finderQuery').inputValue(),'MAT072D');
+    assert(await classResult.evaluate(el=>el===document.activeElement),'Class results keep keyboard focus after closing the record');
+    await page.getByRole('button',{name:'List',exact:true}).click();
 
     await openRoute(page,'data-nav','movements');
     const movementTab = id => page.locator('[data-service-kind=movements] [data-service-tab="'+id+'"]');

@@ -22,7 +22,7 @@ function finderProjection(kind,ctx){
   return {...extra,overview:{fields:[{label:kind==='staff'?'Staff code':'Student ID',value:p.code},{label:kind==='staff'?'Faculty / subject':'Year level',value:p.groups.join(' · ')||'Not recorded'},{label:kind==='staff'?'Responsibilities':'Home group',value:p.roles.join(' · ')||'Not recorded'}],sections:[{title:'Authorised classes',rows:classRows,empty:'No classes available in this responsibility.'}]},timetable:{description:'Only lessons within the current responsibility are included.',sections:[{title:week?'Weekly timetable':'Daily timetable',rows:lessons.map(l=>({title:l.code+' · '+l.period,detail:[l.date,l.start+'–'+l.end,l.room||'Room not assigned'].join(' · '),meta:l.status||'Allocated'})),empty:'No scheduled lessons for this selection.'}]},classes:{sections:[{title:'Authorised classes',rows:classRows,empty:'No classes available in this responsibility.'}]},responsibilities:{fields:[{label:'Responsibilities',value:p.roles.join(' · ')||'Not recorded'}]},attendance:{description:'Submitted marks within your attendance scope only. Late counts as present.',fields,sections:[],actions:ctx.attendance?[{action:'student-attendance',id,label:'Open student attendance'}]:[]}};
  }};
 }
-const classState=()=>({query:'',year:'',subject:'',staff:'',room:'',date:'',period:'',status:'',browse:'',selected:'',tab:'overview',classDay:'',classWeek:true,portraits:false,limit:24});
+const classState=()=>({query:'',year:'',subject:'',staff:'',room:'',date:'',period:'',status:'',browse:'',selected:'',tab:'overview',classDay:'',classWeek:true,portraits:false,mode:'list',resultLimit:24,limit:24});
 function restoreClassFilters(raw){const state=classState();try{const input=JSON.parse(raw||'{}');for(const key of ['query','year','subject','staff','room','date','period','status','browse'])if(typeof input[key]==='string'&&input[key].length<=150&&(key!=='date'||!input[key]||validDate(input[key])))state[key]=input[key]}catch{}return state}
 const timetableState=today=>({date:today,week:false,query:'',year:'',subject:'',staff:'',room:'',period:'',code:'',view:'school',density:'comfortable',scheduleView:'schedule',limit:100});
 const button=(text,attr)=>'<button type="button" class="rfsf-button" '+attr+'>'+esc(text)+'</button>';
@@ -33,26 +33,50 @@ function classMatches(ctx,s){return ctx.classes.filter(c=>
  (!(s.room||s.date||s.period)||(ctx.lessons||[]).some(l=>l.code===c.code&&(!s.room||l.room===s.room)&&(!s.date||l.date===s.date)&&(!s.period||l.period===s.period)))&&
  search(s.query,[c.code,c.name,c.subject,...(c.staffIds||[]).map(id=>person(ctx,id))]))}
 function classListCsv(ctx,code){const c=ctx.canStudents&&ctx.classes.find(c=>c.code===code),ids=c&&ctx.classListIds?.(code);if(!c||!ids)return null;const cell=v=>'"'+(/^[=+\-@\t\r]/.test(String(v??''))?"'":'')+String(v??'').replace(/"/g,'""')+'"';return '\uFEFF'+[['Class','Student','Student ID'],...(ctx.people||[]).filter(p=>c.studentIds?.includes(p.id)&&ids.includes(p.id)).map(p=>[c.code,p.name,p.id])].map(r=>r.map(cell).join(',')).join('\r\n')+'\r\n'}
+function classIcon(large=false){
+ return '<span class="rfsf-avatar'+(large?' rfsf-avatar-lg':'')+'" aria-hidden="true">'+UI.finderIcon('book')+'</span>';
+}
+const classSearchStarted=s=>Boolean(s.query.trim()||s.year||s.subject||s.staff||s.room||s.date||s.period||s.status||s.browse);
+function classResults(ctx,s){
+ if(!classSearchStarted(s))return '<div class="rfsf-empty"><span>'+UI.finderIcon('book')+'</span><strong>Find a class to get started</strong><p>Search by class code, subject or teacher, or choose a filter.</p></div>';
+ const rows=classMatches(ctx,s),visible=rows.slice(0,s.resultLimit);
+ if(!rows.length)return '<div class="rfsf-empty"><span>'+UI.finderIcon('search')+'</span><strong>No matching classes</strong><p>Try another search or change the filters.</p></div>';
+ const toolbar='<div class="rfsf-results-toolbar"><strong>'+rows.length+(rows.length===1?' matching class':' matching classes')+'</strong><div class="rfsf-segments" role="group" aria-label="Results layout">'+['list','table'].map(mode=>'<button type="button" data-rfw-mode="'+mode+'" aria-pressed="'+(mode===s.mode)+'">'+UI.finderIcon(mode)+(mode==='list'?' List':' Table')+'</button>').join('')+'</div></div>';
+ const pick=c=>' data-rfw-class="'+esc(c.code)+'" data-my-class="'+Boolean(c.isOwn)+'" aria-haspopup="dialog"';
+ const meta=c=>[c.subject,year(c.year),(c.staffIds||[]).map(id=>person(ctx,id)).join(', ')].filter(Boolean).join(' · ');
+ const owned=c=>c.isOwn?'<span class="rfsf-badge rfsf-success">My class</span>':'';
+ const name=c=>'<strong>'+esc(c.code)+'</strong><small>'+esc(c.name||c.subject||'Class')+'</small>';
+ const table=()=>UI.table({headers:['Class','Subject','Year','Teacher',''],label:'Class search results',wrapClass:'rfsf-table-wrap',rowsHtml:visible.map(c=>['<button type="button" class="rfsf-name"'+pick(c)+'>'+classIcon()+'<span>'+name(c)+'</span></button>',esc(c.subject||'—'),esc(year(c.year)),esc((c.staffIds||[]).map(id=>person(ctx,id)).join(', ')||'—'),owned(c)])});
+ const list=()=>'<div class="rfsf-results-list">'+visible.map(c=>'<button type="button" class="rfsf-result"'+pick(c)+'>'+classIcon()+'<span class="rfsf-result-person"><strong>'+esc(c.code+(c.name?' · '+c.name:''))+'</strong><small>'+esc(meta(c))+'</small></span>'+owned(c)+UI.finderIcon('chevron')+'</button>').join('')+'</div>';
+ return toolbar+(s.mode==='table'?table():list())+(rows.length>visible.length?button('Show more ('+(rows.length-visible.length)+' remaining)','data-rfw-more'):'');
+}
+function classDirectory(ctx,s){
+ const classes=ctx.classes,lessons=ctx.lessons||[];
+ const browse=[['own','My classes',classes.filter(c=>c.isOwn).length],['all','Accessible classes',classes.length],...(classes.some(c=>c.status)?[['active','Active classes',classes.filter(c=>c.status==='active').length]]:[]),...(ctx.attentionCodes?[['attention','Classes requiring attention',ctx.attentionCodes.length]]:[])];
+ const heading='<section class="rfsf-panel rfsf-intro"><div class="rfsf-heading"><div><h2>Class Finder</h2></div><div class="rfsf-actions">'+(ctx.actions||[]).map(a=>button(a.label,'data-rfw-action="'+esc(a.id)+'"')).join('')+'</div></div></section>';
+ const search=UI.finderSearch({id:'rfw-query',label:'Class code, subject or teacher',searchLabel:'Search classes by code, name, subject or teacher',placeholder:'Search code, class name, subject or teacher…',query:s.query,queryAttribute:'data-rfw-query',clearAttribute:'data-rfw-clear-search',clearLabel:'Clear class search'});
+ const teacher='<label>Teacher<select data-rfw-filter="staff"><option value="">All teachers</option>'+[...new Set(classes.flatMap(c=>c.staffIds||[]))].map(id=>'<option value="'+esc(id)+'" '+(s.staff===id?'selected':'')+'>'+esc(person(ctx,id))+'</option>').join('')+'</select></label>';
+ const extra='<details class="rf-class-filters"'+(s.room||s.date||s.period?' open':'')+'><summary>More filters</summary><div class="rfsf-filters">'+select('Rooms','room',lessons.map(l=>l.room),s.room)+'<label>School day<input type="date" data-rfw-filter="date" value="'+esc(s.date)+'"></label>'+select('Periods','period',lessons.map(l=>l.period),s.period)+'</div></details>';
+ return '<div class="rfstu-directory">'+heading+'<section class="rfsf-panel rfsf-find"><div class="rfstu-search-row">'+search+select('Years','year',classes.map(c=>c.year),s.year)+'</div><div class="rfsf-filters">'+select('Subjects','subject',classes.map(c=>c.subject),s.subject)+teacher+(classes.some(c=>c.status)?select('Status','status',classes.map(c=>c.status),s.status):'')+'</div>'+extra+'<div class="rfsf-summary">'+browse.map(([id,label,n])=>'<button type="button" class="rfsf-summary-chip" data-rfw-browse="'+id+'" aria-pressed="'+(s.browse===id)+'"><strong>'+n+'</strong> '+label+'</button>').join('')+button('Clear filters','data-rfw-clear')+'</div><div class="rf-class-results" data-rfw-results aria-label="Class search results">'+classResults(ctx,s)+'</div><span class="rfsf-sr" role="status" data-rfw-announcement></span></section></div>';
+}
 function classRender(ctx,s){
- const c=ctx.classes.find(c=>c.code===s.selected),name='Class Management',sections=c?(ctx.classSections?.(c)||{}):{};
- let body='';
+ const c=ctx.classes.find(c=>c.code===s.selected),sections=c?(ctx.classSections?.(c)||{}):{};
+ let record='';
  if(c){
   const roster=(ctx.people||[]).filter(p=>c.studentIds?.includes(p.id)),lessons=(ctx.lessons||[]).filter(l=>l.code===c.code&&days(validDate(s.classDay)?s.classDay:ctx.today,s.classWeek!==false).includes(l.date)),tabs=[['overview','Overview'],...(ctx.canStudents?[['students','Students']]:[]),...(ctx.attendance?[['attendance','Attendance']]:[]),['timetable','Timetable'],...Object.entries(sections).map(([id,v])=>[id,v.label]),...(ctx.classActions?.(c)?.length?[['actions','Class actions']]:[])],tab=tabs.some(([k])=>k===s.tab)?s.tab:'overview';
   const exportIds=tab==='students'?ctx.classListIds?.(c.code):null;
-  body=button('Back to class finder','data-rfw-back')+'<section class="rfsf-panel"><span class="rfsf-eyebrow">'+esc(ctx.mode==='imported'?'IMPORTED SCHOOL':'TRAINING DEMO')+'</span><h2>Class Management</h2><h3>'+esc(c.code+' · '+(c.name||c.subject||'Class'))+'</h3><p>'+esc([year(c.year),c.subject].filter(Boolean).join(' · '))+'</p></section><div class="rfsf-tabs" role="tablist" aria-label="Class sections">'+tabs.map(([k,v])=>button(v,'role="tab" id="rfw-tab-'+k+'" aria-controls="rfw-panel" aria-selected="'+(tab===k)+'" tabindex="'+(tab===k?0:-1)+'" data-rfw-tab="'+k+'"')).join('')+'</div><section class="rfsf-panel" id="rfw-panel" role="tabpanel" aria-labelledby="rfw-tab-'+tab+'">';
-  if(tab==='overview')body+='<h3>Class details</h3><dl class="rfw-fields"><dt>Class code</dt><dd>'+esc(c.code)+'</dd><dt>Subject</dt><dd>'+esc(c.subject||'Not recorded')+'</dd><dt>Year level</dt><dd>'+esc(year(c.year))+'</dd><dt>Allocated staff</dt><dd>'+esc((c.staffIds||[]).map(id=>person(ctx,id)).join(' · ')||'Not assigned')+'</dd>'+(ctx.canStudents?'<dt>Authorised students</dt><dd>'+roster.length+'</dd>':'')+'</dl>';
-  if(tab==='students'){const portrait=p=>typeof p.portraitSrc==='string'&&/^data:image\/svg\+xml[;,]/.test(p.portraitSrc),available=roster.some(portrait);body+='<h3>Authorised student list</h3><div class="rfw-controls">'+(available?button(s.portraits?'Hide recorded portraits':'Show recorded portraits','data-rfw-portraits aria-pressed="'+Boolean(s.portraits)+'"'):'')+(exportIds?button('Download class list CSV','data-rfw-download')+(roster.every(p=>exportIds.includes(p.id))?button('Print class list','data-rfw-print'):''):'')+'</div><p role="status">Showing '+Math.min(roster.length,s.limit)+' of '+roster.length+' authorised students. CSV includes the authorised class list; printing uses displayed rows.</p>'+UI.table({headers:['Student','ID',''],rowsHtml:roster.slice(0,s.limit).map(p=>['<span class="rfw-roster-person">'+(s.portraits&&portrait(p)?'<img class="rfw-roster-portrait" src="'+esc(p.portraitSrc)+'" alt="Generated portrait">':'')+esc(p.name)+'</span>',esc(p.id),button('View profile','data-rfw-student="'+esc(p.id)+'"')])});if(roster.length>s.limit)body+=button('Show more students','data-rfw-more');}
-  if(tab==='timetable')body+='<h3>Class timetable</h3><div class="rfw-controls"><label>Class timetable day<input type="date" data-rfw-filter="classDay" value="'+esc(validDate(s.classDay)?s.classDay:ctx.today)+'"></label>'+button('Day','data-rfw-class-range="day" aria-pressed="'+(s.classWeek===false)+'"')+button('Week','data-rfw-class-range="week" aria-pressed="'+(s.classWeek!==false)+'"')+'</div>'+UI.table({headers:['Date','Period','Time','Room','Assigned staff','Status'],rowsHtml:lessons.slice(0,s.limit).map(l=>[esc(l.date),esc(l.period),esc(l.start+'–'+l.end),esc(l.room||'Not assigned'),esc(person(ctx,l.staffId)),esc(l.status||'Allocated')])})+(lessons.length>s.limit?button('Show more lessons','data-rfw-more'):'');
-  if(tab==='attendance'){const counts=ctx.attendance.classes?.[c.code]||{P:0,A:0,L:0},total=(counts.P||0)+(counts.A||0)+(counts.L||0);body+='<h3>Submitted attendance</h3>'+button('Open class attendance','data-rfw-action="class-attendance"')+'<p>'+esc(total?((counts.P+counts.L)*100/total).toFixed(1)+'% · '+total+' submitted marks':'No submitted attendance in this responsibility.')+'</p>'+UI.table({headers:['Present','Late','Absent'],rowsHtml:[[counts.P||0,counts.L||0,counts.A||0]]})}
-  if(sections[tab]){const v=sections[tab];body+='<h3>'+esc(v.label)+'</h3>'+(v.description?'<p>'+esc(v.description)+'</p>':'')+(v.headers?UI.table({headers:v.headers,rowsHtml:(v.rows||[]).slice(0,s.limit).map(row=>row.map(esc))})+(v.rows?.length>s.limit?button('Show more records','data-rfw-more'):''):'')+(v.actions||[]).map(a=>button(a.label,'data-rfw-action="'+esc(a.id)+'"')).join('')}
-  if(tab==='actions')body+='<h3>Available class actions</h3><div class="rfsf-actions">'+ctx.classActions(c).map(a=>button(a.label,'data-rfw-action="'+esc(a.id)+'"')).join('')+'</div>';
-  body+='</section>';
- }else{
-  const rows=classMatches(ctx,s),narrow=!!(s.query.trim()||s.year||s.subject||s.staff||s.room||s.date||s.period||s.status||s.browse);
-  const summary=[['own','My Classes',ctx.classes.filter(c=>c.isOwn).length],['all','Accessible Classes',ctx.classes.length],...(ctx.classes.some(c=>c.status)?[['active','Active Classes',ctx.classes.filter(c=>c.status==='active').length]]:[]),...(ctx.attentionCodes?[['attention','Classes Requiring Attention',ctx.attentionCodes.length]]:[])];
-  body='<section class="rfsf-panel"><h2>'+name+'</h2><p>Find classes within your current responsibility · '+esc(ctx.school)+'</p><div class="rfsf-actions">'+(ctx.actions||[]).map(a=>button(a.label,'data-rfw-action="'+esc(a.id)+'"')).join('')+'</div></section><section class="rfsf-panel"><div class="rfsf-summary">'+summary.map(([id,label,n])=>button(n+' · '+label,'data-rfw-browse="'+id+'" aria-pressed="'+(s.browse===id)+'"')).join('')+'</div><h3>Find a class</h3><label>Class code, subject or staff<input type="search" data-rfw-query maxlength="150" value="'+esc(s.query)+'"></label><div class="rfw-controls">'+select('Years','year',ctx.classes.map(c=>c.year),s.year)+select('Subjects','subject',ctx.classes.map(c=>c.subject),s.subject)+'<label>Teacher<select data-rfw-filter="staff"><option value="">All authorised allocations</option>'+[...new Set(ctx.classes.flatMap(c=>c.staffIds||[]))].map(id=>'<option value="'+esc(id)+'" '+(s.staff===id?'selected':'')+'>'+esc(person(ctx,id))+'</option>').join('')+'</select></label>'+select('Rooms','room',(ctx.lessons||[]).map(l=>l.room),s.room)+'<label>School day<input type="date" data-rfw-filter="date" value="'+esc(s.date)+'"></label>'+select('Periods','period',(ctx.lessons||[]).map(l=>l.period),s.period)+(ctx.classes.some(c=>c.status)?select('Status','status',ctx.classes.map(c=>c.status),s.status):'')+button('Clear filters','data-rfw-clear')+'</div><div data-rfw-results>'+(narrow?'<p>'+rows.length+' matching classes</p>'+UI.table({headers:['Class','Subject','Year',''],rowsHtml:rows.slice(0,s.limit).map(c=>[esc(c.code)+(c.isOwn?'<small> · My class</small>':''),esc(c.subject),esc(year(c.year)),button('Class details','data-rfw-class="'+esc(c.code)+'" data-my-class="'+Boolean(c.isOwn)+'"')])})+(rows.length>s.limit?button('Show more classes','data-rfw-more'):''):UI.state({title:'Find a class to get started',message:'Search by class code, subject or staff, or choose a year or subject.'}))+'</div></section>';
+  const close='<button type="button" class="rf-ui-close" data-rfw-back aria-label="Close class record" autofocus>'+UI.finderIcon('clear')+'</button>';
+  const tabButtons=tabs.map(([k,v])=>button(v,'role="tab" id="rfw-tab-'+k+'" aria-controls="rfw-panel" aria-selected="'+(tab===k)+'" tabindex="'+(tab===k?0:-1)+'" data-rfw-tab="'+k+'"')).join('');
+  record='<dialog class="rf-ui-dialog rfstu-modal rf-class-record" data-rfw-dialog aria-labelledby="rfw-record-title"><div class="rfstu-record"><header class="rf-ui-header"><h2>Class record</h2>'+close+'</header><section class="rfsf-panel rfsf-profile-head"><div class="rfsf-person-head">'+classIcon(true)+'<div><h3 id="rfw-record-title">'+esc(c.code+' · '+(c.name||c.subject||'Class'))+'</h3><p>'+esc([year(c.year),c.subject].filter(Boolean).join(' · '))+'</p></div></div></section><div class="rfstu-record-body"><div class="rfsf-tabs rfstu-section-nav" role="tablist" aria-label="Class sections">'+tabButtons+'</div><section class="rfsf-panel" id="rfw-panel" role="tabpanel" aria-labelledby="rfw-tab-'+tab+'">';
+  if(tab==='overview')record+='<h3>Class details</h3><dl class="rfw-fields"><dt>Class code</dt><dd>'+esc(c.code)+'</dd><dt>Subject</dt><dd>'+esc(c.subject||'Not recorded')+'</dd><dt>Year level</dt><dd>'+esc(year(c.year))+'</dd><dt>Allocated staff</dt><dd>'+esc((c.staffIds||[]).map(id=>person(ctx,id)).join(' · ')||'Not assigned')+'</dd>'+(ctx.canStudents?'<dt>Authorised students</dt><dd>'+roster.length+'</dd>':'')+'</dl>';
+  if(tab==='students'){const portrait=p=>typeof p.portraitSrc==='string'&&/^data:image\/svg\+xml[;,]/.test(p.portraitSrc),available=roster.some(portrait);record+='<h3>Authorised student list</h3><div class="rfw-controls">'+(available?button(s.portraits?'Hide recorded portraits':'Show recorded portraits','data-rfw-portraits aria-pressed="'+Boolean(s.portraits)+'"'):'')+(exportIds?button('Download class list CSV','data-rfw-download')+(roster.every(p=>exportIds.includes(p.id))?button('Print class list','data-rfw-print'):''):'')+'</div><p role="status">Showing '+Math.min(roster.length,s.limit)+' of '+roster.length+' authorised students. CSV includes the authorised class list; printing uses displayed rows.</p>'+UI.table({headers:['Student','ID',''],rowsHtml:roster.slice(0,s.limit).map(p=>['<span class="rfw-roster-person">'+(s.portraits&&portrait(p)?'<img class="rfw-roster-portrait" src="'+esc(p.portraitSrc)+'" alt="Generated portrait">':'')+esc(p.name)+'</span>',esc(p.id),button('View profile','data-rfw-student="'+esc(p.id)+'"')])});if(roster.length>s.limit)record+=button('Show more students','data-rfw-more');}
+  if(tab==='timetable')record+='<h3>Class timetable</h3><div class="rfw-controls"><label>Class timetable day<input type="date" data-rfw-filter="classDay" value="'+esc(validDate(s.classDay)?s.classDay:ctx.today)+'"></label>'+button('Day','data-rfw-class-range="day" aria-pressed="'+(s.classWeek===false)+'"')+button('Week','data-rfw-class-range="week" aria-pressed="'+(s.classWeek!==false)+'"')+'</div>'+UI.table({headers:['Date','Period','Time','Room','Assigned staff','Status'],rowsHtml:lessons.slice(0,s.limit).map(l=>[esc(l.date),esc(l.period),esc(l.start+'–'+l.end),esc(l.room||'Not assigned'),esc(person(ctx,l.staffId)),esc(l.status||'Allocated')])})+(lessons.length>s.limit?button('Show more lessons','data-rfw-more'):'');
+  if(tab==='attendance'){const counts=ctx.attendance.classes?.[c.code]||{P:0,A:0,L:0},total=(counts.P||0)+(counts.A||0)+(counts.L||0);record+='<h3>Submitted attendance</h3>'+button('Open class attendance','data-rfw-action="class-attendance"')+'<p>'+esc(total?((counts.P+counts.L)*100/total).toFixed(1)+'% · '+total+' submitted marks':'No submitted attendance in this responsibility.')+'</p>'+UI.table({headers:['Present','Late','Absent'],rowsHtml:[[counts.P||0,counts.L||0,counts.A||0]]})}
+  if(sections[tab]){const v=sections[tab];record+='<h3>'+esc(v.label)+'</h3>'+(v.description?'<p>'+esc(v.description)+'</p>':'')+(v.headers?UI.table({headers:v.headers,rowsHtml:(v.rows||[]).slice(0,s.limit).map(row=>row.map(esc))})+(v.rows?.length>s.limit?button('Show more records','data-rfw-more'):''):'')+(v.actions||[]).map(a=>button(a.label,'data-rfw-action="'+esc(a.id)+'"')).join('')}
+  if(tab==='actions')record+='<h3>Available class actions</h3><div class="rfsf-actions">'+ctx.classActions(c).map(a=>button(a.label,'data-rfw-action="'+esc(a.id)+'"')).join('')+'</div>';
+  record+='</section></div></div></dialog>';
  }
- return '<div class="rf-class-workspace rf-staff-finder" data-rfw-kind="classes"'+(c?' data-rfw-profile="'+esc(c.code)+'"':'')+'>'+body+'</div>';
+ return '<div class="rf-class-workspace rf-staff-finder rfstu-workspace" data-rfw-kind="classes"'+(c?' data-rfw-profile="'+esc(c.code)+'"':'')+'>'+classDirectory(ctx,s)+record+'</div>';
 }
 // Work only from the adapter's authorised lessons. Conflict flags never disclose
 // a hidden allocation and intentionally describe this visible scope only.
@@ -130,29 +154,93 @@ function timetableRender(ctx,s){
 function connect(document,get){
  const host=el=>el.closest?.('[data-rfw-kind]');const context=el=>{const h=host(el);return h?get(h.dataset.rfwKind):null};
  const focus=sel=>requestAnimationFrame(()=>document.querySelector('[data-rfw-kind] '+sel)?.focus({preventScroll:true}));
- function refresh(c,sel){c.render();if(sel)focus(sel)}
- document.addEventListener('input',e=>{if(!e.target.matches?.('[data-rfw-query]'))return;const c=context(e.target);if(!c)return;e.stopImmediatePropagation();c.state.query=e.target.value.slice(0,150);c.state.limit=c.state.selected?100:24;refresh(c,'[data-rfw-query]')},true);
- document.addEventListener('change',e=>{const k=e.target.dataset?.rfwFilter;if(!k)return;const c=context(e.target);if(!c)return;e.stopImmediatePropagation();if(!['date','year','subject','staff','room','period','status','classDay','code'].includes(k)||['date','classDay'].includes(k)&&e.target.value&&!validDate(e.target.value))return;c.state[k]=e.target.value;c.state.limit=100;refresh(c,'[data-rfw-filter="'+k+'"]')},true);
- document.addEventListener('click',e=>{const b=e.target.closest?.('[data-rfw-class],[data-rfw-student],[data-rfw-tab],[data-rfw-back],[data-rfw-more],[data-rfw-clear],[data-rfw-action],[data-rfw-shift],[data-rfw-today],[data-rfw-range],[data-rfw-class-range],[data-rfw-browse],[data-rfw-download],[data-rfw-print],[data-rfw-view],[data-rfw-density],[data-rfw-portraits]'),c=b&&context(b);if(!c)return;e.preventDefault();e.stopImmediatePropagation();const d=b.dataset,s=c.state;
+ const openRecords=()=>{
+  for(const dialog of document.querySelectorAll('[data-rfw-dialog]:not([open])'))dialog.showModal();
+ };
+ new MutationObserver(changes=>{
+  if(changes.some(change=>[...change.addedNodes].some(node=>node.nodeType===1&&(node.matches('[data-rfw-dialog]')||node.querySelector('[data-rfw-dialog]')))))openRecords();
+ }).observe(document.getElementById('app')||document.body,{childList:true,subtree:true});
+ openRecords();
+ function refresh(c,sel){c.render();openRecords();if(sel)focus(sel)}
+ function updateResults(c,root){
+  root.querySelector('[data-rfw-clear-search]').hidden=!c.state.query;
+  root.querySelector('[data-rfw-results]').innerHTML=classResults(c.vm,c.state);
+  root.querySelector('[data-rfw-announcement]').textContent=classSearchStarted(c.state)?classMatches(c.vm,c.state).length+' matching classes':'Enter a search or filter';
+ }
+ function dismiss(c){
+  const code=c.state.selected;
+  c.state.selected='';c.state.tab='overview';c.state.limit=24;
+  refresh(c);
+  const directory=document.querySelector('.rf-class-workspace');
+  const result=[...(directory?.querySelectorAll('[data-rfw-class]')||[])].find(button=>button.dataset.rfwClass===code);
+  (result||directory?.querySelector('[data-rfw-query]'))?.focus({preventScroll:true});
+ }
+ document.addEventListener('cancel',e=>{
+  if(!e.target.matches?.('[data-rfw-dialog]'))return;
+  const c=context(e.target);if(!c)return;
+  e.preventDefault();dismiss(c);
+ },true);
+ document.addEventListener('input',e=>{
+  if(!e.target.matches?.('[data-rfw-query]'))return;
+  const c=context(e.target);if(!c)return;e.stopImmediatePropagation();
+  c.state.query=e.target.value.slice(0,150);
+  const root=host(e.target);
+  if(root.dataset.rfwKind==='classes'){c.state.resultLimit=24;updateResults(c,root)}
+  else{c.state.limit=24;refresh(c,'[data-rfw-query]')}
+ },true);
+ document.addEventListener('change',e=>{
+  const k=e.target.dataset?.rfwFilter;if(!k)return;
+  const c=context(e.target);if(!c)return;e.stopImmediatePropagation();
+  if(!['date','year','subject','staff','room','period','status','classDay','code'].includes(k)||['date','classDay'].includes(k)&&e.target.value&&!validDate(e.target.value))return;
+  c.state[k]=e.target.value;
+  const root=host(e.target);
+  if(root.dataset.rfwKind==='classes'&&k!=='classDay'){c.state.resultLimit=100;updateResults(c,root)}
+  else{c.state.limit=100;refresh(c,'[data-rfw-filter="'+k+'"]')}
+ },true);
+ document.addEventListener('click',e=>{const b=e.target.closest?.('[data-rfw-class],[data-rfw-student],[data-rfw-tab],[data-rfw-back],[data-rfw-more],[data-rfw-clear],[data-rfw-clear-search],[data-rfw-mode],[data-rfw-action],[data-rfw-shift],[data-rfw-today],[data-rfw-range],[data-rfw-class-range],[data-rfw-browse],[data-rfw-download],[data-rfw-print],[data-rfw-view],[data-rfw-density],[data-rfw-portraits]'),c=b&&context(b);if(!c)return;e.preventDefault();e.stopImmediatePropagation();const d=b.dataset,s=c.state;
  if(b.hasAttribute('data-rfw-portraits')){s.portraits=!s.portraits;refresh(c,'[data-rfw-portraits]');return}
  if(b.hasAttribute('data-rfw-density')){if(['compact','comfortable'].includes(d.rfwDensity)){s.density=d.rfwDensity;refresh(c,'[data-rfw-density="'+s.density+'"]')}return}
  if(d.rfwView){const values=c.vm.schedule?['schedule','duties',...(c.vm.canAttendance?['outstanding']:[])]:['school','year','staff','classes','rooms'];if(values.includes(d.rfwView)){s[c.vm.schedule?'scheduleView':'view']=d.rfwView;s.limit=100;refresh(c,'[data-rfw-view="'+d.rfwView+'"]')}return}
  if(b.hasAttribute('data-rfw-download')){const data=classListCsv(c.vm,s.selected);if(data){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));a.href=url;a.download='rollflow-class-list.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}return}
  if(b.hasAttribute('data-rfw-print')){const cls=c.vm.classes.find(x=>x.code===s.selected),ids=cls&&c.vm.classListIds?.(s.selected);if(c.vm.canStudents&&ids&&cls.studentIds.every(id=>ids.includes(id)))window.print();return}
  if(d.rfwClassRange){s.classWeek=d.rfwClassRange==='week';refresh(c,'[data-rfw-class-range="'+d.rfwClassRange+'"]')}
- else if(d.rfwBrowse){s.browse=d.rfwBrowse;s.limit=24;refresh(c,'[data-rfw-browse="'+s.browse+'"]')}
+ else if(d.rfwBrowse){s.browse=d.rfwBrowse;s.resultLimit=24;refresh(c,'[data-rfw-browse="'+d.rfwBrowse+'"]')}
+ else if(d.rfwMode){if(!['list','table'].includes(d.rfwMode))return;const root=host(b);s.mode=d.rfwMode;updateResults(c,root);root.querySelector('[data-rfw-mode="'+s.mode+'"]')?.focus({preventScroll:true})}
  else if(d.rfwClass){if(!c.vm.classes.some(x=>x.code===d.rfwClass))return;s.selected=d.rfwClass;s.tab='overview';s.classDay=c.vm.today;s.classWeek=true;s.limit=100;refresh(c,'[data-rfw-back]')}
- else if(b.hasAttribute('data-rfw-back')){s.selected='';s.limit=24;refresh(c,'[data-rfw-query]')}
+ else if(b.hasAttribute('data-rfw-back'))dismiss(c);
  else if(d.rfwStudent){const cls=c.vm.classes.find(x=>x.code===s.selected);if(c.vm.canStudents&&cls?.studentIds?.includes(d.rfwStudent)&&c.vm.people.some(p=>p.id===d.rfwStudent))c.action('student',d.rfwStudent)}
  else if(d.rfwTab){s.tab=d.rfwTab;refresh(c,'[data-rfw-tab="'+s.tab+'"]')}
- else if(b.hasAttribute('data-rfw-more')){s.limit+=100;refresh(c)}
- else if(b.hasAttribute('data-rfw-clear')){Object.assign(s,{query:'',year:'',subject:'',staff:'',room:'',date:s.date&&host(e.target).dataset.rfwKind==='timetable'?s.date:'',period:'',code:'',status:'',browse:'',limit:100});refresh(c,'[data-rfw-query]')}
+ else if(b.hasAttribute('data-rfw-more')){
+  if(host(b).dataset.rfwKind==='classes'&&!b.closest('[data-rfw-dialog]')){
+   const root=host(b),previous=s.resultLimit;s.resultLimit+=24;updateResults(c,root);
+   root.querySelectorAll('[data-rfw-class]')[previous]?.focus({preventScroll:true});
+  }else{s.limit+=100;refresh(c,'[data-rfw-more]')}
+ }
+ else if(b.hasAttribute('data-rfw-clear-search')){
+  const root=host(b),input=root.querySelector('[data-rfw-query]');
+  s.query='';s.resultLimit=24;input.value='';updateResults(c,root);input.focus({preventScroll:true});
+ }
+ else if(b.hasAttribute('data-rfw-clear')){Object.assign(s,{query:'',year:'',subject:'',staff:'',room:'',date:s.date&&host(e.target).dataset.rfwKind==='timetable'?s.date:'',period:'',code:'',status:'',browse:'',resultLimit:24,limit:100});refresh(c,'[data-rfw-query]')}
  else if(d.rfwRange){s.week=d.rfwRange==='week';s.limit=100;refresh(c,'[data-rfw-range="'+d.rfwRange+'"]')}
  else if(d.rfwShift){const date=new Date(s.date+'T12:00:00Z');date.setUTCDate(date.getUTCDate()+Number(d.rfwShift)*(s.week?7:1));s.date=date.toISOString().slice(0,10);refresh(c,'[data-rfw-shift="'+d.rfwShift+'"]')}
  else if(b.hasAttribute('data-rfw-today')){s.date=c.vm.today;refresh(c,'[data-rfw-today]')}
  else if(d.rfwAction){const lesson=d.rfwLesson&&c.vm.lessons?.find(l=>l.id===d.rfwLesson);if(d.rfwLesson&&!lesson)return;if(lesson&&d.rfwAction==='class'){if(c.vm.canClasses&&c.vm.classes.some(x=>x.code===lesson.code))c.action('class',lesson.code)}else if(lesson&&d.rfwAction==='staff'){if(c.vm.canStaff&&c.vm.staff.some(x=>x.id===lesson.staffId))c.action('staff',lesson.staffId)}else c.action(d.rfwAction,d.rfwLesson||s.selected||'')}
  },true);
- document.addEventListener('keydown',e=>{const b=e.target.closest?.('[data-rfw-tab]'),c=b&&context(b);if(!c||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const bs=[...b.parentElement.querySelectorAll('[data-rfw-tab]')],i=bs.indexOf(b),j=e.key==='Home'?0:e.key==='End'?bs.length-1:(i+(e.key==='ArrowRight'?1:-1)+bs.length)%bs.length;c.state.tab=bs[j].dataset.rfwTab;refresh(c,'[data-rfw-tab="'+c.state.tab+'"]')},true);
+ document.addEventListener('keydown',e=>{
+  const directory=e.target.matches?.('[data-rfw-query]')&&e.target.closest('.rf-class-workspace');
+  if(directory&&e.key==='Enter'){
+   const results=directory.querySelectorAll('[data-rfw-class]');
+   if(results.length===1){e.preventDefault();results[0].click()}
+   return;
+  }
+  const b=e.target.closest?.('[data-rfw-tab]'),c=b&&context(b);
+  if(!c||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+  e.preventDefault();
+  const tabs=[...b.parentElement.querySelectorAll('[data-rfw-tab]')],index=tabs.indexOf(b),step=['ArrowRight','ArrowDown'].includes(e.key)?1:-1;
+  const next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(index+step+tabs.length)%tabs.length;
+  c.state.tab=tabs[next].dataset.rfwTab;
+  refresh(c,'[data-rfw-tab="'+c.state.tab+'"]');
+ },true);
 }
 const api=Object.freeze({validDate,days,search,year,finderProjection,classState,restoreClassFilters,timetableState,classMatches,classListCsv,classRender,timetableMatches,timetableConflicts,timetableHighlight,lessonIndicator,timetableRender,dayScheduleLayout,attendanceBackRail,connect});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowSchoolWorkspaces=api;
 })(typeof window!=='undefined'?window:globalThis);

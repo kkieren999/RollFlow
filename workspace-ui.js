@@ -20,6 +20,13 @@ function table({headers=[],rowsHtml=[],label='',wrapClass='rf-workspace-table',t
 function tabs({items=[],selected='',label='Profile sections',prefix='rfsf',className='rfsf-tabs'}={}){
  return '<div class="'+esc(className)+'" role="tablist" aria-label="'+esc(label)+'">'+items.map(([id,text])=>'<button type="button" role="tab" id="'+esc(prefix)+'-tab-'+esc(id)+'" aria-controls="'+esc(prefix)+'-tabpanel" aria-selected="'+(id===selected)+'" tabindex="'+(id===selected?0:-1)+'" data-rfsf-tab="'+esc(id)+'">'+esc(text)+'</button>').join('')+'</div>';
 }
+function finderIcon(name){
+ const paths={search:'<circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.4 15.4 4.4 4.4"/>',clear:'<path d="m6 6 12 12M18 6 6 18"/>',book:'<path d="M12 5v15M3 4c4-1 7 0 9 2 2-2 5-3 9-2v15c-4-1-7 0-9 2-2-2-5-3-9-2z"/>',chevron:'<path d="m9 6 6 6-6 6"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M10 9v11"/>'};
+ return '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(paths[name]||'')+'</svg>';
+}
+function finderSearch({id,label,searchLabel,placeholder,query='',queryAttribute,clearAttribute,clearLabel}){
+ return '<div class="rfsf-search-group"><label class="rfsf-search-label" for="'+esc(id)+'">'+esc(label)+'</label><div class="rfsf-search"><span class="rfsf-search-icon">'+finderIcon('search')+'</span><input type="search" id="'+esc(id)+'" '+queryAttribute+' autocomplete="off" maxlength="150" aria-label="'+esc(searchLabel)+'" placeholder="'+esc(placeholder)+'" value="'+esc(query)+'"><button type="button" class="rfsf-search-clear" '+clearAttribute+' aria-label="'+esc(clearLabel)+'"'+(query?'':' hidden')+'>'+finderIcon('clear')+'</button></div></div>';
+}
 function dateRange({day='',week=false}={}){
  return '<section class="rfsf-panel rfsf-dates"><label>School day<input type="date" data-rfsf-day value="'+esc(day)+'"></label><div class="rfsf-segments"><button type="button" data-rfsf-range="day" aria-pressed="'+(!week)+'">Day</button><button type="button" data-rfsf-range="week" aria-pressed="'+Boolean(week)+'">Week</button></div><button type="button" class="rfsf-button" data-rfsf-today>Today</button></section>';
 }
@@ -60,7 +67,7 @@ function connectNavigationFocus(win,selector){
  };
  win.addEventListener('click',onClick,true);return ()=>{win.removeEventListener('click',onClick,true);skip.removeEventListener('click',skipToWorkspace);if(created)skip.remove()};
 }
-const api=Object.freeze({escape:esc,pageHeading,state,panel,table,tabs,dateRange,enhanceEditor,connectNavigationFocus});
+const api=Object.freeze({escape:esc,pageHeading,state,panel,table,tabs,finderIcon,finderSearch,dateRange,enhanceEditor,connectNavigationFocus});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.RollFlowWorkspaceUI=api;
 })(typeof window!=='undefined'?window:globalThis);

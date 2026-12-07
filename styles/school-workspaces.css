@@ -1,5 +1,5 @@
 .rf-class-workspace,.rf-timetable-workspace-p2{display:grid;gap:14px;min-width:0;color:var(--rf-ink,var(--rf-text,#243a48))}
-.rf-class-workspace label,.rf-timetable-workspace-p2 label{display:grid;gap:6px}.rf-class-workspace input,.rf-class-workspace select,.rf-timetable-workspace-p2 input,.rf-timetable-workspace-p2 select{background:var(--rf-surface,#fff);color:inherit;min-height:40px;border:1px solid var(--rf-line,var(--rf-border,#dbe4e6));border-radius:6px;padding:8px;max-width:100%}
+.rf-class-workspace :is(.rfsf-filters,.rfstu-search-row,.rfw-controls) label,.rf-timetable-workspace-p2 label{display:grid;gap:6px}.rf-class-workspace input,.rf-class-workspace select,.rf-timetable-workspace-p2 input,.rf-timetable-workspace-p2 select{background:var(--rf-surface,#fff);color:inherit;min-height:40px;border:1px solid var(--rf-line,var(--rf-border,#dbe4e6));border-radius:6px;padding:8px;max-width:100%}
 .rfw-controls{display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin:12px 0}.rfw-controls label{flex:1 1 130px;min-width:0}.rfw-fields{display:grid;grid-template-columns:minmax(100px,1fr) 2fr;gap:10px}.rfw-fields dt{font-weight:bold}.rfw-fields dd{margin:0;overflow-wrap:anywhere}
 .rfw-days{display:grid;gap:12px;min-width:0}.rfw-week{grid-template-columns:repeat(5,minmax(170px,1fr));overflow:auto;padding:2px;align-items:start}.rfw-day{min-width:0}.rfw-lesson{border:1px solid var(--rf-line,var(--rf-border,#dbe4e6));border-radius:8px;padding:12px;margin:12px 0;overflow-wrap:anywhere}.rfw-lesson h4{margin:8px 0}.rfw-lesson p{margin:8px 0;color:var(--rf-muted,#586c79)}
 .rf-class-workspace table,.rf-timetable-workspace-p2 table{min-width:400px}.rfw-controls [aria-pressed=true]{outline:2px solid var(--school-primary,#16834e);outline-offset:1px}
@@ -7,7 +7,7 @@
 
 .rfw-controls>.rfsf-button{min-height:40px;border:1px solid var(--rf-line,var(--rf-border,#dbe4e6));border-radius:6px;background:var(--rf-surface,#fff);color:var(--rf-ink,var(--rf-text,#243a48));font-weight:600;padding:8px 12px}
 
-@media print{body:has([data-rfw-profile]) :is(.sidebar,.nav-primary,.topbar,.workspace-nav,.rfsf-tabs,.rfw-controls,[data-rfw-back],.rfsf-foot){display:none!important}body:has([data-rfw-profile]) .rf-workspace-table{overflow:visible;max-height:none}body:has([data-rfw-profile]) .rf-class-workspace table{width:100%;min-width:0}body:has([data-rfw-profile]) .rfsf-panel{break-inside:avoid}}
+@media print{body:has([data-rfw-profile]) :is(.permanent-sidebar,.sidebar,.nav-primary,.topbar,.top-green,.workspace-nav,.rf-workspace-heading,.rfsf-tabs,.rfw-controls,[data-rfw-back],.rfsf-foot,.rf-class-workspace .rfstu-directory,.rfw-return){display:none!important}body:has([data-rfw-profile]) .rf-workspace-table{overflow:visible;max-height:none}body:has([data-rfw-profile]) .rf-class-workspace table{width:100%;min-width:0}body:has([data-rfw-profile]) .rfsf-panel{break-inside:avoid}}
 
 .rfw-indicators{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.rfw-indicators span{border:1px solid currentColor;border-radius:5px;padding:3px 6px;font-size:12px}.rfw-current{border-inline-start:5px solid var(--school-primary,#0076a8)}.rfw-lesson details{margin-top:10px}.rfw-lesson summary{cursor:pointer;min-height:36px;padding:8px 0;font-weight:600}.rfw-resource-heading{border-bottom:1px solid var(--rf-line,#bccbd6);padding:8px 0;margin-top:14px}.rfw-lesson mark{background:#ffeb9b;color:#172c3a}.rf-timetable-workspace-p2[data-rfw-spacing=compact] .rfw-lesson{padding:8px;margin:6px 0}.rf-timetable-workspace-p2[data-rfw-spacing=compact] .rfw-lesson h4,.rf-timetable-workspace-p2[data-rfw-spacing=compact] .rfw-lesson p{margin:4px 0}.rfw-controls .rfsf-button{min-height:40px}.rfw-return{margin-bottom:12px}.rf-r3-schedule-tools{flex:none}.rf-r3-schedule-tools details{padding:12px}.rf-r3-schedule-tools summary{cursor:pointer;min-height:36px;font-weight:600}
 @media print{.rf-timetable-workspace-p2 .rfw-controls{display:none!important}.rfw-week{grid-template-columns:1fr!important}.rfw-lesson{break-inside:avoid}.rfw-days{overflow:visible}}
@@ -162,4 +162,21 @@ body[data-theme="Dark"] .rf-modern-page[data-rf-modern="timetable"] .rf-timetabl
 @media(max-width:460px) {
  .rf-attendance-rail-header {grid-template-columns:44px minmax(0,1fr)}
  .rf-attendance-rail-header > :is(.rf-example1-hero-main,.rf-ui-header-copy,.rf-attendance-rail-copy) {padding:9px 10px}
+}
+
+.rf-class-filters summary {min-height:32px;cursor:pointer;color:var(--sf-ink);font-weight:650}
+.rf-class-filters .rfsf-filters {margin-top:8px}
+.rf-class-workspace .rfsf-intro:not(:has(h2,button)) {display:none}
+.rf-class-results {display:grid;gap:12px;min-width:0}
+.rf-class-workspace .rf-class-record {width:min(680px,calc(100% - 24px))}
+.rf-class-record .rfstu-section-nav {grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr))}
+.rf-class-record .rfstu-section-nav .rfsf-button {justify-content:flex-start}
+.rf-class-record #rfw-panel {padding:14px}
+@media (max-width:480px) {
+ .rf-class-workspace .rfstu-search-row {grid-template-columns:1fr}
+}
+@media print {
+ body:has(.rf-class-record[open]) :is(.content-shell,.content-shell>main,#app) {height:auto;overflow:visible}
+ .rf-class-workspace .rf-class-record[open] {position:static;width:100%;max-height:none;overflow:visible;padding:0;border:0;box-shadow:none}
+ .rf-class-record::backdrop {display:none}
 }

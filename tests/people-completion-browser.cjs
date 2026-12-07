@@ -27,8 +27,10 @@ const M=require('../school-sandbox.js'),{fixture,KEY,DAY,NOW}=require('./admin-d
   }
   for(const theme of ['light','dark']){
    await p.setViewportSize({width:1440,height:1000});
+   await p.getByRole('button',{name:'Close class record'}).click();
    if(label.startsWith('imported-')){if(await p.locator('html').getAttribute('data-theme')!==theme)await p.locator('#school-theme').click();assert.equal(await p.locator('html').getAttribute('data-theme'),theme)}
    else{await p.locator('.rf-compact-account summary').click();await p.locator('.rf-compact-account-panel').getByRole('button',{name:'My Preferences',exact:true}).click();await p.locator(label==='teacher'?'[data-v2-setting=theme]':'[data-rf-personal-setting=theme]').selectOption(theme==='dark'?'Dark':'Light');assert.equal(await p.locator('body').getAttribute('data-theme'),theme==='dark'?'Dark':'Light');await p.locator('.nav-primary [data-rf-module=class-management]').click();await p.locator('[data-rfw-class]').first().waitFor();await p.locator('[data-rfw-class]').first().click();assert.equal(await p.locator('[data-rfw-profile]').getAttribute('data-rfw-profile'),code);}
+   if(label.startsWith('imported-'))await p.locator('[data-rfw-class="'+code+'"]').click();
    if(await p.getByRole('tab',{name:'Students',exact:true}).count())await p.getByRole('tab',{name:'Students',exact:true}).click();
    for(const width of [1440,820,390]){await p.setViewportSize({width,height:1000});await fit(p);if(['teacher','imported-teacher','imported-ylc'].includes(label))await photo(p,label+'-class-'+width+'-'+theme)}
   }
