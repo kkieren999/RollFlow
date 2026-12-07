@@ -156,3 +156,55 @@ body[data-theme=Dark] .rf-staff-finder .rfsf-primary{color:#18323d}
  .rfstu-section-nav > div + div {border-top:0;padding-top:0}
  .rf-staff-finder .rfstu-section-nav button {min-height:44px}
 }
+
+/* Search uses the workspace width; the selected record sits in the native top layer. */
+.rfstu-workspace .rfstu-directory {display:grid}
+.rfstu-workspace[data-rfsf-profile] .rfstu-directory {display:grid}
+.rf-student-finder :is(.rfstu-modal,.rfstu-pass-modal) {
+ box-sizing:border-box;
+ width:min(480px,calc(100% - 24px));
+ max-width:none;
+ max-height:90dvh;
+ overflow:auto;
+ overscroll-behavior:contain;
+ padding:16px;
+ margin:auto;
+ border:1px solid var(--sf-line);
+ border-radius:14px;
+ background:var(--sf-bg);
+ color:var(--sf-ink);
+ box-shadow:0 16px 48px rgb(17 35 50 / 18%);
+}
+.rf-student-finder :is(.rfstu-modal,.rfstu-pass-modal)::backdrop {background:rgb(17 35 50 / 48%)}
+.rfstu-modal .rfstu-record-body {grid-template-columns:minmax(0,1fr)}
+.rfstu-modal .rfstu-section-nav {grid-template-columns:repeat(2,minmax(0,1fr))}
+.rfstu-modal .rfstu-section-nav > div + div {border-top:0;padding-top:0}
+.rfstu-modal .rfstu-section-nav button {min-height:40px}
+.rf-student-finder :is(.rfstu-modal,.rfstu-pass-modal) .rf-ui-header {
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:8px;
+ background:transparent;
+ color:inherit;
+ padding:0;
+}
+.rf-student-finder :is(.rfstu-modal,.rfstu-pass-modal) .rf-ui-header h2 {margin:0;font-size:17px;color:inherit}
+.rf-student-finder :is(.rfstu-modal,.rfstu-pass-modal) .rf-ui-close {
+ display:grid;
+ place-items:center;
+ flex:none;
+ width:44px;
+ height:44px;
+ padding:0;
+ color:inherit;
+ background:transparent;
+ border:1px solid var(--sf-line);
+ border-radius:8px;
+}
+.rfstu-pass-modal form {display:grid;gap:12px}
+.rfstu-pass-modal label {display:grid;gap:5px}
+.rfstu-pass-modal select {width:100%}
+.rfstu-pass-modal footer {display:flex;justify-content:flex-end;gap:7px}
+.rfstu-pass-feedback:empty {display:none}
+.rfstu-pass-result {margin:8px 0 0}

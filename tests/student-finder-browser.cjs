@@ -22,17 +22,19 @@ async function run(){
   await demo.context().close();
   stage='imported finder';const p=await browser.newPage({viewport:{width:1440,height:1000},hasTouch:true});monitor(p);await p.clock.setFixedTime(new Date(NOW));const raw=model.encodeSchool(fixture());await p.addInitScript(({key,raw})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw)},{key:KEY,raw});await login(p,url);await go(p);assert.equal(await root(p).getAttribute('data-rfsf-mode'),'imported');await capture(p,'03-imported-empty');
   await root(p).locator('[data-rfsf-filter=classCode]').selectOption('DEMO-ENG7');assert.equal(await root(p).locator('[data-rfsf-pick]').count(),2);await root(p).locator('[data-rfsf-filter=classCode]').selectOption('');await query(p).fill('Casey');await capture(p,'04-imported-results');await query(p).press('Enter');assert.equal(await root(p).getAttribute('data-rfsf-profile'),'DEMO-S002');
-  assert.equal(await query(p).inputValue(),'Casey','Desktop retains the active search beside the profile');
+  assert.equal(await query(p).inputValue(),'Casey','Desktop retains the active search behind the modal');
   assert(await query(p).isVisible());
   assert.equal(await pick(p,'DEMO-S002').getAttribute('aria-pressed'),'true');
-  const directory=await root(p).locator('.rfstu-directory').boundingBox(),record=await root(p).locator('.rfstu-record').boundingBox();
-  assert(directory.x+directory.width<=record.x,'Desktop directory and student record sit alongside each other');
+  const dialog=root(p).getByRole('dialog',{name:'Fictional Casey Example'});
+  assert(await dialog.evaluate(el=>el.matches(':modal')),'The selected record opens in a native modal');
+  const centered=await dialog.evaluate(el=>Math.abs(el.getBoundingClientRect().left+el.getBoundingClientRect().width/2-innerWidth/2)<2);
+  assert(centered,'The student card is centred over the directory');
   const nav=root(p).getByRole('tablist',{name:'Student profile sections'});
   assert.equal(await nav.getAttribute('aria-orientation'),'vertical');
-  assert.equal(await nav.getByRole('group',{name:'School day'}).getByRole('tab').count(),4);
-  assert.equal(await nav.getByRole('group',{name:'Support and history'}).getByRole('tab').count(),3);
+  assert.equal(await nav.getByRole('group',{name:'Student information'}).getByRole('tab').count(),4);
+  assert.equal(await nav.getByRole('group',{name:'Quick actions'}).getByRole('tab').count(),3);
   const sidebarBox=await nav.boundingBox(),panelBox=await panel(p).boundingBox();
-  assert(sidebarBox.x+sidebarBox.width<=panelBox.x,'Record sidebar sits beside the desktop record');
+  assert(sidebarBox.y+sidebarBox.height<=panelBox.y,'Grouped actions sit above the selected section in the modal');
   await tab(p,'overview').press('ArrowDown');
   assert.equal(await tab(p,'attendance').getAttribute('aria-selected'),'true','Arrow Down selects the next section');
   await tab(p,'attendance').press('ArrowUp');
@@ -42,11 +44,32 @@ async function run(){
   stage='support and movements';await tab(p,'support').click();assert.match(await panel(p).innerText(),/Referral/);assert(!await panel(p).innerText().then(s=>s.includes('Fictional confidential note')));await back(p);assert.equal(await query(p).inputValue(),'Casey');await query(p).fill('DEMO-S001');await query(p).press('Enter');await tab(p,'movements').click();assert.match(await panel(p).innerText(),/Open pass/);
   assert.equal(await p.evaluate(k=>localStorage.getItem(k),KEY),raw);
   stage='standalone mobile';await p.goto(url+'school-sandbox.html?view=students&query=DEMO-S002&theme=dark');await root(p).waitFor();assert.equal(await root(p).getAttribute('data-rfsf-profile'),'DEMO-S002');await p.setViewportSize({width:390,height:844});await geo(p);
-  assert.equal(await query(p).isVisible(),false,'Mobile shows the record on its own');
+  assert(await root(p).locator('[data-rfstu-modal]').evaluate(el=>el.matches(':modal')),'Mobile opens a modal over the directory');
   const mobileNav=await root(p).getByRole('tablist',{name:'Student profile sections'}).boundingBox();
   const mobilePanel=await panel(p).boundingBox();
   assert(mobileNav.y+mobileNav.height<=mobilePanel.y,'The groups move above the record on mobile');
-  await capture(p,'07-standalone-mobile-dark');await tab(p,'attendance').tap();await geo(p);await back(p);await geo(p);assert.equal(await query(p).inputValue(),'DEMO-S002');
+  await capture(p,'07-standalone-mobile-dark');await tab(p,'attendance').tap();await geo(p);await p.keyboard.press('Escape');await query(p).waitFor();await geo(p);assert.equal(await query(p).inputValue(),'DEMO-S002');
+  assert.equal(await root(p).locator('[data-rfstu-modal]').count(),0,'Escape closes the student card');
+  assert(await pick(p,'DEMO-S002').evaluate(el=>el===document.activeElement),'Closing restores focus to the student result');
+
+  stage='imported teacher issue pass';await p.goto(url+'school-sandbox.html?view=rehearsal');
+  await p.locator('#login select').selectOption('DEMO-T001');await p.locator('#login button:not([type=button])').click();
+  await p.locator('[data-staff-page=students]').click();await query(p).fill('Casey');await query(p).press('Enter');
+  await root(p).locator('[data-rfstu-issue]').click();
+  const pass=p.getByRole('dialog',{name:'Issue pass',exact:true});
+  assert(await pass.evaluate(el=>el.matches(':modal')),'Issue pass opens a second modal');
+  assert.match(await pass.innerText(),/Fictional Casey Example/);
+  await pass.getByRole('button',{name:'Cancel',exact:true}).click();
+  await pass.waitFor({state:'hidden'});
+  assert.equal(await p.evaluate(k=>localStorage.getItem(k),KEY),raw,'Closing does not issue a pass');
+  await root(p).locator('[data-rfstu-issue]').click();
+  const destination=await pass.locator('[name=destination] option').nth(1).getAttribute('value');
+  await pass.locator('[name=destination]').selectOption(destination);
+  await pass.getByRole('button',{name:'Issue pass',exact:true}).click();
+  await root(p).getByRole('status').filter({hasText:'Pass issued.'}).waitFor({timeout:4000}).catch(async error=>{throw Error(await pass.innerText({timeout:1000}).catch(()=> 'Pass form closed')+'\n'+error.message)});
+  const updated=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY);
+  assert(updated.movements.some(row=>row.studentId==='DEMO-S002'&&row.destination===destination&&!row.returnedAt));
+
   assert.deepEqual(errors,[]);console.log('PASS: student finder actual browser navigation, editing, filters, tabs, read-only imported snapshot, responsive layout and dark mode.');
  }catch(e){console.error('Failed stage:',stage,errors);throw e}finally{try{if(browser)await browser.close()}finally{if(local)await new Promise((resolve,reject)=>local.server.close(err=>err?reject(err):resolve()))}}
 }
