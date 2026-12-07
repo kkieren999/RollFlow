@@ -162,11 +162,11 @@ function staffUpdateFeed(vm,s){
  return (section('Needs attention',priority.slice(0,s.limit))+section('Recent updates',recent.slice(0,s.limit))||UI.state({title:'No staff updates'}))+
   (priority.length>s.limit||recent.length>s.limit?more:'');
 }
-function staffUpdateChrome(vm,s){
+function staffUpdateChrome(vm,s,hasPageHeading){
  const list=serviceTabs(vm);
  if(!list.some(([id])=>id===s.tab))s.tab='all';
  const count=staffUpdateRows(vm,s.staffUpdateFilter).filter(needsStaffAttention).length,filter=staffUpdateFilters[s.staffUpdateFilter];
- return '<section class="rf-service-bar rf-staff-updates-bar"><div class="rf-service-heading"><h2>Staff updates</h2><span>'+esc(staffUpdateDate(vm.today))+'</span>'+
+ return '<section class="rf-service-bar rf-staff-updates-bar"><div class="rf-service-heading">'+(hasPageHeading?'':'<h2>Staff updates</h2>')+'<span>'+esc(staffUpdateDate(vm.today))+'</span>'+
   (filter?'<button type="button" class="rf-staff-updates-refresh" data-staff-update-clear aria-label="Clear '+esc(filter)+' filter">'+esc(filter)+' ×</button>':'')+(vm.staffUpdates.refresh?'<button type="button" class="rf-staff-updates-refresh" data-act="refresh-alerts">Refresh updates</button>':'')+'</div>'+
   '<div class="rf-service-tabs" role="tablist" aria-label="Staff updates sections">'+list.map(([id,label])=>'<button type="button" role="tab" data-service-tab="'+id+'" id="rf-service-tab-'+id+'" aria-controls="'+(id==='workflows'?'rf-service-workflow-panel':'rf-service-panel')+'" aria-selected="'+(s.tab===id)+'" tabindex="'+(s.tab===id?0:-1)+'">'+label+(id==='action'&&count?' <span class="rf-update-count">'+count+'</span>':'')+'</button>').join('')+'</div></section>'+
   '<section id="rf-service-panel" role="tabpanel" aria-labelledby="rf-service-tab-'+s.tab+'" class="rf-service-results rf-staff-updates-feed" data-service-results '+(s.tab==='workflows'?'hidden':'')+'>'+staffUpdateFeed(vm,s)+'</section>';
@@ -226,14 +226,15 @@ function movementResult(vm,s){
  return UI.table({headers:[...v.headers,...(showActions?['Action']:[])],label:v.label,rowsHtml,rowClasses:live?displayed.map(r=>r.ownPass?'rf-movement-own-pass':''):[]})+
   (rows.length>s.limit?'<button type="button" data-service-more>Show more records</button>':'');
 }
-function movementChrome(vm,s){
+function movementChrome(vm,s,hasPageHeading){
  if(s.tab==='exceptions'){s.tab='history';s.movementExceptions=true}
  const availableTabs=serviceTabs(vm);
  if(!availableTabs.some(([id])=>id===s.tab))s.tab='active';
  const showIssue=vm.movementWorkspace.canIssue;
- return '<section class="rf-service-bar rf-movement-chrome"><div class="rf-brand-panel"><header class="rf-movements-hero rf-brand-hero"><h1>↔ Student Movements</h1>'+
+ return '<section class="rf-service-bar rf-movement-chrome">'+(hasPageHeading?'':'<h2>↔ Student Movements</h2>')+
+  '<div class="rf-movement-navigation">'+movementTabMarkup(availableTabs,s)+
   (showIssue?'<button type="button" class="rf-movement-issue" data-movement-issue aria-haspopup="dialog" aria-controls="rf-service-workflow-panel" aria-expanded="'+Boolean(s.movementIssueOpen)+'">+ Issue pass</button>':'')+
-  '</header></div>'+movementTabMarkup(availableTabs,s)+'</section><section id="rf-service-panel" class="rf-service-results rf-movement-results" role="tabpanel" aria-labelledby="rf-service-tab-'+s.tab+'">'+
+  '</div></section><section id="rf-service-panel" class="rf-service-results rf-movement-results" role="tabpanel" aria-labelledby="rf-service-tab-'+s.tab+'">'+
   movementControls(vm,s)+'<div data-service-results>'+movementResult(vm,s)+'</div></section>';
 }
 function movementEditors(workflow,wrapper,s){
@@ -323,9 +324,9 @@ function result(vm,s){
  const catalogue=vm.kind==='movements'&&s.tab==='destinations',rows=matching(v,catalogue?{...s,from:'',to:'',date:'',year:'',subject:'',classFilter:'',student:'',destination:'',issuer:'',owner:'',priority:'',recordFilter:null}:s),body=rows.slice(0,s.limit).map(r=>[...r.cells.map(esc),...(v.actions?[((r.actions||[]).map(a=>'<button type="button" data-service-action="'+esc(a.id)+'" data-service-target="'+esc(a.target||r.id)+'">'+esc(a.label)+'</button>').join(' ')+(r.meta?.studentId&&vm.profileStudentIds?.includes(r.meta.studentId)?' <button type="button" data-service-profile="'+esc(r.meta.studentId)+'">Student profile</button>':'')||'—')]:[])]);
  return (vm.reportData?'<div class="rf-report-caption"><h2>'+esc(vm.title)+' · '+esc(v.label)+'</h2><p>'+esc(vm.contextLabel)+'</p><p>'+esc(vm.reviewNote)+'</p><p>Filters: '+esc(['year','subject','classFilter','student','query','status'].filter(k=>s[k]).map(k=>k+': '+s[k]).join(' · ')||'All authorised records')+'</p></div>':'')+(catalogue?'<p>Current configured destinations. Pass-history filters do not change this list.</p>':'')+(s.tab==='trends'?trendChart(vm.trendRows):'')+(vm.reportData&&s.tab==='comparison'?comparisonChart(rows):'')+'<p role="status">Showing '+Math.min(rows.length,s.limit)+' of '+rows.length+' matching records.'+(v.download?' CSV includes all matching records; print includes displayed records.':'')+'</p>'+UI.table({headers:[...v.headers,...(v.actions?['Action']:[])],rowsHtml:body,label:v.label})+(rows.length>s.limit?'<button type="button" data-service-more>Show more records</button>':'')+(v.download&&rows.length?'<button type="button" data-service-download>'+esc(v.downloadLabel||'Download authorised class list CSV')+'</button><button type="button" data-service-print>Print displayed records</button>':'');
 }
-function chrome(vm,s){
- if(vm.staffUpdates)return staffUpdateChrome(vm,s);
- if(vm.movementWorkspace)return movementChrome(vm,s);
+function chrome(vm,s,hasPageHeading){
+ if(vm.staffUpdates)return staffUpdateChrome(vm,s,hasPageHeading);
+ if(vm.movementWorkspace)return movementChrome(vm,s,hasPageHeading);
  vm=serviceReview(vm,s);
  const list=tabs(vm);if(!list.some(([id])=>id===s.tab))s.tab='overview';
  const directory=s.tab==='overview'&&!vm.summaryInWorkflow&&vm.directory?.length?'<div class="rf-service-controls rf-service-directory"><label>Search authorised records<select data-service-directory><option value="">Find a student, staff member, class or room…</option>'+vm.directory.map(x=>'<option value="'+esc(x.key)+'">'+esc(x.label+' · '+x.detail)+'</option>').join('')+'</select></label></div>':'';
@@ -335,14 +336,18 @@ function chrome(vm,s){
 function enhance(root,vm,s){
  if(!root||!vm||root.querySelector(':scope > .rf-service-workspace'))return;
  const wrapper=document.createElement('div');wrapper.className='rf-service-workspace';wrapper.dataset.serviceKind=vm.kind;
+ const portalHeading=root.closest('.content-shell')?.querySelector('.rf-workspace-heading h1');
+ const standaloneSchool=root.ownerDocument.querySelector('.school-header')&&!root.ownerDocument.body.classList.contains('embedded');
+ if(portalHeading&&vm.staffUpdates)portalHeading.textContent='Staff updates';
+ if(portalHeading&&vm.movementWorkspace)portalHeading.textContent='↔ Student Movements';
+ if(portalHeading||standaloneSchool)wrapper.dataset.servicePageHeading='';
  const workflow=document.createElement(vm.movementWorkspace?'dialog':'div');workflow.dataset.serviceWorkflow='';workflow.id='rf-service-workflow-panel';workflow.setAttribute('role','tabpanel');workflow.setAttribute('aria-labelledby','rf-service-tab-'+s.tab);const notices=[];while(root.firstChild){const node=root.firstChild;if(node.nodeType===1&&(node.id==='notice'||node.matches('p.v31-message,p[role=alert],p[role=status]'))){notices.push(node);root.removeChild(node)}else workflow.append(node)}
  for(const panel of workflow.querySelectorAll(':scope > .panel,:scope > .v31-panel')){const heading=panel.firstElementChild;if(panel.children.length===1&&heading?.matches('h1,h2')&&!heading.id&&!panel.id&&panel.textContent.trim()===heading.textContent.trim())panel.remove()}
  UI.enhanceEditor(workflow,{kind:vm.kind});
  if(vm.movementWorkspace&&!vm.movementWorkspace.canIssue)s.movementIssueOpen=false;
- wrapper.innerHTML=chrome(vm,s);
+ wrapper.innerHTML=chrome(vm,s,wrapper.hasAttribute('data-service-page-heading'));
  if(vm.movementWorkspace){
   wrapper.firstElementChild.after(...notices);
-  root.closest('.content-shell')?.querySelector(':scope > .page-bar')?.remove();
   wrapper.classList.add('rf-movement-workspace');movementEditors(workflow,wrapper,s);wrapper.append(workflow)}
  else{
   for(const node of notices)wrapper.prepend(node);
@@ -350,7 +355,6 @@ function enhance(root,vm,s){
   workflow.setAttribute('aria-labelledby','rf-service-tab-'+s.tab);
   wrapper.append(workflow);
   if(vm.staffUpdates){
-   root.closest('.content-shell')?.querySelector(':scope > .page-bar')?.remove();
    const dialog=document.createElement('dialog');
    dialog.className='rf-staff-update-dialog';
    dialog.dataset.staffUpdateDialog='';
@@ -373,7 +377,7 @@ function connect(document,get){
    for(const editor of current.querySelectorAll('[data-movement-day],[data-movement-destination-editor]'))c.host.append(editor);
   }
   c.host.querySelectorAll(':scope > .rf-service-bar,:scope > .rf-service-results:not([data-movement-day])').forEach(x=>x.remove());
-  c.host.insertAdjacentHTML('afterbegin',chrome(c.vm,c.state));
+  c.host.insertAdjacentHTML('afterbegin',chrome(c.vm,c.state,c.host.hasAttribute('data-service-page-heading')));
   if(movement)showMovementEditors(c.host,flow,c.state);
   else{flow.hidden=!['overview','workflows'].includes(c.state.tab);flow.setAttribute('aria-labelledby','rf-service-tab-'+c.state.tab)}
   if(focus)requestAnimationFrame(()=>c.host.querySelector(focus)?.focus({preventScroll:true}));

@@ -2269,7 +2269,48 @@ function schoolRenderNotificationBell(){
  document.querySelector('.school-header-actions')?.prepend(button);
 }
 document.addEventListener('click',e=>{if(!e.target.closest?.('#school-notification-bell,[data-school-day-updates]'))return;e.preventDefault();e.stopImmediatePropagation();try{checkCurrent();if(!session&&view==='rehearsal')fail('Sign in to review your alerts.');const counts=schoolNotificationSummary(model,schoolP3Options());if(!counts)fail('The current responsibility is unavailable.');schoolPersonalPage='';schoolP4States.alerts={...schoolServices.state(),tab:'all'};if(!session){schoolP2AdminNavigate('alerts','');return}if(delegationMode)schoolP2DelegatedPage='alerts';else if(leaderMode&&schoolLeadershipAssignment(model,session))leaderPage='alerts';else staffPage='alerts';render();const heading=app.querySelector('.rf-service-heading h2')||app.querySelector('h1');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}}catch(err){message(err.message,true);showNotice()}},true);
-const schoolUncachedRender=render;render=function(){return schoolRenderReads.run(()=>{schoolBrand.applySchoolAccent(document.documentElement,model?.schoolAccent);const result=schoolUncachedRender();schoolRenderNotificationBell();return result})};
+const schoolPageTitles={
+ accounts:'Account Management',alerts:'Staff updates',attendance:'Attendance Overview',audit:'Audit & Activity',
+ classes:'Class Management','classroom-management':'Classroom Management',dashboard:'Dashboard',leadership:'Leadership Management',
+ management:'Delegated Management',master:'Master Timetable',movements:'↔ Student Movements',overview:'Dashboard',
+ permissions:'Roles & Permissions',rehearsal:'Staff Rehearsal',reports:'Reports & Analytics',roles:'Roles & Permissions',
+ schedule:'Daily Schedule',security:'Audit & Activity',settings:'Settings',staff:'Staff Management',
+ 'student-actions':'Student Support',students:'Student Management',support:'Student Support',
+ timetable:'Timetable Management',wizard:'School Setup Wizard',workforce:'Relief & Workforce'
+};
+function schoolRenderPageHeading(){
+ if(document.body.classList.contains('embedded')||app.querySelector(':scope > .rf-workspace-heading'))return;
+ const identityHeading=app.querySelector('.workspace-heading > div > h1');
+ const firstHeading=app.querySelector('h1');
+ const route=schoolP2Page();
+ const title=schoolPersonalPage||app.querySelector('#change')?firstHeading?.textContent.trim():
+  session&&route==='overview'?identityHeading?.textContent.trim()||schoolPageTitles.overview:
+  schoolPageTitles[route]||firstHeading?.textContent.trim()||schoolPageTitles.management;
+ if(!title)return;
+ const schoolName=model?.schoolProfile?.name||profile.name;
+ const identity=identityHeading?.parentElement.querySelector('p')?.textContent.trim();
+ const context=identity||schoolName;
+ if(identityHeading){
+  const group=identityHeading.parentElement.parentElement;
+  identityHeading.parentElement.remove();
+  if(!group.children.length&&!group.parentElement.querySelector('.workspace-nav'))group.parentElement.remove();
+ }
+ const match=value=>value.replace(/^↔\s*/,'').trim().toLowerCase();
+ const duplicate=[...app.querySelectorAll('h1,h2')].find(heading=>!heading.closest('dialog,[hidden]')&&match(heading.textContent)===match(title));
+ if(duplicate){
+  const panel=duplicate.parentElement;
+  if(panel.matches('.panel')&&panel.children.length===1)panel.remove();
+  else duplicate.remove();
+ }
+ app.insertAdjacentHTML('afterbegin',window.RollFlowWorkspaceUI.pageHeading({title,context}));
+}
+const schoolUncachedRender=render;render=function(){return schoolRenderReads.run(()=>{
+ schoolBrand.applySchoolAccent(document.documentElement,model?.schoolAccent);
+ const result=schoolUncachedRender();
+ schoolRenderPageHeading();
+ schoolRenderNotificationBell();
+ return result;
+})};
 window.RollFlowWorkspaceUI.connectNavigationFocus(window,'.workspace-nav button,[data-act=teacher-mode],[data-act=leader-mode],[data-act=enter-delegated],[data-act=exit-delegated]');
 render();
 })();

@@ -506,7 +506,7 @@ async function test() {
       await movementTab('history').click();
       for (const key of ['from','to']) await page.locator('[data-service-filter="'+key+'"]').fill(date);
     };
-    assert.equal(await page.locator('.rf-movements-hero h1').innerText(),'↔ Student Movements');
+    assert.equal(await page.locator('.rf-workspace-heading h1').innerText(),'↔ Student Movements');
     assert.equal(await page.getByRole('heading',{name:/Student Movements/}).count(),1);
     assert.deepEqual(await page.locator('[data-service-kind=movements] [role=tab]').allTextContents(),['Live','History']);
     assert.equal(await movementTab('active').getAttribute('aria-selected'),'true');

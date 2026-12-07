@@ -3,6 +3,10 @@
 (function(root){
 'use strict';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function pageHeading({title='',titleHtml=esc(title),context='',contextHtml=esc(context),actionsHtml='',className=''}={}){
+ return '<div class="rf-workspace-heading rf-brand-panel '+esc(className)+'"><div class="rf-brand-hero"><div><h1>'+titleHtml+'</h1></div><div class="page-right">'+actionsHtml+'</div></div>'+
+  (contextHtml?'<div class="rf-brand-context"><p class="page-sub">'+contextHtml+'</p></div>':'')+'</div>';
+}
 function state({kind='empty',title='',message='',className=''}={}){
  const type=['empty','loading','error','restricted'].includes(kind)?kind:'empty';
  return '<div class="rf-workspace-state '+esc(className)+'" data-state="'+type+'"'+(type==='error'?' role="alert"':type==='loading'?' role="status" aria-live="polite"':'')+'><strong>'+esc(title)+'</strong>'+(message?'<p>'+esc(message)+'</p>':'')+'</div>';
@@ -52,11 +56,11 @@ function connectNavigationFocus(win,selector){
  const skipToWorkspace=e=>{e.preventDefault();const target=[...doc.querySelectorAll('.content-shell main.main,.content-shell .main,main #app,main,#app')].find(el=>el.getClientRects().length&&!el.closest('[inert]'));if(!target)return;target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'})};
  skip.addEventListener('click',skipToWorkspace);
  const onClick=e=>{const trigger=e.target.closest?.(selector);if(e.detail!==0||!trigger||trigger.disabled)return;
-  win.requestAnimationFrame(()=>win.requestAnimationFrame(()=>{const doc=win.document,heading=['.page-bar h1','#app [data-service-kind] .rf-service-heading h2','#app .rf-staff-finder h2','#app h1'].map(s=>doc.querySelector(s)).find(el=>el&&el.getClientRects().length);if(!heading)return;heading.tabIndex=-1;heading.focus({preventScroll:true})}));
+  win.requestAnimationFrame(()=>win.requestAnimationFrame(()=>{const doc=win.document,heading=['.rf-workspace-heading h1','#app [data-service-kind] .rf-service-heading h2','#app .rf-staff-finder h2','#app h1'].map(s=>doc.querySelector(s)).find(el=>el&&el.getClientRects().length);if(!heading)return;heading.tabIndex=-1;heading.focus({preventScroll:true})}));
  };
  win.addEventListener('click',onClick,true);return ()=>{win.removeEventListener('click',onClick,true);skip.removeEventListener('click',skipToWorkspace);if(created)skip.remove()};
 }
-const api=Object.freeze({escape:esc,state,panel,table,tabs,dateRange,enhanceEditor,connectNavigationFocus});
+const api=Object.freeze({escape:esc,pageHeading,state,panel,table,tabs,dateRange,enhanceEditor,connectNavigationFocus});
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
 root.RollFlowWorkspaceUI=api;
 })(typeof window!=='undefined'?window:globalThis);

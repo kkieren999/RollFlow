@@ -45,6 +45,19 @@ const {contrast}=require('../rollflow-brand.js');
  }
  await page.setViewportSize({width:1440,height:1000});
  await page.goto(url);await page.locator('#demo-username').fill('teacher');await page.locator('#demo-password').fill('teacher');await page.locator('#demo-login-form button[type="submit"]').click();
+ const pageHeading=page.locator('.content-shell > .rf-workspace-heading');
+ const headingStyle=()=>pageHeading.locator('.rf-brand-hero').evaluate(hero=>{
+  const container=getComputedStyle(hero),title=getComputedStyle(hero.querySelector('h1'));
+  return [container.backgroundImage,container.padding,title.fontSize,title.fontWeight,title.color];
+ });
+ await page.locator('.nav-primary [data-rf-module=attendance]').click();
+ assert.equal(await pageHeading.locator('h1').innerText(),'Attendance Overview');
+ const attendanceHeader=await headingStyle();
+ for(const [module,title] of [['daily-schedule','Daily Schedule'],['student-movements','↔ Student Movements'],['student-management','Student Management']]){
+  await page.locator('.nav-primary [data-rf-module="'+module+'"]').click();
+  assert.equal(await pageHeading.locator('h1').innerText(),title);
+  assert.deepEqual(await headingStyle(),attendanceHeader,title+' matches the Attendance Overview masthead');
+ }
  const brand=page.getByRole('button',{name:'RollFlow home',exact:true});
  const word=brand.locator('.brand-word');
  assert.equal(await word.innerText(),'RollFlow');

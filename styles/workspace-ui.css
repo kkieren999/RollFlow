@@ -109,3 +109,68 @@
 @container rf-imported-brand (max-width:126px) {
  .school-header .school-brand-word {display:none}
 }
+
+/* Page headers use the Attendance Overview layout in every workspace. */
+.rf-workspace-heading.rf-brand-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--rf-border);
+  border-radius: var(--rf-heading-radius);
+  background: var(--rf-surface);
+  box-shadow: var(--rf-heading-shadow);
+}
+.rf-workspace-heading .rf-brand-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 16px 21px;
+  background: var(--rf-hero);
+  color: var(--school-on-brand);
+}
+.rf-workspace-heading .rf-brand-hero > div:first-child { flex: 1; min-width: 0; }
+.rf-workspace-heading .rf-brand-hero > .page-right:empty { display: none; }
+.rf-workspace-heading .rf-brand-hero h1 {
+  color: var(--school-on-brand);
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -.5px;
+  overflow-wrap: anywhere;
+}
+.rf-workspace-heading .rf-brand-context {
+  display: flex;
+  align-items: center;
+  min-height: 62px;
+  padding: 13px 21px;
+  background: var(--rf-context);
+}
+.rf-workspace-heading .rf-brand-context .page-sub {
+  margin: 0;
+  color: var(--rf-text);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+#app > .rf-workspace-heading { margin-block-end: var(--rf-space-3); }
+@media (max-width: 900px) {
+  .rf-workspace-heading .rf-brand-hero { padding: 12px 14px; }
+  .rf-workspace-heading .rf-brand-context { padding: 11px 14px; }
+  .rf-workspace-heading .rf-brand-hero h1 { font-size: 22px; }
+}
+@media (max-width: 660px) {
+  .rf-workspace-heading .rf-brand-hero { gap: var(--rf-space-2); }
+}
+@media (max-width: 400px) {
+  .rf-workspace-heading .rf-brand-hero,
+  .rf-workspace-heading .rf-brand-context { padding: 9px; }
+  .rf-workspace-heading .rf-brand-context { min-height: 0; }
+  .rf-workspace-heading .rf-brand-hero h1 { font-size: 19px; }
+}
+@media (max-height: 650px) {
+  .rf-workspace-heading .rf-brand-hero { padding-block: 8px; }
+  .rf-workspace-heading .rf-brand-context { padding-block: 7px; min-height: 0; }
+}
