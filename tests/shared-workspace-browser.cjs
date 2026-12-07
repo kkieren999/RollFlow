@@ -30,7 +30,7 @@ async function assertSearchFirstControls(page,stage){
  assert.deepEqual(errors,[],stage+' search-first controls');
 }
 const users=['admin','principal','deputy','hod','ylc','business','office','teacher','swilliams','learning','aide','relief','guidance'];
-const counts={admin:18,principal:13,deputy:13,hod:11,ylc:11,business:6,office:9,teacher:8,swilliams:8,learning:8,aide:7,relief:7,guidance:4};
+const counts={admin:18,principal:13,deputy:13,hod:11,ylc:11,business:6,office:9,teacher:8,swilliams:8,learning:8,aide:7,relief:3,guidance:4};
 async function run(){
  const {server,url}=await startPublicServer();
  let browser;
@@ -40,7 +40,8 @@ async function run(){
    const context=await browser.newContext({viewport:{width:1440,height:1000}}),page=await context.newPage();
    const errors=[];page.on('pageerror',e=>errors.push(String(e)));
    let stage='login';try{
-   await context.addInitScript(()=>{
+   await context.addInitScript(relief=>{
+    if(relief)return;
     if(localStorage.getItem('rollflow_calendar_v1')===null){
      const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Australia/Brisbane',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
      localStorage.setItem('rollflow_calendar_v1',JSON.stringify([
@@ -48,7 +49,8 @@ async function run(){
       {id:'qa-general',title:'QA community celebration',date:today,category:'School event'}
      ]));
     }
-   });
+   },id==='relief');
+   if(id==='relief')await page.clock.setFixedTime(new Date('2026-12-01T11:20:00+10:00'));
    await page.goto(url);
    assert.match(await page.locator('.demo-auth-footer').innerText(),/Do not enter real school credentials or records/);
    await page.locator('#demo-username').fill(id);await page.locator('#demo-password').fill(id);await page.locator('#demo-login-form button[type="submit"]').click();
@@ -71,7 +73,7 @@ async function run(){
    if(['business','guidance','aide','relief'].includes(id))
     assert.equal(await page.locator('.nav-primary [data-rf-module="account-management"]').count(),0,id+' restricted administration hidden');
 
-   const classroom=['principal','deputy','hod','ylc','teacher','swilliams','learning','aide','relief'].includes(id);
+   const classroom=['principal','deputy','hod','ylc','teacher','swilliams','learning','aide'].includes(id);
    if(classroom) assert.equal(await page.locator('.nav-primary [data-nav="classroom-management"],.nav-primary [data-rfu-page="classroom-management"]').count(),1,id+' current classroom route');
    assert.equal(await page.locator('.nav-primary [data-nav="school-calendar"],.nav-primary [data-rfu-page="calendar"],.rf-compact-tabs [data-nav="school-calendar"],.rf-compact-tabs [data-rfu-page="calendar"]').count(),0,id+' calendar route removed');
    assert.equal(await page.locator('.nav-primary [data-rfu-page="supervision"],.rf-compact-tabs [data-rfu-page="supervision"]').count(),0,id+' supervision route removed');
@@ -97,6 +99,72 @@ async function run(){
    if(id==='admin'||teacher){
     await injectTarget('student-management');
     assert.equal(await page.locator('.nav-primary [data-rf-module="student-management"]').getAttribute('aria-current'),'page',id+' canonical student route');
+   }
+   if(id==='relief'){
+    stage='relief shift scope';
+    const date='2026-12-01',recordsKey='rollflow_unified_records_v1';
+    const main=page.locator('.content-shell>main');
+    const schedule=page.locator('.nav-primary [data-rfu-page="schedule"]');
+    const markRoll=page.locator('.nav-primary [data-rfu-page="attendance"]');
+    assert.deepEqual(await page.locator('.nav-primary button').allTextContents(),['My Day','Mark Roll','Staff Updates']);
+    await page.evaluate(({date,recordsKey})=>{
+     const rows=JSON.parse(localStorage.getItem(recordsKey));
+     const duty=(id,owner,day,status)=>({id,title:id,module:'supervision',owner,date:day,status,time:'10:30'});
+     rows.push(duty('Another teacher duty','teacher',date,'Allocated'),duty('Previous shift duty','relief','2026-11-24','Allocated'),duty('Cancelled duty','relief',date,'Cancelled'));
+     localStorage.setItem(recordsKey,JSON.stringify(rows));
+     const message=(id,audience,start,end)=>({id,title:id,body:'Fictional test notice',start,end,audience,at:date+'T00:00:00Z',withdrawnAt:null,acknowledgements:[]});
+     localStorage.setItem('rollflow_operations_notices_v1',JSON.stringify([
+      message('Current relief notice',['relief'],date,date),
+      message('Current school notice',[],date,date),
+      message('Other staff notice',['teacher'],date,date),
+      message('Expired relief notice',['relief'],'2026-11-24','2026-11-24')
+     ]));
+    },{date,recordsKey});
+    await schedule.click();
+    assert.equal(await page.locator('.page-bar h1').innerText(),'My Day');
+    assert.equal(await main.locator('[data-rf-duty]').count(),1,'only the assigned active duty');
+    assert.equal(await main.locator('[data-timetable-class]').count(),1,'only the assigned lesson');
+    assert.equal(await main.locator('input[type=date],[data-daily-roll-picker],[data-rf-unified-view]').count(),0);
+    const assignment=JSON.parse(await main.locator('[data-rf-teaching-roll]').getAttribute('data-rf-teaching-roll'));
+    for(const route of ['dashboard','student-management','class-management','classroom-management','master-timetable']){
+     await injectTarget(route);
+     assert.equal(await page.locator('.page-bar h1').innerText(),'My Day');
+    }
+    await page.locator('.nav-primary [data-rfu-page="alerts"]').click();
+    assert.match(await main.innerText(),/Current relief notice/);
+    assert.match(await main.innerText(),/Current school notice/);
+    assert.doesNotMatch(await main.innerText(),/Other staff notice|Expired relief notice/);
+    await markRoll.click();
+    assert.equal(await page.locator('.page-bar h1').innerText(),'Mark Roll');
+    assert.equal(await main.locator('[data-rf-duty],.rf-service-workspace').count(),0);
+    const tryRoll=async args=>page.evaluate(value=>{
+     const button=document.createElement('button');
+     button.dataset.rfTeachingRoll=JSON.stringify(value);
+     document.querySelector('main').append(button);button.click();button.remove();
+    },args);
+    for(const args of [[assignment[0],date,'1'],[assignment[0],'2026-11-24',assignment[2]],['OTHER',date,assignment[2]]]){
+     await tryRoll(args);
+     assert.equal(await main.locator('[data-schedule-photo-roll]').count(),0);
+    }
+    await main.locator('[data-rf-teaching-roll]').click();
+    await main.getByRole('heading',{name:'Take Attendance',exact:true}).waitFor();
+    for(const student of await main.locator('[data-rf-teaching-cycle]').all())await student.click();
+    await main.locator('[name=certified]').check();
+    await main.getByRole('button',{name:'Save',exact:true}).click();
+    await page.waitForFunction(args=>{
+     const key=args[1]+'|'+args[0]+'|'+args[2];
+     return JSON.parse(localStorage.getItem('rollflow_teaching_rolls_v1')||'{}').submitted?.[key]?.actor==='relief';
+    },assignment);
+    await page.keyboard.press('Escape');
+    await page.evaluate(({recordsKey,date})=>{
+     const rows=JSON.parse(localStorage.getItem(recordsKey));
+     localStorage.setItem(recordsKey,JSON.stringify(rows.map(r=>r.date===date&&r.owner==='relief'?{...r,status:'Cancelled'}:r)));
+    },{recordsKey,date});
+    await schedule.click();
+    assert.match(await main.innerText(),/No assigned lessons or duties for this shift/);
+    await markRoll.click();
+    await tryRoll(assignment);
+    assert.match(await main.innerText(),/No assigned rolls for this shift/);
    }
    if(id==='business'){
     await injectTarget('relief-workforce');
@@ -136,7 +204,7 @@ async function run(){
     await page.locator('.nav-primary ['+attr+'="'+route+'"]').click();
     assert.equal(await page.locator('.rf-scheduling-manage:not(.rf-morning-cover):not(.rf-duty-management)').count(),1,id+' authorised exception manager');
     assert(!await page.locator('.content-shell>main').innerText().then(t=>t.includes('QA community celebration')),id+' general events hidden');
-   }else if(!teacher){
+   }else if(!teacher&&id!=='relief'){
     const route=await page.locator('.nav-primary [data-rfu-page="schedule"]').count()?'schedule':await page.locator('.nav-primary [data-rfu-page="master"]').count()?'master':'dashboard';
     await page.locator('.nav-primary [data-rfu-page="'+route+'"]').click();
     assert.equal(await page.locator('.rf-scheduling-manage').count(),0,id+' read-only exception access');
@@ -257,7 +325,7 @@ async function run(){
      await capture(page,id+'-'+size.width+'-preferences-'+value);
     }
    }
-   if(!teacher&&['learning','aide','relief'].includes(id)){
+   if(!teacher&&['learning','aide'].includes(id)){
     await page.setViewportSize({width:1440,height:1000});
     await page.locator('.nav-primary [data-rfu-page="schedule"]').click();
     assert(await page.locator('[data-rf-duty]').count()>0,id+' allocated supervision in daily schedule');
