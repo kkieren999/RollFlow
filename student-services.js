@@ -237,6 +237,95 @@ function movementChrome(vm,s,hasPageHeading){
   '</div></section><section id="rf-service-panel" class="rf-service-results rf-movement-results" role="tabpanel" aria-labelledby="rf-service-tab-'+s.tab+'">'+
   movementControls(vm,s)+'<div data-service-results>'+movementResult(vm,s)+'</div></section>';
 }
+const attendanceMovementTypes={arrival:'Late arrival',departure:'Early departure'};
+const attendanceMovementTimeValid=value=>typeof value==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+function attendanceMovementTime(value){
+ const [hour,minute]=value.split(':');
+ return (Number(hour)%12||12)+':'+minute+(Number(hour)<12?' am':' pm');
+}
+function attendanceMovementLessons(lessons,kind,time){
+ if(!attendanceMovementTimeValid(time)||!Object.hasOwn(attendanceMovementTypes,kind))return [];
+ return [...new Map(lessons.filter(l=>attendanceMovementTimeValid(l.start)&&attendanceMovementTimeValid(l.end)&&
+  (kind==='arrival'?l.start<time:l.end>time)).map(lesson=>[lesson.id,lesson])).values()].sort((a,b)=>a.start.localeCompare(b.start)||a.code.localeCompare(b.code));
+}
+function attendanceMovementRecord(records,fields,access){
+ if(!access?.actor||!access.students.some(p=>p.id===fields.student))throw Error('Select a student available to the attendance office.');
+ const {kind,time,student}=fields,reason=String(fields.reason||'').trim();
+ if(!Object.hasOwn(attendanceMovementTypes,kind)||!attendanceMovementTimeValid(time))throw Error('Enter a valid arrival or departure time.');
+ if(!reason||reason.length>500)throw Error('Enter a reason of up to 500 characters.');
+ if(records.some(r=>r.date===access.today&&r.student===student&&r.kind===kind&&r.time===time))throw Error('This arrival or departure is already recorded.');
+ return {id:access.id,date:access.today,student,kind,time,reason,actor:access.actor,createdAt:access.now,
+  lessons:attendanceMovementLessons(access.lessons(student),kind,time).map(({id,label})=>({id,label}))};
+}
+function attendanceMovementNotes(records,date,lessonId){
+ const notes=new Map();
+ for(const r of records){
+  if(r.date!==date||!attendanceMovementTimeValid(r.time)||!Object.hasOwn(attendanceMovementTypes,r.kind)||!r.lessons?.some(l=>l.id===lessonId))continue;
+  const label=(r.kind==='arrival'?'Arrived at ':'Left at ')+attendanceMovementTime(r.time);
+  if(!notes.has(r.student))notes.set(r.student,[]);
+  notes.get(r.student).push(label);
+ }
+ return notes;
+}
+function attendanceMovementBadge(notes,id){
+ const values=notes.get(id);
+ return values?.length?'<span class="rf-roll-movement-note">'+values.map(esc).join(' · ')+'</span>':'';
+}
+function mountAttendanceMovements(root,get,save){
+ const toolbar=root.querySelector('.rf-movement-navigation'),initial=get();
+ if(!toolbar||!initial||toolbar.querySelector('[data-attendance-movement]'))return;
+ toolbar.insertAdjacentHTML('beforeend','<div class="rf-attendance-movement-actions">'+Object.entries(attendanceMovementTypes).map(([id,label])=>
+  '<button type="button" class="rf-ui-button" data-attendance-movement="'+id+'" aria-haspopup="dialog">'+label+'</button>').join('')+'</div>');
+ const register=document.createElement('details');register.className='rf-attendance-movement-register';
+ register.innerHTML='<summary>Arrivals and departures</summary><label>School day <input type="date" data-attendance-movement-day value="'+esc(initial.today)+'" required></label><div data-attendance-movement-rows></div>';
+ toolbar.closest('.rf-movement-chrome').after(register);
+ const dialog=document.createElement('dialog');dialog.className='rf-ui-dialog rf-attendance-movement-editor';dialog.setAttribute('aria-labelledby','rf-attendance-movement-title');
+ register.after(dialog);
+ const day=register.querySelector('[data-attendance-movement-day]');
+ function paintRegister(){
+  const current=get();if(!current)return;
+  const rows=current.records.filter(r=>r.date===day.value).slice().sort((a,b)=>b.time.localeCompare(a.time));
+  register.querySelector('[data-attendance-movement-rows]').innerHTML=UI.table({headers:['Student','Event','Time','Reason','Affected periods'],label:'Arrivals and departures',
+   rowsHtml:rows.map(r=>[current.name(r.student),attendanceMovementTypes[r.kind],attendanceMovementTime(r.time),r.reason,r.lessons.map(l=>l.label).join(' · ')||'No timetabled periods'].map(esc)),
+   empty:'No arrivals or departures recorded for this day.'});
+ }
+ day.addEventListener('change',paintRegister);paintRegister();
+ let opener;
+ toolbar.querySelector('.rf-attendance-movement-actions').addEventListener('click',event=>{
+  const button=event.target.closest('[data-attendance-movement]'),current=button&&get();if(!current)return;
+  const kind=button.dataset.attendanceMovement;
+  opener=button;
+  dialog.innerHTML='<header class="rf-ui-header"><div class="rf-ui-header-copy"><h2 id="rf-attendance-movement-title">'+attendanceMovementTypes[kind]+'</h2></div>'+
+   '<button type="button" class="rf-ui-close" data-attendance-movement-close aria-label="Close">×</button></header>'+
+   '<form class="rf-ui-stack" data-attendance-movement-form="'+kind+'"><label class="rf-ui-field">Student<select name="student" data-smart-select="student" data-smart-min="1" required><option value="">Choose student</option>'+
+   current.students.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name+' · '+p.id)+'</option>').join('')+'</select></label>'+
+   '<label class="rf-ui-field">'+(kind==='arrival'?'Arrival time':'Departure time')+'<input type="time" name="time" value="'+esc(current.time)+'" required></label>'+
+   '<label class="rf-ui-field">Reason<textarea name="reason" maxlength="500" rows="2" required></textarea></label>'+
+   '<section class="rf-ui-context"><strong>Affected periods</strong><p data-attendance-movement-preview aria-live="polite">Choose a student and time.</p></section>'+
+   '<p role="alert" data-attendance-movement-error></p><footer class="rf-ui-footer"><button type="button" class="rf-ui-button" data-attendance-movement-close>Cancel</button><button type="submit" class="rf-ui-button rf-ui-button--primary">Save '+(kind==='arrival'?'arrival':'departure')+'</button></footer></form>';
+  dialog.showModal();
+ });
+ const preview=()=>{
+  const form=dialog.querySelector('form'),current=get(),student=form?.elements.student.value,time=form?.elements.time.value;
+  if(!form)return;
+  if(!current||!student||!attendanceMovementTimeValid(time)){form.querySelector('[data-attendance-movement-preview]').textContent='Choose a student and time.';return}
+  const lessons=attendanceMovementLessons(current.lessons(student),form.dataset.attendanceMovementForm,time);
+  form.querySelector('[data-attendance-movement-preview]').textContent=lessons.map(l=>l.label).join(' · ')||'No timetabled periods are affected.';
+ };
+ dialog.addEventListener('input',preview);
+ dialog.addEventListener('change',preview);
+ dialog.addEventListener('click',e=>{if(e.target.closest('[data-attendance-movement-close]'))dialog.close()});
+ dialog.addEventListener('close',()=>opener?.focus({preventScroll:true}));
+ dialog.addEventListener('submit',e=>{
+  if(!e.target.matches('[data-attendance-movement-form]'))return;
+  e.preventDefault();e.stopPropagation();
+  try{
+   const form=e.target,current=get();if(!current)throw Error('Arrival and departure recording is available to attendance officers only.');
+   save({...Object.fromEntries(new FormData(form)),kind:form.dataset.attendanceMovementForm});
+   dialog.close();day.value=current.today;register.open=true;paintRegister();
+  }catch(error){dialog.querySelector('[data-attendance-movement-error]').textContent=error.message}
+ });
+}
 function movementEditors(workflow,wrapper,s){
  const issue=workflow.querySelector('[data-movement-issue-editor]');
  const day=workflow.querySelector('[data-movement-day-editor]');
@@ -368,7 +457,7 @@ function connect(document,get){
  const host=el=>el.closest?.('[data-service-kind]'),context=el=>{const h=host(el);const c=h&&get(h.dataset.serviceKind);return c?{...c,host:h}:null};
  function updateNow(c,focus){
   const flow=c.host.querySelector('[data-service-workflow]');
-  const movement=c.vm.movementWorkspace;
+  const movement=c.vm.movementWorkspace,attendanceActions=c.host.querySelector('.rf-attendance-movement-actions');
   if(movement){
    const current=c.host.querySelector('#rf-service-panel');
    c.state.movementFiltersOpen=current.querySelector('[data-movement-filters]')?.open??c.state.movementFiltersOpen;
@@ -378,7 +467,14 @@ function connect(document,get){
   }
   c.host.querySelectorAll(':scope > .rf-service-bar,:scope > .rf-service-results:not([data-movement-day])').forEach(x=>x.remove());
   c.host.insertAdjacentHTML('afterbegin',chrome(c.vm,c.state,c.host.hasAttribute('data-service-page-heading')));
-  if(movement)showMovementEditors(c.host,flow,c.state);
+  if(movement){
+   if(attendanceActions){
+    const toolbar=c.host.querySelector('.rf-movement-navigation');
+    toolbar.append(attendanceActions);
+    toolbar.closest('.rf-movement-chrome').after(c.host.querySelector('.rf-attendance-movement-register'),c.host.querySelector('.rf-attendance-movement-editor'));
+   }
+   showMovementEditors(c.host,flow,c.state);
+  }
   else{flow.hidden=!['overview','workflows'].includes(c.state.tab);flow.setAttribute('aria-labelledby','rf-service-tab-'+c.state.tab)}
   if(focus)requestAnimationFrame(()=>c.host.querySelector(focus)?.focus({preventScroll:true}));
  }
@@ -723,5 +819,5 @@ function mountSupport(root,get,save,{settings=false,initialStudent='',initialOpe
  paint();
  if(initialOpen&&vm.canSubmit&&vm.types.length)newRequest(vm,initialStudent);
 }
-const api=Object.freeze({supportData,supportWorkspace,supportMutation,mountSupport,supportLegacyTools,reportReview,reportPeriod,state,matching,csv,chrome,result,seating,enhance,connect,attendanceReview,serviceReview,elapsed,validDate,movementTime,movementLiveRows});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowStudentServices=api;
+const api=Object.freeze({attendanceMovementRecord,attendanceMovementNotes,attendanceMovementBadge,mountAttendanceMovements,attendanceMovementTimeValid,supportData,supportWorkspace,supportMutation,mountSupport,supportLegacyTools,reportReview,reportPeriod,state,matching,csv,chrome,result,seating,enhance,connect,attendanceReview,serviceReview,elapsed,validDate,movementTime,movementLiveRows});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowStudentServices=api;
 })(typeof window!=='undefined'?window:globalThis);

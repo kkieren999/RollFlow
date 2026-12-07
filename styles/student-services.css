@@ -501,3 +501,12 @@ button.rf-support-request-row:hover,button.rf-support-request-row:focus-visible{
 .rf-support-picks .rf-ui-button{background:var(--rf-success-bg);color:var(--rf-success-text);padding-inline:9px}
 .rf-support-student-results .rf-ui-button{flex:1 1 42%;display:flex;justify-content:space-between;gap:8px;text-align:left}
 @media(max-width:480px){.rf-support-lesson-picker{grid-template-columns:1fr}.rf-support-student-results .rf-ui-button{flex-basis:100%}}
+
+.rf-attendance-movement-actions{display:flex;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
+.rf-attendance-movement-register{padding:10px 14px;border:1px solid var(--rf-border);border-radius:var(--rf-radius-card,12px);background:var(--rf-surface)}
+.rf-attendance-movement-register summary{font-weight:650;cursor:pointer}
+.rf-attendance-movement-register label{display:block;margin:10px 0}
+.rf-attendance-movement-register td{overflow-wrap:anywhere}
+.rf-attendance-movement-editor [role=alert]:empty{display:none}
+.rf-roll-movement-note{display:block;color:var(--rf-text);font-size:11px;font-weight:600;white-space:normal;line-height:1.2}
+.minimal-photo-card:has(.rf-roll-movement-note) .tile-name{height:auto;min-height:30px;white-space:normal}

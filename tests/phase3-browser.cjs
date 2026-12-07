@@ -18,6 +18,31 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
  stage='imported teacher task';await p.locator('[data-staff-page=support]').click();await p.locator('.rf-support-existing > summary').click();await p.locator('#support [name=student]').selectOption('DEMO-S001');await p.locator('#support [name=kind]').selectOption('Follow-up');await p.locator('#support [name=due]').fill(DAY);await p.locator('#support [name=note]').fill('Fictional task due today');await p.locator('#support button:not([type=button])').click();await tab(p,'support','tasks').click();assert.match(await p.locator('[data-service-results]').innerText(),/Fictional task due today/);await p.locator('[data-service-results] [data-service-action=complete-support]').click();assert.match(await p.locator('#notice').innerText(),/completed/);
  stage='imported teacher movements';await p.locator('[data-staff-page=movements]').click();await tab(p,'movements','active').click();assert.match(await p.locator('[data-service-results]').innerText(),/Toilet/);await p.locator('[data-service-action=return-pass]').click();assert.match(await p.locator('#notice').innerText(),/Pass returned/);
  await c.close();
+ stage='imported attendance officer arrivals';
+ {
+  const officeId='DEMO-T003',schoolWithOfficer=model.schoolSetLeadership(fixture(),officeId,'attendance-officer','',new Date(NOW));
+  const {c:officeContext,p:officePage}=await start(schoolWithOfficer);
+  await login(officePage,officeId);
+  await officePage.locator('[data-leader-page=movements]').click();
+  await officePage.getByRole('button',{name:'Late arrival',exact:true}).click();
+  const entry=officePage.getByRole('dialog',{name:'Late arrival'});
+  await entry.locator('[name=student]').evaluate(select=>{select.value='DEMO-S001';select.dispatchEvent(new Event('change',{bubbles:true}))});
+  await entry.getByLabel('Arrival time').fill('10:14');
+  await entry.getByLabel('Reason').fill('Fictional office check');
+  await entry.getByRole('button',{name:'Save arrival',exact:true}).click();
+  const officeRegister=officePage.getByRole('region',{name:'Arrivals and departures'});
+  assert.match(await officeRegister.innerText(),/DEMO-ENG7/);
+  const teacherPage=await officeContext.newPage();monitor(teacherPage);
+  await teacherPage.clock.setFixedTime(new Date(NOW));
+  await teacherPage.goto(url+'school-sandbox.html?view=rehearsal');
+  await login(teacherPage,'DEMO-T001');
+  await teacherPage.locator('[data-staff-page=movements]').click();
+  assert.equal(await teacherPage.locator('[data-attendance-movement]').count(),0);
+  await teacherPage.locator('[data-staff-page=attendance]').click();
+  assert.match(await teacherPage.locator('#roll .rf-roll-movement-note').innerText(),/Arrived at 10:14 am/);
+  assert.doesNotMatch(await teacherPage.locator('#roll').innerText(),/Fictional office check/);
+  await officeContext.close();
+ }
  stage='attendance draft resume and submit';school={...fixture(),attendance:{},attendanceReceipts:{}};({c,p}=await start(school));await login(p,'DEMO-T001');await p.locator('[data-staff-page=attendance]').click();await p.locator('#roll select').first().selectOption('Present');await p.locator('[data-school-draft]').click();assert.match(await p.locator('#notice').innerText(),/draft saved/);assert.equal(await p.evaluate(key=>Object.keys(JSON.parse(localStorage.getItem(key)).attendance).length,KEY),0);
  await tab(p,'attendance','drafts').click();await p.locator('[data-service-action=open-roll]').click();assert.equal(await p.locator('#roll select').first().inputValue(),'Present');await p.locator('#roll select').last().selectOption('Late');await p.locator('#roll button:not([type=button])').click();const success=p.getByRole('dialog',{name:'Roll marked successfully'});await success.waitFor();assert.equal(await p.evaluate(key=>JSON.parse(localStorage.getItem(key)).attendanceDrafts.length,KEY),0);await success.waitFor({state:'detached'});assert.equal(await p.locator('[data-staff-page=schedule]').getAttribute('aria-current'),'page');await c.close();
  stage='administrator correction and history';({c,p}=await start(fixture(),'attendance'));await tab(p,'attendance','daily').click();await p.locator('[data-service-action=correct]').first().click();await p.locator('[data-school-correction] [name="mark:DEMO-S001"]').selectOption('Absent');await p.locator('[data-school-correction] [name=reason]').fill('Fictional administrator review');await p.locator('[data-school-correction] button:not([type=button])').click();assert.match(await p.locator('#notice').innerText(),/correction saved/);await tab(p,'attendance','corrections').click();assert.match(await p.locator('[data-service-results]').innerText(),/Fictional administrator review/);await c.close();
