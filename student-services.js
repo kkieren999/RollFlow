@@ -446,5 +446,208 @@ function connect(document,get){
  },true);
  document.addEventListener('keydown',e=>{const b=e.target.closest?.('[data-service-tab]'),c=b&&context(b);if(!c||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const list=serviceTabs(serviceReview(c.vm,c.state)),i=list.findIndex(([id])=>id===b.dataset.serviceTab),j=e.key==='Home'?0:e.key==='End'?list.length-1:(i+(e.key==='ArrowRight'?1:-1)+list.length)%list.length;selectTab(c,list[j][0])},true);
 }
-const api=Object.freeze({reportReview,reportPeriod,state,matching,csv,chrome,result,seating,enhance,connect,attendanceReview,serviceReview,elapsed,validDate,movementTime,movementLiveRows});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowStudentServices=api;
+const supportDefaults=[
+ ['assessment','Assessment adjustment','Inclusion team',true,true,'learning'],
+ ['guidance','Guidance and wellbeing','Guidance team',false,false,'guidance'],
+ ['learning','Learning and inclusion','Learning support team',false,false,'learning'],
+ ['engagement','Attendance and engagement','Year level team',false,false,'ylc'],
+ ['language','EAL/D support','Language support team',false,false,'learning'],
+ ['other','Other support','Student support team',false,false,'principal']
+];
+function supportData(source,training=false){
+ return {
+  types:Array.isArray(source?.types)?source.types:supportDefaults.map(([id,name,team,assessment,requireDate,recipient])=>({
+   id,name,team,assessment,requireDate,active:true,audience:'teachers',recipients:training?[recipient]:[]
+  })),
+  requests:Array.isArray(source?.requests)?source.requests:[]
+ };
+}
+function supportWorkspace(data,access){
+ const staffIds=new Set(access.staff.map(p=>p.id)),studentIds=new Set(access.students.map(p=>p.id));
+ const requests=data.requests.flatMap(r=>{
+  const own=!!access.actor&&r.createdBy===access.actor&&staffIds.has(access.actor);
+  const assigned=!!access.actor&&r.recipients.includes(access.actor)&&staffIds.has(access.actor)&&(access.scope==null||access.scope.has(r.student));
+  if(!own&&!assigned)return [];
+  return [{...r,own,assigned,studentName:access.studentName(r.student),privateNote:assigned?r.privateNote:'',approval:assigned?r.approval:undefined}];
+ });
+ const canSubmit=t=>access.canSubmit&&t.active&&(t.audience==='staff'||access.teacher)&&t.recipients.some(id=>staffIds.has(id));
+ return {requests,types:data.types.filter(canSubmit),setupTypes:access.manage?data.types:[],staff:access.manage?access.staff:[],
+  students:access.students,studentIds,manage:access.manage,canSubmit:access.canSubmit,
+  hasQueue:!!access.actor&&data.types.some(t=>t.recipients.includes(access.actor))||requests.some(r=>r.assigned),
+  today:access.today,actor:access.actor};
+}
+const supportClosed=status=>['Closed','Declined'].includes(status);
+function supportSteps(r){
+ return ({
+  Received:['In review','Needs info','Closed'],
+  'In review':r.assessment?['Needs info','Approved','Declined']:['Needs info','Closed'],
+  'Needs info':['In review','Closed'],
+  Approved:['Arrangements ready','Declined'],
+  'Arrangements ready':['Closed']
+ })[r.status]||[];
+}
+function supportMutation(data,access,action,fields){
+ const vm=supportWorkspace(data,access);
+ function requireText(value,label,max,optional=false){
+  const text=String(value??'').trim();
+  if(text.length>max||!optional&&!text)throw Error(label+' must contain '+(optional?'up to ':'1–')+max+' characters.');
+  return text;
+ }
+ const now=access.now;
+ if(action==='configure'){
+  if(!vm.manage)throw Error('Request type configuration requires school settings access.');
+  const prior=data.types.find(t=>t.id===fields.id);
+  if(fields.id&&!prior)throw Error('The request type is unavailable.');
+  if(fields.archive){
+   if(!prior)throw Error('Select a request type to archive.');
+   return {...data,types:data.types.map(t=>t===prior?{...t,active:false}:t)};
+  }
+  const name=requireText(fields.name,'Request type name',60),team=requireText(fields.team,'Receiving team',60);
+  if(data.types.some(t=>t.id!==prior?.id&&norm(t.name)===norm(name)))throw Error('A request type already uses that name.');
+  if(!['teachers','staff'].includes(fields.audience))throw Error('Choose who may submit this request.');
+  const recipients=[...new Set(fields.recipients||[])];
+  if(!recipients.length||recipients.some(id=>!vm.staff.some(p=>p.id===id)))throw Error('Select at least one active recipient.');
+  const type={id:prior?.id||access.id,name,team,recipients,assessment:prior?.assessment||false,requireContext:!!fields.requireContext,
+   requireDate:!!prior?.assessment||!!fields.requireDate,audience:fields.audience,active:true};
+  return {...data,types:prior?data.types.map(t=>t===prior?type:t):[...data.types,type]};
+ }
+ if(action==='create'){
+  const t=vm.types.find(t=>t.id===fields.type);
+  if(!t||!vm.studentIds.has(fields.student))throw Error('Choose an available request type and a student in your scope.');
+  const due=String(fields.due||'');
+  if(t.requireDate&&!due||due&&!validDate(due))throw Error('Choose a valid date.');
+  const subject=requireText(fields.subject,t.assessment?'Assessment':'Request context',100,!t.assessment&&!t.requireContext);
+  const note=requireText(fields.note,'Support requested',1000);
+  const pathway=t.assessment&&fields.pathway==='AARA'?'AARA':'';
+  const record={id:access.id,student:fields.student,typeId:t.id,type:t.name,team:t.team,recipients:t.recipients.filter(id=>access.staff.some(p=>p.id===id)),
+   createdBy:vm.actor,createdAt:now,status:'Received',subject,note,due,assessment:t.assessment,pathway,updates:[],privateNote:''};
+  return {...data,requests:[record,...data.requests]};
+ }
+ const r=vm.requests.find(item=>item.id===fields.id),prior=data.requests.find(item=>item.id===fields.id);
+ if(!r||!prior)throw Error('This request is unavailable.');
+ if(action==='respond'){
+  if(!r.own||r.status!=='Needs info')throw Error('This request is not waiting for your reply.');
+  const text=requireText(fields.shared,'Reply',1000);
+  return {...data,requests:data.requests.map(item=>item===prior?{...prior,status:'In review',updates:[...prior.updates,{status:'In review',at:now,text}]}:item)};
+ }
+ if(action!=='review'||!r.assigned||!supportSteps(r).includes(fields.status))throw Error('This change is not available in your queue.');
+ const text=requireText(fields.shared,'Update to requester',1000,!['Needs info','Arrangements ready'].includes(fields.status));
+ const privateNote=requireText(fields.privateNote,'Team notes',2000,true);
+ const next={...prior,status:fields.status,privateNote,updates:[...prior.updates,{status:fields.status,at:now,text}]};
+ if(r.pathway==='AARA'&&fields.status==='Approved'){
+  if(!['Principal-reported','QCAA-approved'].includes(fields.approvalSource))throw Error('Record the approval pathway before marking the request approved.');
+  next.approval={source:fields.approvalSource,reference:requireText(fields.approvalReference,'Approval reference',100),at:now};
+ }
+ return {...data,requests:data.requests.map(item=>item===prior?next:item)};
+}
+
+function supportLegacyTools(root,s,open=false){
+ const workspace=root.querySelector(':scope > .rf-service-workspace');
+ if(!workspace)return;
+ const toggle=document.createElement('details');toggle.className='rf-support-existing';toggle.open=open||!!s.supportLegacyOpen;
+ toggle.addEventListener('toggle',()=>{if(toggle.isConnected)s.supportLegacyOpen=toggle.open});
+ const summary=document.createElement('summary');summary.textContent='Existing records & tools';toggle.append(summary);
+ workspace.before(toggle);toggle.append(workspace);
+}
+function mountSupport(root,get,save,{settings=false,initialStudent='',initialOpen=false}={}){
+ const vm=get();
+ if(!vm||settings&&!vm.manage||root.querySelector(':scope > [data-rf-support-inbox]'))return;
+ const pane=document.createElement('section');pane.dataset.rfSupportInbox='';pane.className='rf-support-inbox';
+ const button=(label,attrs='',primary=false)=>'<button type="button" class="rf-ui-button'+(primary?' rf-ui-button--primary':'')+'" '+attrs+'>'+esc(label)+'</button>';
+ const option=(value,label,selected=false)=>'<option value="'+esc(value)+'"'+(selected?' selected':'')+'>'+esc(label)+'</option>';
+ const header=(title,action='')=>'<header class="rf-support-inbox-head"><'+(settings?'h2':'h1')+'>'+title+'</'+(settings?'h2':'h1')+'>'+action+'</header>';
+ pane.innerHTML=settings?header('Support request types',button('Manage request types','data-support-configure',true)):
+  header('Student Support',(vm.canSubmit?button('New request','data-support-new',true):'')+(vm.manage?button('Request types','data-support-configure'):''))+
+  '<div class="rf-support-inbox-filters"><div role="group" aria-label="Request list">'+(vm.canSubmit?button('My requests','data-support-list="mine"'):'')+(vm.hasQueue?button('Team queue','data-support-list="team"'):'')+
+  (vm.canSubmit||vm.hasQueue?button('Closed','data-support-list="closed"'):'')+'</div><label>Find a request<input type="search" data-support-query placeholder="Student or request type"></label></div><div data-support-rows></div>';
+ root.prepend(pane);
+ if(!settings)root.closest('.content-shell')?.querySelector(':scope > .page-bar')?.remove();
+ const dialog=document.createElement('dialog');
+ dialog.className='rf-ui-dialog rf-support-request-dialog';dialog.setAttribute('aria-labelledby','rf-support-dialog-title');
+ pane.append(dialog);
+ let view=vm.hasQueue?'team':'mine',query='';
+ const labels={mine:'My requests',team:'Team queue',closed:'Closed'};
+ const scopedRows=next=>next.requests.filter(r=>view==='team'?r.assigned&&!supportClosed(r.status):view==='closed'?supportClosed(r.status):r.own&&!supportClosed(r.status));
+ const dateLabel=date=>validDate(date)?new Intl.DateTimeFormat('en-AU',{day:'numeric',month:'short',timeZone:'Australia/Brisbane'}).format(new Date(date+'T12:00:00+10:00')):'';
+ function paint(){
+  const next=get(),list=pane.querySelector('[data-support-rows]');if(!next||!list)return;
+  const rank=r=>r.status==='Needs info'&&r.own?0:r.due&&!supportClosed(r.status)?1:2;
+  const rows=scopedRows(next).filter(r=>norm([r.studentName,r.type,r.subject].join(' ')).includes(norm(query))).sort((a,b)=>rank(a)-rank(b)||(rank(a)===1?a.due.localeCompare(b.due):b.createdAt.localeCompare(a.createdAt)));
+  pane.querySelectorAll('[data-support-list]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.supportList===view)));
+  list.innerHTML=rows.length?'<div class="rf-support-request-list">'+rows.map(r=>'<button type="button" class="rf-support-request-row" data-support-case="'+esc(r.id)+'"><span><strong>'+esc(r.studentName)+'</strong><small>'+esc(r.type+(r.subject?' · '+r.subject:''))+'</small></span><span>'+esc(dateLabel(r.due))+'</span><span class="rf-support-request-status" data-status="'+esc(r.status)+'">'+esc(r.status)+'</span><span aria-hidden="true">›</span></button>').join('')+'</div>':
+  '<p class="rf-support-inbox-empty" role="status">'+(query?'No matching requests.':view==='closed'?'No closed requests.':'No requests to show.')+'</p>';
+  list.setAttribute('aria-label',labels[view]);
+ }
+ function show(title,body){
+  dialog.innerHTML='<header class="rf-ui-header"><div class="rf-ui-header-copy"><h2 id="rf-support-dialog-title">'+esc(title)+'</h2></div><button type="button" class="rf-ui-close" aria-label="Close" data-support-close>×</button></header>'+body;
+  if(!dialog.open)dialog.showModal();
+ }
+ const field=(label,name,attrs='')=>'<label class="rf-ui-field">'+esc(label)+'<input name="'+name+'" '+attrs+'></label>';
+ const area=(label,name,value='',required=false)=>'<label class="rf-ui-field">'+esc(label)+'<textarea name="'+name+'" maxlength="'+(name==='privateNote'?2000:1000)+'" rows="3"'+(required?' required':'')+'>'+esc(value)+'</textarea></label>';
+ const footer=(label)=>'<p role="status" data-support-message></p><footer class="rf-ui-footer">'+button('Cancel','data-support-close')+'<button class="rf-ui-button rf-ui-button--primary" type="submit">'+label+'</button></footer>';
+ function newRequest(next,student=''){
+  show('New support request',next.types.length?'<form class="rf-ui-stack" data-support-form="create"><label class="rf-ui-field">Student<select name="student" required>'+option('','Choose a student')+next.students.map(p=>option(p.id,p.name,p.id===student)).join('')+'</select></label>'+
+   '<label class="rf-ui-field">Request type<select name="type" required>'+option('','Choose a request type')+next.types.map(t=>option(t.id,t.name)).join('')+'</select></label><div class="rf-ui-stack" data-support-fields hidden></div>'+area('Support requested','note','',true)+footer('Submit request')+'</form>':'<p>No support request types are available. A school administrator can configure recipients in Settings.</p>');
+ }
+ function updateFields(next,type){
+  const fields=dialog.querySelector('[data-support-fields]'),t=next.types.find(item=>item.id===type);
+  if(!fields)return;fields.hidden=!t;if(!t){fields.innerHTML='';return}
+  fields.innerHTML='<p class="rf-ui-context">Sent to '+esc(t.team)+'</p>'+
+   (t.assessment||t.requireContext?field(t.assessment?'Assessment':'Request context','subject','maxlength="100" required'):'')+
+   (t.requireDate?field(t.assessment?'Assessment date':'Requested date','due','type="date" required'):'')+
+   (t.assessment?'<label class="rf-ui-field">Assessment pathway<select name="pathway">'+option('','School assessment')+option('AARA','Senior AARA review')+'</select></label>':'');
+ }
+ function caseDetails(r){
+  const steps=supportSteps(r);
+  const log=r.updates.length?'<ol class="rf-support-timeline">'+r.updates.map(u=>'<li><strong>'+esc(u.status)+'</strong><small>'+esc(dateLabel(u.at.slice(0,10)))+'</small>'+(u.text?'<p>'+esc(u.text)+'</p>':'')+'</li>').join('')+'</ol>':'';
+  const review=r.assigned&&steps.length?'<form class="rf-ui-stack" data-support-form="review"><input type="hidden" name="id" value="'+esc(r.id)+'"><label class="rf-ui-field">Update status<select name="status" required>'+option('','Choose a status')+steps.map(s=>option(s,s)).join('')+'</select></label>'+
+   (r.pathway==='AARA'?'<div class="rf-ui-stack" data-aara-approval hidden><label class="rf-ui-field">Approval pathway<select name="approvalSource" disabled>'+option('','Choose an approval pathway')+option('Principal-reported','Principal-reported')+option('QCAA-approved','QCAA-approved')+'</select></label>'+field('Approval reference','approvalReference','maxlength="100" disabled')+'</div>':'')+area('Update to requester','shared')+area('Private team notes','privateNote',r.privateNote)+footer('Save update')+'</form>':
+   r.own&&r.status==='Needs info'?'<form class="rf-ui-stack" data-support-form="respond"><input type="hidden" name="id" value="'+esc(r.id)+'">'+area('Reply to team','shared','',true)+footer('Send reply')+'</form>':'';
+  show(r.type,'<div class="rf-ui-stack"><section class="rf-ui-context"><strong>'+esc(r.studentName)+'</strong><small>'+esc([r.team,r.subject,dateLabel(r.due),r.pathway,r.status].filter(Boolean).join(' · '))+'</small></section><p>'+esc(r.note)+'</p>'+log+(r.approval?'<p class="rf-ui-context"><strong>'+esc(r.approval.source)+'</strong><small>'+esc(r.approval.reference)+'</small></p>':'')+(r.assigned&&!steps.length&&r.privateNote?'<div class="rf-ui-context"><strong>Private team notes</strong><p>'+esc(r.privateNote)+'</p></div>':'')+review+'</div>');
+ }
+ function settingsForm(next,id){
+  const t=next.setupTypes.find(item=>item.id===id);
+  show('Support request types','<form class="rf-ui-stack" data-support-form="configure"><label class="rf-ui-field">Request type<select data-support-edit-type>'+option('','Add a request type',!t)+next.setupTypes.map(type=>option(type.id,type.name+(type.active?'':' (archived)'),type===t)).join('')+'</select></label>'+
+   '<input type="hidden" name="id" value="'+esc(t?.id||'')+'">'+field('Name','name','required maxlength="60" value="'+esc(t?.name||'')+'"')+field('Receiving team','team','required maxlength="60" value="'+esc(t?.team||'')+'"')+
+   '<label class="rf-ui-field">Case recipients<select name="recipients" multiple size="4" required>'+next.staff.map(p=>option(p.id,p.name,t?.recipients.includes(p.id))).join('')+'</select></label><label class="rf-ui-field">Who can submit<select name="audience">'+option('teachers','Teachers',t?.audience!=='staff')+option('staff','Staff with access to the student',t?.audience==='staff')+'</select></label>'+
+   '<label><input type="checkbox" name="requireContext" '+(t?.requireContext?'checked':'')+'> Require request context</label><label><input type="checkbox" name="requireDate" '+(t?.requireDate?'checked':'')+(t?.assessment?' disabled':'')+'> Require a date</label>'+
+   (t?.active?button('Archive type','data-support-archive'):'')+footer(t&&!t.active?'Save and restore type':'Save request type')+'</form>');
+ }
+ pane.addEventListener('click',event=>{
+  const b=event.target.closest('button');if(!b)return;const next=get();if(!next)return;
+  if(b.matches('[data-support-close]'))dialog.close();
+  if(b.matches('[data-support-new]')&&next.canSubmit)newRequest(next);
+  if(b.matches('[data-support-configure]')&&next.manage)settingsForm(next);
+  if(b.dataset.supportList){view=b.dataset.supportList;paint()}
+  if(b.dataset.supportCase){const r=scopedRows(next).find(item=>item.id===b.dataset.supportCase);if(r)caseDetails(r)}
+  if(b.matches('[data-support-archive]')&&next.manage){
+   try{save('configure',{id:dialog.querySelector('[name=id]').value,archive:true});settingsForm(get());paint()}
+   catch(error){dialog.querySelector('[data-support-message]').textContent=error.message}
+  }
+ });
+ pane.addEventListener('input',event=>{if(event.target.matches('[data-support-query]')){query=event.target.value;paint()}});
+ pane.addEventListener('change',event=>{
+  const next=get();if(!next)return;
+  if(event.target.matches('[data-support-edit-type]')&&next.manage)settingsForm(next,event.target.value);
+  if(event.target.matches('[name=type]'))updateFields(next,event.target.value);
+  if(event.target.matches('[name=status]')){
+   const approval=dialog.querySelector('[data-aara-approval]');if(!approval)return;
+   approval.hidden=event.target.value!=='Approved';
+   approval.querySelectorAll('select,input').forEach(el=>{el.disabled=approval.hidden;el.required=!approval.hidden});
+  }
+ });
+ pane.addEventListener('submit',event=>{
+  const form=event.target,action=form.dataset.supportForm;if(!action)return;
+  event.preventDefault();event.stopPropagation();
+  const values=new FormData(form),fields={...Object.fromEntries(values),recipients:values.getAll('recipients')};
+  try{
+   save(action,fields);dialog.close();
+   if(action==='create'){view='mine';query='';pane.querySelector('[data-support-query]').value=''}
+   paint();
+  }catch(error){form.querySelector('[data-support-message]').textContent=error.message}
+ });
+ paint();
+ if(initialOpen&&vm.canSubmit&&vm.types.length)newRequest(vm,initialStudent);
+}
+const api=Object.freeze({supportData,supportWorkspace,supportMutation,mountSupport,supportLegacyTools,reportReview,reportPeriod,state,matching,csv,chrome,result,seating,enhance,connect,attendanceReview,serviceReview,elapsed,validDate,movementTime,movementLiveRows});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowStudentServices=api;
 })(typeof window!=='undefined'?window:globalThis);

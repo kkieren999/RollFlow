@@ -203,6 +203,7 @@ async function imported(browser,url,watch){
     await page.goto(url+'school-sandbox.html?view=rehearsal');const sign=page.locator('#login select[name=staff_id]');await pick(sign,'DEMO-T3','DEMO-T003');
     await page.getByRole('button',{name:'Open fictional staff dashboard'}).click();
     await page.locator('[data-staff-page="support"]').click();
+    await page.locator('.rf-support-existing > summary').click();
     const student=page.locator('#support select[name=student]');await search(student,'');
     assert((await rows(student).allTextContents()).every(t=>!t.includes('DEMO-S003')),'Other class student not exposed');
     await search(student,'DEMO-S003');assert.equal(await rows(student).count(),0);

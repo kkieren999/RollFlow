@@ -187,6 +187,7 @@ async function signOut(page){
   await staffPage.locator('#movement button:not([type=button])').click();
   assert.match(await staffPage.locator("#notice").innerText(),/Pass issued/);
   await staffPage.locator('[data-staff-page="support"]').click();
+  await staffPage.locator('.rf-support-existing > summary').click();
   await staffPage.locator('#support [name="student"]').selectOption("DEMO-S002");
   await staffPage.locator('#support [name="kind"]').selectOption("Follow-up");
   await staffPage.locator('#support [name="note"]').fill("Fictional support check");
@@ -214,6 +215,7 @@ async function signOut(page){
   // The connected support view can also be opened directly; no legacy fixtures.
   const support=await main.context().newPage();
   await support.goto("http://127.0.0.1:"+server.address().port+"/school-sandbox.html?view=support");
+  await support.locator('.rf-support-existing > summary').click();
   await support.getByRole("button",{name:"Complete",exact:true}).waitFor();
   assert.match(await support.locator("#app").innerText(),/Fictional support check/);
   await support.getByRole("button",{name:"Complete",exact:true}).click();
@@ -333,6 +335,7 @@ async function signOut(page){
     await reporter.locator('#login select').selectOption("DEMO-T001");
     await reporter.locator('#login button:not([type=button])').click();
     await reporter.locator('[data-staff-page="support"]').click();
+    await reporter.locator('.rf-support-existing > summary').click();
   };
   await reporterLogin();
   await reporter.locator('#support [name="student"]').selectOption("DEMO-S002");
