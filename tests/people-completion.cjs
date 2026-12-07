@@ -10,6 +10,14 @@ for(const role of ['teacher','principal','deputy','hod','ylc','business','office
 }
 let mixed={...base,students:[...base.students,{id:'OUTSIDE-YEAR',first:'Private',last:'Outside',year:8,group:'8A'}],memberships:[...base.memberships,{id:'OUTSIDE-YEAR',code:'DEMO-ENG7'}]};mixed=M.schoolSetLeadership(mixed,'DEMO-T001','ylc','7',now);const cohort=project(mixed,{actor:'DEMO-T001',mode:'leadership'}),cls=cohort.classes.find(c=>c.code==='DEMO-ENG7');assert(!JSON.stringify(cohort.classSections(cls)).includes('OUTSIDE-YEAR'));assert(!cohort.classSections(cls).seating,'Partial roster cannot open full seating');assert(!UI.classListCsv(cohort,cls.code).includes('OUTSIDE-YEAR'));
 const teacher=project(base,{actor:'DEMO-T001',mode:'teacher'}),c=teacher.classes[0];assert(teacher.classSections(c).seating);assert(UI.classListCsv(teacher,c.code).includes('DEMO-S001'));assert.equal(UI.classListCsv(teacher,'foreign'),null);
+const printRoll=UI.classRollData(teacher,c.code);
+assert.equal(printRoll.students.length,c.studentIds.length);
+const print=UI.classRollDocument(printRoll,'styles/school-workspaces.css',now);
+assert.equal((print.match(/aria-label="Marking column /g)||[]).length,12);
+assert.match(print,/Number of students: 2/);
+assert.equal(UI.classRollData(teacher,'foreign'),null);
+assert(!JSON.stringify(UI.classRollData(cohort,cls.code)).includes('Private'));
+assert.equal(UI.classRollData({...teacher,classListIds:()=>[]},c.code),null);
 const hostile={...teacher,people:teacher.people.map(p=>({...p,name:'=HYPERLINK("bad")'}))};assert(UI.classListCsv(hostile,c.code).includes("'=HYPERLINK"));
 const admin=project(base,{actor:null,mode:'admin'}),searchState=UI.classState();
 const teacherId=admin.classes.find(x=>x.code===c.code).staffIds[0];

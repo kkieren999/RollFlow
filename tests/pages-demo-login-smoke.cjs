@@ -505,7 +505,7 @@ async function test() {
     const classResult=page.locator('[data-rfw-class="MAT072D"]');
     await classResult.press('Enter');
     const actions=page.getByRole('dialog',{name:'Class actions',exact:true});
-    assert.deepEqual(await actions.locator('button:not([data-master-lesson=close])').allTextContents(),['Pin to Supervisions','Change room','Mark roll']);
+    assert.deepEqual(await actions.locator('button:not([data-master-lesson=close])').allTextContents(),['Pin to Supervisions','Change room','Print roll','Mark roll']);
     await page.keyboard.press('Escape');
     await actions.waitFor({state:'detached'});
     assert(await classResult.evaluate(el=>el===document.activeElement),'Class results keep keyboard focus when the actions close');

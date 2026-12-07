@@ -35,6 +35,50 @@ function classMatches(ctx,s){
  return ctx.classes.filter(c=>search(s.query,[c.code,c.name,c.subject,...(c.staffIds||[]).map(id=>person(ctx,id))]));
 }
 function classListCsv(ctx,code){const c=ctx.canStudents&&ctx.classes.find(c=>c.code===code),ids=c&&ctx.classListIds?.(code);if(!c||!ids)return null;const cell=v=>'"'+(/^[=+\-@\t\r]/.test(String(v??''))?"'":'')+String(v??'').replace(/"/g,'""')+'"';return '\uFEFF'+[['Class','Student','Student ID'],...(ctx.people||[]).filter(p=>c.studentIds?.includes(p.id)&&ids.includes(p.id)).map(p=>[c.code,p.name,p.id])].map(r=>r.map(cell).join(',')).join('\r\n')+'\r\n'}
+function classRollData(ctx,code){
+ const klass=ctx?.canStudents&&ctx.classes.find(c=>c.code===code);
+ const allowed=klass&&ctx.classListIds?.(code);
+ if(!allowed)return null;
+ const ids=new Set(klass.studentIds),eligible=new Set(allowed);
+ if([...ids].some(id=>!eligible.has(id)))return null;
+ const name=p=>p.last?[p.last,p.first].filter(Boolean).join(', '):p.name;
+ const students=ctx.people.filter(p=>ids.has(p.id)).sort((a,b)=>name(a).localeCompare(name(b),'en-AU')||a.id.localeCompare(b.id)).map(p=>[name(p),p.year===0?'Prep':p.year??'',p.homeGroup||'']);
+ return {school:ctx.school,code:klass.code,teachers:(klass.staffIds||[]).map(id=>person(ctx,id)).join(', '),students};
+}
+function classRollDocument(roll,stylesheet,now=new Date()){
+ const blanks=Array.from({length:12},(_,i)=>'<th scope="col" aria-label="Marking column '+(i+1)+'"></th>').join('');
+ const date=new Intl.DateTimeFormat('en-AU',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Australia/Brisbane'}).format(now);
+ return '<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><title>'+esc(roll.code)+' class roll</title><link rel="stylesheet" href="'+esc(stylesheet)+'"></head>'+
+  '<body class="rf-print-roll"><header><p>'+esc(roll.school)+'</p><h1>Class List</h1><div><strong>'+esc(roll.code)+'</strong><span>'+esc(roll.teachers)+'</span></div></header>'+
+  '<table aria-label="Class roll"><colgroup><col class="rf-print-student"><col class="rf-print-year"><col class="rf-print-group"><col span="12"></colgroup>'+
+  '<thead><tr><th scope="col">Student</th><th scope="col">Year Level</th><th scope="col">Roll Class</th>'+blanks+'</tr></thead>'+
+  '<tbody>'+roll.students.map(student=>'<tr>'+student.map(v=>'<td>'+esc(v)+'</td>').join('')+'<td></td>'.repeat(12)+'</tr>').join('')+'</tbody></table>'+
+  '<p class="rf-print-total">Number of students: '+roll.students.length+'</p><footer>'+esc(date)+'</footer></body></html>';
+}
+function printClassRoll(getContext,code,source){
+ const roll=classRollData(getContext(),code);
+ if(!roll)return false;
+ const document=source.ownerDocument,stylesheet=document.querySelector('link[href*="styles/school-workspaces.css"]')?.href;
+ if(!stylesheet)return false;
+ const host=source.closest('[data-rfw-kind]')||source.parentElement;
+ host.querySelector('[data-rfw-print-frame]')?.remove();
+ const frame=document.createElement('iframe');
+ frame.className='rf-print-roll-frame';
+ frame.dataset.rfwPrintFrame='';
+ frame.title='Printable class roll';
+ frame.tabIndex=-1;
+ frame.setAttribute('aria-hidden','true');
+ frame.addEventListener('load',()=>{
+  const current=classRollData(getContext(),code);
+  if(!frame.isConnected||!source.isConnected||JSON.stringify(current)!==JSON.stringify(roll)){frame.remove();return}
+  const view=frame.contentWindow;
+  view.addEventListener('afterprint',()=>{frame.remove();if(source.isConnected)source.focus({preventScroll:true})},{once:true});
+  view.print();
+ },{once:true});
+ frame.srcdoc=classRollDocument(roll,stylesheet);
+ host.append(frame);
+ return true;
+}
 function classIcon(large=false){
  return '<span class="rfsf-avatar'+(large?' rfsf-avatar-lg':'')+'" aria-hidden="true">'+UI.finderIcon('book')+'</span>';
 }
@@ -55,7 +99,7 @@ function classDirectory(ctx,s){
  const search=UI.finderSearch({id:'rfw-query',label:'Class code, subject or teacher',searchLabel:'Search classes by code, name, subject or teacher',placeholder:'Search class code, name, subject or teacher…',query:s.query,queryAttribute:'data-rfw-query',clearAttribute:'data-rfw-clear-search',clearLabel:'Clear class search'});
  return '<div class="rfstu-directory">'+heading+'<section class="rfsf-panel rfsf-find">'+search+'<div class="rf-class-results" data-rfw-results aria-label="Class search results">'+classResults(ctx,s)+'</div><span class="rfsf-sr" role="status" data-rfw-announcement></span></section></div>';
 }
-function classActionDialog({source,container=source.ownerDocument.body,klass,lessons,availability,perform,now=Date.now()}){
+function classActionDialog({source,container=source.ownerDocument.body,klass,lessons,availability,perform,printRoll,now=Date.now()}){
  const document=source.ownerDocument;
  document.querySelector('[data-rfw-class-actions-dialog]')?.remove();
  const at=(lesson,time)=>Date.parse(lesson.date+'T'+time+':00+10:00');
@@ -71,7 +115,7 @@ function classActionDialog({source,container=source.ownerDocument.body,klass,les
  dialog.dataset.rfwClassActionsDialog='';
  dialog.setAttribute('aria-labelledby','rfw-class-actions-title');
  dialog.innerHTML='<div class="rf-ui-stack"><header class="rf-ui-header"><span class="rf-ui-icon">'+UI.finderIcon('book')+'</span><div class="rf-ui-header-copy"><h2 id="rfw-class-actions-title">Class actions</h2></div><button type="button" class="rf-ui-close" data-master-lesson="close" aria-label="Close" autofocus>×</button></header>'+details+picker+
-  '<div class="rf-class-action-options"><button type="button" class="rf-ui-button" data-master-lesson="pin"></button><button type="button" class="rf-ui-button" data-master-lesson="room">Change room</button></div><p class="rf-ui-muted rf-class-action-status" role="status"></p><footer class="rf-ui-footer"><button type="button" class="rf-ui-button rf-ui-button--primary" data-master-lesson="roll"></button></footer></div>';
+  '<div class="rf-class-action-options"><button type="button" class="rf-ui-button" data-master-lesson="pin"></button><button type="button" class="rf-ui-button" data-master-lesson="room">Change room</button>'+(printRoll?'<button type="button" class="rf-ui-button" data-master-lesson="print">Print roll</button>':'')+'</div><p class="rf-ui-muted rf-class-action-status" role="status"></p><footer class="rf-ui-footer"><button type="button" class="rf-ui-button rf-ui-button--primary" data-master-lesson="roll"></button></footer></div>';
  const status=dialog.querySelector('[role=status]'),roll=dialog.querySelector('[data-master-lesson=roll]'),pin=dialog.querySelector('[data-master-lesson=pin]'),room=dialog.querySelector('[data-master-lesson=room]');
  function update(message){
   const a=lesson?availability(lesson):{};
@@ -86,6 +130,7 @@ function classActionDialog({source,container=source.ownerDocument.body,klass,les
  dialog.addEventListener('click',e=>{
   const action=e.target.closest('[data-master-lesson]')?.dataset.masterLesson;
   if(action==='close'||e.target===dialog){dialog.close();return}
+  if(action==='print'){if(!printRoll(e.target.closest('button')))update('The class roll is unavailable in your current responsibility.');return}
   if(!lesson||!['roll','pin','room'].includes(action))return;
   if(!availability(lesson)[action]){update('This action is unavailable for the selected lesson.');return}
   if(action!=='pin')dialog.close();
@@ -108,7 +153,7 @@ function classRender(ctx,s){
   const tabButtons=tabs.map(([k,v])=>button(v,'role="tab" id="rfw-tab-'+k+'" aria-controls="rfw-panel" aria-selected="'+(tab===k)+'" tabindex="'+(tab===k?0:-1)+'" data-rfw-tab="'+k+'"')).join('');
   record='<dialog class="rf-ui-dialog rfstu-modal rf-class-record" data-rfw-dialog aria-labelledby="rfw-record-title"><div class="rfstu-record"><header class="rf-ui-header"><h2>Class record</h2>'+close+'</header><section class="rfsf-panel rfsf-profile-head"><div class="rfsf-person-head">'+classIcon(true)+'<div><h3 id="rfw-record-title">'+esc(c.code+' · '+(c.name||c.subject||'Class'))+'</h3><p>'+esc([year(c.year),c.subject].filter(Boolean).join(' · '))+'</p></div></div></section><div class="rfstu-record-body"><div class="rfsf-tabs rfstu-section-nav" role="tablist" aria-label="Class sections">'+tabButtons+'</div><section class="rfsf-panel" id="rfw-panel" role="tabpanel" aria-labelledby="rfw-tab-'+tab+'">';
   if(tab==='overview')record+='<h3>Class details</h3><dl class="rfw-fields"><dt>Class code</dt><dd>'+esc(c.code)+'</dd><dt>Subject</dt><dd>'+esc(c.subject||'Not recorded')+'</dd><dt>Year level</dt><dd>'+esc(year(c.year))+'</dd><dt>Allocated staff</dt><dd>'+esc((c.staffIds||[]).map(id=>person(ctx,id)).join(' · ')||'Not assigned')+'</dd>'+(ctx.canStudents?'<dt>Authorised students</dt><dd>'+roster.length+'</dd>':'')+'</dl>';
-  if(tab==='students'){const portrait=p=>typeof p.portraitSrc==='string'&&/^data:image\/svg\+xml[;,]/.test(p.portraitSrc),available=roster.some(portrait);record+='<h3>Authorised student list</h3><div class="rfw-controls">'+(available?button(s.portraits?'Hide recorded portraits':'Show recorded portraits','data-rfw-portraits aria-pressed="'+Boolean(s.portraits)+'"'):'')+(exportIds?button('Download class list CSV','data-rfw-download')+(roster.every(p=>exportIds.includes(p.id))?button('Print class list','data-rfw-print'):''):'')+'</div><p role="status">Showing '+Math.min(roster.length,s.limit)+' of '+roster.length+' authorised students. CSV includes the authorised class list; printing uses displayed rows.</p>'+UI.table({headers:['Student','ID',''],rowsHtml:roster.slice(0,s.limit).map(p=>['<span class="rfw-roster-person">'+(s.portraits&&portrait(p)?'<img class="rfw-roster-portrait" src="'+esc(p.portraitSrc)+'" alt="Generated portrait">':'')+esc(p.name)+'</span>',esc(p.id),button('View profile','data-rfw-student="'+esc(p.id)+'"')])});if(roster.length>s.limit)record+=button('Show more students','data-rfw-more');}
+  if(tab==='students'){const portrait=p=>typeof p.portraitSrc==='string'&&/^data:image\/svg\+xml[;,]/.test(p.portraitSrc),available=roster.some(portrait);record+='<h3>Authorised student list</h3><div class="rfw-controls">'+(available?button(s.portraits?'Hide recorded portraits':'Show recorded portraits','data-rfw-portraits aria-pressed="'+Boolean(s.portraits)+'"'):'')+(exportIds?button('Download class list CSV','data-rfw-download')+(roster.every(p=>exportIds.includes(p.id))?button('Print roll','data-rfw-print'):''):'')+'</div><p role="status">Showing '+Math.min(roster.length,s.limit)+' of '+roster.length+' authorised students. Downloads and printing include the authorised class list.</p>'+UI.table({headers:['Student','ID',''],rowsHtml:roster.slice(0,s.limit).map(p=>['<span class="rfw-roster-person">'+(s.portraits&&portrait(p)?'<img class="rfw-roster-portrait" src="'+esc(p.portraitSrc)+'" alt="Generated portrait">':'')+esc(p.name)+'</span>',esc(p.id),button('View profile','data-rfw-student="'+esc(p.id)+'"')])});if(roster.length>s.limit)record+=button('Show more students','data-rfw-more');}
   if(tab==='timetable')record+='<h3>Class timetable</h3><div class="rfw-controls"><label>Class timetable day<input type="date" data-rfw-filter="classDay" value="'+esc(validDate(s.classDay)?s.classDay:ctx.today)+'"></label>'+button('Day','data-rfw-class-range="day" aria-pressed="'+(s.classWeek===false)+'"')+button('Week','data-rfw-class-range="week" aria-pressed="'+(s.classWeek!==false)+'"')+'</div>'+UI.table({headers:['Date','Period','Time','Room','Assigned staff','Status'],rowsHtml:lessons.slice(0,s.limit).map(l=>[esc(l.date),esc(l.period),esc(l.start+'–'+l.end),esc(l.room||'Not assigned'),esc(person(ctx,l.staffId)),esc(l.status||'Allocated')])})+(lessons.length>s.limit?button('Show more lessons','data-rfw-more'):'');
   if(tab==='attendance'){const counts=ctx.attendance.classes?.[c.code]||{P:0,A:0,L:0},total=(counts.P||0)+(counts.A||0)+(counts.L||0);record+='<h3>Submitted attendance</h3>'+button('Open class attendance','data-rfw-action="class-attendance"')+'<p>'+esc(total?((counts.P+counts.L)*100/total).toFixed(1)+'% · '+total+' submitted marks':'No submitted attendance in this responsibility.')+'</p>'+UI.table({headers:['Present','Late','Absent'],rowsHtml:[[counts.P||0,counts.L||0,counts.A||0]]})}
   if(sections[tab]){const v=sections[tab];record+='<h3>'+esc(v.label)+'</h3>'+(v.description?'<p>'+esc(v.description)+'</p>':'')+(v.headers?UI.table({headers:v.headers,rowsHtml:(v.rows||[]).slice(0,s.limit).map(row=>row.map(esc))})+(v.rows?.length>s.limit?button('Show more records','data-rfw-more'):''):'')+(v.actions||[]).map(a=>button(a.label,'data-rfw-action="'+esc(a.id)+'"')).join('')}
@@ -241,7 +286,7 @@ function connect(document,get){
  if(b.hasAttribute('data-rfw-density')){if(['compact','comfortable'].includes(d.rfwDensity)){s.density=d.rfwDensity;refresh(c,'[data-rfw-density="'+s.density+'"]')}return}
  if(d.rfwView){const values=c.vm.schedule?['schedule','duties',...(c.vm.canAttendance?['outstanding']:[])]:['school','year','staff','classes','rooms'];if(values.includes(d.rfwView)){s[c.vm.schedule?'scheduleView':'view']=d.rfwView;s.limit=100;refresh(c,'[data-rfw-view="'+d.rfwView+'"]')}return}
  if(b.hasAttribute('data-rfw-download')){const data=classListCsv(c.vm,s.selected);if(data){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));a.href=url;a.download='rollflow-class-list.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}return}
- if(b.hasAttribute('data-rfw-print')){const cls=c.vm.classes.find(x=>x.code===s.selected),ids=cls&&c.vm.classListIds?.(s.selected);if(c.vm.canStudents&&ids&&cls.studentIds.every(id=>ids.includes(id)))window.print();return}
+ if(b.hasAttribute('data-rfw-print')){printClassRoll(()=>context(b)?.vm,s.selected,b);return}
  if(d.rfwClassRange){s.classWeek=d.rfwClassRange==='week';refresh(c,'[data-rfw-class-range="'+d.rfwClassRange+'"]')}
  else if(d.rfwClass){if(c.vm.classes.some(x=>x.code===d.rfwClass))c.action('class-options',d.rfwClass,b)}
  else if(d.rfwOpenRecord){if(!c.vm.classes.some(x=>x.code===d.rfwOpenRecord))return;s.selected=d.rfwOpenRecord;s.tab='overview';s.classDay=c.vm.today;s.classWeek=true;s.limit=100;refresh(c,'[data-rfw-back]')}
@@ -615,5 +660,5 @@ function openCombinedRoll(host,{lessons,context,notes,save,returned}){
 }
 const combinedRoll=Object.freeze({open:openCombinedRoll,marks:combinedMarks});
 const activity=Object.freeze({roles:activityRoles,periods:activityPeriods,create:activityCreate,submit:activitySubmit,validate:activityValidate,notes:activityNotes,badge:activityBadge,refreshBadges:refreshActivityBadges,overlaps:activityOverlaps,assign:activityAssign,creator:activityCreator,mount:mountActivityCreator,card:activityCard,open:openActivityRoll});
-const api=Object.freeze({validDate,days,search,year,finderProjection,classState,restoreClassFilters,timetableState,classMatches,classListCsv,classRender,classActionDialog,timetableMatches,timetableConflicts,timetableHighlight,lessonIndicator,timetableRender,dayScheduleLayout,attendanceBackRail,activity,combinedRoll,connect});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowSchoolWorkspaces=api;
+const api=Object.freeze({validDate,days,search,year,finderProjection,classState,restoreClassFilters,timetableState,classMatches,classListCsv,classRollData,classRollDocument,printClassRoll,classRender,classActionDialog,timetableMatches,timetableConflicts,timetableHighlight,lessonIndicator,timetableRender,dayScheduleLayout,attendanceBackRail,activity,combinedRoll,connect});if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.RollFlowSchoolWorkspaces=api;
 })(typeof window!=='undefined'?window:globalThis);
