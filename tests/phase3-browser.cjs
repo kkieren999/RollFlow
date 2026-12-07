@@ -65,7 +65,7 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
   const heading=page.locator('.content-shell > .rf-workspace-heading');
   assert.deepEqual(await supportNav.getByRole('button').allTextContents(),['Student Support','Learning Observations','Student Referrals','My Follow-ups']);
   assert.equal(await heading.getByRole('heading',{level:1}).innerText(),'Student Support');
-  assert(await supportNav.evaluate(nav=>nav.nextElementSibling?.matches('.rf-workspace-heading')),'Support navigation sits immediately above the shared page heading');
+  assert(await supportNav.evaluate(nav=>nav.previousElementSibling?.matches('.rf-workspace-heading')),'Support navigation sits immediately below the shared page heading');
   assert(await heading.getByRole('button',{name:'New request',exact:true}).isVisible());
 
   assert.equal(await page.locator('[data-support-configure]').count(),0);
