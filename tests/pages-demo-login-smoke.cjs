@@ -248,7 +248,9 @@ async function test() {
     assert.equal(await page.locator('.rf-compact-tabs [data-nav="follow-ups"]').count(),0,'The retired Student Support menu stays hidden');
     await page.getByRole('button',{name:'New request',exact:true}).click();
     const supportRequest=page.getByRole('dialog',{name:'New support request'});
-    await supportRequest.getByText('Find a class to get started',{exact:true}).waitFor();
+    await supportRequest.getByText('Find a class or student to get started',{exact:true}).waitFor();
+    assert.equal(await supportRequest.getByRole('searchbox').count(),1);
+    assert.equal(await supportRequest.locator('[data-support-add],[data-support-select-lesson]').count(),0);
     await supportRequest.getByRole('button',{name:'Cancel',exact:true}).click();
     await openRoute(page,'data-nav','finder');
     assert.equal(await page.locator('.rf-compact-tabs').count(),0,'Class Finder remains a standalone page');
