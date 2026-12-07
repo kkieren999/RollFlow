@@ -35,7 +35,7 @@
 
   const contextualAliases = {
     timetable: { admin: { moduleId: 'timetable-management' }, teacher: { moduleId: 'daily-schedule' } },
-    master: { admin: { moduleId: 'master-timetable' }, teacher: { moduleId: 'master-timetable' } },
+    master: { admin: { moduleId: 'master-timetable' } },
     attendance: { admin: { moduleId: 'attendance' }, teacher: { moduleId: 'attendance' }, staff: { moduleId: 'attendance' } },
     movements: { admin: { moduleId: 'student-movements' }, teacher: { moduleId: 'student-movements' }, staff: { moduleId: 'student-movements' } },
     classes: { admin: { moduleId: 'class-management' }, teacher: { moduleId: 'class-management' }, staff: { moduleId: 'class-management' } },
@@ -106,7 +106,7 @@
       data: 'oneschool-import-centre', 'teacher-modules': 'settings'
     },
     teacher: {
-      alerts: 'alerts-notices', home: 'dashboard', timetable: 'daily-schedule', master: 'master-timetable', finder: 'class-management',
+      alerts: 'alerts-notices', home: 'dashboard', timetable: 'daily-schedule', finder: 'class-management',
       search: 'student-management', movements: 'student-movements', 'attendance-overview': 'attendance',
       'classroom-management': 'classroom-management', 'student-support': 'student-support',
       observations: 'student-support', referrals: 'student-support', 'follow-ups': 'student-support'
@@ -124,7 +124,7 @@
     },
     'imported-teacher': {
       dashboard: 'dashboard', workforce: 'relief-workforce',
-      schedule: 'daily-schedule', master: 'master-timetable', classes: 'class-management', students: 'student-management', attendance: 'attendance', 'classroom-management': 'classroom-management', movements: 'student-movements',
+      schedule: 'daily-schedule', classes: 'class-management', students: 'student-management', attendance: 'attendance', 'classroom-management': 'classroom-management', movements: 'student-movements',
       support: 'student-support', alerts: 'alerts-notices'
     },
     'imported-leader': {

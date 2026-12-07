@@ -72,5 +72,7 @@ assert.equal(navigation.routeForTarget('staff-availability','staff',['workforce'
 assert.equal(navigation.routeForTarget('student-support','imported-teacher',['schedule','support']), 'support');
 assert.equal(navigation.routeForTarget('student-support','imported-leader',['overview','workforce']), null, 'imported leader scope stays separate');
 assert.equal(navigation.routeForTarget('master-timetable','admin',['master','timetable']), 'master');
+assert.equal(navigation.routeForTarget('master-timetable','teacher',['timetable']), null);
+assert.equal(navigation.routeForTarget('master-timetable','imported-teacher',['schedule']), null);
 assert.equal(navigation.routeForTarget('timetable-management','admin',['master']), null, 'viewing timetable grants no editing route');
 console.log('PASS canonical menu adapters, scoped aliases, revoked access and imported context isolation');
