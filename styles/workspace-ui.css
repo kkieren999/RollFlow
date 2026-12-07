@@ -40,7 +40,6 @@
   padding-inline:10px;
  }
  .rf-compact-shell .permanent-sidebar .brand-home{width:100%;min-width:0}
- .rf-compact-shell .permanent-sidebar .brand-word{min-width:0;overflow:hidden;text-overflow:ellipsis}
  .rf-compact-shell .rf-sidebar-toggle{
   display:grid;
   place-items:center;
@@ -76,4 +75,37 @@
  .rf-sidebar-collapsed .permanent-sidebar .brand-icon-new{display:flex!important}
  .rf-sidebar-collapsed .nav-item{justify-content:center;padding:12px 0}
  .rf-sidebar-collapsed .nav-item.active{padding-left:0}
+}
+
+/* Size the wordmark against the space the brand receives, including sibling controls. */
+.rf-compact-shell .permanent-sidebar .brand-home {
+ container:rf-portal-brand / inline-size;
+ margin:0;
+}
+.rf-compact-shell .permanent-sidebar .brand-word {
+ flex:none;
+ white-space:nowrap;
+}
+@media(max-width:1100px) {
+ .rf-compact-shell .permanent-sidebar .brand-home {flex:1 1 0;min-width:30px}
+}
+@container rf-portal-brand (max-width:129px) {
+ .rf-compact-shell .permanent-sidebar .brand-home .brand-word {display:none!important}
+}
+.school-header .school-brand {
+ container:rf-imported-brand / inline-size;
+ flex:1 1 160px;
+ min-width:42px;
+ flex-wrap:nowrap;
+}
+.school-header .school-brand-word {
+ min-width:0;
+ white-space:nowrap;
+}
+.school-header .school-brand-word small {
+ white-space:normal;
+ overflow-wrap:anywhere;
+}
+@container rf-imported-brand (max-width:126px) {
+ .school-header .school-brand-word {display:none}
 }

@@ -21,6 +21,14 @@ const {startPublicServer}=require('./public-server.cjs');
  }
  await page.setViewportSize({width:1440,height:1000});
  await page.goto(url);await page.locator('#demo-username').fill('teacher');await page.locator('#demo-password').fill('teacher');await page.locator('#demo-login-form button[type="submit"]').click();
+ const brand=page.getByRole('button',{name:'RollFlow home',exact:true});
+ const word=brand.locator('.brand-word');
+ assert.equal(await word.innerText(),'RollFlow');
+ await brand.evaluate(el=>el.style.width='100px');
+ assert.equal(await word.isVisible(),false,'A narrow brand shows only the logo');
+ assert(await brand.locator('.brand-icon-new').isVisible());
+ await brand.evaluate(el=>el.style.removeProperty('width'));
+ assert(await word.isVisible(),'The full name returns when space is available');
  const toggle=page.locator('.rf-sidebar-toggle');
  const aligned=collapsed=>toggle.evaluate((el,isCollapsed)=>{
   const box=el.getBoundingClientRect(),brand=el.parentElement.getBoundingClientRect();
@@ -35,6 +43,8 @@ const {startPublicServer}=require('./public-server.cjs');
  for(const width of [1440,1101]){
   await page.setViewportSize({width,height:1000});
   assert(await aligned(false),'Expanded toggle aligns with the logo at '+width);
+  assert(await word.evaluate(el=>getComputedStyle(el).display==='none'||el.getBoundingClientRect().right<=el.parentElement.getBoundingClientRect().right+1),
+   'The visible wordmark fits inside the brand button at '+width);
   if(dir)await page.screenshot({path:path.join(dir,'expanded-navigation-'+width+'.png'),animations:'disabled'});
  }
  await page.setViewportSize({width:1440,height:1000});
