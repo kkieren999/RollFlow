@@ -885,7 +885,11 @@ function mountSupport(root,get,save,{settings=false,initialStudent='',initialOpe
   const rank=r=>r.status==='Needs info'&&r.own?0:r.due&&!supportClosed(r.status)?1:2;
   const rows=scopedRows(next).filter(r=>norm([r.studentName,r.type,r.subject,r.lesson?.code,r.lesson?.period].join(' ')).includes(norm(query))).sort((a,b)=>rank(a)-rank(b)||(rank(a)===1?a.due.localeCompare(b.due):b.createdAt.localeCompare(a.createdAt)));
   pane.querySelectorAll('[data-support-list]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.supportList===view)));
-  list.innerHTML=rows.length?'<div class="rf-support-request-list">'+rows.map(r=>'<button type="button" class="rf-support-request-row" data-support-case="'+esc(r.id)+'"><span><strong>'+esc(r.studentName)+'</strong><small>'+esc([r.type,r.subject,r.lesson?.code,r.lesson?.period].filter(Boolean).join(' · '))+'</small></span><span>'+esc(dateLabel(r.due))+'</span><span class="rf-support-request-status" data-status="'+esc(r.status)+'">'+esc(r.status)+'</span><span aria-hidden="true">›</span></button>').join('')+'</div>':
+  list.innerHTML=rows.length?'<div class="rfsf-results-list">'+rows.map(r=>UI.finderResult({
+   title:r.studentName,detail:[r.type,r.subject,r.lesson?.code,r.lesson?.period,dateLabel(r.due)].filter(Boolean).join(' · '),
+   attributes:'data-support-case="'+esc(r.id)+'"',
+   trailing:'<span class="rf-support-request-status" data-status="'+esc(r.status)+'">'+esc(r.status)+'</span>'+UI.finderIcon('chevron')
+  })).join('')+'</div>':
   '<p class="rf-support-inbox-empty" role="status">'+(query?'No matching requests.':view==='closed'?'No closed requests.':'No requests to show.')+'</p>';
   list.setAttribute('aria-label',labels[view]);
  }
@@ -899,16 +903,16 @@ function mountSupport(root,get,save,{settings=false,initialStudent='',initialOpe
  const lessonLabel=lesson=>[lesson.code,lesson.subject].filter(Boolean).join(' · ');
  const lessonTime=lesson=>[lesson.period,lesson.start&&lesson.end?lesson.start+'–'+lesson.end:''].filter(Boolean).join(' · ');
  function newRequest(next,student=''){
-  let date=next.today,lessons=next.lessonsOn(date),lesson;
+  const date=next.today,lessons=next.lessonsOn(date);
+  let lesson;
   const now=Date.now(),current=lessons.filter(item=>now>=Date.parse(date+'T'+item.start+'+10:00')&&now<Date.parse(date+'T'+item.end+'+10:00'));
   if(current.length===1&&(!student||current[0].students.has(student)))lesson=current[0];
   const picks=new Set(next.studentIds.has(student)?[student]:[]);
   const studentById=new Map(next.students.map(p=>[p.id,p]));
   show('New support request',next.types.length?'<form class="rf-ui-stack" data-support-form="create">'+
-   '<section class="rf-ui-stack rf-support-lesson-picker" aria-label="Timetable lesson"><div class="rf-ui-context rf-support-lesson"><div><small>Timetable lesson</small><strong data-support-lesson-label></strong><small data-support-lesson-time></small></div>'+button('No lesson','data-support-clear-lesson hidden')+'</div>'+
-   '<label class="rf-ui-field">Lesson date<input type="date" data-support-lesson-date value="'+esc(date)+'"></label></section>'+
-   '<input type="hidden" name="lessonDate"><input type="hidden" name="lessonId"><section class="rf-ui-stack rf-support-recipient-picker" aria-label="Select a class or students">'+
-   UI.finderSearch({id:'rf-support-recipient-query',label:'Find a class or student',placeholder:'Search class code, subject, teacher, student name or ID…',clearLabel:'Clear class or student search'})+
+   '<section class="rf-ui-stack rf-support-lesson-picker" aria-label="Timetable lesson"><div class="rf-ui-context rf-support-lesson"><div><small>Timetable lesson</small><strong data-support-lesson-label></strong><small data-support-lesson-time></small></div>'+button('No lesson','data-support-clear-lesson hidden')+'</div></section>'+
+   '<input type="hidden" name="lessonDate"><input type="hidden" name="lessonId"><section class="rf-ui-stack rf-support-recipient-picker" aria-label="Select students">'+
+   UI.finderSearch({id:'rf-support-recipient-query',label:'Student name',searchLabel:'Search by student name',placeholder:'Search by student name…',clearLabel:'Clear student search'})+
    '<div data-support-matches></div><div class="rf-support-lesson"><strong>Selected students</strong><small data-support-count aria-live="polite"></small></div>'+
    '<div class="rf-support-picks" data-support-picks></div><small data-support-roster-note role="status"></small></section>'+
    '<label class="rf-ui-field">Request type<select name="type" required>'+option('','Choose a request type')+next.types.map(t=>option(t.id,t.name)).join('')+'</select></label><div class="rf-ui-stack" data-support-fields hidden></div>'+area('Support requested','note','',true)+'<small>Each student gets a separate request.</small>'+footer('Submit request')+'</form>':'<p>No support request types are available. A school administrator can configure recipients in Settings.</p>');
@@ -919,16 +923,13 @@ function mountSupport(root,get,save,{settings=false,initialStudent='',initialOpe
   function renderMatches(){
    const terms=norm(search.value).trim().split(/\s+/).filter(Boolean);
    if(!terms.length){
-    results.innerHTML='<div class="rfsf-empty"><span>'+UI.finderIcon('search')+'</span><strong>Find a class or student to get started</strong><p>Enter a class code, name, subject, teacher, student name or student ID.</p></div>';
+    results.innerHTML='<div class="rfsf-empty"><span>'+UI.finderIcon('search')+'</span><strong>Find a student to get started</strong><p>Enter a student name to see matching results.</p></div>';
     return;
    }
-   const matches=values=>terms.every(term=>norm(values.join(' ')).includes(term));
-   const classes=lessons.filter(item=>matches([item.code,item.name,item.subject,item.teacher]));
-   const students=next.students.filter(p=>!picks.has(p.id)&&(!lesson||lesson.students.has(p.id))&&matches([p.name,p.id])).slice(0,6);
-   const group=(label,rows)=>rows.length?'<section class="rf-support-search-group" aria-label="'+label+'"><h3>'+label+'</h3><div class="rfsf-results-list">'+rows.join('')+'</div></section>':'';
-   const classRows=classes.map(item=>'<button type="button" class="rfsf-result" data-support-select-lesson="'+esc(item.id)+'"><span class="rfsf-avatar" aria-hidden="true">'+UI.finderIcon('book')+'</span><span class="rfsf-result-person"><strong>'+esc(lessonLabel(item))+'</strong><small>'+esc([lessonTime(item),item.teacher].filter(Boolean).join(' · '))+'</small></span></button>');
-   const studentRows=students.map(p=>'<button type="button" class="rfsf-result" data-support-add="'+esc(p.id)+'" aria-label="Add '+esc(p.name)+'"><span class="rfsf-result-person"><strong>'+esc(p.name)+'</strong><small>'+esc(p.id)+'</small></span></button>');
-   results.innerHTML=group('Classes',classRows)+group('Students',studentRows)||'<p class="rfsf-empty" role="status">No matching classes or students.</p>';
+   const students=next.students.filter(p=>!picks.has(p.id)&&terms.every(term=>norm(p.name).includes(term))).slice(0,12);
+   results.innerHTML=students.length?'<div class="rfsf-results-list">'+students.map(p=>UI.finderResult({title:p.name,detail:p.id,
+    attributes:'data-support-add="'+esc(p.id)+'" aria-label="Add '+esc(p.name)+'"'})).join('')+'</div>':
+    '<p class="rfsf-empty" role="status">No matching students.</p>';
   }
   function renderSelection(){
    form.querySelector('[data-support-picks]').innerHTML=[...picks].map(id=>'<span>'+button(studentById.get(id).name+' ×','data-support-remove="'+esc(id)+'" aria-label="Remove '+esc(studentById.get(id).name)+'"')+'<input type="hidden" name="students" value="'+esc(id)+'"></span>').join('');
@@ -944,24 +945,18 @@ function mountSupport(root,get,save,{settings=false,initialStudent='',initialOpe
    form.elements.lessonDate.value=lesson?date:'';
    form.elements.lessonId.value=lesson?.id||'';
    clearLesson.hidden=!lesson;
-   const before=picks.size;
-   if(lesson)for(const id of picks)if(!lesson.students.has(id))picks.delete(id);
    renderSelection();
    renderMatches();
-   if(picks.size!==before)rosterNote.textContent=(before-picks.size)+' outside this class removed from your selection.';
   }
   function resetSearch(){search.value='';search.focus()}
   clearLesson.addEventListener('click',()=>{lesson=undefined;resetSearch();renderLesson()});
-  form.querySelector('[data-support-lesson-date]').addEventListener('change',event=>{
-   date=event.target.value;lessons=validDate(date)?next.lessonsOn(date):[];lesson=undefined;renderLesson();
-  });
   form.addEventListener('click',event=>{
    const control=event.target.closest('button'),id=control?.dataset.supportAdd;
-   if(control?.dataset.supportSelectLesson){
-    lesson=lessons.find(item=>item.id===control.dataset.supportSelectLesson);
-    resetSearch();renderLesson();
-   }else if(id&&studentById.has(id)&&(!lesson||lesson.students.has(id))){
-    picks.add(id);resetSearch();renderSelection();renderMatches();
+   if(id&&studentById.has(id)){
+    const outsideLesson=lesson&&!lesson.students.has(id);
+    if(outsideLesson)lesson=undefined;
+    picks.add(id);resetSearch();renderLesson();
+    if(outsideLesson)rosterNote.textContent='Lesson removed because the selected student is outside this class.';
    }else if(control?.dataset.supportRemove){
     picks.delete(control.dataset.supportRemove);renderSelection();renderMatches();search.focus();
    }
@@ -1002,7 +997,7 @@ function mountSupport(root,get,save,{settings=false,initialStudent='',initialOpe
    (t?.active?button('Archive type','data-support-archive'):'')+footer(t&&!t.active?'Save and restore type':'Save request type')+'</form>');
  }
  function handleClick(event){
-  const b=event.target.closest('button');if(!b||b.matches('[data-support-add],[data-support-remove],[data-support-select-lesson],[data-support-clear-lesson],[data-rf-search-clear]'))return;const next=get();if(!next)return;
+  const b=event.target.closest('button');if(!b||b.matches('[data-support-add],[data-support-remove],[data-support-clear-lesson],[data-rf-search-clear]'))return;const next=get();if(!next)return;
   if(b.matches('[data-support-close]'))dialog.close();
   if(b.matches('[data-support-new]')&&next.canSubmit)newRequest(next);
   if(b.matches('[data-support-configure]')&&next.manage)settingsForm(next);
