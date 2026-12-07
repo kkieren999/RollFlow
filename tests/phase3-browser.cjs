@@ -201,23 +201,24 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NEXT,N
   assert(await dialog.locator('[name=subject]').evaluate(el=>el.required));
   assert.match(await dialog.locator('[data-support-lesson-label]').innerText(),/DEMO-ENG7/);
   assert.match(await dialog.locator('[data-support-lesson-time]').innerText(),/Period 1/);
-  const classSearch=dialog.getByRole('searchbox',{name:'Search classes by code, name, subject or teacher'});
-  await dialog.getByText('Find a class to get started',{exact:true}).waitFor();
-  assert.equal(await dialog.locator('[data-support-select-lesson]').count(),0);
+  const search=dialog.getByRole('searchbox',{name:'Find a class or student'});
+  await dialog.getByText('Find a class or student to get started',{exact:true}).waitFor();
+  assert.equal(await dialog.getByRole('searchbox').count(),1);
+  assert.equal(await dialog.locator('[data-support-select-lesson],[data-support-add]').count(),0);
   await dialog.getByRole('button',{name:'No lesson',exact:true}).click();
   assert.match(await dialog.locator('[data-support-lesson-label]').innerText(),/General referral/);
   for(const query of ['English','DEMO-ENG7',fixture().staff.find(p=>p.id==='DEMO-T001').last]){
-   await classSearch.fill(query);
+   await search.fill(query);
    assert.match(await dialog.locator('[data-support-select-lesson]').first().innerText(),/DEMO-ENG7/);
   }
-  await dialog.getByRole('button',{name:'Clear class search'}).click();
+  await dialog.getByRole('button',{name:'Clear class or student search'}).click();
   assert.equal(await dialog.locator('[data-support-select-lesson]').count(),0);
-  await classSearch.fill('DEMO-ENG7');
-  await classSearch.press('Enter');
+  await search.fill('DEMO-ENG7');
+  await search.press('Enter');
   assert.match(await dialog.locator('[data-support-lesson-time]').innerText(),/Period 1/);
   const enrolled=fixture().students.filter(student=>['DEMO-S001','DEMO-S002'].includes(student.id));
   for(const {id,first,last} of enrolled){
-   await dialog.getByRole('searchbox',{name:'Students'}).fill(first+' '+last);
+   await search.fill(first+' '+last);
    await dialog.locator('[data-support-add="'+id+'"]').click();
   }
   await dialog.locator('[name=subject]').fill('Senior subject selection');
@@ -253,7 +254,12 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NEXT,N
   assert.equal(await page.locator('[data-support-configure]').count(),0);
   await page.locator('[data-support-new]').click();
   const dialog=page.locator('.rf-support-request-dialog');
-  const student=dialog.locator('[data-support-add]').first();
+  const search=dialog.getByRole('searchbox',{name:'Find a class or student'});
+  assert.equal(await dialog.locator('[data-support-add]').count(),0);
+  if(await dialog.getByRole('button',{name:'No lesson',exact:true}).isVisible())await dialog.getByRole('button',{name:'No lesson',exact:true}).click();
+  await search.fill('Olivia Bennett');
+  const student=dialog.getByRole('button',{name:'Add Olivia Bennett',exact:true});
+  assert.doesNotMatch(await student.innerText(),/<span|\+/);
   await student.click();
   await dialog.locator('[name=type]').selectOption('assessment');
   await dialog.locator('[name=subject]').fill('Year 9 Mathematics exam');
