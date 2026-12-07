@@ -1,13 +1,13 @@
 const fs=require('node:fs'),path=require('node:path');const source=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const cut=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b,source.indexOf(a)));
-const logic=cut('function rfRollPeriod(','function rfAttendanceSources(')+cut('function rfTeachingMode(','function rfuGrants(')+cut('function rfTeachingRollStore(','function rfTeachingOpenRoll(');
+const logic=cut('function rfRollPeriod(','function rfAttendanceSources(')+cut('function rfReliefRole(','function rfuGrants(')+cut('function rfTeachingRollStore(','function rfTeachingOpenRoll(');
 const fixture=String.raw`
 const RFU_IDENTITIES=[{id:'teacher',role:'teacher'},{id:'hod',role:'hod'},{id:'aide',role:'aide'},{id:'learning',role:'learning'},{id:'relief',role:'relief'},{id:'admin',role:'system'}],previewStaff=RFU_IDENTITIES.map(x=>({username:x.id,role:x.role==='teacher'?'Teacher':'Other',active:true})),rfuIdentity=id=>RFU_IDENTITIES.find(x=>x.id===id),cfg={};
 const rfuConfig=id=>({roles:[rfuIdentity(id)?.role].filter(Boolean),disabled:[],expires:'',...cfg[id]}),brisbaneToday=()=> '2026-11-26',rfuActor='hod';
 const planning={classes:[{code:'M8',year:8,active:true},{code:'E9',year:9,active:true},{code:'X10',year:10,active:true}],slots:[{classCode:'M8',teacher:'hod',day:4,period:'1',active:true},{classCode:'E9',teacher:'teacher',day:4,period:'2',active:true},{classCode:'X10',teacher:'hod',day:4,period:'3',active:true}],enrolments:[{classCode:'M8',studentId:'s1',start:'2026-01-01'},{classCode:'M8',studentId:'s2',start:'2026-01-01'},{classCode:'M8',studentId:'s3',start:'2026-01-01'}]};
 const previewStudents=[{id:'s1',first:'A',last:'B',status:'active'},{id:'s2',first:'C',last:'D',status:'active'},{id:'s3',status:'inactive'}],planDays=['Monday','Tuesday','Wednesday','Thursday','Friday'],weekdayFor=()=> 'Thursday',osDateValid=d=>/^\d{4}-\d{2}-\d{2}$/.test(d),alexSchoolStatus=d=>d==='2026-11-25'?'Closed':'',sarahSchoolStatus=alexSchoolStatus,SARAH_2026_YEAR10_FINISH='2026-11-27',rfRoomPeriod=String;
 const rows=[{owner:'relief',date:'2026-11-26',module:'relief',status:'Allocated',classCode:'E9',period:'2'},{owner:'hod',date:'2026-11-26',module:'supervision',kind:'class-supervision',status:'Allocated',classCode:'E9',period:'2'}],rfuRecords=()=>rows;
-const KEY='rollflow_teacher_2026_v1',rfPeriodReady=true,data={},state={marks:{},submitted:{}},rfuRead=(k,d)=>data[k]||d,rfuWrite=(k,v)=>{data[k]=v;return true},rfuStaffName=id=>id,rfuAudit=()=>{};
+const rfActivityCanTeach=id=>rfTeachingMode(id)!=='none'&&!rfuConfig(id).disabled.includes('attendance'),rfRoomOccurrence=(code,date,period)=>planning.slots.some(s=>s.classCode===code&&s.period===period),KEY='rollflow_teacher_2026_v1',rfPeriodReady=true,data={},state={marks:{},submitted:{}},rfuRead=(k,d)=>data[k]||d,rfuWrite=(k,v)=>{data[k]=v;return true},rfuStaffName=id=>id,rfuAudit=()=>{};
 `;
 const cases=String.raw`
 const checks=[],check=(n,v)=>{if(!v)throw Error(n);checks.push(n)};
@@ -27,6 +27,12 @@ check('Non teaching aide has no teaching slots',rfTeachingSlots('aide','2026-11-
 check('School closure suppresses teaching',rfTeachingSlots('hod','2026-11-25').length===0);
 check('Expired delegation blocked',(cfg.hod.expires='2026-11-25',rfTeachingMode('hod')==='none'));delete cfg.hod.expires;
 check('Attendance restriction blocks roll',(cfg.hod.disabled=['attendance'],!rfTeachingCanRoll('hod','M8','2026-11-26','1')));delete cfg.hod.disabled;
+planning.slots.push({classCode:'M8',teacher:'relief',day:4,period:'1',active:true});
+cfg.relief={teachingMode:'both'};
+check('Permanent timetable slot is not a relief assignment',rfTeachingSlots('relief','2026-11-26').map(x=>x.classCode).join(',')==='E9');
+check('Relief roll requires the assigned class, date and period',rfTeachingCanRoll('relief','E9','2026-11-26','2')&&!rfTeachingCanRoll('relief','M8','2026-11-26','1')&&!rfTeachingCanRoll('relief','E9','2026-11-26','1'));
+rows.push({owner:'relief',date:'2026-11-19',module:'relief',status:'Allocated',classCode:'E9',period:'2'});
+check('Relief cannot reopen an earlier shift',!rfTeachingCanRoll('relief','E9','2026-11-19','2'));
 check('Wrong class or period cannot submit',!rfTeachingCanRoll('hod','M8','2026-11-26','2')&&!rfTeachingCanRoll('aide','M8','2026-11-26','1'));
 check('Future date cannot submit',!rfTeachingCanRoll('hod','M8','2026-11-27','1'));
 check('Roster excludes inactive students',rfTeachingRoster('M8','2026-11-26').length===2);

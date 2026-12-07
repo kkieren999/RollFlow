@@ -8,7 +8,9 @@ const extract=(start,end)=>{const a=source.indexOf(start),b=source.indexOf(end,a
 const logic=extract('function rfRoomPeriod(','function rfRoomDialog(')+extract('function rfRoomVisible(','function rfRoomNoticePanel(');
 const fixture=String.raw`
 const store={},audit=[],previewStaff=[];let rfuActor='teacher',demoRole='teacher',seq=0;
-const RFU_IDENTITIES=['teacher','office','deputy','business','swilliams','aide'].map(id=>({id,role:id==='swilliams'?'teacher':id})),rfuIdentity=id=>RFU_IDENTITIES.find(p=>p.id===id),rfuConfig=id=>({roles:[rfuIdentity(id)?.role],expires:''});
+const RFU_IDENTITIES=['teacher','office','deputy','business','swilliams','aide','relief'].map(id=>({id,role:id==='swilliams'?'teacher':id})),rfuIdentity=id=>RFU_IDENTITIES.find(p=>p.id===id),rfuConfig=id=>({roles:[rfuIdentity(id)?.role],expires:''});
+const rfReliefWorkspace=()=>demoRole==='staff'&&rfuActor==='relief';
+const rfReliefShiftLesson=(id,code,date,period)=>id==='relief'&&code==='MAT'&&date==='2026-11-25'&&period==='2';
 const brisbaneToday=()=> '2026-11-25',dateOffset=(d,n)=>{const t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)},osDateValid=d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&!Number.isNaN(Date.parse(d));
 const planDays=['Monday','Tuesday','Wednesday','Thursday','Friday'],weekdayFor=d=>['Sunday',...planDays,'Saturday'][new Date(d+'T12:00:00Z').getUTCDay()];
 const sarahSchoolStatus=d=>['Saturday','Sunday'].includes(weekdayFor(d))||d==='2026-11-30'?'No school':'',SARAH_2026_YEAR10_FINISH='2026-11-27';
@@ -19,6 +21,11 @@ const cases=String.raw`
 const results=[];function check(name,value){if(!value)throw Error(name);results.push(name)}
 const date='2026-11-25',end='2026-11-30',key=rfRoomKey;
 previewStaff.push({username:'teacher',active:false});check('inactive account cannot view or edit room changes',!rfRoomStaff()&&!rfRoomVisible({actor:'teacher',recipients:['teacher']}));previewStaff.length=0;
+demoRole='staff';rfuActor='relief';
+const shiftRoom={code:'MAT',date,period:'2',status:'Active'};
+check('Relief room updates require the exact shift lesson',rfRoomVisible(shiftRoom)&&!rfRoomVisible({...shiftRoom,period:'1',recipients:['relief']})&&!rfRoomVisible({...shiftRoom,date:'2026-11-24',recipients:['relief']}));
+check('Relief cannot change or reverse rooms',!!rfRoomSave('MAT',date,'2','C','Maintenance')&&!rfRoomCanUndo({...shiftRoom,actor:'relief'}));
+demoRole='teacher';rfuActor='teacher';
 check('single default targets one lesson',rfRoomTargets('MAT',date,2).length===1);
 check('remaining day excludes earlier period',rfRoomTargets('MAT',date,2,'day').map(x=>x.period).join()==='2,3');
 check('range skips weekends and school closures',rfRoomTargets('MAT',date,2,'range',end).map(x=>key(x.date,x.period)).join()==='2026-11-25|2,2026-11-25|3,2026-11-26|2');
