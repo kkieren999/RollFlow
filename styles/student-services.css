@@ -515,15 +515,28 @@ button.rf-support-request-row:hover,button.rf-support-request-row:focus-visible{
 .rf-exception-queue > p { margin:0; }
 .rf-exception-queue h2 { margin:0 0 .7rem; font-size:1.05rem; }
 .rf-exception-queue h2 span { margin-inline-start:.35rem; font-size:.85em; color:var(--muted,#475569); }
-.rf-exception-queue td { vertical-align:top; }
-.rf-exception-queue td:first-child, .rf-exception-queue th { white-space:nowrap; }
-.rf-exception-queue small, .rf-exception-dialog small { display:block; color:var(--muted,#475569); }
-.rf-exception-mark + .rf-exception-mark { margin-top:.65rem; }
-.rf-exception-mark[data-mark="A"] strong { color:var(--rf-danger,#9f1239); }
-.rf-exception-mark button { margin-top:.3rem; white-space:nowrap; }
+.rf-exception-list, .rf-exception-periods { list-style:none; margin:0; padding:0; }
+.rf-exception-list { border:1px solid var(--rf-border,#dbe4e6); border-radius:10px; }
+.rf-exception-list > li + li { border-top:1px solid var(--rf-border,#dbe4e6); }
+.rf-exception-student { display:grid; grid-template-columns:minmax(8rem,10rem) minmax(0,1fr); align-items:start; gap:1rem; padding:.8rem; }
+.rf-exception-name { overflow-wrap:anywhere; }
+.rf-exception-queue small, .rf-exception-dialog small { display:block; color:var(--rf-muted,#475569); }
+.rf-exception-periods { display:flex; gap:.5rem; flex-wrap:wrap; align-items:stretch; }
+.rf-exception-mark { display:grid; gap:.25rem; align-content:start; min-width:7rem; max-width:100%; border:1px solid var(--rf-border,#dbe4e6); border-radius:8px; padding:.55rem .65rem; background:var(--rf-surface-subtle,#f1f5f9); }
+.rf-exception-period { font-size:.78rem; font-weight:700; color:var(--rf-muted,#475569); }
+.rf-exception-status { font-size:.86rem; font-weight:700; }
+.rf-exception-status[data-mark="P"] { color:var(--rf-success-text,#166534); }
+.rf-exception-status[data-mark="A"] { color:var(--rf-danger-text,#9f1239); }
+.rf-exception-status[data-mark="missing"] { color:var(--rf-warning-text,#92400e); }
+.rf-exception-mark button { justify-self:start; margin-top:.2rem; }
+.rf-exception-row { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem 1rem; padding:.65rem .8rem; }
+.rf-exception-row > div:first-child { flex:1 1 9rem; overflow-wrap:anywhere; }
 .rf-exception-dialog { width:min(42rem,calc(100% - 2rem)); }
-.rf-exception-roll-table { max-height:60vh; overflow:auto; }
-.rf-exception-roll-table tr:has([data-exception-highlight]) { background:var(--rf-surface-subtle,#f1f5f9); }
+.rf-exception-roll-list { max-height:60vh; overflow:auto; }
+.rf-exception-row[data-exception-highlight] { background:var(--rf-surface-subtle,#f1f5f9); }
+@media(max-width:700px) {
+ .rf-exception-student { grid-template-columns:minmax(0,1fr); gap:.6rem; }
+}
 
 .rf-absence-record{display:grid;gap:12px}
 .rf-absence-record>header,.rf-absence-preview>header,.rf-absence-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
