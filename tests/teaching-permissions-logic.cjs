@@ -7,7 +7,7 @@ const rfuConfig=id=>({roles:[rfuIdentity(id)?.role].filter(Boolean),disabled:[],
 const planning={classes:[{code:'M8',year:8,active:true},{code:'E9',year:9,active:true},{code:'X10',year:10,active:true}],slots:[{classCode:'M8',teacher:'hod',day:4,period:'1',active:true},{classCode:'E9',teacher:'teacher',day:4,period:'2',active:true},{classCode:'X10',teacher:'hod',day:4,period:'3',active:true}],enrolments:[{classCode:'M8',studentId:'s1',start:'2026-01-01'},{classCode:'M8',studentId:'s2',start:'2026-01-01'},{classCode:'M8',studentId:'s3',start:'2026-01-01'}]};
 const previewStudents=[{id:'s1',first:'A',last:'B',status:'active'},{id:'s2',first:'C',last:'D',status:'active'},{id:'s3',status:'inactive'}],planDays=['Monday','Tuesday','Wednesday','Thursday','Friday'],weekdayFor=()=> 'Thursday',osDateValid=d=>/^\d{4}-\d{2}-\d{2}$/.test(d),alexSchoolStatus=d=>d==='2026-11-25'?'Closed':'',sarahSchoolStatus=alexSchoolStatus,SARAH_2026_YEAR10_FINISH='2026-11-27',rfRoomPeriod=String;
 const rows=[{owner:'relief',date:'2026-11-26',module:'relief',status:'Allocated',classCode:'E9',period:'2'},{owner:'hod',date:'2026-11-26',module:'supervision',kind:'class-supervision',status:'Allocated',classCode:'E9',period:'2'}],rfuRecords=()=>rows;
-const rfPeriodReady=true,data={},state={marks:{},submitted:{}},rfuRead=(k,d)=>data[k]||d,rfuWrite=(k,v)=>{data[k]=v;return true},rfuStaffName=id=>id,rfuAudit=()=>{};
+const KEY='rollflow_teacher_2026_v1',rfPeriodReady=true,data={},state={marks:{},submitted:{}},rfuRead=(k,d)=>data[k]||d,rfuWrite=(k,v)=>{data[k]=v;return true},rfuStaffName=id=>id,rfuAudit=()=>{};
 `;
 const cases=String.raw`
 const checks=[],check=(n,v)=>{if(!v)throw Error(n);checks.push(n)};
@@ -34,6 +34,15 @@ check('Partial and uncertified rolls rejected',!!rfTeachingSaveRoll('hod','M8','
 check('Valid complete roll saved',rfTeachingSaveRoll('hod','M8','2026-11-26','1',{s1:'P',s2:'A'},true)==='');
 check('Receipt records actual actor',rfTeachingReceipt('2026-11-26','M8','1').receipt.actor==='hod');
 check('Duplicate submission rejected',!!rfTeachingSaveRoll('hod','M8','2026-11-26','1',{s1:'L',s2:'A'},true));
+const pastDay='2026-11-19',pastKey=pastDay+'|M8|1',pastStore=data.rollflow_teaching_rolls_v1;
+pastStore.marks[pastKey]={s1:'P',s2:'A'};
+pastStore.submitted[pastKey]={actor:'hod',at:'2026-11-19T01:00:00Z',period:'1'};
+const past=rfTeachingReceipt(pastDay,'M8','1');
+check('Only the submitting teacher can edit their past roll',rfCanEditPastRoll('hod','M8',pastDay,'1',past)&&!rfCanEditPastRoll('teacher','M8',pastDay,'1',past));
+check('Current submissions cannot use the historical editor',!rfCanEditPastRoll('hod','M8','2026-11-26','1'));
+check('A correction requires a reason',!!rfSavePastRoll('hod','M8',pastDay,'1',past,{s1:'L'},''));
+check('A valid correction preserves the original submission',rfSavePastRoll('hod','M8',pastDay,'1',past,{s1:'L'},'Late arrival confirmed')===''&&pastStore.marks[pastKey].s1==='L'&&pastStore.submitted[pastKey].at==='2026-11-19T01:00:00Z');
+check('A stale editor cannot overwrite changed history',!!rfSavePastRoll('hod','M8',pastDay,'1',past,{s1:'A'},'Stale change'));
 check('Revoked delegation prevents teaching', (cfg.hod.teachingMode='none',rfTeachingSlots('hod','2026-11-26').length===0));
 return checks;
 `;

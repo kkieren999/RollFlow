@@ -30,12 +30,12 @@ const helperEnd=script[1].indexOf('function rfAttendanceSources(',helperStart);
 const writerStart=script[1].indexOf('function rfTeachingRollStore(');
 const writerEnd=script[1].indexOf('function rfTeachingOpenRoll(',writerStart);
 assert(helperStart>=0&&helperEnd>helperStart&&writerStart>=0&&writerEnd>writerStart);
-const engine=new Function('planning','state','rfuRead','rfuWrite','rfTeachingCanRoll','rfTeachingRoster','rfuStaffName','rfRoomPeriod','rfuAudit','rfPeriodReady',script[1].slice(helperStart,helperEnd)+script[1].slice(writerStart,writerEnd)+'return {rfRollKey,rfRollResolvedKey,rfRollSourceViews,rfTeachingReceipt,rfTeachingSaveRoll};');
+const engine=new Function('planning','state','rfuRead','rfuWrite','rfTeachingCanRoll','rfTeachingRoster','rfuStaffName','rfRoomPeriod','rfuAudit','rfPeriodReady','KEY',script[1].slice(helperStart,helperEnd)+script[1].slice(writerStart,writerEnd)+'return {rfRollKey,rfRollResolvedKey,rfRollSourceViews,rfTeachingReceipt,rfTeachingSaveRoll};');
 const date='2026-08-03',code='NEW',dayKey=date+'|'+code;
 const stores={rollflow_teaching_rolls_v1:{marks:{},submitted:{}}};
 const rollState={marks:{},submitted:{}};
 const plan={slots:[{active:true,day:1,classCode:code,period:'1'},{active:true,day:1,classCode:code,period:'3'}]};
-const api=engine(plan,rollState,(k,fallback)=>stores[k]||fallback,(k,v)=>{stores[k]=v;return true},()=>true,()=>[{id:'S'}],()=> 'Fictional staff',p=>String(p),()=>{},true);
+const api=engine(plan,rollState,(k,fallback)=>stores[k]||fallback,(k,v)=>{stores[k]=v;return true},()=>true,()=>[{id:'S'}],()=> 'Fictional staff',p=>String(p),()=>{},true,'rollflow_teacher_2026_v1');
 assert.equal(api.rfRollKey(date,code,'Period 1'),dayKey+'|1');
 assert.equal(api.rfRollKey(date,code,'P3'),dayKey+'|3');
 assert.equal(api.rfRollKey(date,code,'Care class'),dayKey+'|ROLL');
@@ -890,6 +890,43 @@ async function test() {
         await assertWorkspaceFits('Admin '+route+' '+JSON.stringify(size), '.v31-content>main');
       }
     }
+
+    // A previous submission is corrected in place, keeping the date, receipt and audit.
+    const past = await browser.newPage({viewport:{width:1440,height:900}});
+    await past.clock.setFixedTime(new Date('2026-12-07T01:30:00Z'));
+    await past.addInitScript(()=>{
+      const key='rollflow_teacher_2026_v1',roll='2026-11-25|MAT092M|2';
+      if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({
+        marks:{[roll]:{S9001:'P',S9002:'A'}},
+        submitted:{[roll]:{by:'Alex Morgan',at:'2026-11-25T01:00:00Z',period:'2'}}
+      }));
+    });
+    await past.goto(url);
+    await logIn(past,'teacher','teacher');
+    await past.locator('[data-timetable-class="MAT082M"]').waitFor();
+    await past.locator('input[data-date]').first().fill('2026-11-25');
+    const lesson=past.locator('[data-timetable-class="MAT092M"][data-timetable-date="2026-11-25"]');
+    await lesson.getByRole('button',{name:/View roll/}).click();
+    await past.getByRole('button',{name:'Edit roll',exact:true}).click();
+    const editor=past.getByRole('dialog',{name:'Edit submitted roll'});
+    assert.equal(await editor.locator('select[name="mark:S9001"]').inputValue(),'P');
+    await editor.locator('select[name="mark:S9001"]').selectOption('L');
+    await editor.getByLabel('Correction reason').fill('Late arrival confirmed.');
+    await editor.getByRole('button',{name:'Save correction'}).click();
+    await editor.waitFor({state:'detached'});
+    const updated=await past.evaluate(()=>JSON.parse(localStorage.getItem('rollflow_teacher_2026_v1')));
+    const key='2026-11-25|MAT092M|2';
+    assert.deepEqual(updated.marks[key],{S9001:'L',S9002:'A'});
+    assert.equal(updated.submitted[key].at,'2026-11-25T01:00:00Z');
+    assert.equal(updated.submitted[key].corrections[0].reason,'Late arrival confirmed.');
+    await past.getByRole('button',{name:'Back to Daily Schedule'}).click();
+    assert.equal(await past.locator('input[data-date]').first().inputValue(),'2026-11-25');
+    await past.reload();
+    await past.locator('input[data-date]').first().fill('2026-11-25');
+    await lesson.getByRole('button',{name:/View roll/}).click();
+    await past.getByRole('button',{name:'Edit roll',exact:true}).click();
+    assert.equal(await editor.locator('select[name="mark:S9001"]').inputValue(),'L');
+    await past.close();
 
     assert.deepEqual(pageErrors, [], 'Public demo uncaught browser errors');
     console.log('PASS: swilliams login, separate class ownership, teacher switch and admin login.');
