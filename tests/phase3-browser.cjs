@@ -423,15 +423,16 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NEXT,N
  }
  for(const id of ['admin','principal','deputy','hod','ylc','business','office','teacher','swilliams','learning','aide','relief','guidance']){
   stage='training services '+id;const context=await browser.newContext({viewport:{width:1440,height:1000}}),page=await context.newPage();monitor(page);await page.clock.setFixedTime(new Date(NOW));await page.goto(url);await page.locator('#demo-username').fill(id);await page.locator('#demo-password').fill(id);await page.locator('#demo-login-form button[type=submit]').click();
+  if(id==='relief'){
+   assert.equal(await page.locator('.nav-primary [data-rf-module="attendance"]').count(),0);
+   await page.locator('[data-rf-teaching-roll]').first().click();
+   await page.getByRole('heading',{name:'Take Attendance',exact:true}).waitFor();
+   assert.equal(await page.locator('[data-service-kind=attendance],[data-daily-roll-picker]').count(),0);
+   await page.getByRole('button',{name:'Back to Daily Schedule',exact:true}).click();
+  }
   const attr=id==='admin'?'data-admin-page':['teacher','swilliams'].includes(id)?'data-nav':'data-rfu-page';
   const routes=attr==='data-nav'?[['attendance-overview','attendance'],['movements','movements'],['classroom-management','classroom'],['student-support','support']]:attr==='data-admin-page'?[['attendance','attendance'],['movements','movements'],['student-actions','classroom'],['student-support','support']]:[['attendance','attendance'],['movements','movements'],['classroom-management','classroom'],['referrals','support']];
   for(const [route,kind]of routes){const moduleId=({attendance:'attendance',movements:'student-movements',classroom:'classroom-management',support:'student-support'})[kind],b=page.locator('.nav-primary [data-rf-module="'+moduleId+'"]');if(!await b.count())continue;await b.first().click();
-   if(kind==='attendance'&&id==='relief'){
-    assert.equal(await page.locator('.page-bar h1').innerText(),'Mark Roll');
-    await page.getByRole('heading',{name:'Assigned rolls',exact:true}).waitFor();
-    assert.equal(await page.locator('[data-service-kind=attendance],[data-daily-roll-picker]').count(),0);
-    continue;
-   }
    if(kind==='attendance'){
     const exceptions=tab(page,kind,'exceptions');
     if(['admin','principal','deputy','hod','ylc','office'].includes(id)){
