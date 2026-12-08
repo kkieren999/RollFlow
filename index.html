@@ -257,7 +257,7 @@
 }
 </style>
 <link rel="stylesheet" href="styles/admin-dashboard.css?v=brand-5-1"><script src="admin-dashboard.js?v=record-search-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=popup-sizes-1"><script src="render-read-cache.js?v=nav-performance-1"></script><script src="workspace-ui.js?v=relief-tab-workflow-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=staff-updates-1"></script>
-<script src="attendance-transfer.js?v=1"></script><script src="student-services.js?v=oneschool-transfer-1"></script><link rel="stylesheet" href="styles/student-services.css?v=oneschool-transfer-1"><script src="school-workspaces.js?v=relief-tab-workflow-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=compact-activity-portraits-1"><script src="staff-finder.js?v=consistent-search-results-1"></script><script src="school-sandbox.js?v=daily-schedule-roll-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=activity-session-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=consistent-search-results-1"><script defer src="smart-select.js?v=consistent-search-results-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=compact-navigation-controls-1">
+<script src="attendance-transfer.js?v=1"></script><script src="student-services.js?v=school-environment-1"></script><link rel="stylesheet" href="styles/student-services.css?v=oneschool-transfer-1"><script src="school-workspaces.js?v=relief-tab-workflow-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=compact-activity-portraits-1"><script src="staff-finder.js?v=consistent-search-results-1"></script><script src="school-configuration.js?v=1"></script><script src="school-sandbox.js?v=school-environment-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=activity-session-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=consistent-search-results-1"><script defer src="smart-select.js?v=consistent-search-results-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=compact-navigation-controls-1">
 <style>
 #overlay.rf-teaching-popup:not([open]) {display:none}
 #overlay.rf-teaching-popup {
@@ -2490,6 +2490,15 @@ function rfConnectedSchoolFrame(view='wizard'){
 }
 function rfSetupTrainingPage(){return rfConnectedSchoolFrame('wizard')}
 function rfConnectedWizardOpen(){return demoRole==='admin'&&adminPage==='oneschool'&&!!app.querySelector('iframe[title="Working School Setup Wizard"]')}
+window.addEventListener('message',event=>{
+ if(event.origin!==location.origin||event.data?.type!=='rollflow-school-setup-complete'||demoRole!=='admin'||rfPersonalPage)return;
+ const wizard=app.querySelector('iframe[title="Working School Setup Wizard"]');
+ if(!wizard||event.source!==wizard.contentWindow||!rfHasConnectedFictionalSchool()||!rfOpenAdminPage('dashboard'))return;
+ render();
+ const heading=app.querySelector('h1');
+ if(heading){heading.tabIndex=-1;heading.focus();}
+});
+
 
 function osImportPage(){
  if(!osReady)return '<section class="v31-panel"><h2>OneSchool Import Centre</h2><p>Loading saved timetable versions…</p></section>';
