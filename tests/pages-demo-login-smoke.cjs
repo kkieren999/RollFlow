@@ -102,7 +102,11 @@ async function openRoute(page,attr,route){
  const nav=page.locator('.nav-primary ['+attr+'="'+primary+'"]');
  if(!await nav.isVisible())await page.locator('[data-rf-portal-menu]').click();
  await nav.click();
- if(primary!==route)await page.locator('.rf-compact-tabs ['+attr+'="'+route+'"]').click();
+ if(primary!==route){
+  const section=page.locator('.rf-compact-tabs ['+attr+'="'+route+'"]');
+  if(!await section.isVisible())await page.getByRole('button',{name:'Open navigation menu',exact:true}).click();
+  await section.click();
+ }
 }
 
 async function test() {
