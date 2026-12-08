@@ -271,26 +271,24 @@ body label.rfsf-search-label { font-size: 12px; font-weight: 650; }
 @keyframes rf-roll-success-time { from {transform:scaleX(0)} to {transform:scaleX(1)} }
 @media(prefers-reduced-motion:reduce) { .rf-roll-success-progress {animation:none} }
 
-/* The relief workspace has three top-level destinations. Keep them in view. */
-#app .rf-relief-shell .nav-primary .nav-item:disabled {opacity:.66;cursor:default}
-
+/* The narrow layout shows the same permitted destinations as the desktop sidebar. */
 @media screen and (max-width:1100px) {
- #app .rf-relief-shell>.permanent-sidebar .side-nav {
+ :is(#app.rf-compact-shell,#app .rf-compact-shell)>.permanent-sidebar:not(.rf-portal-menu-open) .side-nav {
   display:block!important;
-  width:100%;padding:0 8px 6px;
+  width:100%;min-width:0;
+  padding:0 8px 6px;
+  overflow-x:auto;overflow-y:hidden;
+  scrollbar-width:thin;
  }
- #app .rf-relief-shell .side-nav .nav-primary {
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:4px;min-width:0;
+ :is(#app.rf-compact-shell,#app .rf-compact-shell)>.permanent-sidebar:not(.rf-portal-menu-open) .nav-primary {
+  display:flex;min-width:max-content;gap:4px;
  }
- #app .rf-relief-shell .nav-primary .nav-group-label {display:none}
- #app .rf-relief-shell .nav-primary .nav-item {
-  width:100%;min-width:0;min-height:44px;
-  justify-content:center;margin:0;padding:6px 4px;
+ :is(#app.rf-compact-shell,#app .rf-compact-shell)>.permanent-sidebar:not(.rf-portal-menu-open) .nav-group-label {display:none}
+ :is(#app.rf-compact-shell,#app .rf-compact-shell)>.permanent-sidebar:not(.rf-portal-menu-open) .nav-item {
+  flex:0 0 auto;min-height:44px;min-width:0;
+  justify-content:center;margin:0;padding:6px 12px;
  }
- #app .rf-relief-shell .nav-primary .nav-icon {display:none}
- #app .rf-relief-shell .nav-primary .nav-text {
-  display:block;white-space:normal;text-align:center;
- }
+ :is(#app.rf-compact-shell,#app .rf-compact-shell)>.permanent-sidebar:not(.rf-portal-menu-open) .nav-icon {display:none}
+ :is(#app.rf-compact-shell,#app .rf-compact-shell)>.permanent-sidebar:not(.rf-portal-menu-open) .nav-text {white-space:nowrap}
+ :is(#app.rf-compact-shell,#app .rf-compact-shell)>.permanent-sidebar:not(.rf-portal-menu-open) .nav-primary:empty {display:none}
 }
