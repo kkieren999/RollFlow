@@ -126,6 +126,7 @@ async function signOut(page){
   const nav=main.locator('.nav-primary [data-admin-page="oneschool"]');
   if(!await nav.isVisible()&&await main.locator('[data-rf-portal-menu]').isVisible())await main.locator('[data-rf-portal-menu]').click();
   await nav.click();
+  await main.getByRole("button",{name:"Open School Setup Wizard",exact:true}).click();
   const wizard=main.frameLocator('iframe[title="Working School Setup Wizard"]');
   await wizard.getByRole("heading",{name:"School Setup Wizard",exact:true}).waitFor();
   const workforceReports={...partial,timetable:partial.timetable+"DEMO-ENG7,English,7,Tue,01/12/2026,P2,10:15,11:25,DEMO-T003,,DEMO-T3,Example,Fictional Avery,DEMO-R1,Demo room 1\n"};

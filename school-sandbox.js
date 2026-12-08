@@ -1423,12 +1423,25 @@ function schoolSystemValidate(model){
  if(events.length>5000||publications.length>200||model.systemSequence!==undefined&&(!Number.isSafeInteger(model.systemSequence)||model.systemSequence<0))fail('Invalid system history limits.');
  const text=(s,max)=>typeof s==='string'&&s.length<=max,profile=p=>p&&text(p.name,120)&&p.name.trim()&&Number.isInteger(p.year)&&p.year>=2000&&p.year<=2099;
  for(const r of events){if(!r||!text(r.id,80)||!/^system:[1-9]\d*$/.test(r.id)||Number(r.id.slice(7))>(model.systemSequence||0)||seen.has(r.id)||!Number.isFinite(Date.parse(r.at))||!text(r.action,120)||!r.action||!text(r.subject,300)||!text(r.detail,500)||r.actor!==null&&!text(r.actor,120)||!['accounts','permissions','attendance','imports','operations','settings'].includes(r.category)||!profile(r.school))fail('Snapshot contains invalid system activity.');seen.add(r.id)}
- seen.clear();for(const r of publications){if(!r||!text(r.id,80)||!/^system:[1-9]\d*$/.test(r.id)||Number(r.id.slice(7))>(model.systemSequence||0)||seen.has(r.id)||!Number.isFinite(Date.parse(r.at))||!profile(r.school)||!['students','staff','classes','lessons','memberships','retainedRolls','archivedRolls'].every(k=>Number.isInteger(r[k])&&r[k]>=0))fail('Snapshot contains invalid publication history.');seen.add(r.id)}
+ seen.clear();for(const r of publications){if(!r||!text(r.id,80)||!/^system:[1-9]\d*$/.test(r.id)||Number(r.id.slice(7))>(model.systemSequence||0)||seen.has(r.id)||!Number.isFinite(Date.parse(r.at))||!profile(r.school)||r.revision!==undefined&&(!Number.isSafeInteger(r.revision)||r.revision<1)||!['students','staff','classes','lessons','memberships','retainedRolls','archivedRolls'].every(k=>Number.isInteger(r[k])&&r[k]>=0))fail('Snapshot contains invalid publication history.');seen.add(r.id)}
+}
+function schoolImportCentreProjection(model,now=new Date()){
+ if(!model?.schoolProfile)return null;
+ const profile=model.schoolProfile,history=Array.isArray(model.publicationHistory)?model.publicationHistory:[];
+ const current=history.at(-1),offset=current?.revision?current.revision-history.length:0;
+ let first='',last='';
+ for(const {date} of model.lessons){if(!first||date<first)first=date;if(date>last)last=date}
+ return {
+  profile,first,last,type:schoolConfig.types[schoolConfig.planFor(model.schoolConfigurations,schoolToday(now))?.type]?.label||'',
+  students:model.students.length,staff:model.staff.length,classes:model.classes.length,memberships:model.memberships.length,
+  publications:history.map((record,i)=>({...record,revision:record.revision||offset+i+1})).reverse()
+ };
 }
 function schoolRecordPublication(model,previous,now=new Date()){
  const next=schoolSystemEvent({...model,systemSequence:previous?.systemSequence||0,systemActivity:[...(previous?.systemActivity||[])]},'Published school reports',model.schoolProfile.name,'Three validated fictional source reports',now,'imports');
- const r={id:next.systemActivity.at(-1).id,at:now.toISOString(),school:{...model.schoolProfile},...Object.fromEntries(['students','staff','classes','lessons','memberships'].map(k=>[k,model[k].length])),retainedRolls:Object.keys(model.attendance).length,archivedRolls:model.archivedAttendance.length};
- return {...next,publicationHistory:[...(previous?.publicationHistory||[]).slice(-199),r]};
+ const previousHistory=previous?.publicationHistory||[],revision=(previousHistory.at(-1)?.revision||previousHistory.length)+1;
+ const r={id:next.systemActivity.at(-1).id,revision,at:now.toISOString(),school:{...model.schoolProfile},...Object.fromEntries(['students','staff','classes','lessons','memberships'].map(k=>[k,model[k].length])),retainedRolls:Object.keys(model.attendance).length,archivedRolls:model.archivedAttendance.length};
+ return {...next,publicationHistory:[...previousHistory.slice(-199),r]};
 }
 function schoolSetAccountState(model,options,ids,active,reason,now=new Date()){
  schoolSystemAdmin(options);reason=String(reason||'').trim();
@@ -1519,7 +1532,7 @@ if(typeof module!=="undefined")module.exports.schoolRecordAttendanceMovement=sch
 if(typeof document==="undefined")return;
 // The parent admin shell needs only the pure read-only model, not another app.
 if(document.currentScript?.hasAttribute("data-rollflow-model-only")){
- window.RollFlowSchoolDashboard=Object.freeze({decodeSchool,schoolAdminDashboardProjection,schoolStaffFinderProjection,schoolStudentFinderProjection,schoolWorkspaceProjection,schoolServiceProjection});
+ window.RollFlowSchoolDashboard=Object.freeze({decodeSchool,schoolAdminDashboardProjection,schoolStaffFinderProjection,schoolStudentFinderProjection,schoolWorkspaceProjection,schoolServiceProjection,schoolImportCentreProjection});
  return;
 }
 const app=document.getElementById("app");
@@ -1550,6 +1563,8 @@ function schoolSmartRole(m,index,staffId){
 let model=null,draft=null,session=null,lessonKey="",notice="",bad=false,storedRaw=null,importBusy=false;
 const params=new URLSearchParams(location.search);
 let view=params.get("view")||"wizard";
+const importFlow=view==='wizard'&&['repeat','setup'].includes(params.get('flow'))?params.get('flow'):'';
+const repeatImport=importFlow==='repeat';
 const staffFinderState=window.RollFlowStaffFinder.state();let staffFinderVM=null;
 const studentFinderState=window.RollFlowStudentFinder.state();let studentFinderVM=null;
 const routeDate=validDashboardDate(params.get("date"))?params.get("date"):"";
@@ -1580,6 +1595,8 @@ try{const p=JSON.parse(localStorage.getItem(profileKey)||"null");if(p&&typeof p.
 try{storedRaw=localStorage.getItem(KEY);model=decodeSchool(storedRaw)}catch{}
 if(model){if(model.schoolProfile)profile={...model.schoolProfile};step=model.staff.some(s=>s.active)?4:3;}
 if(view==='rehearsal'&&model)step=4;
+if(importFlow)step=0;
+let reviewImpact=null,repeatPublished=false;
 let setupType=model?.schoolConfigurations?.at(-1)?.type||"",setupPlan=null,wizardEditing=false;
 function checkCurrent(){if(localStorage.getItem(KEY)!==storedRaw)fail("This fictional school changed in another tab or window. Reload this page before saving to avoid overwriting newer records.")}
 function persist(next){checkCurrent();next=schoolTrackSystemChange(model,next,new Date(),session);try{const raw=encodeSchool(next);localStorage.setItem(KEY,raw);storedRaw=raw;model=next}catch{fail("Browser storage unavailable or full; no change saved. Export your current fictional snapshot and try a smaller timetable date range. Do not clear storage unless you intend to delete local records.")}}
@@ -1619,6 +1636,12 @@ function schoolImportRecordPreview(m){
 document.addEventListener('click',e=>{const button=e.target.closest?.('.school-import-preview [data-page-id]');if(!button||session||!draft||step!==2||!['review-students','review-classes','review-lessons'].includes(button.dataset.pageId))return;const page=Number(button.dataset.pageNumber);if(button.disabled||!Number.isInteger(page)||page<0)return;e.preventDefault();e.stopImmediatePropagation();const id=button.dataset.pageId;directoryPages.set(id,page);render();app.querySelector('[data-preview-id="'+id+'"] summary')?.focus({preventScroll:true})},true);
 function panel(body){return window.RollFlowWorkspaceUI.panel({bodyHtml:body,className:"panel"})}
 function wizardNav(){
+ if(repeatImport){
+  const labels=['Reports','Review dates and periods','Review and publish'];
+  return '<div class="wizard-progress"><h1>School report import</h1><p>'+esc(profile.name)+' · '+esc(profile.year)+
+   '</p><nav class="wizard-nav" aria-label="Import steps">'+labels.map((label,i)=>'<button type="button" data-step="'+i+'" '+
+    (step===i?'aria-current="step" ':'')+(i>0&&!draft||i===2&&!periodReviewed?'disabled ':'')+'>'+(i+1)+'. '+label+'</button>').join('')+'</nav></div>';
+ }
  const labels=["School information & reports","Review dates and periods","Validate, reconcile & publish","Configure staff accounts","Staff rehearsal & readiness"];
  const done=[!!draft||!!model,periodReviewed||!!model&&!draft,!!model&&!draft,!!model&&!draft&&model.staff.length>0&&model.staff.every(s=>s.active),!!model&&!draft&&model.staff.some(s=>s.changed)&&Object.keys(model.attendance).length>0];
  return '<div class="wizard-progress"><h1>School Setup Wizard</h1><p>Three essential OneSchool reports · '+esc(profile.name)+' · '+esc(profile.year)+'</p><progress max="5" value="'+done.filter(Boolean).length+'" aria-label="Setup progress"></progress><p>'+done.filter(Boolean).length+' of 5 stages complete</p><nav class="wizard-nav" aria-label="School setup steps">'+labels.map((label,i)=>'<button type="button" data-step="'+i+'" '+(step===i?'aria-current="step" ':'')+((i===1&&!draft&&!model)||(i===2&&!periodReviewed&&(!model||draft))||(i>2&&(!model||draft))?'disabled ':'')+'>'+ (done[i]?'✓ ':String(i+1)+'. ')+esc(label)+'</button>').join("")+'</nav></div>';
@@ -1708,8 +1731,82 @@ function wizardConfigurationHistory(plan){
  schoolConfig.validateHistory(next,profile.year);
  return next;
 }
+function wizardUploadPanel(){
+ const sample=repeatImport&&profile.year!==2026?'':'<button type="button" data-act="sample">'+(repeatImport?'Load example reports':'Load complete example school')+'</button>';
+ const identity=repeatImport?'<p>Import a new set of reports for '+esc(profile.name)+' · '+esc(profile.year)+'. The published data stays in use during review.</p>':
+  '<label>School name<input name="school_name" required maxlength="120" value="'+esc(profile.name)+'"></label>'+
+  '<label>Academic year<input type="number" name="school_year" required min="2000" max="2099" value="'+esc(profile.year)+'"></label>'+
+  wizardTypePicker()+(model?'<p><button type="button" class="secondary" data-act="edit-configuration">Configure the published school</button></p>':'');
+ return panel('<h2>'+(repeatImport?'Import reports':'School information and three reports')+'</h2>'+
+  '<form id="imports">'+identity+
+  '<label>Student directory · SM110 <small>(Excel or CSV)</small><input type="file" name="students" accept=".xlsx,.csv" required></label>'+
+  '<label>Dated timetable · ExportTimetable <small>(15-column CSV)</small><input type="file" name="timetable" accept=".csv" required></label>'+
+  '<label>Class memberships · ExportStudentClass <small>(2-column CSV)</small><input type="file" name="memberships" accept=".csv" required></label>'+
+  '<label><input type="checkbox" name="fictional" required> All three reports contain fictional records only.</label>'+
+  '<div class="actions"><button>Validate and preview</button>'+sample+'</div></form>'+
+  '<details><summary>Report formats, templates and limits</summary>'+
+  '<p class="muted">Use the SM110 Active enrolment Data worksheet or the four-column CSV template. Keep the original report headings. Limits: 2,500 students, 50,000 timetable records, 75,000 memberships and 12 MB per report. Unassigned lessons are retained for review.</p>'+
+  '<div class="actions"><button type="button" class="secondary" data-download="students">Student CSV template</button>'+
+  '<button type="button" class="secondary" data-download="timetable">Timetable CSV template</button>'+
+  '<button type="button" class="secondary" data-download="memberships">Class CSV template</button></div></details>');
+}
+function wizardPrepareImport(){
+ const configuration=repeatImport?model.schoolConfigurations:wizardConfigurationHistory(setupPlan);
+ return preparePublication(model,draft,profile,configuration);
+}
+function schoolPublicationImpact(previous,next){
+ const same=previous?.schoolProfile?.year===next.schoolProfile.year&&previous.schoolProfile.name.trim().toLowerCase()===next.schoolProfile.name.trim().toLowerCase();
+ const oldStudents=new Map((same?previous.students:[]).map(student=>[student.id,student]));
+ const added=next.students.filter(student=>{
+  const past=oldStudents.get(student.id);
+  return !past||past.first!==student.first||past.last!==student.last;
+ }).length;
+ return {
+  added,removed:(previous?.students.length||0)-(next.students.length-added),
+  retained:Object.keys(next.attendance).length,
+  archived:next.archivedAttendance.slice(previous?.archivedAttendance?.length||0)
+ };
+}
+function wizardImpact(impact){
+ if(!impact)return '';
+ const fact=(label,value)=>'<div><dt>'+label+'</dt><dd>'+value.toLocaleString('en-AU')+'</dd></div>';
+ const rows=impact.archived.slice(0,12).map(item=>'<li>'+esc([item.lesson?.date,item.lesson?.period,item.lesson?.code,item.reason].filter(Boolean).join(' · '))+'</li>').join('');
+ const details=impact.archived.length?'<details><summary>Why rolls will be archived</summary><p>The original marks and certification are retained in the snapshot archive.</p>'+
+  '<ul>'+rows+'</ul>'+(impact.archived.length>12?'<p>Showing 12 of '+impact.archived.length+' affected rolls.</p>':'')+'</details>':'';
+ return '<section class="rf-import-impact" aria-labelledby="school-import-impact"><h3 id="school-import-impact">What will change</h3>'+
+  '<dl class="rf-import-centre-facts">'+fact('New student records',impact.added)+fact('Student records removed from the current directory',impact.removed)+
+  fact('Existing rolls retained',impact.retained)+fact('Rolls to archive',impact.archived.length)+'</dl>'+details+'</section>';
+}
+function wizardReviewPanel(){
+ if(!draft||step!==2)return '';
+ return panel('<h2>Validate, reconcile and publish</h2>'+wizardImpact(reviewImpact)+
+  importWarnings(draft)+exclusionReview(draft)+
+  '<details><summary>Preview proposed staff accounts</summary>'+pagedTable("review-staff",["Staff ID","Name","Proposed account"],draft.staff.map(s=>[esc(s.id),esc(s.first+" "+s.last),esc(s.username)]))+'</details>'+
+  schoolImportRecordPreview(draft)+'<form id="apply"><label><input type="checkbox" required name="confirm"> '+
+  'I reviewed the fictional identities and the attendance impact.</label>'+exclusionConfirmation(draft)+
+  '<div class="actions"><button>'+(repeatImport?'Publish school data':'Populate school and accounts')+'</button>'+
+  '<button type="button" class="secondary" data-act="discard">Discard preview</button></div></form>');
+}
+function wizardReturnToCentre(published=false){
+ if(view!=='wizard'||session||importBusy||!importFlow)return false;
+ if(params.get('embedded')==='1'&&window.parent!==window){
+  window.parent.postMessage({type:'rollflow-school-import-return',published},location.origin);
+  return true;
+ }
+ return false;
+}
+function wizardImportValidationNotice(error){
+ const prefixes={students:/^(SM110|Student directory)/i,timetable:/^ExportTimetable/i,memberships:/^ExportStudentClass/i};
+ const form=app.querySelector('#imports');
+ if(!form)return;
+ for(const [name,pattern] of Object.entries(prefixes)){
+  const field=form.elements[name],invalid=pattern.test(error);
+  if(invalid){field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby','notice');}
+  else{field.removeAttribute('aria-invalid');field.removeAttribute('aria-describedby');}
+ }
+}
 function wizardFinish(){
- if(view!=='wizard'||session||!model||draft||step<3)fail('Publish the school before opening the dashboard.');
+ if(view!=='wizard'||repeatImport||session||!model||draft||step<3)fail('Publish the school before opening the dashboard.');
  checkCurrent();
  if(params.get('embedded')==='1'&&window.parent!==window){
   window.parent.postMessage({type:'rollflow-school-setup-complete'},location.origin);
@@ -1723,7 +1820,7 @@ function wizardFinish(){
 function periodReview(m,editing=false){
  const days=[...new Set(m.lessons.map(l=>l.date))].sort(),periods=new Map();
  for(const l of m.lessons){const key=JSON.stringify([l.period,l.start,l.end]);if(!periods.has(key))periods.set(key,[l.period,l.start,l.end])}
- return panel('<h2>Review school periods and dates</h2><p>Coverage: '+esc(days[0]||"—")+' to '+esc(days.at(-1)||"—")+' · '+days.length+' school days.</p>'+table(["Period","Start","End"],[...periods.values()].sort((a,b)=>a[1].localeCompare(b[1])).map(r=>r.map(esc)))+'<form id="period-review">'+(setupType&&(draft||editing)?wizardConfiguration(m,editing):'')+
+ return panel('<h2>Review school periods and dates</h2><p>Coverage: '+esc(days[0]||"—")+' to '+esc(days.at(-1)||"—")+' · '+days.length+' school days.</p>'+table(["Period","Start","End"],[...periods.values()].sort((a,b)=>a[1].localeCompare(b[1])).map(r=>r.map(esc)))+'<form id="period-review">'+(!repeatImport&&setupType&&(draft||editing)?wizardConfiguration(m,editing):'')+
   '<label><input type="checkbox" name="periods_confirm" required> I reviewed the imported dates and bell times.</label><button>'+
   (editing?'Save school configuration':'Continue to reconciliation')+'</button></form>');
 }
@@ -2039,8 +2136,16 @@ function renderWorkspace(){
   app.innerHTML=alert+head+overview+panel('<h2>My timetable</h2><label>School day<select id="staff-day" data-smart-select="date" data-smart-min="11">'+dates.map(d=>'<option '+(d===staffDate?"selected":"")+'>'+esc(d)+'</option>').join("")+'</select></label>'+table(["Date","Period","Class","Time","Room","Status",""],daily.map(l=>[esc(l.date),esc(l.period),esc(l.code)+(l.staff!==u.id?' <span class="roll-state">Relief</span>':""),esc(l.start+"–"+l.end),esc(l.room),'<span class="roll-state '+(model.attendance[l.key]?"done":canMarkLesson(l)?"pending":"future")+'">'+(model.attendance[l.key]?"Submitted":canMarkLesson(l)?"Ready to mark":"Future")+'</span>','<button class="secondary" data-lesson="'+esc(l.key)+'" aria-pressed="'+(l.key===lessonKey)+'" '+(!canMarkLesson(l)?'disabled':'')+'>'+ (canMarkLesson(l)?'Open roll':'Future lesson')+'</button>'])))+
     (selected&&!canMarkLesson(selected)?panel('<h2>Future lesson</h2><p>Attendance can only be saved on or after the lesson date (Brisbane time).</p>'):selected?panel('<h2>Class roll · '+esc(selected.code)+'</h2><p class="muted">'+esc(selected.date+' · '+schoolRollLabel(index,selected)+' · '+selected.start+'–'+selected.end+' · '+(selected.room||'Room not assigned'))+'</p>'+(index.attendanceFor(selected)?.evidence?'<p>'+esc(index.attendanceFor(selected).evidence)+'</p>':'')+'<form id="roll">'+schoolP2.attendanceTable(students.map(s=>({id:s.id,name:s.first+" "+s.last})),marks,{locked:locked&&!correcting,codeValues:false,note:id=>schoolServicesUI.attendanceMovementBadge(movementNotes,id)+schoolP2.activity.badge(activityNotes,id)})+(locked?(correcting?'<button type="button" popovertarget="rf-imported-roll-reason">Save changes</button>'+window.RollFlowWorkspaceUI.rollCorrectionPrompt('rf-imported-roll-reason'):'<p>Roll submitted · Locked</p>'+(canCorrect?'<button type="button" class="secondary" data-act="correct-roll">Edit roll</button>':'')):'<button type="submit">Save fictional attendance</button>')+'</form>'):"");return
  }
- const imports=panel('<h2>School information and three reports</h2><p>Import the original three fictional reports together. No relabelling is needed.</p><div class="actions"><button data-act="sample">Load complete example school</button><button class="secondary" data-download="students">Student CSV template</button><button class="secondary" data-download="timetable">Timetable CSV template</button><button class="secondary" data-download="memberships">Class CSV template</button></div><form id="imports"><label>School name<input name="school_name" required maxlength="120" value="'+esc(profile.name)+'"></label><label>Academic year<input type="number" name="school_year" required min="2000" max="2099" value="'+esc(profile.year)+'"></label>'+wizardTypePicker()+(model?'<p><button type="button" class="secondary" data-act="edit-configuration">Configure the published school</button></p>':'')+'<label>1. Student directory (SM110 Excel or CSV)<input type="file" name="students" accept=".xlsx,.csv" required></label><label>2. OneSchool Timetable Export (15-column CSV)<input type="file" name="timetable" accept=".csv" required></label><label>3. ExportStudentClass (2-column CSV)<input type="file" name="memberships" accept=".csv" required></label><label><input type="checkbox" name="fictional" required> These reports contain only fictional records; no actual school or staff information.</label><button>Validate and preview</button></form><p class="muted">Upload the original fictional SM110 Excel Data worksheet (Active enrolment), or the four-column CSV template. Original identifier formatting (including spaces, slashes and full stops) is accepted; no DEMO- prefix is required. Limits: 2,500 students, 50,000 timetable records and 75,000 memberships; 12 MB per input file. The published snapshot must also fit available browser storage. Blank staff fields are retained as unassigned lessons. Staff_MISID is ignored. Optional PDF and alignment reports are not supported here.</p>');
- const review=draft&&step===2?panel('<h2>Validate, reconcile and publish</h2>'+metrics(draft)+importWarnings(draft)+exclusionReview(draft)+pagedTable("review-staff",["Staff ID","Name","Proposed account"],draft.staff.map(s=>[esc(s.id),esc(s.first+" "+s.last),esc(s.username)]))+schoolImportRecordPreview(draft)+'<form id="apply"><label><input type="checkbox" required name="confirm"> I reviewed the fictional identities. Applying replaces the current directory and timetable. Matching attendance is retained; unmatched or changed records are archived in the local snapshot.</label>'+exclusionConfirmation(draft)+'<button>Populate school and accounts</button> <button type="button" class="secondary" data-act="discard">Discard preview</button></form>'):"";
+ if(view==='wizard'&&repeatImport&&!model?.schoolProfile){
+  app.innerHTML=alert+panel('<h2>Set up a school first</h2><p>Publish a fictional school in the Setup Wizard before starting a repeat import.</p><button type="button" data-act="return-to-import-centre">Back to OneSchool Import Centre</button>');
+  return;
+ }
+ if(view==='wizard'&&repeatImport&&repeatPublished){
+  app.innerHTML=alert+panel('<h2>School data published</h2><p>The reviewed reports are now in use.</p><a href="./">Back to RollFlow</a>');
+  return;
+ }
+ const imports=view==='wizard'&&step===0?wizardUploadPanel():'';
+ const review=view==='wizard'?wizardReviewPanel():'';
  const directoryIndex=model&&(view==="accounts"||view==="wizard"&&step===3)?schoolIndex(model):null;
  const directory=directoryIndex?panel('<div class="heading"><div><h2>'+(view==="accounts"?"Account Management":"Staff Management")+'</h2><p>'+model.staff.length+' fictional accounts</p></div><button data-act="activate-all" '+(!model.staff.some(s=>!s.active)?'disabled':'')+'>Bulk activate all</button></div>'+metrics(model)+importWarnings(model)+(view==="accounts"?searchDirectory():"")+'<form id="activate">'+table(["Select","Staff member","Username / ID","Status"],model.staff.filter(s=>view!=="accounts"||(directoryExact?s.id===directoryExact:matchDirectory(s.first,s.last,s.id,s.username,s.staffCode))).map(s=>[s.active?"—":'<input type="checkbox" name="staff" value="'+esc(s.id)+'" aria-label="Select '+esc(s.first)+'">',esc(s.first+" "+s.last),esc(s.username)+"<br>"+esc(s.id),s.active?(s.changed?"Active":"Password change required"):"Inactive"]))+'<button>Activate selected</button></form><p>Demo password: <strong>'+DEMO_PASSWORD+'</strong> (public fictional credential).</p>'+(view==="wizard"?'<h3>Students</h3>'+pagedTable("setup-students",["Student","ID","Year",schoolConfig.planFor(model.schoolConfigurations,schoolToday())?.term||"Roll class"],model.students.map(s=>[esc(s.first+" "+s.last),esc(s.id),esc(s.year),esc(s.group)]))+'<h3>Class memberships</h3>'+pagedTable("setup-classes",["Class","Subject","Students","Allocated staff"],model.classes.map(c=>[esc(c.code),esc(c.subject),(directoryIndex.byClass.get(c.code)||[]).length,esc([...(directoryIndex.classStaff.get(c.code)||[])].join(", "))])):"")):"";
  const loginIndex=model?schoolIndex(model):null;
@@ -2049,8 +2154,10 @@ function renderWorkspace(){
  if(view!=="wizard"&&!model){app.innerHTML=alert+panel('<h2>No imported school</h2><p>Complete the School Setup Wizard first.</p><a href="./">Back to RollFlow</a>');return}
  if(view==="rehearsal"){app.innerHTML=alert+login;return}
  const footer=panel('<div class="actions">'+(model&&!draft&&step>=3?'<button type="button" data-act="finish-setup">Finish setup and open dashboard</button>':'')+'<button class="secondary" data-step="'+Math.max(0,step-1)+'" '+(!step?'disabled':'')+'>Previous step</button>'+(step===3&&model?'<button data-step="4" '+(!model.staff.some(s=>s.active)?'disabled':'')+'>Continue to staff rehearsal</button>':"")+'</div>');
- const recovery=step===0||step===3||step===4?panel('<h2>Restore fictional school snapshot</h2><p>Restoring replaces the current browser-local school and its history. Export the current snapshot first if you need to keep it.</p>'+(model?'<p><button type="button" class="secondary" data-act="backup">Export current fictional snapshot</button></p>':'')+'<form id="restore"><label>RollFlow JSON snapshot<input type="file" name="snapshot" accept=".json,application/json" required></label><label><input type="checkbox" name="confirm" required> I confirm this file contains only fictional data and replaces the current school.</label><button type="submit">Restore snapshot</button></form>'):"";
- app.innerHTML=alert+wizardNav()+([imports,draft?periodReview(draft):model?periodReview(model,wizardEditing):"",review||panel("<h2>School data published</h2>"+(model?metrics(model)+importWarnings(model):"")),directory,login][step]||"")+recovery+footer;
+ const recovery=!repeatImport&&(step===0||step===3||step===4)?panel('<h2>Restore fictional school snapshot</h2><p>Restoring replaces the current browser-local school and its history. Export the current snapshot first if you need to keep it.</p>'+(model?'<p><button type="button" class="secondary" data-act="backup">Export current fictional snapshot</button></p>':'')+'<form id="restore"><label>RollFlow JSON snapshot<input type="file" name="snapshot" accept=".json,application/json" required></label><label><input type="checkbox" name="confirm" required> I confirm this file contains only fictional data and replaces the current school.</label><button type="submit">Restore snapshot</button></form>'):"";
+ const centreReturn=importFlow&&params.get('embedded')==='1'?
+  '<div class="rf-import-centre-actions"><button type="button" class="secondary" data-act="return-to-import-centre">Back to OneSchool Import Centre</button></div>':'';
+ app.innerHTML=alert+centreReturn+wizardNav()+([imports,draft?periodReview(draft):model?periodReview(model,wizardEditing):"",review||panel("<h2>School data published</h2>"+(model?metrics(model)+importWarnings(model):"")),directory,login][step]||"")+recovery+footer;
 }
 function download(k){const blob=new Blob([SAMPLE[k]],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="fictional-"+k+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function staffFinderAction(action,target,id){
@@ -2101,8 +2208,8 @@ app.addEventListener("click",e=>{
   if(btn.dataset.ackAlert){const mode=session?(leaderMode&&schoolLeadershipAssignment(model,session)?"leadership":"teacher"):"admin";if(!session&&view!=="alerts")fail("Alert acknowledgement is unavailable here.");persist(schoolAcknowledgeAlert(model,session,mode,btn.dataset.ackAlert,btn.dataset.alertSignature));message("Alert acknowledged.");render();return}
   if(btn.dataset.act==="refresh-alerts"){refreshAlertView();return}
   if(session&&leaderMode&&schoolLeadershipAssignment(model,session)&&!btn.dataset.leaderPage&&!btn.dataset.pageId&&!["teacher-mode","signout"].includes(btn.dataset.act)&&btn.type!=="submit")return;
-  if(session&&["sample","discard","activate-all","backup","reset","edit-configuration","finish-setup"].includes(btn.dataset.act))fail("Sign out before accessing administrator actions.");
-  if(btn.dataset.step!==undefined){const n=Number(btn.dataset.step);if(Number.isInteger(n)&&n>=0&&n<=4&&(!(n===1)||draft||model)&&(!(n===2)||periodReviewed||(model&&!draft))&&(n<3||model&&!draft)){step=n;if(n!==1)wizardEditing=false;directoryPages.clear();message("");render()}return}
+  if(session&&["sample","discard","activate-all","backup","reset","edit-configuration","finish-setup","return-to-import-centre"].includes(btn.dataset.act))fail("Sign out before accessing administrator actions.");
+  if(btn.dataset.step!==undefined){const n=Number(btn.dataset.step);if(Number.isInteger(n)&&n>=0&&n<=(repeatImport?2:4)&&(!repeatImport||n===0||draft)&&(!(n===1)||draft||model)&&(!(n===2)||periodReviewed||(model&&!draft))&&(n<3||model&&!draft)){step=n;if(n!==1)wizardEditing=false;directoryPages.clear();message("");render()}return}
   if(btn.dataset.download){download(btn.dataset.download);return}
   if(btn.dataset.lesson){correctingKey="";lessonKey=btn.dataset.lesson;message("");render();return}
   if(btn.dataset.pageId){directoryPages.set(btn.dataset.pageId,Number(btn.dataset.pageNumber));render();return}
@@ -2116,16 +2223,17 @@ app.addEventListener("click",e=>{
   switch(btn.dataset.act){
    case "sample":{
     if(view!=='wizard'||step!==0)fail('Open the School Setup Wizard first.');
-    const form=app.querySelector("#imports"),nextProfile=schoolProfile(form);
-    setupType=schoolConfig.typeOf(new FormData(form).get('school_type'));
+    const form=app.querySelector("#imports"),nextProfile=repeatImport?model?.schoolProfile:schoolProfile(form);
+    if(!nextProfile||repeatImport&&nextProfile.year!==2026)fail('The example reports use the 2026 academic year.');
+    if(!repeatImport)setupType=schoolConfig.typeOf(new FormData(form).get('school_type'));
     const dates=[{day:'Tue',date:'01/12/2026'},{day:'Wed',date:'02/12/2026'}];
     const source=setupType?schoolConfig.example(setupType,dates,HEADERS.timetable.join(',')):SAMPLE;
     profile={...nextProfile,year:2026};draft=validateAcademicYear(build(source),profile.year);
-    setupPlan=null;wizardEditing=false;periodReviewed=false;step=1;
+    setupPlan=null;reviewImpact=null;wizardEditing=false;periodReviewed=false;step=1;
     message("Example reports use the 2026 fictional timetable. Review and populate.");break;
    }
    case "edit-configuration":{
-    if(view!=='wizard'||!model||step!==0||draft)fail('Open the published school in the Setup Wizard.');
+    if(view!=='wizard'||repeatImport||!model||step!==0||draft)fail('Open the published school in the Setup Wizard.');
     setupType=schoolConfig.typeOf(new FormData(app.querySelector('#imports')).get('school_type'));
     if(!setupType)fail('Choose the school type first.');
     checkCurrent();profile={...model.schoolProfile};wizardEditing=true;step=1;
@@ -2135,14 +2243,20 @@ app.addEventListener("click",e=>{
     message("");break;
    }
    case "finish-setup":wizardFinish();return;
-   case "discard":draft=null;if(model?.schoolProfile)profile={...model.schoolProfile};periodReviewed=false;setupPlan=null;wizardEditing=false;setupType=model?.schoolConfigurations?.at(-1)?.type||"";step=0;message("Preview discarded.");break;
+   case "return-to-import-centre":{
+    const reports=app.querySelectorAll('#imports input[type=file]');
+    if((draft||wizardEditing||[...reports].some(input=>input.files.length))&&!confirm('Leave this import and discard the unsaved changes?'))return;
+    if(!wizardReturnToCentre())location.assign('./');
+    return;
+   }
+   case "discard":draft=null;reviewImpact=null;if(model?.schoolProfile)profile={...model.schoolProfile};periodReviewed=false;setupPlan=null;wizardEditing=false;setupType=model?.schoolConfigurations?.at(-1)?.type||"";step=0;message("Preview discarded.");break;
    case "activate-all":if(!confirm("Activate all inactive fictional staff using the public demo password?"))return;persist(activate(model,model.staff.filter(s=>!s.active).map(s=>s.id)));message("Fictional accounts activated.");break;
    case "correct-roll":if(session&&model.attendance[lessonKey]){correctingKey=lessonKey;message("")}break;
    case "teacher-mode":if(session){checkCurrent();leaderMode=false;staffPage="schedule";directoryPages.clear();message("")}break;
    case "leader-mode":if(session&&schoolLeadershipAssignment(model,session)){checkCurrent();leaderMode=true;leaderPage="overview";directoryPages.clear();message("")}break;
    case "signout":schoolEndSession();break;
    case "backup":{const blob=new Blob([JSON.stringify({profile,school:model},null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="rollflow-fictional-school.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return}
-   case "reset":if(!confirm("Clear only this fictional sandbox?"))return;checkCurrent();localStorage.removeItem(KEY);storedRaw=null;model=null;draft=null;step=0;setupType="";setupPlan=null;wizardEditing=false;periodReviewed=false;message("Sandbox cleared.");break;
+   case "reset":if(!confirm("Clear only this fictional sandbox?"))return;checkCurrent();localStorage.removeItem(KEY);storedRaw=null;model=null;draft=null;reviewImpact=null;step=0;setupType="";setupPlan=null;wizardEditing=false;periodReviewed=false;message("Sandbox cleared.");break;
    default:return;
   }
  }catch(err){message(err.message,true)}render();
@@ -2174,26 +2288,51 @@ app.addEventListener("submit",async e=>{
    if(d.get("confirm")!=="on")fail("Confirm that this fictional snapshot replaces the current school.");
    const file=d.get("snapshot");if(!file||!file.size||file.size>20000000||!/\.json$/i.test(file.name))fail("Choose a fictional RollFlow JSON snapshot under 20 MB.");
    const restored=restoreSnapshot(await file.text());persist(schoolSystemEvent(restored.school,'Restored fictional snapshot',restored.profile.name,'Validated snapshot restored',new Date(),'imports'));
-   profile=restored.profile;draft=null;setupType=model.schoolConfigurations?.at(-1)?.type||"";setupPlan=null;wizardEditing=false;periodReviewed=false;directoryPages.clear();step=model.staff.some(s=>s.active)?4:3;message("Fictional school snapshot restored. Its previous records and history are available in this browser.");
+   profile=restored.profile;draft=null;reviewImpact=null;setupType=model.schoolConfigurations?.at(-1)?.type||"";setupPlan=null;wizardEditing=false;periodReviewed=false;directoryPages.clear();step=model.staff.some(s=>s.active)?4:3;message("Fictional school snapshot restored. Its previous records and history are available in this browser.");
   }else if(formId==="imports"){
-   importBusy=true;const submit=f.querySelector('button');submit.disabled=true;
+   if(view!=='wizard'||step!==0||repeatImport&&!model?.schoolProfile)fail('Open the school report import first.');
+   importBusy=true;const submit=f.querySelector('button[type="submit"],button:not([type])');submit.disabled=true;
    if(d.get("fictional")!=="on")fail("Confirm that all reports contain only fictional data.");
-   const nextProfile=schoolProfile(f);const data={};for(const k of Object.keys(HEADERS)){const file=d.get(k);if(!file||file.size<1||file.size>IMPORT_LIMITS.fileBytes)fail("Choose all three reports (up to 12 MB each).");if(k==="students"&&/\.xlsx$/i.test(file.name))data[k]=await window.readFictionalSM110(file);else if(/\.csv$/i.test(file.name))data[k]=await file.text();else fail("Unsupported report type; choose SM110 XLSX and the two CSV exports.")}
-   const next=validateAcademicYear(build(data),nextProfile.year);profile=nextProfile;draft=next;setupType=schoolConfig.typeOf(d.get('school_type'));setupPlan=null;wizardEditing=false;periodReviewed=false;step=1;message("All three reports validated. Review periods and dates.");
+   const nextProfile=repeatImport?model.schoolProfile:schoolProfile(f);const data={};for(const k of Object.keys(HEADERS)){const file=d.get(k);if(!file||file.size<1||file.size>IMPORT_LIMITS.fileBytes)fail("Choose all three reports (up to 12 MB each).");if(k==="students"&&/\.xlsx$/i.test(file.name))data[k]=await window.readFictionalSM110(file);else if(/\.csv$/i.test(file.name))data[k]=await file.text();else fail("Unsupported report type; choose SM110 XLSX and the two CSV exports.")}
+   const next=validateAcademicYear(build(data),nextProfile.year);profile=nextProfile;draft=next;if(!repeatImport)setupType=schoolConfig.typeOf(d.get('school_type'));setupPlan=null;reviewImpact=null;wizardEditing=false;periodReviewed=false;step=1;message("All three reports validated. Review periods and dates.");
   }else if(formId==="period-review"){
    if(view!=='wizard'||step!==1||!draft&&!wizardEditing)fail('Open a timetable draft or edit the published school configuration first.');
+   if(!wizardEditing){
+    reviewImpact=null;periodReviewed=false;
+    app.querySelector('.wizard-nav [data-step="2"]')?.setAttribute('disabled','');
+   }
    if(d.get("periods_confirm")!=="on")fail("Confirm the date and period review.");
-   const selected=setupType?readWizardConfiguration(d,draft||model):null;
-   const configuration=wizardConfigurationHistory(selected);
+   const selected=!repeatImport&&setupType?readWizardConfiguration(d,draft||model):null;
    if(wizardEditing){
-    const next={...model,schoolConfigurations:configuration};
+    const next={...model,schoolConfigurations:wizardConfigurationHistory(selected)};
     persist(schoolSystemEvent(next,'Updated school configuration',profile.name,schoolConfig.types[setupType].label+' effective '+selected.startsOn,new Date(),'settings'));
     setupPlan=null;wizardEditing=false;step=model.staff.some(s=>s.active)?4:3;
     message("School configuration saved. It applies from "+selected.startsOn+".");
    }else{
-    setupPlan=selected;periodReviewed=true;step=2;message("Dates and periods reviewed.");
+    checkCurrent();
+    setupPlan=selected;
+    try{reviewImpact=schoolPublicationImpact(model,wizardPrepareImport());}
+    catch(error){
+     if(repeatImport&&model.schoolConfigurations)fail(error.message+' Review the attendance mappings in the School Setup Wizard if the timetable structure has changed.');
+     throw error;
+    }
+    periodReviewed=true;step=2;message("Dates and periods reviewed.");
    }
-  }else if(formId==="apply"){if(!periodReviewed)fail("Review dates and periods first.");if(!draft)fail("Validate reports first.");if(d.get("confirm")!=="on")fail("Confirm the import review.");if(draft.warnings.excludedMemberships&&d.get("exclude_absent")!=="on")fail("Review and confirm the absent-student exclusions.");if((draft.warnings.staffOverlaps||draft.warnings.roomOverlaps)&&d.get("review_overlaps")!=="on")fail("Review and confirm the timetable overlap warnings.");const next=preparePublication(model,draft,profile,wizardConfigurationHistory(setupPlan));persist(next);draft=null;setupPlan=null;step=3;message("School populated. "+Object.keys(next.attendance).length+" rolls retained; "+next.archivedAttendance.length+" archived. Review staff accounts; activate any new accounts.")}
+  }else if(formId==="apply"){
+   if(view!=='wizard'||step!==2||!periodReviewed||!draft||!reviewImpact)fail("Validate the reports and review dates and periods first.");
+   if(d.get("confirm")!=="on")fail("Confirm the import review.");
+   if(draft.warnings.excludedMemberships&&d.get("exclude_absent")!=="on")fail("Review and confirm the absent-student exclusions.");
+   if((draft.warnings.staffOverlaps||draft.warnings.roomOverlaps)&&d.get("review_overlaps")!=="on")fail("Review and confirm the timetable overlap warnings.");
+   checkCurrent();
+   persist(wizardPrepareImport());
+   const {retained,archived}=reviewImpact;
+   draft=null;setupPlan=null;reviewImpact=null;step=3;
+   if(repeatImport){
+    repeatPublished=true;
+    if(wizardReturnToCentre(true))return;
+    message("School data published. "+retained+" rolls retained and "+archived.length+" archived.");
+   }else message("School populated. "+retained+" rolls retained and "+archived.length+" archived. Review staff accounts and activate any new accounts.");
+  }
   else if(formId==="activate"){persist(activate(model,d.getAll("staff")));message("Selected fictional accounts activated.")}
   else if(formId==="login"){const s=model.staff.find(x=>x.id===d.get("staff_id")&&x.active);if(!s||(!s.changed&&d.get("password")!==DEMO_PASSWORD))fail("Choose an active account and enter the demo password for first sign-in.");session=s.id;delegationMode=false;delegationId="";leaderMode=true;leaderPage="overview";leaderDate="";staffPage="schedule";directoryQuery="";message("")}
   else if(formId==="change"){const a=d.get("first"),b=d.get("second");if(a!==b||a.length<12||a===DEMO_PASSWORD)fail("Choose a different fictional password of at least 12 characters; both entries must match.");persist({...model,staff:model.staff.map(s=>s.id===session?{...s,changed:true}:s)});message("Simulated password change complete. No password was saved.")}
@@ -2222,13 +2361,17 @@ app.addEventListener("submit",async e=>{
   if(correctionError){correctionError.textContent=err.message;return}
   const movementMessage=formId==="movement"&&f.closest("dialog[open]")?.querySelector("[data-movement-message]");
   if(movementMessage){movementMessage.textContent=err.message;return}
-  message(err.message,true);if(f.dataset.delegatedForm||f.dataset.caseForm||["delegation-config","alert-settings","imports","restore","period-review","roll","movement","support","staff-absence","relief-assign","leadership-assignment"].includes(formId)){showNotice();return}}
- finally{if(formId==="imports"){importBusy=false;const button=f.querySelector('button');if(button)button.disabled=false}}
+  message(err.message,true);if(formId==="imports")wizardImportValidationNotice(err.message);
+  if(f.dataset.delegatedForm||f.dataset.caseForm||["delegation-config","alert-settings","imports","restore","period-review","apply","roll","movement","support","staff-absence","relief-assign","leadership-assignment"].includes(formId)){showNotice();return}}
+ finally{if(formId==="imports"){importBusy=false;const button=f.querySelector('button[type="submit"],button:not([type])');if(button)button.disabled=false}}
  render();
  if(formId==="movement")app.querySelector("[data-movement-issue]")?.focus({preventScroll:true});
 });
 app.addEventListener("change",e=>{
  const el=e.target;
+ if(!session&&view==='wizard'&&step===0&&el.matches('#imports input[type="file"]')){
+  el.removeAttribute('aria-invalid');el.removeAttribute('aria-describedby');
+ }
  if(!session&&view==='wizard'&&step===0&&el.matches('#imports [name="school_type"]')){
   const name=el.form.elements.school_name,previous=schoolConfig.types[setupType]?.name;
   setupType=schoolConfig.typeOf(el.value);
@@ -2796,7 +2939,7 @@ function schoolRenderPageHeading(){
  const identityHeading=app.querySelector('.workspace-heading > div > h1');
  const firstHeading=app.querySelector('h1');
  const route=schoolP2Page();
- const title=schoolPersonalPage||app.querySelector('#change')?firstHeading?.textContent.trim():
+ const title=repeatImport&&route==='wizard'?'School report import':schoolPersonalPage||app.querySelector('#change')?firstHeading?.textContent.trim():
   session&&route==='overview'?identityHeading?.textContent.trim()||schoolPageTitles.overview:
   schoolPageTitles[route]||firstHeading?.textContent.trim()||schoolPageTitles.management;
  if(!title)return;

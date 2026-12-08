@@ -20,6 +20,7 @@ async function openAdmin(page,url){
  await page.locator('#demo-password').fill('admin');
  await page.locator('#demo-login-form button[type=submit]').click();
  await page.locator('.nav-primary [data-admin-page="oneschool"]').click();
+ await page.getByRole("button",{name:"Open School Setup Wizard",exact:true}).click();
  return page.frameLocator('iframe[title="Working School Setup Wizard"]');
 }
 async function openTeacher(context,url,index){

@@ -12,7 +12,9 @@ Platform modernisation phases, current permission inventory and continuation che
 
 ## School environments in the Setup Wizard
 
-Sign in as the fictional administrator and open **OneSchool Import Centre → School Setup Wizard**. Choose a school type and either load its fictional example or validate the three fictional source reports. Review the attendance period mapping and operating calendar, then publish and activate the staff who need access. **Finish setup and open dashboard** returns to the standard RollFlow dashboard. Staff sign in as usual. Administrators can reopen the wizard and select **Configure the published school** to schedule changes from a future date.
+Sign in as the fictional administrator and open **OneSchool Import Centre → Open School Setup Wizard**. Choose a school type and either load its fictional example or validate the three fictional source reports. Review the attendance period mapping and operating calendar, then publish and activate the staff who need access. **Finish setup and open dashboard** returns to the standard RollFlow dashboard. Staff sign in as usual. Administrators can reopen the wizard and select **Configure the published school** to schedule changes from a future date.
+
+After setup, **OneSchool Import Centre** shows the active snapshot, dated timetable coverage and publication history. Choose **Start new import** to update the current school with the same three reports. RollFlow keeps the active snapshot in use until publication. Resolve report errors, then review the actual student changes and the rolls that will be retained or archived. A changed timetable that requires new attendance mappings can be reviewed in **School Setup Wizard**. The masked timetable importer and the Setup Wizard are available under **School setup and training tools**.
 
 | School type | Attendance configured from the imported timetable |
 | --- | --- |

@@ -2,10 +2,10 @@ name: Fictional school sandbox tests
 on:
   push:
     branches: [main, 'feature/pages-fictional-school-sandbox', 'feature/pages-integrated-school-wizard']
-    paths: ['index.html','styles/rollflow-design.css','school-sandbox.html','school-sandbox.js','school-configuration.js','student-services.js','sm110-reader.js','smart-select.js','styles/smart-select.css','tests/public-*','tests/make-sm110-fixture.py','styles/school-sandbox.css','tests/school-sandbox.cjs','tests/school-sandbox-browser.cjs','tests/school-configuration-browser.cjs','.github/workflows/school-sandbox.yml']
+    paths: ['index.html','styles/rollflow-design.css','school-sandbox.html','school-sandbox.js','school-configuration.js','student-services.js','sm110-reader.js','smart-select.js','styles/smart-select.css','tests/public-*','tests/make-sm110-fixture.py','styles/school-sandbox.css','styles/import-centre.css','tests/school-sandbox.cjs','tests/school-sandbox-browser.cjs','tests/school-configuration-browser.cjs','tests/import-centre-browser.cjs','.github/workflows/school-sandbox.yml']
   pull_request:
     branches: [main]
-    paths: ['index.html','styles/rollflow-design.css','school-sandbox.html','school-sandbox.js','school-configuration.js','student-services.js','sm110-reader.js','smart-select.js','styles/smart-select.css','tests/public-*','tests/make-sm110-fixture.py','styles/school-sandbox.css','tests/school-sandbox.cjs','tests/school-sandbox-browser.cjs','tests/school-configuration-browser.cjs','.github/workflows/school-sandbox.yml']
+    paths: ['index.html','styles/rollflow-design.css','school-sandbox.html','school-sandbox.js','school-configuration.js','student-services.js','sm110-reader.js','smart-select.js','styles/smart-select.css','tests/public-*','tests/make-sm110-fixture.py','styles/school-sandbox.css','styles/import-centre.css','tests/school-sandbox.cjs','tests/school-sandbox-browser.cjs','tests/school-configuration-browser.cjs','tests/import-centre-browser.cjs','.github/workflows/school-sandbox.yml']
 permissions:
   contents: read
 jobs:
@@ -25,3 +25,4 @@ jobs:
       - run: python3 tests/make-sm110-fixture.py "$RUNNER_TEMP/sm110-fixtures"
       - run: RF_SM110_FIXTURES="$RUNNER_TEMP/sm110-fixtures" node tests/school-sandbox-browser.cjs
       - run: node tests/school-configuration-browser.cjs
+      - run: node tests/import-centre-browser.cjs
