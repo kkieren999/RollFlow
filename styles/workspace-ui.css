@@ -270,3 +270,50 @@ body label.rfsf-search-label { font-size: 12px; font-weight: 650; }
 }
 @keyframes rf-roll-success-time { from {transform:scaleX(0)} to {transform:scaleX(1)} }
 @media(prefers-reduced-motion:reduce) { .rf-roll-success-progress {animation:none} }
+
+/* On narrow screens, keep the navigation controls compact and the drawer vertical. */
+@media screen and (max-width:1100px) {
+ :is(#app.rf-compact-shell,#app .rf-compact-shell)>.permanent-sidebar {
+  background:transparent!important;
+  border:0;
+  box-shadow:none!important;
+ }
+ :is(#app.rf-compact-shell,#app .rf-compact-shell)>.permanent-sidebar .brand {
+  width:max-content;max-width:100%;
+  background:transparent!important;
+  color:var(--rf-text);
+  box-shadow:none;
+ }
+ :is(#app.rf-compact-shell,#app .rf-compact-shell)>.permanent-sidebar .brand-home {
+  flex:0 1 auto;
+  color:var(--rf-text);
+ }
+ :is(#app.rf-compact-shell,#app .rf-compact-shell)>.permanent-sidebar :is(.rf-portal-menu,.rf-account-compact,.rf-account-compact .circle-user) {
+  color:var(--rf-text);
+ }
+ :is(#app.rf-compact-shell,#app .rf-compact-shell)>.permanent-sidebar .rf-portal-menu {
+  background:var(--rf-surface);
+  border-color:var(--rf-border);
+ }
+ :is(#app.rf-compact-shell,#app .rf-compact-shell)>.permanent-sidebar .rf-portal-menu[aria-expanded="true"] {
+  background:var(--rf-hover);
+ }
+ .rf-compact-shell .rf-account-compact .rf-compact-account-panel {
+  position:fixed;top:46px;left:8px;right:auto;
+  width:min(220px,calc(100vw - 16px));
+ }
+ .rf-compact-shell .side-nav .rf-compact-tabs {
+  display:grid;gap:4px;
+  margin:10px 0 0;padding:8px 0 0;
+  overflow:visible;
+  background:transparent;border:0;border-top:1px solid #334658;border-radius:0;
+ }
+ .rf-compact-shell .side-nav .rf-compact-tabs button {
+  min-height:44px;color:var(--rf-sidebar-text,#f3f7f9);
+  text-align:left;white-space:normal;
+ }
+ .rf-compact-shell .side-nav .rf-compact-tabs button[aria-current="page"],
+ .rf-compact-shell .side-nav .rf-compact-tabs button:hover {
+  color:#fff;background:#304b60;box-shadow:none;
+ }
+}
