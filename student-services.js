@@ -252,7 +252,7 @@ function saveOfficeDecision(vm,data,student,fields,{id,actor,at}){
  if(fields.id&&(!old||old.studentId!==student||previous.version!==Number(fields.version)))throw Error('This decision changed. Reopen it to see the latest revision.');
  const day=old?.date||fields.date,type=fields.type,reason=fields.reason;
  const note=String(fields.note||'').trim(),time=fields.time||'',movementKind=fields.movementKind||'';
- if(!validDate(day)||day>vm.today||!Object.hasOwn(officialAbsenceTypes,type)||!Object.hasOwn(officialAbsenceReasons,reason)||note.length>500)throw Error('Choose a school date, an official absence type and a reason.');
+ if(!validDate(day)||day>vm.today||vm.officeAttendance.schoolDay&&!vm.officeAttendance.schoolDay(day)||!Object.hasOwn(officialAbsenceTypes,type)||!Object.hasOwn(officialAbsenceReasons,reason)||note.length>500)throw Error('Choose a school date, an official absence type and a reason.');
  if(Boolean(time)!==Boolean(movementKind)||time&&(!attendanceMovementTimeValid(time)||!Object.hasOwn(attendanceMovementTypes,movementKind))||
   (type==='L'&&movementKind!=='arrival')||(type==='E'&&movementKind!=='departure')||
   (type==='A'&&time)||(type==='M'&&movementKind==='departure')||(type==='P'&&movementKind==='arrival'))
@@ -339,7 +339,7 @@ function saveAttendanceFollowup(vm,data,student,fields,stamp){
    if(fields.type==='A'&&(schoolMovements||item.entries.some(row=>['P','L'].includes(row.mark))))
     throw Error('Attendance was recorded during the day. Choose the affected portion of the day.');
    for(const entry of item.candidates.filter(row=>selected.includes(row.lesson.id))){
-    const slot=vm.exceptionQueue.periods[entry.lesson.period];
+    const slot=entry.lesson.start?entry.lesson:vm.exceptionQueue.periods[entry.lesson.period];
     if((fields.type==='M'&&slot?.start>='12:00')||(fields.type==='P'&&slot?.end<='12:00')||
      (fields.type==='L'&&movement&&slot?.start>=movement.time)||(fields.type==='E'&&movement&&slot?.end<=movement.time))
      throw Error('Select lesson marks within the absence period you are recording.');
@@ -432,6 +432,7 @@ function attendanceTransferInput(vm,day,mode){
   vm.exceptionQueue.firstDay&&day<vm.exceptionQueue.firstDay)throw Error('Choose a school day in your attendance workspace.');
  if(mode==='practice')return transferUI.practice(day);
  if(mode!=='day')throw Error('Choose a transfer workspace.');
+ if(vm.officeAttendance.schoolDay&&!vm.officeAttendance.schoolDay(day))return {day,mode,rows:[],holds:[],schoolDay:false};
  const {attendanceData}=vm,lessons=attendanceData.records.filter(record=>record.date===day&&record.period);
  const students=new Map(attendanceData.students.map(student=>[student.id,student]));
  const decisions=vm.officeAttendance.decisions.filter(record=>record.date===day&&students.has(record.studentId));
@@ -442,7 +443,7 @@ function attendanceTransferInput(vm,day,mode){
   const pending=lesson.status!=='Submitted';
   const conflicts=new Set(lesson.conflicts||[]);
   const incomplete=roster.some(id=>!['P','L','A'].includes(lesson.marks[id])||conflicts.has(id));
-  if(pending||incomplete)holds.push({id:lesson.id,label:lesson.code+(lesson.period?' · '+exceptionPeriod(vm,lesson.period):''),
+  if(pending||incomplete)holds.push({id:lesson.id,label:lesson.code+(lesson.period?' · '+(lesson.rollLabel||exceptionPeriod(vm,lesson.period)):''),
    detail:pending?'Roll has not been submitted':'Missing or conflicting attendance marks',route:pending?'missing':'exceptions'});
  }
  for(const item of followupCases(vm,{exceptionDay:day}))if(item.candidates.length)holds.push({

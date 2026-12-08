@@ -2,7 +2,7 @@
 <html lang="en-AU">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#172C3D">
-<link rel="stylesheet" href="styles/rollflow-tokens.css?v=brand-5-1"><script src="rollflow-brand.js?v=brand-5-1"></script>
+<link rel="stylesheet" href="styles/rollflow-tokens.css?v=brand-5-1"><link rel="stylesheet" href="styles/import-centre.css?v=1"><script src="rollflow-brand.js?v=brand-5-1"></script>
 <title>RollFlow | Teacher</title>
 <meta name="rollflow-build" content="development">
 <meta name="rollflow-version" content="4.0.0-rc.2">
@@ -257,7 +257,7 @@
 }
 </style>
 <link rel="stylesheet" href="styles/admin-dashboard.css?v=brand-5-1"><script src="admin-dashboard.js?v=record-search-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=popup-sizes-1"><script src="render-read-cache.js?v=nav-performance-1"></script><script src="workspace-ui.js?v=relief-tab-workflow-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=staff-updates-1"></script>
-<script src="attendance-transfer.js?v=1"></script><script src="student-services.js?v=oneschool-transfer-1"></script><link rel="stylesheet" href="styles/student-services.css?v=oneschool-transfer-1"><script src="school-workspaces.js?v=relief-tab-workflow-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=compact-activity-portraits-1"><script src="staff-finder.js?v=consistent-search-results-1"></script><script src="school-sandbox.js?v=daily-schedule-roll-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=activity-session-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=consistent-search-results-1"><script defer src="smart-select.js?v=consistent-search-results-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=compact-navigation-controls-1">
+<script src="attendance-transfer.js?v=1"></script><script src="student-services.js?v=school-environment-1"></script><link rel="stylesheet" href="styles/student-services.css?v=oneschool-transfer-1"><script src="school-workspaces.js?v=relief-tab-workflow-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=compact-activity-portraits-1"><script src="staff-finder.js?v=consistent-search-results-1"></script><script src="school-configuration.js?v=1"></script><script src="school-sandbox.js?v=import-centre-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=activity-session-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=consistent-search-results-1"><script defer src="smart-select.js?v=consistent-search-results-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=compact-navigation-controls-1">
 <style>
 #overlay.rf-teaching-popup:not([open]) {display:none}
 #overlay.rf-teaching-popup {
@@ -2477,19 +2477,102 @@ function rfImportedAdminContent(page){
  if(page==='dashboard')return rfAdminDashboard();
  if(page==='staff')return rfStaffFinderContent();
  if(page==='students')return rfStudentFinderContent();
- if(page==='oneschool')return rfConnectedSchoolFrame('wizard');
+ if(page==='oneschool')return rfSchoolImportCentre();
  const view=({'accounts':'accounts','roles':'permissions','data':'wizard','teacher-modules':'settings','security':'audit'})[page]||page;
  if(['wizard','dashboard','staff','accounts','students','classes','master','timetable','attendance','movements','student-actions','classroom-management','workforce','leadership','alerts','reports','permissions','audit','settings'].includes(view))return rfConnectedSchoolFrame(view);
  return rfConnectedSchoolUnavailable();
 }
-function rfConnectedSchoolFrame(view='wizard'){
+function rfConnectedSchoolFrame(view='wizard',flow=''){
  const school=rfReadConnectedSchool(),params=new URLSearchParams({view});
+ if(flow)params.set('flow',flow);
+ const title=flow==='repeat'?'School report import':view==='wizard'?'School Setup Wizard':'Imported '+view;
  if(rfDashboardRoute?.view===view){for(const key of ['query','date','filter'])if(rfDashboardRoute[key])params.set(key,rfDashboardRoute[key])}
  const full='school-sandbox.html?'+params.toString();params.set('embedded','1');params.set('theme',rfAdminDark?'dark':'light');
- return '<section class="v31-panel rfst-root" data-wizard-revision="P1.2-R1"><div class="v31-title"><div><h2>'+ (view==='wizard'?'School Setup Wizard':'Imported fictional school')+'</h2><p>Three essential OneSchool reports · '+esc(school?.schoolProfile?.name||'Fictional school')+' · connected browser-local workspace</p></div><a class="v31-btn" href="'+esc(full)+'" target="_blank" rel="noopener">Open full screen</a></div><iframe title="'+(view==='wizard'?'Working School Setup Wizard':'Imported '+view)+'" src="school-sandbox.html?'+esc(params.toString())+'" class="rf-imported-frame" style="display:block;width:100%;height:80vh;min-height:600px;border:0;" loading="eager"></iframe></section>';
+ return '<section class="v31-panel rfst-root" data-wizard-revision="P1.2-R1"><div class="v31-title"><div><h2>'+ (view==='wizard'?title:'Imported fictional school')+'</h2><p>Three essential OneSchool reports · '+esc(school?.schoolProfile?.name||'Fictional school')+' · connected browser-local workspace</p></div><a class="v31-btn" href="'+esc(full)+'" target="_blank" rel="noopener">Open full screen</a></div><iframe title="'+(view==='wizard'&&flow!=='repeat'?'Working School Setup Wizard':title)+'" src="school-sandbox.html?'+esc(params.toString())+'" class="rf-imported-frame" style="display:block;width:100%;height:80vh;min-height:600px;border:0;" loading="eager"></iframe></section>';
 }
-function rfSetupTrainingPage(){return rfConnectedSchoolFrame('wizard')}
-function rfConnectedWizardOpen(){return demoRole==='admin'&&adminPage==='oneschool'&&!!app.querySelector('iframe[title="Working School Setup Wizard"]')}
+let rfSchoolImportView='',rfSchoolImportNotice='';
+const rfImportDate=new Intl.DateTimeFormat('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'Australia/Brisbane'});
+function rfImportDateLabel(value){
+ const date=new Date(value?.length===10?value+'T12:00:00+10:00':value||'');
+ return Number.isFinite(date.getTime())?rfImportDate.format(date):'Unavailable';
+}
+function rfConnectedWizardOpen(){return demoRole==='admin'&&adminPage==='oneschool'&&!!app.querySelector('.rfst-root iframe')}
+function rfSchoolImportCentre(){
+ const button=(action,label,primary=false)=>'<button type="button" data-school-import-action="'+action+'" class="v31-btn'+(primary?' primary':'')+'">'+label+'</button>';
+ if(rfSchoolImportView==='setup'||rfSchoolImportView==='repeat')return rfConnectedSchoolFrame('wizard',rfSchoolImportView);
+ if(rfSchoolImportView==='training')return '<div class="rf-import-centre-actions">'+button('centre','Back to OneSchool Import Centre')+'</div>'+osImportPage();
+ const setup=button('setup','Open School Setup Wizard');
+ const training='<section class="v31-panel rf-import-centre-secondary"><details><summary>School setup and training tools</summary>'+
+  '<p>Manage school configuration and snapshot recovery in the Setup Wizard. The masked timetable importer is available for a timetable-only rehearsal.</p>'+
+  '<div class="rf-import-centre-actions">'+setup+button('training','Open masked timetable importer')+'</div></details></section>';
+ const reportNames=['Student directory · SM110','Dated timetable · ExportTimetable','Class memberships · ExportStudentClass'];
+ const notice=rfSchoolImportNotice?'<p class="v31-message" role="status">'+esc(rfSchoolImportNotice)+'</p>':'';
+ let overview=null;
+ try{
+  const source=localStorage.getItem('rollflow_fictional_school_sandbox_v1');
+  if(source){
+   const api=window.RollFlowSchoolDashboard;
+   overview=api.schoolImportCentreProjection(api.decodeSchool(source));
+  }
+ }catch{}
+ if(!overview)return notice+
+  '<section class="v31-panel rf-import-centre-hero" aria-labelledby="rf-import-centre-status"><div><h2 id="rf-import-centre-status" tabindex="-1">Set up your school</h2>'+
+  '<p>Publish your first set of fictional OneSchool reports to make the school available in RollFlow.</p></div>'+button('setup','Open School Setup Wizard',true)+'</section>'+
+  '<section class="v31-panel"><h2>Have these three reports ready</h2><ul class="rf-import-centre-reports">'+reportNames.map(name=>'<li>'+esc(name)+'</li>').join('')+'</ul></section>'+
+  '<section class="v31-panel rf-import-centre-secondary"><details><summary>Timetable-only training</summary><p>Rehearse a masked timetable import separately.</p>'+
+  button('training','Open masked timetable importer')+'</details></section>';
+ const current=overview.publications[0],label=[overview.profile.year,overview.type].filter(Boolean).join(' · ');
+ const coverage=overview.first?rfImportDateLabel(overview.first)+(overview.first!==overview.last?' – '+rfImportDateLabel(overview.last):''):'Unavailable';
+ const fact=(label,value)=>'<div><dt>'+label+'</dt><dd>'+esc(value)+'</dd></div>';
+ const columns=['Version','School','Published','Outcome'];
+ const rows=overview.publications.map((entry,i)=>'<tr><td>'+esc(entry.revision)+'</td><td>'+esc(entry.school?.name||'Unavailable')+
+  '</td><td>'+esc(rfImportDateLabel(entry.at))+'</td><td>'+(i===0?'Current':'Superseded')+'</td></tr>');
+ return notice+'<section class="v31-panel rf-import-centre-hero" aria-labelledby="rf-import-centre-status"><div><h2 id="rf-import-centre-status" tabindex="-1">'+
+  esc(overview.profile.name)+'</h2><p>'+esc(label)+'</p></div>'+button('repeat','Start new import',true)+'</section>'+
+  '<section class="v31-panel rf-import-centre-current"><div class="rf-import-centre-title"><h2>Current published data</h2><span class="v31-status active">In use</span></div>'+
+  '<p>'+(current?'Version '+esc(current.revision)+' · Published '+esc(rfImportDateLabel(current.at)):'Publication details unavailable for this snapshot.')+
+  '</p><dl class="rf-import-centre-facts">'+fact('Students',overview.students.toLocaleString('en-AU'))+fact('Dated timetable',coverage)+
+  fact('Class memberships',overview.memberships.toLocaleString('en-AU'))+'</dl>'+
+  '<details><summary>View publication details</summary><dl class="rf-import-centre-facts">'+fact('Staff accounts',overview.staff.toLocaleString('en-AU'))+
+  fact('Classes',overview.classes.toLocaleString('en-AU'))+(Number.isInteger(current?.retainedRolls)?fact('Rolls retained at import',current.retainedRolls.toLocaleString('en-AU')):'')+
+  '</dl></details></section>'+
+  '<section class="v31-panel"><h2>Import history</h2>'+(rows.length?
+   '<div class="v31-table-wrap"><table class="v31-table"><thead><tr>'+columns.map(name=>'<th scope="col">'+name+'</th>').join('')+
+   '</tr></thead><tbody>'+rows.join('')+'</tbody></table></div>':'<p>No publication history is available for this snapshot.</p>')+'</section>'+training;
+}
+function rfFocusImportCentre(){
+ app.querySelector('#rf-import-centre-status')?.focus();
+}
+document.addEventListener('click',event=>{
+ const button=event.target.closest('[data-school-import-action]');
+ if(!button||demoRole!=='admin'||rfPersonalPage||adminPage!=='oneschool')return;
+ const action=button.dataset.schoolImportAction;
+ if(!['setup','repeat','training','centre'].includes(action)||action==='repeat'&&!rfReadConnectedSchool()?.schoolProfile)return;
+ if(rfSchoolImportView==='training'&&osBusy)return;
+ rfSchoolImportView=action==='centre'?'':action;rfSchoolImportNotice='';
+ osReviewId='';rfAdminImportDraft=null;
+ render();
+ if(action==='centre')rfFocusImportCentre();
+ else if(action==='training')app.querySelector('[data-school-import-action="centre"]')?.focus();
+ else app.querySelector('.rfst-root iframe')?.focus();
+},true);
+window.addEventListener('message',event=>{
+ if(event.origin!==location.origin||demoRole!=='admin'||rfPersonalPage)return;
+ const kind=event.data?.type;
+ if(kind==='rollflow-school-setup-complete'){
+  const wizard=app.querySelector('iframe[title="Working School Setup Wizard"]');
+  if(!wizard||event.source!==wizard.contentWindow||!rfHasConnectedFictionalSchool()||!rfOpenAdminPage('dashboard'))return;
+  render();
+  const heading=app.querySelector('h1');
+  if(heading){heading.tabIndex=-1;heading.focus();}
+ }else if(kind==='rollflow-school-import-return'&&adminPage==='oneschool'&&['setup','repeat'].includes(rfSchoolImportView)){
+  const frame=app.querySelector('.rfst-root iframe');
+  if(!frame||event.source!==frame.contentWindow)return;
+  rfSchoolImportNotice=event.data.published===true&&rfHasConnectedFictionalSchool()?'School data published. This import is now in use.':'';
+  rfSchoolImportView='';
+  render();rfFocusImportCentre();
+ }
+});
 
 function osImportPage(){
  if(!osReady)return '<section class="v31-panel"><h2>OneSchool Import Centre</h2><p>Loading saved timetable versions…</p></section>';
@@ -2498,7 +2581,7 @@ function osImportPage(){
  if(v){const a=v.summary;
  return `<section class="v31-panel"><div class="v31-title"><div><h2>${esc(v.name)}</h2><p>${esc(v.status)} · ${a.first_date} – ${a.last_date}</p></div><button type="button" class="v31-btn" data-os-action="back">Back to imports</button></div></section><div class="v31-kpis">${[['Source rows',a.source_rows],['Distinct allocations',a.lessons],['Classes',a.classes],['Staff IDs',a.staff],['Rooms',a.rooms],['School days',a.days],['Period names',a.periods]].map(([l,n])=>osMetric(l,n.toLocaleString())).join('')}</div><section class="v31-panel"><h2>Import validation</h2><p>Shared allocations may be intentional. Overlaps are retained and flagged.</p><div class="v31-table-wrap"><table class="v31-table"><thead><tr><th scope="col">Warning</th><th scope="col">Count</th></tr></thead><tbody>${Object.entries(a.warnings).map(([k,n])=>`<tr><td>${esc(k.replaceAll('_',' '))}</td><td>${n.toLocaleString()}</td></tr>`).join('')}</tbody></table></div></section><section class="v31-panel"><h2>Timetable version</h2>${v.status==='published'?'<button class="v31-btn primary" data-admin-page="master">Open Master Timetable</button>':`<form id="os-restore"><label><input type="checkbox" name="ack" required> Replace the active imported timetable with this version.</label><div class="v31-form-actions"><button class="v31-btn primary" ${osBusy?'disabled':''}>Publish version</button></div></form>`}${v.status==='published'?'<p>To remove this active timetable, publish a replacement first.</p>':`<form id="os-remove" style="margin-top:20px"><label><input type="checkbox" name="ack" required> Permanently remove this locally stored imported version.</label><div class="v31-form-actions"><button class="v31-btn" style="color:#a12d32" ${osBusy?'disabled':''}>Remove version</button></div></form>`}</section>`;
  }
- return rfSetupTrainingPage()+`<section class="v31-panel"><div class="v31-title"><div><h2>OneSchool Timetable Export</h2><p>Import & publish a dated timetable</p></div></div><p>Accepts the original 15-column OneSchool CSV, up to 20 MB and 150,000 rows. In this browser edition, class, staff and room identifiers are replaced with aliases before saving. School period labels are retained as configured; recognised Prep and numeric year codes are normalised. Do not include personal information in period labels. Names, original identifiers, MISIDs and the original file are not saved or transmitted by the import code. Dates and lesson times are retained. The saved schedule is local to this browser, not shared across devices or users. Use only data approved for this purpose by your school. For original identifiers and individual staff accounts, use the protected school-hosted edition.</p>${osStorageError?`<p class="v31-message" role="alert">${esc(osStorageError)}</p>`:''}<div class="rfa-import-steps"><article><b>1</b><strong>Choose export</strong><small>Original OneSchool CSV</small></article><article><b>2</b><strong>Authorise &amp; validate</strong><small>Schema, dates and warnings</small></article><article><b>3</b><strong>Publish &amp; review</strong><small>Replace version and inspect results</small></article></div><form id="os-live-import" class="v31-import"><label>Timetable version name<input name="name" maxlength="100" required placeholder="e.g. 2026 Term 4" ${osBusy?'disabled':''}></label><label>OneSchool timetable CSV<input type="file" name="csv" accept=".csv,text/csv" required ${osBusy?'disabled':''}></label><label><input type="checkbox" name="approved" required ${osBusy?'disabled':''}> I am authorised to import and retain this masked schedule on this device, including the school’s period labels.</label><label><input type="checkbox" name="replace" required ${osBusy?'disabled':''}> I understand that publishing will replace the active timetable; prior versions will be archived.</label><button class="v31-btn primary" ${osBusy||osStorageError?'disabled':''}>${osBusy?'Validating timetable…':'Validate & review timetable'}</button></form></section><section class="v31-panel"><h2>Timetable versions</h2><div class="v31-table-wrap"><table class="v31-table"><thead><tr><th scope="col">Version</th><th scope="col">Coverage</th><th scope="col">Lessons</th><th scope="col">Status</th><th scope="col"></th></tr></thead><tbody>${osVersions.map(v=>`<tr><td>${esc(v.name)}</td><td>${v.summary.first_date} – ${v.summary.last_date}</td><td>${v.summary.lessons.toLocaleString()}</td><td><span class="v31-status ${v.status==='published'?'active':''}">${esc(v.status)}</span></td><td><button class="v31-btn" data-os-action="review" data-os-id="${esc(v.id)}">Review</button></td></tr>`).join('')||'<tr><td colspan="5">No imported timetable versions.</td></tr>'}</tbody></table></div></section><section class="v31-panel"><h2>Student and class membership imports</h2><p>These require a separately supported student directory and class membership export. Attendance is not connected to imported timetables.</p></section>`;
+ return `<section class="v31-panel"><div class="v31-title"><div><h2>OneSchool Timetable Export</h2><p>Import & publish a dated timetable</p></div></div><p>Accepts the original 15-column OneSchool CSV, up to 20 MB and 150,000 rows. In this browser edition, class, staff and room identifiers are replaced with aliases before saving. School period labels are retained as configured; recognised Prep and numeric year codes are normalised. Do not include personal information in period labels. Names, original identifiers, MISIDs and the original file are not saved or transmitted by the import code. Dates and lesson times are retained. The saved schedule is local to this browser, not shared across devices or users. Use only data approved for this purpose by your school. For original identifiers and individual staff accounts, use the protected school-hosted edition.</p>${osStorageError?`<p class="v31-message" role="alert">${esc(osStorageError)}</p>`:''}<div class="rfa-import-steps"><article><b>1</b><strong>Choose export</strong><small>Original OneSchool CSV</small></article><article><b>2</b><strong>Authorise &amp; validate</strong><small>Schema, dates and warnings</small></article><article><b>3</b><strong>Publish &amp; review</strong><small>Replace version and inspect results</small></article></div><form id="os-live-import" class="v31-import"><label>Timetable version name<input name="name" maxlength="100" required placeholder="e.g. 2026 Term 4" ${osBusy?'disabled':''}></label><label>OneSchool timetable CSV<input type="file" name="csv" accept=".csv,text/csv" required ${osBusy?'disabled':''}></label><label><input type="checkbox" name="approved" required ${osBusy?'disabled':''}> I am authorised to import and retain this masked schedule on this device, including the school’s period labels.</label><label><input type="checkbox" name="replace" required ${osBusy?'disabled':''}> I understand that publishing will replace the active timetable; prior versions will be archived.</label><button class="v31-btn primary" ${osBusy||osStorageError?'disabled':''}>${osBusy?'Validating timetable…':'Validate & review timetable'}</button></form></section><section class="v31-panel"><h2>Timetable versions</h2><div class="v31-table-wrap"><table class="v31-table"><thead><tr><th scope="col">Version</th><th scope="col">Coverage</th><th scope="col">Lessons</th><th scope="col">Status</th><th scope="col"></th></tr></thead><tbody>${osVersions.map(v=>`<tr><td>${esc(v.name)}</td><td>${v.summary.first_date} – ${v.summary.last_date}</td><td>${v.summary.lessons.toLocaleString()}</td><td><span class="v31-status ${v.status==='published'?'active':''}">${esc(v.status)}</span></td><td><button class="v31-btn" data-os-action="review" data-os-id="${esc(v.id)}">Review</button></td></tr>`).join('')||'<tr><td colspan="5">No imported timetable versions.</td></tr>'}</tbody></table></div></section><section class="v31-panel"><h2>Student and class membership imports</h2><p>These require a separately supported student directory and class membership export. Attendance is not connected to imported timetables.</p></section>`;
 }
 
 const POLISH_KEY='rollflow_view_prefs_v343';
@@ -2682,7 +2765,7 @@ function demoAdminContent(){
  if(adminPage==='student-actions')return rfAdminStudentActions();
  if(adminPage==='attendance'&&!rfHasConnectedFictionalSchool())return rfAdminAttendancePage();
  if(adminPage==='movements')return rfAdminMovementsPage()+rfAdminMovementDestinationsPage();
- if(adminPage==='oneschool')return rfSetupTrainingPage();
+ if(adminPage==='oneschool')return rfSchoolImportCentre();
  if(adminPage==='master')return rfAdminMasterPage();
  if(adminPage==='classes')return demoPlanning();
  if(adminPage==='timetable')return osPlanningPage();
@@ -2705,7 +2788,7 @@ function adminDemoPage(){
  return rfuSharedShell('admin','Workspace Administrator','WA','Administrator',title,esc(rfSchoolContext('admin'))+' · '+(subtitles[adminPage]||'School administration'),nav,utilities,(adminMessage?'<p class="v31-message" role="status">'+esc(adminMessage)+'</p>':'')+demoAdminContent());
 }
 
-function rfOpenAdminPage(page){page=window.RollFlowWorkspaceNavigation.routeForTarget(page,rfHasConnectedFictionalSchool()?'imported-admin':'admin',rfVisibleAdminSections().flatMap(([,items])=>items.map(([id])=>id)));if(!page)return false;rfAdminImportDraft=null;rfAdminStaffProfile='';if(!rfVisibleAdminSections().some(([,items])=>items.some(([id])=>id===page)))return false;rfDashboardRoute=null;adminPage=page;if(page==='staff')rfStaffState.selected='';adminEdit=null;planMode='list';planId='';periodRemovePending='';if(adminPage==='oneschool')osReviewId='';if(adminPage==='attendance')rfAdminAttendanceDay='';if(adminPage==='timetable')osTab=polishTab(polishPrefs.tab||'overview');if(adminPage==='master'){rfMasterReset();osSetView(false);osResetFilters();osWide=false;if(osPublished())osDate=osDefaultDate(osPublished())}if(adminPage==='students'){studentAdminMode='list';studentAdminId=null;rfAdminBrowseStudents=false;rfStudentState.selected='';}if(adminPage==='classes')rfAdminBrowseClasses=false;return true}
+function rfOpenAdminPage(page){page=window.RollFlowWorkspaceNavigation.routeForTarget(page,rfHasConnectedFictionalSchool()?'imported-admin':'admin',rfVisibleAdminSections().flatMap(([,items])=>items.map(([id])=>id)));if(!page)return false;rfAdminImportDraft=null;rfAdminStaffProfile='';if(!rfVisibleAdminSections().some(([,items])=>items.some(([id])=>id===page)))return false;rfDashboardRoute=null;adminPage=page;if(page==='staff')rfStaffState.selected='';adminEdit=null;planMode='list';planId='';periodRemovePending='';if(adminPage==='oneschool'){osReviewId='';rfSchoolImportView='';rfSchoolImportNotice='';}if(adminPage==='attendance')rfAdminAttendanceDay='';if(adminPage==='timetable')osTab=polishTab(polishPrefs.tab||'overview');if(adminPage==='master'){rfMasterReset();osSetView(false);osResetFilters();osWide=false;if(osPublished())osDate=osDefaultDate(osPublished())}if(adminPage==='students'){studentAdminMode='list';studentAdminId=null;rfAdminBrowseStudents=false;rfStudentState.selected='';}if(adminPage==='classes')rfAdminBrowseClasses=false;return true}
 document.addEventListener('click',e=>{
  if(demoRole!=='admin')return;
  const el=e.target.closest('[data-admin-page],[data-admin-edit],[data-admin-cancel],[data-admin-toggle]');if(!el)return;

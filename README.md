@@ -10,6 +10,28 @@ See [RC2 release notes](RELEASE_NOTES_4.0_RC2.md) and the [RC1 baseline](RELEASE
 
 Platform modernisation phases, current permission inventory and continuation checklist: [PLATFORM_MODERNISATION.md](PLATFORM_MODERNISATION.md).
 
+## School environments in the Setup Wizard
+
+Sign in as the fictional administrator and open **OneSchool Import Centre → Open School Setup Wizard**. Choose a school type and either load its fictional example or validate the three fictional source reports. Review the attendance period mapping and operating calendar, then publish and activate the staff who need access. **Finish setup and open dashboard** returns to the standard RollFlow dashboard. Staff sign in as usual. Administrators can reopen the wizard and select **Configure the published school** to schedule changes from a future date.
+
+After setup, **OneSchool Import Centre** shows the active snapshot, dated timetable coverage and publication history. Choose **Start new import** to update the current school with the same three reports. RollFlow keeps the active snapshot in use until publication. Resolve report errors, then review the actual student changes and the rolls that will be retained or archived. A changed timetable that requires new attendance mappings can be reviewed in **School Setup Wizard**. The masked timetable importer and the Setup Wizard are available under **School setup and training tools**.
+
+| School type | Attendance configured from the imported timetable |
+| --- | --- |
+| Primary | Morning and pre-afternoon rolls, with optional additional rolls. |
+| Secondary | Start-of-day or form roll and a subject roll for each remaining lesson. |
+| P–12 | Independent period mappings for Prep–Year 6 and Years 7–12 in the same school. |
+| Special | Morning and pre-afternoon rolls, with individual arrangements documented by date, student, period and approval reference. |
+| Distance education | Local verification instructions and mapped evidence periods, such as scheduled participation and assigned-work checks. |
+
+The timetable and class memberships supply the dated rolls. The wizard checks for missing or duplicate required rolls among scheduled students. Extra sessions can be mapped when they exist in the imported timetable. The wizard accepts operating days, hours, roll deadlines and dated non-school exceptions. Individual arrangements allow an authorised administrator to exclude fictional students from specified rolls and keep their class membership. The approval reference records the local decision. RollFlow does not approve an arrangement.
+
+Published settings use the existing browser-local school snapshot and backup. New effective dates preserve the attendance expectations and certification of earlier rolls. Existing demonstration snapshots with no attendance configuration continue to use their current timetable behaviour. The imported Attendance workspace reuses the simulated OneSchool transfer controls and reviews expected rolls for the configured day. Practice records are separate from actual demo-day decisions. OneSchool remains the official attendance record. Department validation, approved data handling and an approved integration are required before real use.
+
+The five configured example schools are covered by `node tests/school-configuration-browser.cjs`. The scenarios confirm the wizard-to-dashboard handoff in the main portal, concurrent P–12 cohorts, scheduled configuration changes, role-scoped roll marking, individual arrangements, non-school days, and simulated transfer review and failed-record retry. The test uses the existing fictional school browser test setup.
+
+[Queensland Department of Education roll-marking procedure](https://ppr.qed.qld.gov.au/pp/roll-marking-in-state-schools-procedure)
+
 ## P3.5 — Additional scoped roles and delegated permissions
 
 In the imported administrator workspace, System → Roles & Permissions manages additional leadership role assignments for active imported staff. Each assignment has a role, an explicit subject or year scope where applicable, a Brisbane start date, an optional inclusive expiry date, and independently selected management permissions within a fixed role ceiling. No selected management grants means read-only. Assignments may be edited or revoked; overlapping assignments for the same role and scope are rejected. Staff who have completed first sign-in can enter Delegated workspaces and switch among their currently active assignments. Grants and scopes never combine across selected roles. The existing primary leadership assignment and teaching workspace remain independent and retain their prior behavior.
