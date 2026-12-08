@@ -257,7 +257,7 @@
 }
 </style>
 <link rel="stylesheet" href="styles/admin-dashboard.css?v=brand-5-1"><script src="admin-dashboard.js?v=record-search-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=popup-sizes-1"><script src="render-read-cache.js?v=nav-performance-1"></script><script src="workspace-ui.js?v=relief-tab-workflow-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=staff-updates-1"></script>
-<script src="attendance-transfer.js?v=1"></script><script src="student-services.js?v=oneschool-transfer-1"></script><link rel="stylesheet" href="styles/student-services.css?v=oneschool-transfer-1"><script src="school-workspaces.js?v=relief-tab-workflow-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=compact-activity-portraits-1"><script src="staff-finder.js?v=consistent-search-results-1"></script><script src="school-sandbox.js?v=daily-schedule-roll-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=activity-session-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=consistent-search-results-1"><script defer src="smart-select.js?v=consistent-search-results-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=popup-sizes-1">
+<script src="attendance-transfer.js?v=1"></script><script src="student-services.js?v=oneschool-transfer-1"></script><link rel="stylesheet" href="styles/student-services.css?v=oneschool-transfer-1"><script src="school-workspaces.js?v=relief-tab-workflow-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=compact-activity-portraits-1"><script src="staff-finder.js?v=consistent-search-results-1"></script><script src="school-sandbox.js?v=daily-schedule-roll-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=activity-session-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=consistent-search-results-1"><script defer src="smart-select.js?v=consistent-search-results-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=relief-visible-tabs-1">
 <style>
 #overlay.rf-teaching-popup:not([open]) {display:none}
 #overlay.rf-teaching-popup {
@@ -544,8 +544,9 @@ function sideButton(row){const [route,ico,name]=row;return `<button type="button
 function rfBuildLabel(){const value=document.querySelector('meta[name="rollflow-build"]')?.content||'development';return '4.0 RC2 · '+(/^[0-9a-f]{40}$/i.test(value)?'Build '+value.slice(0,12):'Development build')}
 function rfSchoolContext(role){const school=role==='admin'?rfReadConnectedSchool():null;return school?school.schoolProfile?.name||'Fictional school':'Rivergum State High School'}
 function rfPortalBrand(role){
- const admin=role==='admin',staff=role==='staff',action=staff?(rfReliefWorkspace()?'data-rfu-page="schedule"':'data-rfu-page="dashboard"'):admin?'data-admin-page="dashboard"':'data-nav="home"';
- return '<div class="brand"><button class="brand-home" type="button" '+action+' title="RollFlow home" aria-label="RollFlow home"><span class="brand-icon-new" aria-hidden="true">'+navSvg('graduation-cap')+'</span><span class="brand-word">RollFlow</span></button><button type="button" class="rf-portal-menu" data-rf-portal-menu aria-label="Open navigation menu" aria-expanded="false" aria-controls="rf-portal-navigation">'+navSvg('menu')+'</button></div><div class="rf-portal-backdrop" data-rf-portal-backdrop aria-hidden="true"></div>';
+ const admin=role==='admin',staff=role==='staff',relief=staff&&rfReliefWorkspace(),action=staff?(relief?'data-rfu-page="schedule"':'data-rfu-page="dashboard"'):admin?'data-admin-page="dashboard"':'data-nav="home"';
+ const menu=relief?'':'<button type="button" class="rf-portal-menu" data-rf-portal-menu aria-label="Open navigation menu" aria-expanded="false" aria-controls="rf-portal-navigation">'+navSvg('menu')+'</button>';
+ return '<div class="brand"><button class="brand-home" type="button" '+action+' title="RollFlow home" aria-label="RollFlow home"><span class="brand-icon-new" aria-hidden="true">'+navSvg('graduation-cap')+'</span><span class="brand-word">RollFlow</span></button>'+menu+'</div><div class="rf-portal-backdrop" data-rf-portal-backdrop aria-hidden="true"></div>';
 }
 function rfPortalHeader(name,initials,title,sub,right){
  const titleHtml=title==='Student Movements'?'↔ Student Movements':title;
@@ -4105,7 +4106,11 @@ function rfuWorkspace(){
  const actor=rfuIdentity(rfuActor),relief=rfReliefWorkspace(),allowed=rfuWorkspaceModules();
  if(relief&&!allowed.some(m=>m[0]===rfuPage))rfuPage=allowed[0]?.[0]||'schedule';
  if(!relief&&!allowed.some(m=>m[0]===rfuPage)&&rfuPage!=='dashboard')rfuPage=rfTeachingScheduleOnly()?'schedule':'dashboard';
- const groups=[...new Set(allowed.map(m=>m[3]))],nav=groups.map(group=>'<div class="nav-group-label">'+esc(group)+'</div>'+allowed.filter(m=>m[3]===group).map(([id,label,icon])=>'<button type="button" class="nav-item '+(id===rfuPage?'active':'')+'" data-rfu-page="'+id+'" '+(id===rfuPage?'aria-current="page"':'')+'><span class="nav-icon">'+navSvg(icon)+'</span><span class="nav-text">'+esc(label)+'</span></button>').join('')).join('');
+ const menu=relief?RF_RELIEF_TABS:allowed,availableRoutes=new Set(allowed.map(([id])=>id));
+ const groups=[...new Set(menu.map(m=>m[3]))],nav=groups.map(group=>'<div class="nav-group-label">'+esc(group)+'</div>'+menu.filter(m=>m[3]===group).map(([id,label,icon])=>{
+  const available=availableRoutes.has(id),selected=available&&id===rfuPage;
+  return '<button type="button" class="nav-item '+(selected?'active':'')+'" data-rfu-page="'+id+'" '+(selected?'aria-current="page"':'')+(available?'':'disabled')+'><span class="nav-icon">'+navSvg(icon)+'</span><span class="nav-text">'+esc(label)+'</span></button>';
+ }).join('')).join('');
  const role=rfuRoleText(),name=actor?.name||'Training user',initials=name.split(' ').map(x=>x[0]).slice(0,2).join(''),title=(relief?RF_RELIEF_TABS:RFU_MODULES).find(m=>m[0]===rfuPage)?.[1]||'Dashboard';
  const expired=rfuConfig().expires&&rfuConfig().expires<brisbaneToday();
  const utility='<div class="nav-group-label">PERSONAL</div><button type="button" class="nav-item" data-rfu-theme><span class="nav-icon">'+navSvg('settings')+'</span><span class="nav-text">'+(rfAdminDark?'Light mode':'Dark mode')+'</span></button><button type="button" class="nav-item" data-demo-signout><span class="nav-icon">↪</span><span class="nav-text">Sign out</span></button>';
@@ -4216,12 +4221,16 @@ function rfCompactNavigation(){
  const active=kind==='admin'?adminPage:kind==='staff'?rfuPage:rfuTeacherExtra?rfuPage:state.page==='class-detail'?'finder':state.page;
  const groups=rfCompactGroups(kind,[...byId.keys()],kind==='staff'?rfuConfig().roles:[]);
  const name=b=>b.querySelector('.nav-text')?.textContent.trim()||b.textContent.trim();
- const shell=side.parentElement;shell.classList.add('rf-compact-shell');
- const collapseKey='rollflow_sidebar_collapsed_v1_'+(typeof rfuActor==='string'?rfuActor:kind);
- let collapsed=false;try{collapsed=localStorage.getItem(collapseKey)==='true'}catch{}
- const toggle=document.createElement('button');toggle.type='button';toggle.className='rf-sidebar-toggle';toggle.setAttribute('aria-controls','rf-portal-navigation');
- const apply=()=>{shell.classList.toggle('rf-sidebar-collapsed',collapsed);toggle.setAttribute('aria-expanded',String(!collapsed));toggle.setAttribute('aria-label',collapsed?'Expand navigation':'Collapse navigation');toggle.title=collapsed?'Expand navigation':'Collapse navigation';toggle.innerHTML=navSvg(collapsed?'chevron-right':'chevron-left')};
- toggle.onclick=()=>{collapsed=!collapsed;try{localStorage.setItem(collapseKey,String(collapsed))}catch{}apply()};apply();side.querySelector('.brand')?.append(toggle);
+ const shell=side.parentElement,relief=kind==='staff'&&rfReliefWorkspace();
+ shell.classList.add('rf-compact-shell');
+ shell.classList.toggle('rf-relief-shell',relief);
+ if(!relief){
+  const collapseKey='rollflow_sidebar_collapsed_v1_'+(typeof rfuActor==='string'?rfuActor:kind);
+  let collapsed=false;try{collapsed=localStorage.getItem(collapseKey)==='true'}catch{}
+  const toggle=document.createElement('button');toggle.type='button';toggle.className='rf-sidebar-toggle';toggle.setAttribute('aria-controls','rf-portal-navigation');
+  const apply=()=>{shell.classList.toggle('rf-sidebar-collapsed',collapsed);toggle.setAttribute('aria-expanded',String(!collapsed));toggle.setAttribute('aria-label',collapsed?'Expand navigation':'Collapse navigation');toggle.title=collapsed?'Expand navigation':'Collapse navigation';toggle.innerHTML=navSvg(collapsed?'chevron-right':'chevron-left')};
+  toggle.onclick=()=>{collapsed=!collapsed;try{localStorage.setItem(collapseKey,String(collapsed))}catch{}apply()};apply();side.querySelector('.brand')?.append(toggle);
+ }
 
  const heading=section=>{const el=document.createElement('div');el.className='nav-group-label';el.textContent=section;return el};
  const setActive=(b,yes)=>{b.classList.toggle('active',yes);if(yes)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')};
@@ -4230,7 +4239,7 @@ function rfCompactNavigation(){
  primary.replaceChildren();
  for(const g of groups){
   if(section!==g.section){section=g.section;primary.append(heading(section))}
-  const selected=g.routes.includes(active);
+  const selected=g.routes.includes(active)&&!byId.get(g.routes[0]).disabled;
   const button=copy(g.routes[0],g.label,selected);
   const icon=button.querySelector('.nav-icon');
   if(icon)icon.innerHTML=navSvg(g.icon);
