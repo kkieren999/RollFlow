@@ -31,7 +31,7 @@ async function assertSearchFirstControls(page,stage){
 }
 const users=['admin','principal','deputy','hod','ylc','business','office','teacher','swilliams','learning','aide','relief','guidance'];
 const schoolDay='2026-12-01';
-const counts={admin:18,principal:13,deputy:13,hod:11,ylc:11,business:6,office:9,teacher:8,swilliams:8,learning:8,aide:7,relief:3,guidance:4};
+const counts={admin:18,principal:13,deputy:13,hod:11,ylc:11,business:6,office:6,teacher:8,swilliams:8,learning:8,aide:7,relief:3,guidance:4};
 async function run(){
  const {server,url}=await startPublicServer();
  let browser;
@@ -100,6 +100,19 @@ async function run(){
    const moduleIds=await page.locator('.nav-primary button').evaluateAll(bs=>bs.map(b=>b.dataset.rfModule));
    assert.equal(new Set(moduleIds).size,moduleIds.length,id+' one destination per canonical workspace');
    assert(moduleIds.every(Boolean),id+' all destinations use the canonical registry');
+   if(id==='office'){
+    assert.deepEqual([...moduleIds].sort(),[
+     'attendance','master-timetable','reports-analytics','student-management','student-movements','student-support'
+    ]);
+    const attendance=page.locator('.nav-primary [data-rf-module=attendance]');
+    assert.equal(await attendance.getAttribute('aria-current'),'page');
+    await page.locator('.nav-primary [data-rf-module=reports-analytics]').click();
+    const reports=page.locator('[data-service-kind=reports]');
+    await reports.getByRole('tab',{name:'Class attendance',exact:true}).waitFor();
+    assert.equal(await reports.locator('[data-service-tab=workforce],[data-service-tab=support],[data-service-tab=activity]').count(),0);
+    await page.locator('.brand-home').click();
+    assert.equal(await attendance.getAttribute('aria-current'),'page');
+   }
    if(id==='aide'){
     const navIcon=module=>page.locator('.nav-primary [data-rf-module="'+module+'"] .nav-icon svg');
     for(const module of ['student-management','student-support']){
