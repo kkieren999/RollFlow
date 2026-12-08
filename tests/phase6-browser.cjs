@@ -51,13 +51,10 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
   const representative=['teacher','swilliams','aide','relief'].includes(id)?'daily-schedule':modules.includes('student-support')?'student-support':modules.includes('reports-analytics')?'reports-analytics':'dashboard';
   for(const theme of ['Light','Dark']){await p.setViewportSize({width:1440,height:1000});await legacyTheme(p,id,theme);await keyboardRoute(p,'.nav-primary [data-rf-module="'+representative+'"]');for(const width of [1440,820,390]){await p.setViewportSize({width,height:1000});await audit(p,id+' '+width+' '+theme);if(['admin','teacher','aide','business','guidance'].includes(id))await screenshot(p,'training-'+id+'-'+width+'-'+theme)}}
   await p.setViewportSize({width:390,height:1000});
-  if(id==='relief'){
-   for(const module of modules)await keyboardRoute(p,'.nav-primary [data-rf-module="'+module+'"]');
-  }else{
-   await p.getByRole('button',{name:'Open navigation menu',exact:true}).click();
-   await p.keyboard.press('Escape');
-   assert.equal(await p.locator('.rf-portal-menu-open').count(),0);
-  }
+  await keyboardRoute(p,'.nav-primary [data-rf-module="'+representative+'"]');
+  await p.getByRole('button',{name:'Open navigation menu',exact:true}).click();
+  await p.keyboard.press('Escape');
+  assert.equal(await p.locator('.rf-portal-menu-open').count(),0);
   await c.close();
  }
  for(const [role,scope]of [['teacher',''],['principal',''],['deputy',''],['hod','English'],['ylc','7'],['business',''],['office',''],['delegated-hod','English'],['delegated-ylc','7']]){
