@@ -37,6 +37,44 @@ async function run(){
  let browser;
  try{
   browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+  // An existing browser has the earlier demo data and may have an expired, untouched training account.
+  {
+   const context=await browser.newContext({viewport:{width:390,height:844}}),page=await context.newPage();
+   await page.clock.setFixedTime(new Date('2026-12-08T11:10:00+10:00'));
+   await context.addInitScript(()=>{
+    const recordsKey='rollflow_unified_records_v1';
+    if(localStorage.getItem(recordsKey))return;
+    localStorage.setItem('rollflow_unified_accounts_v1',JSON.stringify({relief:{roles:['relief'],disabled:[],expires:'2026-12-01',faculty:'Mathematics',year:'8'}}));
+    localStorage.setItem('rollflow_unified_seed_version','3');
+    localStorage.setItem(recordsKey,JSON.stringify([{id:'s3',owner:'relief',date:'2026-12-01',module:'supervision',status:'Allocated',title:'Previous shift duty',time:'13:00'}]));
+   });
+   const login=async()=>{
+    const identity=page.locator('[data-demo-fill=relief]');
+    if(await identity.isVisible()){
+     await identity.click();
+     await page.locator('#demo-login-form button[type=submit]').click();
+    }
+   };
+   await page.goto(url);
+   await login();
+   const main=page.locator('main');
+   assert.match(await main.innerText(),/ENG071A/);
+   assert.match(await main.innerText(),/Lunch duty[\s\S]*Courtyard/);
+   assert.doesNotMatch(await main.innerText(),/Previous shift duty/);
+   await page.getByRole('button',{name:'Mark Roll',exact:true}).click();
+   await main.getByRole('button',{name:'Open roll',exact:true}).click();
+   assert(await main.getByRole('heading',{name:'Take Attendance',exact:true}).isVisible());
+   assert(await main.locator('[data-rf-teaching-cycle]').count()>0);
+   await page.reload();
+   await login();
+   assert.equal(await main.locator('[data-timetable-class]').count(),1);
+   assert.equal(await main.locator('[data-rf-duty]').count(),1);
+   const rows=await page.evaluate(()=>JSON.parse(localStorage.getItem('rollflow_unified_records_v1')));
+   assert(rows.some(row=>row.id==='s3'&&row.title==='Previous shift duty'));
+   assert.equal(rows.filter(row=>row.date==='2026-12-08'&&row.owner==='relief').length,2);
+   await context.close();
+   console.log('PASS: Taylor’s dated demo shift appears once for a previously initialized browser');
+  }
   for(const id of users){
    const context=await browser.newContext({viewport:{width:1440,height:1000}}),page=await context.newPage();
    const errors=[];page.on('pageerror',e=>errors.push(String(e)));
