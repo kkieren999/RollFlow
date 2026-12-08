@@ -31,7 +31,7 @@ async function assertSearchFirstControls(page,stage){
 }
 const users=['admin','principal','deputy','hod','ylc','business','office','teacher','swilliams','learning','aide','relief','guidance'];
 const schoolDay='2026-12-01';
-const counts={admin:18,principal:13,deputy:13,hod:11,ylc:11,business:6,office:9,teacher:8,swilliams:8,learning:8,aide:7,relief:3,guidance:4};
+const counts={admin:18,principal:13,deputy:13,hod:11,ylc:11,business:6,office:9,teacher:8,swilliams:8,learning:8,aide:7,relief:2,guidance:4};
 async function run(){
  const {server,url}=await startPublicServer();
  let browser;
@@ -61,8 +61,6 @@ async function run(){
    assert.match(await main.innerText(),/ENG071A/);
    assert.match(await main.innerText(),/Lunch duty[\s\S]*Courtyard/);
    assert.doesNotMatch(await main.innerText(),/Previous shift duty/);
-   await page.getByRole('button',{name:'Open navigation menu',exact:true}).click();
-   await page.getByRole('button',{name:'Mark Roll',exact:true}).click();
    await main.getByRole('button',{name:'Open roll',exact:true}).click();
    assert(await main.getByRole('heading',{name:'Take Attendance',exact:true}).isVisible());
    assert(await main.locator('[data-rf-teaching-cycle]').count()>0);
@@ -153,8 +151,7 @@ async function run(){
     const date=schoolDay,recordsKey='rollflow_unified_records_v1';
     const main=page.locator('.content-shell>main');
     const schedule=page.locator('.nav-primary [data-rfu-page="schedule"]');
-    const markRoll=page.locator('.nav-primary [data-rfu-page="attendance"]');
-    assert.deepEqual(await page.locator('.nav-primary button').allTextContents(),['My Day','Mark Roll','Staff Updates']);
+    assert.deepEqual(await page.locator('.nav-primary button').allTextContents(),['Daily Schedule','Staff Updates']);
     await page.evaluate(({date,recordsKey})=>{
      const rows=JSON.parse(localStorage.getItem(recordsKey));
      const duty=(id,owner,day,status)=>({id,title:id,module:'supervision',owner,date:day,status,time:'10:30'});
@@ -169,14 +166,14 @@ async function run(){
      ]));
     },{date,recordsKey});
     await schedule.click();
-    assert.equal(await page.locator('.page-bar h1').innerText(),'My Day');
+    assert.equal(await page.locator('.page-bar h1').innerText(),'Daily Schedule');
     assert.equal(await main.locator('[data-rf-duty]').count(),1,'only the assigned active duty');
     assert.equal(await main.locator('[data-timetable-class]').count(),1,'only the assigned lesson');
     assert.equal(await main.locator('input[type=date],[data-daily-roll-picker],[data-rf-unified-view]').count(),0);
     const assignment=JSON.parse(await main.locator('[data-rf-teaching-roll]').getAttribute('data-rf-teaching-roll'));
-    for(const route of ['dashboard','student-management','class-management','classroom-management','master-timetable']){
+    for(const route of ['dashboard','attendance','attendance-overview','student-management','class-management','classroom-management','master-timetable']){
      await injectTarget(route);
-     assert.equal(await page.locator('.page-bar h1').innerText(),'My Day');
+     assert.equal(await page.locator('.page-bar h1').innerText(),'Daily Schedule');
     }
     await page.evaluate(([code,date,period])=>{
      const room=(id,changeCode,changeDate,changePeriod)=>({id,code:changeCode,date:changeDate,period:changePeriod,previous:'B12',room:'C04',status:'Active',at:date+'T01:00:00Z',readBy:[],recipients:['relief']});
@@ -196,9 +193,9 @@ async function run(){
     assert.match(await main.innerText(),/Acknowledged[\s\S]*Current relief notice/);
     assert.match(await main.innerText(),/Current school notice/);
     assert.doesNotMatch(await main.innerText(),/Other staff notice|Expired relief notice/);
-    await markRoll.click();
-    assert.equal(await page.locator('.page-bar h1').innerText(),'Mark Roll');
-    assert.equal(await main.locator('[data-rf-duty],.rf-service-workspace').count(),0);
+    await schedule.click();
+    assert.equal(await page.locator('.page-bar h1').innerText(),'Daily Schedule');
+    assert.equal(await main.locator('.rf-service-workspace').count(),0);
     const tryRoll=async args=>page.evaluate(value=>{
      const button=document.createElement('button');
      button.dataset.rfTeachingRoll=JSON.stringify(value);
@@ -217,20 +214,20 @@ async function run(){
      const key=args[1]+'|'+args[0]+'|'+args[2];
      return JSON.parse(localStorage.getItem('rollflow_teaching_rolls_v1')||'{}').submitted?.[key]?.actor==='relief';
     },assignment);
-    await page.getByText('Returning to Mark Roll…',{exact:true}).waitFor();
+    await page.getByText('Returning to Daily Schedule…',{exact:true}).waitFor();
     await main.getByRole('button',{name:'View submitted roll',exact:true}).click();
     assert.equal(await main.locator('[data-rf-edit-past-roll]').count(),0,'submitted relief rolls are read-only');
     assert.equal(await main.locator('[data-rf-teaching-cycle]:not(:disabled)').count(),0);
-    await main.getByRole('button',{name:'Back to Mark Roll',exact:true}).click();
+    await main.getByRole('button',{name:'Back to Daily Schedule',exact:true}).click();
     await page.evaluate(({recordsKey,date})=>{
      const rows=JSON.parse(localStorage.getItem(recordsKey));
      localStorage.setItem(recordsKey,JSON.stringify(rows.map(r=>r.date===date&&r.owner==='relief'?{...r,status:'Cancelled'}:r)));
     },{recordsKey,date});
     await schedule.click();
     assert.match(await main.innerText(),/No assigned lessons or duties for this shift/);
-    await markRoll.click();
     await tryRoll(assignment);
-    assert.match(await main.innerText(),/No assigned rolls for this shift/);
+    assert.equal(await main.locator('[data-schedule-photo-roll]').count(),0);
+    assert.match(await main.innerText(),/No assigned lessons or duties for this shift/);
    }
    if(id==='business'){
     await injectTarget('relief-workforce');
@@ -373,6 +370,9 @@ async function run(){
     if(size.width>1100)assert(await page.locator('.rf-sidebar-toggle').isVisible(),id+' uses the shared desktop sidebar');
     if(size.width<=1100){
      assert.equal(await nav.isVisible(),false,id+' keeps workspace tabs out of the mobile header');
+     assert.equal(await page.locator('.content-shell > .rf-compact-tabs').count(),0,id+' keeps workspace section links out of the mobile header');
+     const controls=await page.locator('.permanent-sidebar .brand').boundingBox();
+     assert(controls&&controls.width<size.width,id+' uses compact controls instead of a full-width bar');
      await page.locator('[data-rf-portal-menu]').click();
      const menu=page.locator('.rf-portal-menu-open');await menu.waitFor();
      const enabledTabs=nav.locator('.nav-primary button');
@@ -414,8 +414,8 @@ async function run(){
    if(id==='relief'){
     await page.setViewportSize({width:320,height:700});
     const tabs=page.locator('.nav-primary button');
-    assert.equal(await tabs.count(),3);
-    for(const label of ['My Day','Mark Roll','Staff Updates']){
+    assert.equal(await tabs.count(),2);
+    for(const label of ['Daily Schedule','Staff Updates']){
      assert.equal(await page.getByRole('button',{name:label,exact:true}).isVisible(),false);
      await page.getByRole('button',{name:'Open navigation menu',exact:true}).click();
      const tab=page.getByRole('navigation',{name:'School workspace'}).getByRole('button',{name:label,exact:true});

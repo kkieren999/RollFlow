@@ -257,7 +257,7 @@
 }
 </style>
 <link rel="stylesheet" href="styles/admin-dashboard.css?v=brand-5-1"><script src="admin-dashboard.js?v=record-search-1"></script><link rel="stylesheet" href="styles/staff-finder.css?v=popup-sizes-1"><script src="render-read-cache.js?v=nav-performance-1"></script><script src="workspace-ui.js?v=relief-tab-workflow-1"></script><script src="system-workspaces.js?v=phase5-1"></script><script src="operations-workspaces.js?v=staff-updates-1"></script>
-<script src="attendance-transfer.js?v=1"></script><script src="student-services.js?v=oneschool-transfer-1"></script><link rel="stylesheet" href="styles/student-services.css?v=oneschool-transfer-1"><script src="school-workspaces.js?v=relief-tab-workflow-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=compact-activity-portraits-1"><script src="staff-finder.js?v=consistent-search-results-1"></script><script src="school-sandbox.js?v=daily-schedule-roll-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=activity-session-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=consistent-search-results-1"><script defer src="smart-select.js?v=consistent-search-results-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=header-menu-1">
+<script src="attendance-transfer.js?v=1"></script><script src="student-services.js?v=oneschool-transfer-1"></script><link rel="stylesheet" href="styles/student-services.css?v=oneschool-transfer-1"><script src="school-workspaces.js?v=relief-tab-workflow-1"></script><link rel="stylesheet" href="styles/school-workspaces.css?v=compact-activity-portraits-1"><script src="staff-finder.js?v=consistent-search-results-1"></script><script src="school-sandbox.js?v=daily-schedule-roll-1" data-rollflow-model-only></script><script src="workspace-navigation.js?v=activity-session-1"></script><link rel="stylesheet" href="styles/smart-select.css?v=consistent-search-results-1"><script defer src="smart-select.js?v=consistent-search-results-1"></script><link rel="stylesheet" href="styles/workspace-ui.css?v=compact-navigation-controls-1">
 <style>
 #overlay.rf-teaching-popup:not([open]) {display:none}
 #overlay.rf-teaching-popup {
@@ -4133,8 +4133,7 @@ function rfuContent(){
  return rfuRecordsPage(rfuPage);
 }
 const RF_RELIEF_TABS=[
- ['schedule','My Day','calendar-days','WORKSPACE','daily-schedule'],
- ['attendance','Mark Roll','clipboard-check','WORKSPACE','attendance'],
+ ['schedule','Daily Schedule','calendar-days','WORKSPACE','daily-schedule'],
  ['alerts','Staff Updates','bell','WORKSPACE','alerts-notices']
 ];
 function rfuWorkspaceModules(){
@@ -4152,7 +4151,7 @@ function rfuWorkspace(){
  const role=rfuRoleText(),name=actor?.name||'Training user',initials=name.split(' ').map(x=>x[0]).slice(0,2).join(''),title=(relief?RF_RELIEF_TABS:RFU_MODULES).find(m=>m[0]===rfuPage)?.[1]||'Dashboard';
  const expired=rfuConfig().expires&&rfuConfig().expires<brisbaneToday();
  const utility='<div class="nav-group-label">PERSONAL</div><button type="button" class="nav-item" data-rfu-theme><span class="nav-icon">'+navSvg('settings')+'</span><span class="nav-text">'+(rfAdminDark?'Light mode':'Dark mode')+'</span></button><button type="button" class="nav-item" data-demo-signout><span class="nav-icon">↪</span><span class="nav-text">Sign out</span></button>';
- return rfuSharedShell('staff',name,initials,role,title,role,nav,utility,(rfuMessage?'<p role="status" class="v31-message">'+esc(rfuMessage)+'</p>':'')+(expired?rfuPanel('Temporary access expired',rfuEmpty('Ask an administrator to review the fictional assignment.')):relief&&rfuPage==='attendance'?rfuSchedule():rfuContent()));
+ return rfuSharedShell('staff',name,initials,role,title,role,nav,utility,(rfuMessage?'<p role="status" class="v31-message">'+esc(rfuMessage)+'</p>':'')+(expired?rfuPanel('Temporary access expired',rfuEmpty('Ask an administrator to review the fictional assignment.')):rfuContent()));
 }
 function rfuSharedShell(kind,name,initials,role,title,sub,nav,utility,body){
  return '<div class="v31-admin rf-admin-modern rf-shared-admin" data-rfa-theme="'+(rfAdminDark?'dark':'light')+'"><aside class="sidebar permanent-sidebar" aria-label="RollFlow navigation">'+rfPortalBrand(kind)+'<nav id="rf-portal-navigation" class="side-nav" aria-label="School workspace"><div class="nav-primary">'+nav+'</div><div class="nav-utility">'+utility+'</div></nav><div class="side-foot"><div class="profile-button rf-admin-identity"><span class="profile-avatar">'+esc(initials)+'</span><span class="profile-text"><b>'+esc(name)+'</b><small>'+esc(role)+'</small></span></div></div></aside><div class="content-shell v31-content">'+rfPortalHeader(name,initials,esc(title),esc(sub),'')+'<main class="main main-home rf-modern-page rf-admin-main" data-rf-modern="'+esc(kind==='admin'?adminPage:rfuPage)+'">'+body+'</main></div></div>';
@@ -4341,7 +4340,7 @@ function rfPersonalSave(p){
 }
 function rfPersonalHomeOptions(){
  const opts=[['default','Default workspace']];
- if(rfReliefWorkspace())return [['default','My Day']];
+ if(rfReliefWorkspace())return [['default','Daily Schedule']];
  if(rfTeachingScheduleOnly())return [['default','Daily Schedule']];
  if(demoRole==='admin')return [...opts,...rfVisibleAdminSections().flatMap(x=>x[1]).map(([id,label])=>[id,label])];
  return [...opts,...RFU_MODULES.filter(m=>!['calendar','supervision'].includes(m[0])&&rfuCan(m[0])).map(([id,label])=>[id,label])];
@@ -4556,26 +4555,25 @@ function rfUnifiedDateControls(date,week=false){
  return '<div class="rf-module-controls rf-unified-date-controls">'+rfUnifiedButton('‹','data-rf-unified-action="previous" aria-label="Previous date"')+'<label>Date<input type="date" data-rf-unified-filter="date" value="'+esc(date)+'"></label>'+rfUnifiedButton('›','data-rf-unified-action="next" aria-label="Next date"')+rfUnifiedButton('Today','data-rf-unified-action="today"')+(week?'<div class="rf-unified-segments">'+['day','week'].map(x=>'<button type="button" class="btn" data-rf-unified-view="'+x+'" aria-pressed="'+(rfUnifiedState.view===x)+'">'+(x==='day'?'Day':'Week')+'</button>').join('')+'</div>':'')+'</div>';
 }
 rfuSchedule=function(){
- const st=rfUnifiedState,relief=rfReliefWorkspace(),rollsOnly=relief&&rfuPage==='attendance',today=brisbaneToday(),date=relief?today:st.date||today,week=!relief&&st.view==='week',weekday=new Date(date+'T12:00:00Z').getUTCDay(),monday=dateOffset(date,-((weekday+6)%7)),days=week?Array.from({length:5},(_,i)=>dateOffset(monday,i)):[date],codes=new Set(rfuClasses('schedule').map(c=>c.code)),clock=rfUnifiedTimeNow();
+ const st=rfUnifiedState,relief=rfReliefWorkspace(),today=brisbaneToday(),date=relief?today:st.date||today,week=!relief&&st.view==='week',weekday=new Date(date+'T12:00:00Z').getUTCDay(),monday=dateOffset(date,-((weekday+6)%7)),days=week?Array.from({length:5},(_,i)=>dateOffset(monday,i)):[date],codes=new Set(rfuClasses('schedule').map(c=>c.code)),clock=rfUnifiedTimeNow();
  const cards=days.map(d=>{
   const day=planDays.indexOf(weekdayFor(d))+1,seen=new Set(),teaching=rfTeachingSlots(rfuActor,d),slots=[...teaching,...planning.slots.filter(x=>x.active&&codes.has(x.classCode)&&x.day===day&&rfuConfig().roles.some(r=>['aide','learning'].includes(r))&&!sarahSchoolStatus(d)&&!teaching.some(t=>rfRoomPeriod(t.period)===rfRoomPeriod(x.period))) ].filter(x=>{const key=x.classCode+'|'+x.period;if(seen.has(key))return false;seen.add(key);return true}).sort((a,b)=>(planning.periods.find(p=>p.code===a.period)?.start||'').localeCompare(planning.periods.find(p=>p.code===b.period)?.start||''));
   const lessons=slots.map(x=>{
    const c=rfuActiveClasses().find(y=>y.code===x.classCode),p=planning.periods.find(y=>y.code===x.period),current=d===today&&p?.start&&clock>=p.start&&clock<p.end;
    const canRoll=x.assignment&&rfTeachingCanRoll(rfuActor,x.classCode,d,x.period);
-   if(rollsOnly&&!canRoll)return null;
    const rollAttr=canRoll?'data-rf-teaching-roll="'+esc(JSON.stringify([x.classCode,d,x.period]))+'"':'';
    const submitted=canRoll&&rfTeachingReceipt(d,x.classCode,x.period);
    const rollButton=week&&canRoll?'<button type="button" class="rf-week-roll" '+rollAttr+' aria-label="'+esc((submitted?'View':'Open')+' roll for '+x.classCode+' on '+rfUnifiedDate(d))+'"></button>':'';
    const dayAction=week?'':canRoll?rfUnifiedButton(submitted?'View submitted roll':relief?'Open roll':'Take attendance',rollAttr,!relief||!submitted):
     rfuClasses('classes').some(k=>k.code===x.classCode)?rfUnifiedButton('Class details','data-rf-unified-open="classes" data-rf-unified-id="'+esc(x.classCode)+'"'):'';
-   return {time:rfDutyMinutes(p?.start),html:'<article class="day-lesson simple-row rf-timetable-card '+(current?'lesson-current':'')+'" data-timetable-class="'+esc(x.classCode)+'" data-timetable-date="'+esc(d)+'" data-rf-period="'+esc(rfRoomPeriod(x.period))+'" data-rf-roll-status="'+(x.assignment&&rfuCan('attendance')?(rfTeachingReceipt(d,x.classCode,x.period)?'submitted':d<today||d===today&&p?.start&&Date.now()>=Date.parse(d+'T'+p.start+':00+10:00')+15*60000?'overdue':'pending'):'unavailable')+'"><div class="lesson-time"><strong>'+esc((p?.start||'')+' – '+(p?.end||''))+'</strong><span>'+esc(p?.label||x.period)+'</span></div><div class="lesson-details"><div class="lesson-title"><h3>'+esc(c?.name||x.classCode)+'</h3></div><p>'+esc(x.classCode+' · ')+rfRoomDisplay(x.classCode,d,x.period,x.room,!week&&!relief,true,!week)+' · '+esc(x.assignment||'Classroom support')+' · '+esc(planTeacherName(x.assignment?rfuActor:x.teacher))+'</p></div><div class="lesson-actions">'+(current?'<span class="lesson-live">In progress</span>':'')+dayAction+'</div>'+rollButton+(canRoll&&!submitted?rfCombinedButton(d,x.period,x.classCode):'')+'</article>'}}).filter(Boolean);
+   return {time:rfDutyMinutes(p?.start),html:'<article class="day-lesson simple-row rf-timetable-card '+(current?'lesson-current':'')+'" data-timetable-class="'+esc(x.classCode)+'" data-timetable-date="'+esc(d)+'" data-rf-period="'+esc(rfRoomPeriod(x.period))+'" data-rf-roll-status="'+(x.assignment&&rfuCan('attendance')?(rfTeachingReceipt(d,x.classCode,x.period)?'submitted':d<today||d===today&&p?.start&&Date.now()>=Date.parse(d+'T'+p.start+':00+10:00')+15*60000?'overdue':'pending'):'unavailable')+'"><div class="lesson-time"><strong>'+esc((p?.start||'')+' – '+(p?.end||''))+'</strong><span>'+esc(p?.label||x.period)+'</span></div><div class="lesson-details"><div class="lesson-title"><h3>'+esc(c?.name||x.classCode)+'</h3></div><p>'+esc(x.classCode+' · ')+rfRoomDisplay(x.classCode,d,x.period,x.room,!week&&!relief,true,!week)+' · '+esc(x.assignment||'Classroom support')+' · '+esc(planTeacherName(x.assignment?rfuActor:x.teacher))+'</p></div><div class="lesson-actions">'+(current?'<span class="lesson-live">In progress</span>':'')+dayAction+'</div>'+rollButton+(canRoll&&!submitted?rfCombinedButton(d,x.period,x.classCode):'')+'</article>'}});
   const activities=rfTeacherActivities(d).map(r=>({time:rfDutyMinutes(r.start),html:rfActivityUI.card(r,rfuActor,rfuStaffName,{week})}));
-  const duties=(rollsOnly?[]:[...rfuRecords().filter(r=>r.date===d&&r.owner===rfuActor&&r.module==='workforce'&&(!relief||r.status==='Allocated')),...rfAssignedSupervisions(d)]).sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));
-  return '<section class="sheet day-schedule timetable-day"><div class="day-panel-heading"><h2>'+esc(rollsOnly?'Assigned rolls':d===today&&!week?'Today’s schedule':rfUnifiedDate(d))+'</h2>'+(week?'<p>'+slots.length+' assigned lessons · '+duties.length+' duties</p>':'')+'</div><div class="day-lessons">' +([...lessons,...activities,...duties.map(r=>({time:rfDutyMinutes(r.time),html:r.module==='supervision'?rfSupervisionCard(r):'<article class="day-lesson simple-row"><div class="lesson-time"><strong>'+esc(r.time||'Unscheduled')+'</strong><span>Duty</span></div><div class="lesson-details"><h3>'+esc(r.title)+'</h3><p>'+esc(r.detail||'')+'</p></div><div class="lesson-actions">'+rfUnifiedBadge(r.status)+'</div></article>'}))].sort((a,b)=>a.time-b.time).map(x=>x.html).join('')||rfUnifiedEmpty(rollsOnly?'No assigned rolls for this shift.':relief?'No assigned lessons or duties for this shift.':'No assigned lessons or duties for this day.'))+'</div></section>';
+  const duties=[...rfuRecords().filter(r=>r.date===d&&r.owner===rfuActor&&r.module==='workforce'&&(!relief||r.status==='Allocated')),...rfAssignedSupervisions(d)].sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99'));
+  return '<section class="sheet day-schedule timetable-day"><div class="day-panel-heading"><h2>'+esc(d===today&&!week?'Today’s schedule':rfUnifiedDate(d))+'</h2>'+(week?'<p>'+slots.length+' assigned lessons · '+duties.length+' duties</p>':'')+'</div><div class="day-lessons">' +([...lessons,...activities,...duties.map(r=>({time:rfDutyMinutes(r.time),html:r.module==='supervision'?rfSupervisionCard(r):'<article class="day-lesson simple-row"><div class="lesson-time"><strong>'+esc(r.time||'Unscheduled')+'</strong><span>Duty</span></div><div class="lesson-details"><h3>'+esc(r.title)+'</h3><p>'+esc(r.detail||'')+'</p></div><div class="lesson-actions">'+rfUnifiedBadge(r.status)+'</div></article>'}))].sort((a,b)=>a.time-b.time).map(x=>x.html).join('')||rfUnifiedEmpty(relief?'No assigned lessons or duties for this shift.':'No assigned lessons or duties for this day.'))+'</div></section>';
  }).join('');
  if(relief){
   const agenda='<div class="rf-unified-schedule">'+cards+'</div>';
-  return rfUnifiedRoot('<p class="quiet">'+esc(rfUnifiedDate(date))+'</p>'+(rollsOnly?agenda:rfTrainingDayLayout(agenda,date)));
+  return rfUnifiedRoot('<p class="quiet">'+esc(rfUnifiedDate(date))+'</p>'+rfTrainingDayLayout(agenda,date));
  }
  return rfUnifiedRoot(rfUnifiedDateControls(date,true)+rfDailyRollOptions(date)+(week?'<div class="rf-unified-week-scroll" tabindex="0" aria-label="Weekly schedule; scroll horizontally to see all five weekdays"><div class="rf-unified-schedule week">'+cards+'</div></div>':rfTrainingDayLayout('<div class="rf-unified-schedule">'+cards+'</div>',date)));
 };
@@ -4914,6 +4912,11 @@ function rfPlaceAccountHeader(){
  if(!brand||!header)return;
  const tools=header.querySelector('.top-user')||brand.querySelector('.top-user');if(!tools)return;
  const compact=rfCompactHeaderMedia.matches;
+ const navigation=side.querySelector('.side-nav'),sections=(content.querySelector(':scope > .rf-compact-tabs')||navigation?.querySelector('.rf-compact-tabs'));
+ if(sections){
+  if(compact&&sections.parentElement!==navigation)navigation?.append(sections);
+  else if(!compact&&sections.parentElement===navigation)content.insertBefore(sections,content.querySelector('main'));
+ }
  if(compact&&tools.parentElement!==brand){tools.querySelector('details')?.removeAttribute('open');brand.insertBefore(tools,brand.querySelector('[data-rf-portal-menu]'))}
  else if(!compact&&tools.parentElement!==header){tools.querySelector('details')?.removeAttribute('open');header.append(tools)}
  tools.classList.toggle('rf-account-compact',compact);
@@ -5403,7 +5406,7 @@ function rfLegacyCorrectionControls(editing){
 }
 function rfTeachingOpenRoll(code,date,period){
  if(!rfuIdentity(rfuActor)||!rfTeachingCanRoll(rfuActor,code,date,period)||rfReliefWorkspace()&&!rfActivityScheduleOpen())return;
- const actor=rfuActor,returnPage=rfReliefWorkspace()?rfuPage:'schedule',roster=rfTeachingRoster(code,date),klass=planning.classes.find(c=>c.code===code);
+ const actor=rfuActor,roster=rfTeachingRoster(code,date),klass=planning.classes.find(c=>c.code===code);
  let existing=rfTeachingReceipt(date,code,period);
  const marks=Object.assign(Object.create(null),existing?.marks||{}),movementNotes=rfRollMovementNotes(date,code,period),activityNotes=rfActivityRollNotes(date,period);
  if(!roster.length){showToast('No enrolled students for this class.');return}
@@ -5499,19 +5502,14 @@ function rfTeachingOpenRoll(code,date,period){
    }else{
     if(!fromSchedule)rfUnifiedState.date=date;
     if(demoRole==='admin'){if(!rfOpenAdminPage('teaching-schedule'))return false}
-    else rfuPage=returnPage;
+    else rfuPage='schedule';
     render();
    }
    return true;
-  },rfReliefWorkspace()?(returnPage==='attendance'?'Mark Roll':'My Day'):undefined);
+  });
  });
  sync();
  if(host){
-  if(rfReliefWorkspace()){
-   const back=form.querySelector('[data-rf-teaching-close]');
-   const label=returnPage==='attendance'?'Back to Mark Roll':'Back to My Day';
-   back.setAttribute('aria-label',label);back.title=label;
-  }
   const heading=form.querySelector('h1');heading.tabIndex=-1;heading.focus({preventScroll:true});requestAnimationFrame(fitGrid);
  }else{dialog.addEventListener('close',()=>dialog.remove());dialog.showModal()}
 }
@@ -6659,7 +6657,7 @@ function rfUpdateActivities(change){
  return navigator.locks?.request?navigator.locks.request(RF_ACTIVITY_KEY,update):Promise.resolve().then(update);
 }
 function rfActivityScheduleOpen(){
- return !rfPersonalPage&&(demoRole==='teacher'&&!rfuTeacherExtra&&state.page==='timetable'||demoRole==='staff'&&(rfuPage==='schedule'||rfReliefWorkspace()&&rfuPage==='attendance')||demoRole==='admin'&&adminPage==='teaching-schedule');
+ return !rfPersonalPage&&(demoRole==='teacher'&&!rfuTeacherExtra&&state.page==='timetable'||demoRole==='staff'&&rfuPage==='schedule'||demoRole==='admin'&&adminPage==='teaching-schedule');
 }
 const rfBeforeActivityRender=render;
 render=function(){
