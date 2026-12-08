@@ -3848,8 +3848,23 @@ const RFU_MODULES=[
  ['dashboard','Dashboard','house','WORKSPACE'],['schedule','My Daily Schedule','calendar-days','WORKSPACE'],['master','Master Timetable','calendar-days','WORKSPACE'],['classes','Class Finder','list-filter','WORKSPACE'],['students','Student Search','search','WORKSPACE'],['staff','Staff Directory','users','WORKSPACE'],['attendance','Attendance Overview','clipboard-check','STUDENT MANAGEMENT'],['movements','Student Movements','arrow-left-right','STUDENT MANAGEMENT'],['classroom-management','Classroom Management','clipboard-check','STUDENT MANAGEMENT'],['observations','Learning Observations','clipboard-check','STUDENT MANAGEMENT'],['tasks','Learning Support Tasks','list-filter','STUDENT MANAGEMENT'],['referrals','Student Referrals','users','STUDENT MANAGEMENT'],['followups','Follow-ups','list-filter','STUDENT MANAGEMENT'],['approvals','Attendance Review','clipboard-check','STUDENT MANAGEMENT'],['workforce','Workforce Allocations','users','OPERATIONS'],['availability','Staff Availability','calendar-days','OPERATIONS'],['relief','Relief Management','calendar-days','OPERATIONS'],['supervision','Duty allocations','calendar-days','OPERATIONS'],['calendar','Scheduling exceptions','calendar-days','OPERATIONS'],['department','Department Overview','clipboard-check','REPORTING'],['yearlevel','Year Level Overview','clipboard-check','REPORTING'],['reports','School Reports','clipboard-check','REPORTING'],['accounts','Account Management','users','SYSTEM'],['security','Security Audit','settings','SYSTEM'],['timetable','Timetable Management','calendar-days','SYSTEM'],['imports','OneSchool Imports','list-filter','SYSTEM'],['settings','System Settings','settings','SYSTEM']
 ];
 let rfuPage='dashboard',rfuQuery='',rfuEditAccount='',rfuRolePreview='aide',rfuMessage='',rfuTeacherExtra=false;
-// Initialise temporary relief access once, rather than silently renewing it on every sign-in.
-{const all=rfuRead(RFU_ACCOUNT_KEY,{});if(!Object.hasOwn(all,'relief')){all.relief={roles:['relief'],disabled:[],expires:dateOffset(brisbaneToday(),7),faculty:'Mathematics',year:'8'};rfuWrite(RFU_ACCOUNT_KEY,all)}}
+const RF_TAYLOR_DEMO_SHIFT='2026-12-08';
+// Seed temporary access once. The requested demo shift also restores an expired, untouched demo account for that day.
+{
+ const accounts=rfuRead(RFU_ACCOUNT_KEY,{}),today=brisbaneToday();
+ const defaults={roles:['relief'],disabled:[],expires:dateOffset(today,7),faculty:'Mathematics',year:'8'};
+ if(!Object.hasOwn(accounts,'relief')){
+  accounts.relief=defaults;
+  rfuWrite(RFU_ACCOUNT_KEY,accounts);
+ }else if(today===RF_TAYLOR_DEMO_SHIFT){
+  const saved=accounts.relief;
+  if(saved?.expires&&saved.expires<today&&Object.keys(saved).length===Object.keys(defaults).length&&
+    Object.keys(defaults).filter(key=>key!=='expires').every(key=>JSON.stringify(saved[key])===JSON.stringify(defaults[key]))){
+   accounts.relief={...saved,expires:today};
+   rfuWrite(RFU_ACCOUNT_KEY,accounts);
+  }
+ }
+}
 function rfuRead(key,fallback){try{const v=JSON.parse(localStorage.getItem(key)||'null');return v??fallback}catch{return fallback}}
 function rfuWrite(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{rfuMessage='Could not save in this browser.';return false}}
 function rfuAudit(action,subject){const log=rfuRead(RFU_AUDIT_KEY,[]);rfuWrite(RFU_AUDIT_KEY,[{date:new Date().toISOString(),actor:rfuActor,action,subject},...log].slice(0,300))}
@@ -4004,9 +4019,31 @@ function rfuSeed(){
  rec('relief','r-open','Relief coverage request','relief',{classCode:reliefCover?.classCode||'',detail:'Unfilled fictional coverage request',status:'Open'})
  ];
 }
+function rfAddTaylorDemoShift(rows){
+ const date=RF_TAYLOR_DEMO_SHIFT,lessonId='taylor-demo-2026-12-08-lesson',dutyId='taylor-demo-2026-12-08-duty';
+ const shiftRows=rows.filter(row=>row.owner==='relief'&&row.date===date);
+ const allocations=shiftRows.filter(row=>row.status==='Allocated');
+ const shift={owner:'relief',date,status:'Allocated'};
+ const additions=[];
+ if(!shiftRows.some(row=>[lessonId,'r0'].includes(row.id))&&!allocations.some(row=>row.module==='relief'||row.kind==='class-supervision')){
+  const slot=rfRoomOccurrence('ENG071A',date,'2');
+  if(slot&&rfTeachingRoster(slot.classCode,date).length)additions.push({...shift,id:lessonId,module:'relief',
+   title:'Cover '+slot.classCode,classCode:slot.classCode,period:slot.period,detail:'Teaching cover · Period 2'});
+ }
+ if(!shiftRows.some(row=>[dutyId,'s3'].includes(row.id))&&!allocations.some(row=>row.module==='supervision'&&row.kind!=='class-supervision'||row.module==='workforce')){
+  additions.push({...shift,id:dutyId,module:'supervision',title:'Lunch duty',time:'13:00',detail:'Courtyard',category:'Playground'});
+ }
+ return [...rows,...additions];
+}
 function rfuRecords(){
  const v=rfuRead(RFU_DATA_KEY,null),version=rfuRead('rollflow_unified_seed_version',0);
- if(Array.isArray(v)&&version===3)return v;
+ const currentVersion=brisbaneToday()===RF_TAYLOR_DEMO_SHIFT?4:3;
+ if(Array.isArray(v)&&version>=currentVersion)return v;
+ if(Array.isArray(v)&&version===3){
+  const next=rfAddTaylorDemoShift(v);
+  if(rfuWrite(RFU_DATA_KEY,next))rfuWrite('rollflow_unified_seed_version',4);
+  return next;
+ }
  const rows=Array.isArray(v)?version===2?v:[...v,...rfuSeed().filter(r=>!v.some(x=>x.id===r.id))]:rfuSeed();
  const next=rows.filter(r=>!(r.id==='s4'&&r.module==='supervision'&&r.owner==='teacher'&&r.title==='Library duty'&&r.time==='11:00'&&r.detail==='Library'&&r.status==='Allocated'));
  for(let date='2026-07-13';date<='2026-12-11';date=dateOffset(date,1)){
@@ -4016,8 +4053,9 @@ function rfuRecords(){
   const id='alex-sem2-duty-'+date;if(next.some(r=>r.id===id))continue;
   next.push({module:'supervision',id,owner:'teacher',date,time:duty[0],title:duty[1],detail:duty[2],category:'Other',status:'Allocated'});
  }
- if(rfuWrite(RFU_DATA_KEY,next))rfuWrite('rollflow_unified_seed_version',3);
- return next;
+ const withShift=currentVersion===4?rfAddTaylorDemoShift(next):next;
+ if(rfuWrite(RFU_DATA_KEY,withShift))rfuWrite('rollflow_unified_seed_version',currentVersion);
+ return withShift;
 }
 function rfuRecordAllowed(module,r,id=rfuActor,actions=null,scope={}){
  const grants=scope.grants??=rfuGrants(id,module).filter(g=>!actions||actions.includes(g.action));
