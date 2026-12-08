@@ -51,6 +51,7 @@ async function run(){
      ]));
     }
    },{relief:id==='relief',today:schoolDay});
+   if(id==='relief')await context.addInitScript(()=>localStorage.setItem('rollflow_sidebar_collapsed_v1_relief','true'));
    await page.goto(url);
    assert.match(await page.locator('.demo-auth-footer').innerText(),/Do not enter real school credentials or records/);
    await page.locator('#demo-username').fill(id);await page.locator('#demo-password').fill(id);await page.locator('#demo-login-form button[type="submit"]').click();
@@ -329,7 +330,18 @@ async function run(){
    for(const size of [{width:1366,height:768},{width:1024,height:768},{width:820,height:1180},{width:390,height:844}]){
     stage='responsive '+size.width+'x'+size.height;
     await page.setViewportSize(size);
-    if(size.width<=1100){
+    if(id==='relief'){
+     const nav=page.getByRole('navigation',{name:'School workspace'});
+     for(const label of ['My Day','Mark Roll','Staff Updates']){
+      const tab=nav.getByRole('button',{name:label,exact:true});
+      assert(await tab.isVisible(),'The '+label+' tab is visible at '+size.width+'px');
+      const textBox=await tab.locator('.nav-text').boundingBox();
+      assert(textBox&&textBox.x>=0&&textBox.x+textBox.width<=size.width,'The tab label fits the viewport');
+      await tab.click();
+      assert.equal(await tab.getAttribute('aria-current'),'page');
+     }
+     assert.equal(await page.locator('[data-rf-portal-menu],.rf-sidebar-toggle').count(),0);
+    }else if(size.width<=1100){
      await page.locator('[data-rf-portal-menu]').click();
      const menu=page.locator('.rf-portal-menu-open');await menu.waitFor();
      const bounds=await menu.evaluate(el=>({right:el.getBoundingClientRect().right,viewport:innerWidth}));
@@ -365,6 +377,23 @@ async function run(){
    }
    stage='mobile sign out';
    await page.setViewportSize({width:390,height:844});
+   if(id==='relief'){
+    await page.setViewportSize({width:320,height:700});
+    const tabs=page.getByRole('navigation',{name:'School workspace'}).getByRole('button');
+    assert.equal(await tabs.count(),3);
+    assert(await tabs.last().isVisible());
+    await page.evaluate(()=>{
+     const key='rollflow_unified_accounts_v1',accounts=JSON.parse(localStorage.getItem(key));
+     accounts.relief.expires='2026-11-30';
+     localStorage.setItem(key,JSON.stringify(accounts));
+    });
+    await page.getByText('Temporary access expired',{exact:true}).waitFor();
+    assert.equal(await tabs.count(),3);
+    for(const tab of await tabs.all()){
+     assert(await tab.isVisible());
+     assert(await tab.isDisabled());
+    }
+   }
    await page.locator('.rf-compact-account summary').click();
    await page.locator('.rf-compact-account-panel').getByRole('button',{name:'Sign out',exact:true}).click();
    await page.locator('#demo-login-form').waitFor();

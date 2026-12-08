@@ -50,7 +50,15 @@ const {startPublicServer}=require('./public-server.cjs'),{fixture,KEY,DAY,NOW}=r
   if(['teacher','swilliams','aide'].includes(id)){assert.equal(await p.locator('.nav-primary [data-rf-module=dashboard]').count(),0);await keyboardRoute(p,'.nav-primary [data-rf-module=daily-schedule]');if(id!=='aide')assert(await p.locator('.page-bar [data-date]').count(),'Schedule keeps its date input')}
   const representative=['teacher','swilliams','aide','relief'].includes(id)?'daily-schedule':modules.includes('student-support')?'student-support':modules.includes('reports-analytics')?'reports-analytics':'dashboard';
   for(const theme of ['Light','Dark']){await p.setViewportSize({width:1440,height:1000});await legacyTheme(p,id,theme);await keyboardRoute(p,'.nav-primary [data-rf-module="'+representative+'"]');for(const width of [1440,820,390]){await p.setViewportSize({width,height:1000});await audit(p,id+' '+width+' '+theme);if(['admin','teacher','aide','business','guidance'].includes(id))await screenshot(p,'training-'+id+'-'+width+'-'+theme)}}
-  await p.setViewportSize({width:390,height:1000});await p.getByRole('button',{name:'Open navigation menu',exact:true}).click();await p.keyboard.press('Escape');assert.equal(await p.locator('.rf-portal-menu-open').count(),0);await c.close();
+  await p.setViewportSize({width:390,height:1000});
+  if(id==='relief'){
+   for(const module of modules)await keyboardRoute(p,'.nav-primary [data-rf-module="'+module+'"]');
+  }else{
+   await p.getByRole('button',{name:'Open navigation menu',exact:true}).click();
+   await p.keyboard.press('Escape');
+   assert.equal(await p.locator('.rf-portal-menu-open').count(),0);
+  }
+  await c.close();
  }
  for(const [role,scope]of [['teacher',''],['principal',''],['deputy',''],['hod','English'],['ylc','7'],['business',''],['office',''],['delegated-hod','English'],['delegated-ylc','7']]){
   stage='imported '+role;let model=fixture(),actor=role==='teacher'?'DEMO-T001':'DEMO-T003';if(role.startsWith('delegated-'))model=M.schoolSetDelegation(model,null,{staffId:actor,role:role.slice(10),scope,start:DAY,end:DAY,grants:[]},new Date(NOW));else if(role!=='teacher')model=M.schoolSetLeadership(model,actor,role,scope,new Date(NOW));const {c,p}=await imported(model);const raw=await p.evaluate(key=>localStorage.getItem(key),KEY);await staffLogin(p,actor);if(role.startsWith('delegated-'))await p.locator('[data-act=enter-delegated]').click();if(role==='teacher'){assert.equal(await p.locator('[data-staff-page=dashboard]').count(),0);assert(await p.locator('[data-rfw-kind=timetable]').count());assert.equal(await p.locator('[data-rfw-view]').count(),0)}const attr=role.startsWith('delegated-')?'data-school-p2-page':role==='teacher'?'data-staff-page':'data-leader-page',routes=await p.locator('['+attr+']').evaluateAll(bs=>bs.map(b=>b.getAttribute(bs[0].hasAttribute('data-staff-page')?'data-staff-page':bs[0].hasAttribute('data-leader-page')?'data-leader-page':'data-school-p2-page')));
